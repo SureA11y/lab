@@ -29,9 +29,9 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **155 of 155** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **156 of 156** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
-the browser tests (`ai-answer.browserspec.js` 15, `focus-walk` 18,
+the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 17) pass.
 
 **Parked by the user (2026-11-28): the engine's tree lane (decision 4).**
@@ -132,8 +132,16 @@ it):
    `raise: [criteria]` (or `"reading"`), a confirmed item becomes a fail of
    its criterion with its source marked, trust at 30 labelled raised items
    and 90% real per criterion, order 3.1.2, 1.3.3, 3.3.2, 1.3.1. **3.1.2
-   language of parts is built** (eval README, "Phase 2 begins"): demo 5 of
-   5, not yet on real pages.
+   language of parts is built** (eval README, "Phase 2 begins"): demo 6 of
+   6. **On real pages** (eval README, "3.1.2 on real pages";
+   `ai-raise-language.spec.json`, 171 pages, folder `raise-language/`): the
+   finder was fixed in three rounds (page-level language problems left to
+   3.1.1; a page with no `lang` compared with its evident language; parts
+   with their own `lang` and short quoted phrases added, which GOV.UK's
+   3.1.2 tests needed). Then 39 places: **4 raised, all 4 real** (GOV.UK's
+   three 3.1.2 tests, UW's Spanish paragraph), the 35 others rightly not
+   raised, every quote found. 4 of the 30 raised items trust needs; recall
+   beyond the finder's places is not measured.
 
 **The plan** (`ai-cant-tell-roadmap.md`): phase 1, the AI for every "can't
 tell" from the rules, then phase 2, criteria no rule can automate (decisions
@@ -144,7 +152,9 @@ towards nothing until a person confirms; the AI only flags, never passes).
 4 wait on the user or run beside it.
 
 1. **Phase 2, criterion by criterion** (no user needed):
-   - **3.1.2 on real pages first.** Run `raise: ["3.1.2"]` as a preview over
+   - **3.1.2 on real pages: done** (item 11). More raised items for trust
+     need pages with unmarked language changes (multilingual sites: ask
+     the user for hosts). The method, kept for the next criteria: Run `raise: ["3.1.2"]` as a preview over
      the survey's pages (`ai-answers-survey-pictures.spec.json`, with
      `"raise": ["3.1.2"]` added to its steps, or a spec of its own) and the
      WAI tutorials (`ai-answers-wai-tutorials.spec.json`; WAI marks its own
