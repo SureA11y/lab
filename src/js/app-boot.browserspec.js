@@ -171,6 +171,31 @@ test('a report\'s JSON opened without its zip says its pictures are in the zip',
     await other.page.close();
 });
 
+test('a report with an item the AI raised offers the review, shows it apart, and takes a person\'s decision', async () => {
+    const payload = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+    payload.scans[0].canonical.aiRaised = [{
+        sc: '3.1.2', check: 'raise-language-of-parts', selector: 'main > p', html: '<p>Nous livrons partout en France.</p>', text: 'Nous livrons partout en France.',
+        facts: { lang: 'en', langDeclared: true, pageLang: 'en', guess: { by: 'words', language: 'fr' } }, status: 'raised', confirmed: null,
+        ai: { check: 'raise-language-of-parts', verdict: 'fail', confidence: 0.9, quote: 'Nous livrons partout en France', rationale: 'A French sentence with no lang.', provenance: 'ai-supported', model: 'test' },
+    }];
+    const file = path.join(path.dirname(reportFile), 'raised.a11y-report.json');
+    fs.writeFileSync(file, JSON.stringify(payload));
+
+    const { page, errors } = await openApp();
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(file);
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => /^Review AI answers \(\d+\)$/.test(b.textContent)), { timeout: 30000 });
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^Review AI answers/.test(b.textContent)).click());
+    await page.waitForSelector('#ai-review-dialog .air-card--raised');
+    assert.match(await page.$eval('#air-raised-title', (el) => el.textContent), /Raised by the AI, not confirmed \(1\)/);
+    assert.match(await page.$eval('.air-card--raised', (el) => el.textContent), /Nous livrons partout en France/);
+    await page.click('.air-raised-radio[value="fail"]');
+    await page.waitForFunction(() => /Raised by the AI:\s*1, 1 confirmed, 0 dismissed, 0 to decide/.test(document.querySelector('[data-air-status]').textContent));
+    assert.match(await page.$eval('.air-card--raised .air-pill', (el) => el.textContent), /confirmed/);
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('the Sort select is as tall as the Hide excluded button beside it', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-open');

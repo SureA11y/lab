@@ -1168,8 +1168,9 @@ Not measured yet: real pages. A run of `raise: ["3.1.2"]` over the survey's
 any raise there is likely false) is next, labelled first; the trust rule the
 user chose for raised items is 30 labelled items per criterion and 90% of
 them real. The review's new section is covered by unit tests of what it
-reads and writes (`collectRaised`, `confirmedByCriterion`), not yet by a
-browser test of the dialog.
+reads and writes (`collectRaised`, `confirmedByCriterion`) and, since
+2026-11-28, by a browser test of the dialog in the app
+(`app-boot.browserspec.js`).
 
 ## 3.1.2 on real pages (2026-11-28)
 

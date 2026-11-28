@@ -24,8 +24,8 @@ Read, in this order:
 
 Everything is committed and pushed (last code change: `1522737`, the 3.1.2
 finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
-measured on 171 real pages (4 raised, all real); next is a browser test of
-the review's new section, then 1.3.3 (see "Where to pick up").
+measured on 171 real pages (4 raised, all real), and the review's new
+section has a browser test; next is 1.3.3 (see "Where to pick up").
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
@@ -34,7 +34,7 @@ pages, see below), and 32 `code` checks, which a
 person confirms (decision 3: nothing to build). Demo **156 of 156** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
-`app-boot` 17) pass.
+`app-boot` 18) pass.
 
 **Parked by the user (2026-11-28): the engine's tree lane (decision 4).**
 The engine's repository is `SureA11y/core` (attach it with `add_repo` when
@@ -172,13 +172,9 @@ towards nothing until a person confirms; the AI only flags, never passes).
      (`ai-answer.browserspec.js`). A run folder in `ai-cant-tell-eval/`
      (as `raise-language/`, with `places.json`); record in the eval README
      and here.
-   - **A browser test of the review's "Raised by the AI" section** (open
-     `openAiReview` on a payload with raised items, confirm one, see
-     `confirmedByCriterion` hold it). A first try, serving the repo with a
-     local static server and opening a scratch page in headless Chromium,
-     was refused by the session's permission check; write it instead as a
-     browser spec in the existing style (as `app-boot.browserspec.js` loads
-     the app), or ask the user.
+   - **The review's "Raised by the AI" section: browser test done**
+     (`app-boot.browserspec.js`: a report with a raised item opens, the
+     section shows it, Confirm counts it).
    - **Then 1.3.3, 3.3.2, 1.3.1**, in the user's order, each the same way:
      a finder in `raise.js` (`FINDERS`, read only, bounded), an entry in
      `RAISE` (question, evidence, howToCheck), `GROUP_READING` extended, a
