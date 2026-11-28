@@ -117,6 +117,7 @@
 {"id":"q117","verdict":"pass","confidence":0.9,"rationale":"A 'Stop the news ticker' button right after the marquee calls its stop() method."}
 {"id":"q118","verdict":"fail","confidence":0.9,"rationale":"This marquee keeps scrolling and only stops while hovered; no page control targets it."}
 {"id":"q119","verdict":"pass","confidence":0.8,"rationale":"A 'Pause the offers' button next to the strip toggles a paused class on its container, which pauses the slide animation."}
+{"id":"q120","verdict":"fail","confidence":0.85,"rationale":"The decorative sun span spins endlessly beside the 'Sunny today' text, and none of the page controls (birdsong, offers, news ticker) target it, so nothing pauses, stops or hides it; aria-hidden does not exempt visible motion and it is not essential."}
 {"id":"q121","verdict":"pass","confidence":0.9,"rationale":"The title 'Garden radio - Demo Shop' matches the page's main heading and content about garden audio and video."}
 {"id":"q122","verdict":"pass","confidence":0.8,"rationale":"'Demo Shop' is the site name at the top of the header, followed by the main navigation. It does not title a section of text."}
 {"id":"q123","verdict":"pass","confidence":0.9,"rationale":"The title 'Our partners - Demo Shop' matches the page's h1 'Our partners' and its content about partner growers, and it names the site."}
@@ -126,29 +127,36 @@
 {"id":"q127","verdict":"fail","confidence":0.95,"rationale":"The review is Spanish but its blockquote declares lang=\"en\", the wrong language.","quote":"Las semillas llegaron muy rápido y todas germinaron en una semana. ¡Gracias!"}
 {"id":"q128","verdict":"fail","confidence":0.88,"rationale":"The link text is the Russian word for Russian in an English page, with no lang=\"ru\" marking it.","quote":"Русский"}
 {"id":"q129","verdict":"pass","confidence":0.95,"rationale":"French paragraph correctly marked lang=\"fr\"."}
-{"id":"q130","verdict":"pass","confidence":0.85,"rationale":"'Demo Shop' is the site name in the header followed by navigation, not a section title for text."}
-{"id":"q131","verdict":"pass","confidence":0.9,"rationale":"'Offers - Demo Shop' matches the page's main heading 'Offers' and states its purpose."}
-{"id":"q132","verdict":"fail","confidence":0.92,"rationale":"Three mouse-operable controls (Account menu, Fern tile, Cactus tile) cannot take focus; also nav links show no focus indicator and order is illogical."}
-{"id":"q133","verdict":"fail","confidence":0.8,"rationale":"The Account menu span has a click handler but cannot take focus, and no stop in the focus walk offers the same account action."}
-{"id":"q134","verdict":"fail","confidence":0.9,"rationale":"#tile-cactus has role button but is listed as unreachable (cannot take focus) and is never a Tab stop; no other stop offers the same function."}
-{"id":"q135","verdict":"fail","confidence":0.8,"rationale":"Focus starts on 'Seeds and bulbs' near the bottom of main (y 850), then jumps back to the header navigation and then to links higher up in main, so the order does not follow the reading order."}
-{"id":"q136","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Home link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
-{"id":"q137","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Products link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
-{"id":"q138","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Cart link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
-{"id":"q139","verdict":"pass","confidence":0.9,"rationale":"On focus the Help link changes background, text colour and underline (682 pixels changed), so focus remains visible without an outline."}
-{"id":"q140","verdict":"fail","confidence":0.9,"rationale":"Stops 2-4 (Home, Products, Cart) show no visible change on focus, and stops 6-7 are entirely covered by the sticky header, so focus is not always visible."}
-{"id":"q141","verdict":"fail","confidence":0.9,"rationale":"Stops 6 and 7 ('Roses, 20% off', 'Tulips, 3 for 2') take focus with coveredShare 1 under header#top-bar, i.e. entirely hidden."}
-{"id":"q142","verdict":"fail","confidence":0.9,"rationale":"Stops 6 and 7 are covered by header#top-bar with coveredShare 1 while focused, so they are hidden (entirely, hence also partly)."}
-{"id":"q143","verdict":"fail","confidence":0.9,"rationale":"The Home link shows no focus indicator: 0 pixels changed at 3:1 against 244 needed, meets false."}
-{"id":"q144","verdict":"fail","confidence":0.9,"rationale":"The Products link shows no focus indicator: 0 pixels changed at 3:1 against 336 needed, meets false."}
-{"id":"q145","verdict":"fail","confidence":0.9,"rationale":"The Cart link shows no focus indicator: 0 pixels changed at 3:1 against 192 needed, meets false."}
-{"id":"q146","verdict":"pass","confidence":0.85,"rationale":"The Help link's focus change covers 584 pixels at 3:1 or more, above the 204 needed, and meets is true."}
-{"id":"q147","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Home link on focus, so there is no indicator to meet 3:1."}
-{"id":"q148","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Products link on focus, so there is no indicator to meet 3:1."}
-{"id":"q149","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Cart link on focus, so there is no indicator to meet 3:1."}
-{"id":"q150","verdict":"pass","confidence":0.85,"rationale":"The Help link's focus change has 584 of 682 changed pixels at 3:1 or more, far more than a one-pixel outline (106), so it is clearly visible."}
-{"id":"q151","verdict":"pass","confidence":0.9,"rationale":"'Garden gloves - Demo Shop' matches the main heading 'Garden gloves'."}
-{"id":"q152","verdict":"fail","confidence":0.9,"rationale":"The Size guide dialog cannot be closed with the keyboard: its close control is a non-focusable span and Escape does not close it."}
-{"id":"q153","verdict":"fail","confidence":0.7,"rationale":"The Size guide dialog does not take focus (focus stays on the link) and focus then leaves it after a few Tabs, so a modal does not keep focus."}
-{"id":"q154","verdict":"pass","confidence":0.8,"rationale":"Every Tab stop shows an outline change on focus and none is hidden or covered."}
-{"id":"q120","verdict":"fail","confidence":0.85,"rationale":"The decorative sun span spins endlessly beside the 'Sunny today' text, and none of the page controls (birdsong, offers, news ticker) target it, so nothing pauses, stops or hides it; aria-hidden does not exempt visible motion and it is not essential."}
+{"id":"q138","verdict":"pass","confidence":0.85,"rationale":"'Demo Shop' is the site name in the header followed by navigation, not a section title for text."}
+{"id":"q139","verdict":"pass","confidence":0.9,"rationale":"'Offers - Demo Shop' matches the page's main heading 'Offers' and states its purpose."}
+{"id":"q140","verdict":"fail","confidence":0.92,"rationale":"Three mouse-operable controls (Account menu, Fern tile, Cactus tile) cannot take focus; also nav links show no focus indicator and order is illogical."}
+{"id":"q141","verdict":"fail","confidence":0.8,"rationale":"The Account menu span has a click handler but cannot take focus, and no stop in the focus walk offers the same account action."}
+{"id":"q142","verdict":"fail","confidence":0.9,"rationale":"#tile-cactus has role button but is listed as unreachable (cannot take focus) and is never a Tab stop; no other stop offers the same function."}
+{"id":"q143","verdict":"fail","confidence":0.8,"rationale":"Focus starts on 'Seeds and bulbs' near the bottom of main (y 850), then jumps back to the header navigation and then to links higher up in main, so the order does not follow the reading order."}
+{"id":"q144","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Home link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
+{"id":"q145","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Products link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
+{"id":"q146","verdict":"fail","confidence":0.9,"rationale":"The focus walk shows the Cart link changes nothing on focus (changesOnFocus empty, 0 pixels changed), so focus is not visible."}
+{"id":"q147","verdict":"pass","confidence":0.9,"rationale":"On focus the Help link changes background, text colour and underline (682 pixels changed), so focus remains visible without an outline."}
+{"id":"q148","verdict":"fail","confidence":0.9,"rationale":"Stops 2-4 (Home, Products, Cart) show no visible change on focus, and stops 6-7 are entirely covered by the sticky header, so focus is not always visible."}
+{"id":"q149","verdict":"fail","confidence":0.9,"rationale":"Stops 6 and 7 ('Roses, 20% off', 'Tulips, 3 for 2') take focus with coveredShare 1 under header#top-bar, i.e. entirely hidden."}
+{"id":"q150","verdict":"fail","confidence":0.9,"rationale":"Stops 6 and 7 are covered by header#top-bar with coveredShare 1 while focused, so they are hidden (entirely, hence also partly)."}
+{"id":"q151","verdict":"fail","confidence":0.9,"rationale":"The Home link shows no focus indicator: 0 pixels changed at 3:1 against 244 needed, meets false."}
+{"id":"q152","verdict":"fail","confidence":0.9,"rationale":"The Products link shows no focus indicator: 0 pixels changed at 3:1 against 336 needed, meets false."}
+{"id":"q153","verdict":"fail","confidence":0.9,"rationale":"The Cart link shows no focus indicator: 0 pixels changed at 3:1 against 192 needed, meets false."}
+{"id":"q154","verdict":"pass","confidence":0.85,"rationale":"The Help link's focus change covers 584 pixels at 3:1 or more, above the 204 needed, and meets is true."}
+{"id":"q155","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Home link on focus, so there is no indicator to meet 3:1."}
+{"id":"q156","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Products link on focus, so there is no indicator to meet 3:1."}
+{"id":"q157","verdict":"fail","confidence":0.9,"rationale":"Nothing changes on the Cart link on focus, so there is no indicator to meet 3:1."}
+{"id":"q158","verdict":"pass","confidence":0.85,"rationale":"The Help link's focus change has 584 of 682 changed pixels at 3:1 or more, far more than a one-pixel outline (106), so it is clearly visible."}
+{"id":"q159","verdict":"pass","confidence":0.9,"rationale":"'Garden gloves - Demo Shop' matches the main heading 'Garden gloves'."}
+{"id":"q160","verdict":"fail","confidence":0.9,"rationale":"The Size guide dialog cannot be closed with the keyboard: its close control is a non-focusable span and Escape does not close it."}
+{"id":"q161","verdict":"fail","confidence":0.7,"rationale":"The Size guide dialog does not take focus (focus stays on the link) and focus then leaves it after a few Tabs, so a modal does not keep focus."}
+{"id":"q162","verdict":"pass","confidence":0.8,"rationale":"Every Tab stop shows an outline change on focus and none is hidden or covered."}
+{"id":"q130","verdict":"pass","confidence":0.9,"rationale":"The title 'Your basket - Demo Shop' matches the main heading 'Your basket' and says what the page is for."}
+{"id":"q131","verdict":"pass","confidence":0.85,"rationale":"The visible label is the hamburger symbol (☰), not a letter or digit a user would say, and the accessible name 'Orders' describes what the button does."}
+{"id":"q132","verdict":"fail","confidence":0.9,"rationale":"The instruction picks out the button only by its colour; it does not name it as Continue, and the Save button is green too.","quote":"When your basket is ready, click the green button to continue."}
+{"id":"q133","verdict":"pass","confidence":0.9,"rationale":"The instruction names the button by its text 'Save' as well as by its colour."}
+{"id":"q134","verdict":"fail","confidence":0.9,"rationale":"The instruction picks out the control only by its shape ('round') and position ('on the right'), not by its name 'Orders'.","quote":"To see your past orders, use the round icon on the right."}
+{"id":"q135","verdict":"pass","confidence":0.9,"rationale":"The instruction names the control by its label 'Orders' as well as by its position."}
+{"id":"q136","verdict":"fail","confidence":0.85,"rationale":"The instruction points to the times only by position ('the box on the right') and does not name the Opening hours heading.","quote":"If you want to collect your order, the times are in the box on the right."}
+{"id":"q137","verdict":"pass","confidence":0.9,"rationale":"The instruction names the section by its heading 'Opening hours' as well as by its position."}

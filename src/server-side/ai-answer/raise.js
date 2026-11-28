@@ -16,7 +16,7 @@
 // not hold: dropped, counted).
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
-const GROUP_READING = ['3.1.2'];
+const GROUP_READING = ['3.1.2', '1.3.3'];
 /** The most places asked about per criterion and page. */
 const MAX_CANDIDATES = 15;
 
@@ -36,6 +36,22 @@ const RAISE = Object.freeze({
             ],
             passWhen: 'Every passage is in the language of its part, or what differs is an exception.',
             failWhen: 'A passage is in another language and has no lang of its own (WCAG 3.1.2, H58).',
+        },
+    }),
+    '1.3.3': Object.freeze({
+        check: 'raise-sensory-characteristics',
+        sc: '1.3.3',
+        title: 'Sensory characteristics',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.3.3 (A): does this instruction tell the user what to use or where to look only by its shape, colour, size, visual position, orientation or sound, so a person who cannot see or hear it cannot follow it? `reported.sentences` are the sentences the lab picked, with the sensory words in them (`reported.words`); `reported.controls` are the buttons, links and fields near it, by name. Answer \"fail\" when the instruction identifies what it means only by how it looks, where it is or how it sounds (\"click the green button\", \"use the round icon on the right\", \"the box below\"); then give the exact words of that instruction in \"quote\". Answer \"pass\" when it also names it by its text, label or heading (\"the green Save button\", \"see Opening hours below\"), or the sensory words do not identify anything to use or find (a product's colour, a description). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: [
+                'Read each instruction and find what it asks the user to use or look at.',
+                'Check whether it names that thing by its text, label or heading, not only by colour, shape, size, position or sound.',
+            ],
+            passWhen: 'Every instruction also names what it refers to, or the sensory words identify nothing to use or find.',
+            failWhen: 'An instruction identifies what to use or where to look only by a sensory characteristic (WCAG 1.3.3, F14, F26).',
         },
     }),
 });
@@ -177,7 +193,63 @@ function languageOfPartsInPage(max) {
     }));
 }
 
-const FINDERS = { '3.1.2': languageOfPartsInPage };
+// 1.3.3: English sentences that tell the user to do or find something and
+// point at it by colour, shape, size, position or sound. Runs in the page.
+function sensoryCharacteristicsInPage(max) {
+    const primary = (l) => String(l || '').trim().toLowerCase().split('-')[0];
+    const pageLang = primary(document.documentElement.getAttribute('lang'));
+    const ACT = /\b(click|press|tap|select|choose|use|see|find|look|follow|go to|refer to|enter|fill|check|tick|drag|hover|scroll|listen|wait for|read)\b/i;
+    const KINDS = [
+        ['colour', /\b(red|green|blue|yellow|orange|purple|pink|grey|gray|black|white|brown|highlighted|coloured|colored)\b/i],
+        ['shape', /\b(round|square|circle|circular|triangle|triangular|diamond|star|arrow|oval|rectangular|rectangle)\b/i],
+        ['position', /\b(on the (left|right)|to the (left|right)( of)?|(at|in) the (top|bottom)( (left|right))?|(top|bottom|upper|lower)[- ](left|right)|above|below|beside|next to|sidebar|side bar|corner|left-hand|right-hand)\b/i],
+        ['size', /\b(large|big|small|larger|smaller|tiny|huge)\b/i],
+        ['sound', /\b(beep|beeps|tone|chime|sound|sounds|ring|buzz|alarm)\b/i],
+    ];
+    const THING = /\b(button|link|icon|box|field|tab|menu|item|option|symbol|image|panel|area|section|column|table|text|area|bar|key)\b/i;
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const selectorOf = (el) => {
+        if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
+        const parts = [];
+        for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
+            if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; }
+            const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : [];
+            parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : ''));
+        }
+        return parts.join(' > ');
+    };
+    const nameOf = (c) => String(c.getAttribute('aria-label') || c.innerText || c.value || c.getAttribute('alt') || c.getAttribute('title') || (c.labels && c.labels[0] && c.labels[0].innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const found = [];
+    for (const el of document.querySelectorAll('p, li, label, legend, dd, td, figcaption, caption, blockquote, [role="note"], .hint, small')) {
+        if (found.length >= max) break;
+        if (el.closest('script, style, code, pre, nav, [aria-hidden="true"], [hidden]') || !shown(el)) continue;
+        const lang = primary((el.closest('[lang]') || {}).getAttribute ? el.closest('[lang]').getAttribute('lang') : '') || pageLang;
+        if (lang && lang !== 'en') continue;
+        if (found.some((f) => f.el.contains(el) || el.contains(f.el))) continue;
+        const text = String(el.innerText || '').replace(/\s+/g, ' ').trim();
+        if (text.length < 8 || text.length > 1200) continue;
+        // An instruction pointing at something: a verb that asks the user to
+        // act or look, and a thing (a button, a box) or a position; or a thing
+        // said to be somewhere ("the times are in the box on the right").
+        const POSITION = KINDS.find(([k]) => k === 'position')[1];
+        const pointing = (t) => (ACT.test(t) && (THING.test(t) || POSITION.test(t))) || (THING.test(t) && /\b(is|are)\s+(in|at|on|under|shown)\b/i.test(t));
+        const sentences = text.split(/(?<=[.!?])\s+/).filter((t) => pointing(t) && KINDS.some(([, re]) => re.test(t)));
+        if (!sentences.length) continue;
+        const words = {};
+        for (const t of sentences) for (const [k, re] of KINDS) { const m = t.match(re); if (m) (words[k] = words[k] || []).push(m[0].toLowerCase()); }
+        const scope = el.closest('form, section, article, fieldset, main, body') || document.body;
+        const controls = [...scope.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')].filter(shown).slice(0, 12).map((c) => ({ tag: c.tagName.toLowerCase(), name: nameOf(c) })).filter((c) => c.name);
+        found.push({ el, text, sentences: sentences.slice(0, 3).map((t) => t.slice(0, 300)), words, controls });
+    }
+    return found.slice(0, max).map((f) => ({
+        selector: selectorOf(f.el),
+        html: f.el.outerHTML.slice(0, 1500),
+        text: f.text.slice(0, 1000),
+        facts: { sentences: f.sentences, words: f.words, controls: f.controls },
+    }));
+}
+
+const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -206,4 +278,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage };
+module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage };

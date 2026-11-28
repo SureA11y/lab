@@ -1092,6 +1092,69 @@
       "target": "#bordeaux",
       "expected": "pass",
       "why": "A French paragraph that declares lang=\"fr\": the declared language is right, nothing to raise."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#go-green",
+      "expected": "fail",
+      "why": "\"click the green button\": the button is named only by its colour (the buttons say Continue and Save)."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#save-green",
+      "expected": "pass",
+      "why": "\"the green Save button\": its colour is said, and so is its name."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#menu-round",
+      "expected": "fail",
+      "why": "\"the round icon on the right\": named only by its shape and place."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#menu-named",
+      "expected": "pass",
+      "why": "\"the Orders button at the top right\": its place is said, and so is its name."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#hours-right",
+      "expected": "fail",
+      "why": "\"in the box on the right\": the box is found only by its place; its heading, Opening hours, is not named."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "raise-sensory-characteristics",
+      "target": "#hours-named",
+      "expected": "pass",
+      "why": "\"see Opening hours on the right\": the section is named by its heading."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Your basket - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/sensory.html",
+      "check": "label-in-name",
+      "target": "button[aria-label=\"Orders\"]",
+      "expected": "pass",
+      "why": "The button shows only a ☰ icon, no words: its name \"Orders\" has no visible text to contain."
     }
   ]
 }

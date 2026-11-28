@@ -194,6 +194,22 @@ test('the language-of-parts finder leaves page-level language problems to 3.1.1,
     await page.close();
 });
 
+test('the sensory-characteristics finder picks instructions that point by colour, shape or position, not a product\'s colours', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>Basket</title><main><form>
+        <p id="a">When your basket is ready, click the green button to continue.</p>
+        <p id="b">The times are in the box on the right.</p>
+        <p id="c">Choose the red or the green watering can: both hold ten litres.</p>
+        <p id="d">Our shop opened in 1998 and sells garden tools.</p>
+        <p><button type="button">Continue</button></p></form></main></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '1.3.3');
+    assert.deepEqual(found.map((f) => f.selector), ['#a', '#b']);
+    assert.deepEqual(found[0].facts.words, { colour: ['green'] });
+    assert.deepEqual(found[0].facts.controls, [{ tag: 'button', name: 'Continue' }]);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

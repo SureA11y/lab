@@ -155,6 +155,15 @@ language.html raise-language-of-parts                   #lang-ru                
 language.html p-as-heading                              html > body > header > p:nth-of-t…  pass     pass                    agrees
 language.html page-title-patterns                       html > head > title                 pass     pass                    agrees
 language.html raise-language-of-parts                   #bordeaux                           pass     pass                    agrees
+sensory.html  raise-sensory-characteristics             #go-green                           fail     fail                    agrees
+sensory.html  raise-sensory-characteristics             #save-green                         pass     pass                    agrees
+sensory.html  raise-sensory-characteristics             #menu-round                         fail     fail                    agrees
+sensory.html  raise-sensory-characteristics             #menu-named                         pass     pass                    agrees
+sensory.html  raise-sensory-characteristics             #hours-right                        fail     fail                    agrees
+sensory.html  raise-sensory-characteristics             #hours-named                        pass     pass                    agrees
+sensory.html  p-as-heading                              html > body > header > p            pass     pass                    agrees
+sensory.html  page-title-patterns                       html > head > title                 pass     pass                    agrees
+sensory.html  label-in-name                             button[aria-label="Orders"]         pass     pass                    agrees
 
-156 questions: 156 answered by the AI, 156 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+165 questions: 165 answered by the AI, 165 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 
