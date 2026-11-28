@@ -154,6 +154,7 @@ language.html raise-language-of-parts                   #review > p             
 language.html raise-language-of-parts                   #lang-ru                            fail     fail                    agrees
 language.html p-as-heading                              html > body > header > p:nth-of-t…  pass     pass                    agrees
 language.html page-title-patterns                       html > head > title                 pass     pass                    agrees
+language.html raise-language-of-parts                   #bordeaux                           pass     pass                    agrees
 
-155 questions: 155 answered by the AI, 155 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+156 questions: 156 answered by the AI, 156 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

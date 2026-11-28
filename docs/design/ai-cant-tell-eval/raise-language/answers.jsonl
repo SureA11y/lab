@@ -1,0 +1,39 @@
+{"id":"q14","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q140","verdict":"fail","confidence":0.95,"rationale":"The quoted phrase is French inside an English paragraph with no lang attribute marking it.","quote":"Allons, Madame plaisante!"}
+{"id":"q142","verdict":"fail","confidence":0.92,"rationale":"The French phrase is wrapped in lang=\"frrr\", which names no language, so it is effectively unmarked French in an English page.","quote":"Allons, Madame plaisante!"}
+{"id":"q144","verdict":"fail","confidence":0.93,"rationale":"The phrase is French but its span declares lang=\"es\" (Spanish), the wrong language.","quote":"Allons, Madame plaisante!"}
+{"id":"q146","verdict":"pass","confidence":0.85,"rationale":"Arabic text correctly declared with lang=\"ar\"; the language of parts is right (direction is a separate issue)."}
+{"id":"q205","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q206","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q214","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q215","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q230","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q231","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q232","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q247","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q258","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q259","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q260","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q279","verdict":"pass","confidence":0.93,"rationale":"The link text \"français\" is French and is marked lang=\"fr\", which is correct."}
+{"id":"q280","verdict":"pass","confidence":0.93,"rationale":"The link text \"français\" is French and is marked lang=\"fr\", which is correct."}
+{"id":"q293","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q294","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q303","verdict":"pass","confidence":0.95,"rationale":"\"eye-candy\" is an English expression in English text."}
+{"id":"q315","verdict":"pass","confidence":0.9,"rationale":"A French personal name, a proper name, and it is in any case marked lang=\"fr\", which is right."}
+{"id":"q325","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q337","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q338","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q339","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q375","verdict":"pass","confidence":0.95,"rationale":"English text in an English part; the quoted phrase is English, not another language."}
+{"id":"q403","verdict":"pass","confidence":0.92,"rationale":"The page declares no lang but is evidently English, and this text including \"Free penguins\" is English."}
+{"id":"q425","verdict":"pass","confidence":0.6,"rationale":"\"Les Garçons de la Plage\" is a band name in a ticket table, a proper name, which is exempt from 3.1.2."}
+{"id":"q426","verdict":"pass","confidence":0.6,"rationale":"\"Les Garçons de la Plage\" is a band name in a ticket table, a proper name, which is exempt from 3.1.2."}
+{"id":"q427","verdict":"pass","confidence":0.6,"rationale":"\"Les Garçons de la Plage\" is a band name in a ticket table, a proper name, which is exempt from 3.1.2."}
+{"id":"q574","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q575","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q576","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q577","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q578","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q579","verdict":"pass","confidence":0.9,"rationale":"French band name correctly marked lang=\"fr\"."}
+{"id":"q613","verdict":"fail","confidence":0.93,"rationale":"A full Spanish paragraph sits in a page that declares no lang and is evidently English, with nothing marking it as Spanish.","quote":"Accesible Universidad (UA) es una universidad ficticia, y esta es su página de ficción. Esta página está diseñada para demostrar una variedad de común de diseño web que se traducen en problemas de los visitantes con discapacidad no poder acceder al contenido o las características de una página web. Aunque el título en la parte superior de esta sección de la página sugiere que AU puede ser una institución de bienvenida, el diseño inaccesible de esta página envía el mensaje opuesto."}
+{"id":"q655","verdict":"pass","confidence":0.95,"rationale":"Spanish paragraph correctly marked lang=\"es\"."}

@@ -1,0 +1,686 @@
+[
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-with-partial-text-alternative.html",
+  "selector": "body > main > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "25% off sale"
+    ]
+   }
+  },
+  "text": "The image below contains a lot of information, such as which departments the sale is on. The text alternative in the alt attribute does not include this information, only a partial \"25% off sale\""
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-not-used-to-identify-change-of-language.html",
+  "selector": "body > main > p",
+  "status": "raised",
+  "quote": "Allons, Madame plaisante!",
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Allons, Madame plaisante!"
+    ]
+   }
+  },
+  "text": "Mother, he's asking you to go. He's saying, \"Allons, Madame plaisante!\""
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-used-to-identify-change-of-language-but-with-invalid-value.html",
+  "selector": "body > main > p > span",
+  "status": "raised",
+  "quote": "Allons, Madame plaisante!",
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "langInvalid": "frrr",
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "frrr"
+   }
+  },
+  "text": "\"Allons, Madame plaisante!\""
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-lang-attribute-used-to-identify-change-of-language-but-with-wrong-language.html",
+  "selector": "body > main > p > span",
+  "status": "raised",
+  "quote": "Allons, Madame plaisante!",
+  "facts": {
+   "lang": "es",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "es"
+   }
+  },
+  "text": "\"Allons, Madame plaisante!\""
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/language-of-content-text-language-changed-without-required-change-in-direction.html",
+  "selector": "body > main > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "ar",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "ar"
+   }
+  },
+  "text": "الإعفاء الإلكتروني من التأشيرة"
+ },
+ {
+  "page": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-1-prev-next/",
+  "selector": "#main > div > div > section:nth-of-type(4) > ul:nth-of-type(1) > li:nth-of-type(4) > ul > li:nth-of-type(3)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Stop Automatic Slide Show"
+    ]
+   }
+  },
+  "text": "If the carousel is rotating, the button's accessible name is \"Stop Automatic Slide Show\", informing screen reader users that the slides are changing in addition to providing a way to stop the changes."
+ },
+ {
+  "page": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-1-prev-next/",
+  "selector": "#main > div > div > section:nth-of-type(4) > ul:nth-of-type(1) > li:nth-of-type(4) > ul > li:nth-of-type(4)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Start Automatic Slide Show"
+    ]
+   }
+  },
+  "text": "If the carousel is not rotating, the accessible name of the button is \"Start Automatic Slide Show\"."
+ },
+ {
+  "page": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-2-tablist/",
+  "selector": "#main > div > div > section:nth-of-type(6) > section:nth-of-type(1) > div > table > tbody > tr > td:nth-of-type(3) > ul > li:nth-of-type(1)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Start automatic slide show"
+    ]
+   }
+  },
+  "text": "If automatic rotation is Paused, the label is \"Start automatic slide show\"."
+ },
+ {
+  "page": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-2-tablist/",
+  "selector": "#main > div > div > section:nth-of-type(6) > section:nth-of-type(1) > div > table > tbody > tr > td:nth-of-type(3) > ul > li:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Stop automatic slide show"
+    ]
+   }
+  },
+  "text": "If the carousel is rotating automatically, the label is \"Stop automatic slide show\"."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/notifications/",
+  "selector": "#main > p:nth-of-type(13)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "expiry date"
+    ]
+   }
+  },
+  "text": "The example below shows a form with two input fields. The first input field, “username”, is used to register a username. The second input field, “expiry date”, is used to provide a date for when the registration expires."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/notifications/",
+  "selector": "#main > aside:nth-of-type(19) > div > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "live region"
+    ]
+   }
+  },
+  "text": "The displayed message in this example is coded using a <span> element that has an aria-live attribute with the value polite. The contents of this so called “live region” are conveyed to screen readers and other assistive technology. The value “polite” de-emphasizes the importance of the message and "
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/notifications/",
+  "selector": "#main > aside:nth-of-type(24) > div > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "live region"
+    ]
+   }
+  },
+  "text": "The displayed message in this example is coded using a <span> element that has an aria-live attribute with the value assertive. The contents of this so called “live region” is conveyed to screen readers and other assistive technology. The value “assertive” emphasizes the importance of the message an"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/textual/",
+  "selector": "#main > p:nth-of-type(4)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Web Accessibility Initiative"
+    ]
+   }
+  },
+  "text": "The following image is the logo for the Web Accessibility Initiative. It is not part of a link, so the text alternative is “Web Accessibility Initiative”. There’s no need to mention that it is a logo."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/functional/",
+  "selector": "#main > aside:nth-of-type(1) > div > p:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "magnifying lens",
+     "Example.com homepage",
+     "Example.com logo"
+    ]
+   }
+  },
+  "text": "For instance, as shown in examples below, the text alternative should be “print this page” rather than “(image of a) printer”, “search” rather than “magnifying lens” or “Example.com homepage” rather than “Example.com logo”."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/functional/",
+  "selector": "#main > p:nth-of-type(1) > a",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Logo image within link text"
+    ]
+   }
+  },
+  "text": "“Logo image within link text” example"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/functional/",
+  "selector": "#main > p:nth-of-type(3)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "new window"
+    ]
+   }
+  },
+  "text": "In this example, the image follows text within a link to inform users that the link will open in a new window. It has the text alternative “new window” to convey the meaning of the icon:"
+ },
+ {
+  "page": "https://www.w3.org/WAI/media/av/",
+  "selector": "#controls > ul > li:nth-of-type(3) > ul > li:nth-of-type(2) > a",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Français"
+ },
+ {
+  "page": "https://www.w3.org/WAI/media/av/",
+  "selector": "#top > div > div > nav:nth-of-type(2) > ul > li:nth-of-type(2) > a",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Français"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/informative/",
+  "selector": "#main > p:nth-of-type(5)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Word document"
+    ]
+   }
+  },
+  "text": "In this example, a document is available to download in three different formats identified by format icons within text links. They have the text alternatives “HTML”, “Word document”, and “PDF” to distinguish the file type for each link:"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/informative/",
+  "selector": "#main > aside:nth-of-type(15) > div > ol > li:nth-of-type(1) > p > a:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Functional Images: Logo image within link text"
+    ]
+   }
+  },
+  "text": "“Functional Images: Logo image within link text”"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/decorative/",
+  "selector": "#main > aside:nth-of-type(1) > div > ul > li:nth-of-type(3)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "eye-candy"
+    ]
+   }
+  },
+  "text": "Illustrative of adjacent text but not contributing information (“eye-candy”);"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/groups/",
+  "selector": "#fig13 > span",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Séraphin Médéric Mieusement"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/imagemap/",
+  "selector": "#main > p:nth-of-type(1)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Davy Jones: Chairman"
+    ]
+   }
+  },
+  "text": "The following organizational chart is used to provide links to each director’s home page. The text alternative for the image is “Board of Directors and related staff:”. Each linked <area> has a text alternative to identify the individual – for example, “Davy Jones: Chairman”. The text alternative fo"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/instructions/",
+  "selector": "#main > p:nth-of-type(1)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Forms Mode"
+    ]
+   }
+  },
+  "text": "Important: Screen readers often switch to “Forms Mode” when they are processing content within a <form> element. In this mode they usually only read aloud form elements such as <input>, <select>, <textarea>, <legend>, and <label>. It is critical to include form instructions in ways that can be read "
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/instructions/",
+  "selector": "#main > p:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Forms Mode"
+    ]
+   }
+  },
+  "text": "Where relevant, provide overall instructions that apply to the entire form. For example, indicate any required and optional input, allowed data formats, and timing limitations. Provide such instructions before the <form> element to ensure that it is read aloud by screen readers before they switch to"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/instructions/",
+  "selector": "#main > p:nth-of-type(6)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Expiration Date",
+     "MM/YYYY"
+    ]
+   }
+  },
+  "text": "In the example below, the required format for the “Expiration Date” is indicated by “MM/YYYY” within the same label:"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/menus/structure/",
+  "selector": "#main > p:nth-of-type(9)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Current Page:"
+    ]
+   }
+  },
+  "text": "In the following example, the menu item has the invisible text “Current Page:” and the <a> element is replaced by a <span> with a class current:"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/before/home.html",
+  "selector": "#page > table > tbody > tr > td > table > tbody > tr:nth-of-type(2) > td:nth-of-type(2) > table:nth-of-type(2) > tbody > tr > td:nth-of-type(5) > table > tbody > tr:nth-of-type(4) > td > table > tbody > tr > td > div",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "pageLang": null,
+   "guess": {
+    "by": "quote",
+    "quotes": [
+     "Free penguins"
+    ]
+   }
+  },
+  "text": "\"Free penguins\" slogan at zoo benefit concert causes confusion among city rockers. Adjective or verb? Read More..."
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/before/tickets.html",
+  "selector": "#main > table:nth-of-type(3) > tbody > tr:nth-of-type(3) > td:nth-of-type(1) > b",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "pageLang": null,
+   "guess": {
+    "by": "words",
+    "language": "fr",
+    "words": 2,
+    "ownWords": 0,
+    "of": 5
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/before/tickets.html",
+  "selector": "#main > table:nth-of-type(3) > tbody > tr:nth-of-type(6) > td:nth-of-type(1) > b",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "pageLang": null,
+   "guess": {
+    "by": "words",
+    "language": "fr",
+    "words": 2,
+    "ownWords": 0,
+    "of": 5
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/before/tickets.html",
+  "selector": "#main > table:nth-of-type(3) > tbody > tr:nth-of-type(9) > td:nth-of-type(1) > b",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "pageLang": null,
+   "guess": {
+    "by": "words",
+    "language": "fr",
+    "words": 2,
+    "ownWords": 0,
+    "of": 5
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#sffloat1 > p:nth-of-type(1) > em > strong > span",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#sfdatetable > tbody > tr:nth-of-type(2) > td:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#content > table > caption > span",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#c7",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#c10",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://www.w3.org/WAI/demos/bad/after/tickets.html",
+  "selector": "#c13",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "fr",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "fr"
+   }
+  },
+  "text": "Les Garçons de la Plage"
+ },
+ {
+  "page": "https://projects.accesscomputing.uw.edu/au/before.html",
+  "selector": "#main > p:nth-of-type(2)",
+  "status": "raised",
+  "quote": "Accesible Universidad (UA) es una universidad ficticia, y esta es su página de ficción. Esta página está diseñada para demostrar una variedad de común de diseño web que se traducen en problemas de los visitantes con discapacidad no poder acceder al contenido o las características de una página web. ",
+  "facts": {
+   "lang": "en",
+   "langDeclared": false,
+   "pageLang": null,
+   "guess": {
+    "by": "words",
+    "language": "es",
+    "words": 22,
+    "ownWords": 0,
+    "of": 79
+   }
+  },
+  "text": "Accesible Universidad (UA) es una universidad ficticia, y esta es su página de ficción. Esta página está diseñada para demostrar una variedad de común de diseño web que se traducen en problemas de los visitantes con discapacidad no poder acceder al contenido o las características de una página web. "
+ },
+ {
+  "page": "https://projects.accesscomputing.uw.edu/au/after.html",
+  "selector": "#main > div:nth-of-type(2) > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "lang": "es",
+   "langDeclared": true,
+   "pageLang": "en",
+   "guess": {
+    "by": "declared",
+    "declaredLang": "es"
+   }
+  },
+  "text": "Accesible Universidad (UA) es una universidad ficticia, y esta es su página de ficción. Esta página está diseñada para demostrar una variedad de común de diseño web que se traducen en problemas de los visitantes con discapacidad no poder acceder al contenido o las características de una página web. "
+ }
+]

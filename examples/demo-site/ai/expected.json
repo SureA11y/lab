@@ -1085,6 +1085,13 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Our partners - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/language.html",
+      "check": "raise-language-of-parts",
+      "target": "#bordeaux",
+      "expected": "pass",
+      "why": "A French paragraph that declares lang=\"fr\": the declared language is right, nothing to raise."
     }
   ]
 }

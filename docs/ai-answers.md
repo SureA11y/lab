@@ -304,7 +304,12 @@ one success criterion at a time. Built so far: **3.1.2 language of parts**.
 
 1. **The lab picks the places** (no model): for 3.1.2, text whose script or
    common words do not fit the language of its part of the page (its own
-   `lang`, an ancestor's, or the page's), at most 15 a page.
+   `lang`, an ancestor's, or the page's; with none declared, the language
+   the page is evidently written in), every part that declares a language
+   of its own (is it right? an invalid code names none), and short quoted
+   phrases with none of the part's common words; at most 15 a page. Text
+   in the page's own language under a wrong page `lang` is 3.1.1's, and
+   left out.
 2. **The AI is asked about each**, as for the "can't tell" questions (the
    same server settings, preview, masking and call budget, after those
    questions): is this a passage in another language, not a name, a term or

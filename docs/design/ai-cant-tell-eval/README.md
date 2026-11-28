@@ -1170,3 +1170,47 @@ user chose for raised items is 30 labelled items per criterion and 90% of
 them real. The review's new section is covered by unit tests of what it
 reads and writes (`collectRaised`, `confirmedByCriterion`), not yet by a
 browser test of the dialog.
+
+## 3.1.2 on real pages (2026-11-28)
+
+`examples/specs/ai-raise-language.spec.json`: `raise: ["3.1.2"]` over the
+171 pages of the evaluation sites (all the GOV.UK audit pages, the W3C
+Before and After demo, the WAI tutorials, the APG examples, UW), as a
+preview; [raise-language/](raise-language/) (`places.json`: every place the
+finder picked, with its status; `labels.json` written before the answers).
+
+**The finder, fixed on the way, in three rounds:**
+
+1. The first run picked 52 places, nearly all ordinary English on pages
+   with no `lang` or a wrong one for the whole page (3.1.1's problem, not
+   3.1.2's), and spelled-out letters ("C-H-O-K-E") counted as Portuguese.
+2. Skipping parts with no declared language found nothing at all: UW's
+   unmarked Spanish paragraph sits on a page with no `lang`. A part with no
+   declared language is now compared with the language the page is
+   evidently written in (`langDeclared: false` in the facts), and a part in
+   the page's dominant language is left out when only the page's `lang` is
+   wrong. One-letter words are not counted.
+3. GOV.UK's three 3.1.2 test pages were still missed: their French is one
+   short quotation ("Allons, Madame plaisante!"), which no word count can
+   tell. Two more kinds of place: **a part with its own `lang`** other than
+   the page's, or an invalid one ("frrr", which names no language): is it
+   right? And **a quoted phrase** of 2 to 12 words with none of its part's
+   common words.
+
+Then 39 places: 22 quotations, 13 parts with their own `lang`, 4 by word
+count. **Labels** (before any answer): 4 fail (GOV.UK's quotation with no
+`lang`, with `lang="frrr"` and with `lang="es"`; UW's Spanish paragraph), 35
+pass (English quotations in the tutorials and APG pages, correctly declared
+parts, a French photographer's name, and the W3C band "Les Garçons de la
+Plage" unmarked: WCAG's Understanding excepts proper names, though W3C's own
+repaired page marks it, a judgement noted).
+
+**Answered blind: 4 raised, all 4 real; the 35 others not raised; every
+quote found in its element; none open.** The demo's language page (now 6
+places, the correctly declared French paragraph added, not raised) agrees
+6 of 6; the demo is **156 of 156**.
+
+What this does not measure: problems the finder never picks (recall beyond
+its places), which only a person reading the pages can count; and enough
+raised items for trust (the user's rule: 30 labelled raised items per
+criterion, 90% real; 4 so far, all real).

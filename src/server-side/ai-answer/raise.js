@@ -27,7 +27,7 @@ const RAISE = Object.freeze({
         title: 'Language of parts',
         tier: 0,
         evidence: ['element', 'context', 'reported'],
-        question: "WCAG 3.1.2 (AA): is this text, or a passage in it, in another language than the one the page gives it (`reported.lang`: the language of this part, from its own or an ancestor's `lang`; `reported.guess`: what the lab's word count suggests), so a screen reader would read it with the wrong pronunciation? Exceptions: proper names (people, places, brands, titles of works), technical terms, words of no clear language, and words or phrases that have become part of the surrounding language (\"café\", \"déjà vu\" in English). Answer \"fail\" when a passage of words is in another language and nothing marks it with its own `lang`; then give the exact words in \"quote\", as they appear, and the language in \"why\". Answer \"pass\" when the text is in its part's language, or what differs is one of the exceptions. \"unsure\" when you cannot tell.",
+        question: "WCAG 3.1.2 (AA): is this text, or a passage in it, in another language than the one the page gives it (`reported.lang`: the language of this part, from its own or an ancestor's `lang`, or, when `reported.langDeclared` is false, the language the page is evidently written in, since it declares none (`reported.langInvalid`: a lang value that names no language, which declares nothing); `reported.guess`: why the lab picked it: `words` or `script` (what its count suggests), `declared` (the part declares a language of its own, `declaredLang`: is it the right one?), or `quote` (a quoted phrase with none of its part's common words)), so a screen reader would read it with the wrong pronunciation? Exceptions: proper names (people, places, brands, titles of works), technical terms, words of no clear language, and words or phrases that have become part of the surrounding language (\"café\", \"déjà vu\" in English). Answer \"fail\" when a passage of words is in another language and nothing marks it with its own `lang`; then give the exact words in \"quote\", as they appear, and the language in \"why\". A part whose own `lang` names the wrong language, or no language, fails too: quote the words it covers. Answer \"pass\" when the text is in its part's language (a declared one that is right included), or what differs is one of the exceptions. \"unsure\" when you cannot tell.",
         howToCheck: {
             steps: [
                 'Read the text and decide which language each passage is in.',
@@ -74,9 +74,12 @@ function languageOfPartsInPage(max) {
         ['Devanagari', /[ऀ-ॿ]/g, ['hi', 'mr', 'ne']],
         ['Thai', /[฀-๿]/g, ['th']],
     ];
-    const primary = (l) => String(l || '').trim().toLowerCase().split('-')[0];
+    // A language's primary subtag; an invalid one (not two or three letters)
+    // determines no language, so it counts as none declared.
+    const primary = (l) => { const p = String(l || '').trim().toLowerCase().split('-')[0]; return /^[a-z]{2,3}$/.test(p) ? p : ''; };
     const pageLang = primary(document.documentElement.getAttribute('lang'));
     const langOf = (el) => { const c = el.closest('[lang]'); return c ? primary(c.getAttribute('lang')) : ''; };
+    const invalidLangOf = (el) => { const c = el.closest('[lang]'); const raw = c ? c.getAttribute('lang') : null; return raw !== null && raw.trim() && !primary(raw) ? raw.slice(0, 40) : null; };
     const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
     const selectorOf = (el) => {
         if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
@@ -117,27 +120,60 @@ function languageOfPartsInPage(max) {
         if (el.closest('script, style, code, pre, kbd, samp, svg, [aria-hidden="true"], [hidden]') || !shown(el)) return;
         const text = String(el.innerText || '').replace(/\s+/g, ' ').trim();
         if (text.length < 2) return;
-        const lang = langOf(el) || pageLang;
-        // No declared language: nothing to compare a part with (that is
-        // 3.1.1, the page's language).
+        // The part's language: declared (its own or an ancestor's lang, else
+        // the page's); with none declared, the language the page is evidently
+        // written in (a passage in another one still fails 3.1.2; the missing
+        // page lang itself is 3.1.1's).
+        const declared = langOf(el) || pageLang;
+        const lang = declared || dominant;
         if (!lang) return;
         const guess = guessOf(text, lang);
         if (!guess) return;
-        if (guess.by === 'words' && dominant && guess.language === dominant && lang === pageLang) return;
-        found.push({ el, text, lang, guess });
+        // Text in the page's own language under a wrong page lang: 3.1.1's.
+        if (guess.by === 'words' && dominant && guess.language === dominant && declared === pageLang) return;
+        found.push({ el, text, lang, declared: !!declared, invalid: invalidLangOf(el), guess });
     };
     for (const el of document.querySelectorAll(BLOCK)) take(el);
     for (const el of document.querySelectorAll(INLINE)) take(el);
+    const usable = (el) => !el.closest('script, style, code, pre, kbd, samp, svg, [aria-hidden="true"], [hidden]') && shown(el);
+    // A part that declares a language of its own, other than the page's (or
+    // one that names none): is the declared language right?
+    for (const el of document.querySelectorAll('body [lang]')) {
+        if (found.length >= max * 3 || !usable(el) || found.some((f) => f.el === el)) continue;
+        const raw = el.getAttribute('lang');
+        const own = primary(raw);
+        if (own && own === pageLang) continue;
+        const text = String(el.innerText || '').replace(/\s+/g, ' ').trim();
+        if (text.length < 2) continue;
+        found.push({ el, text, lang: own || pageLang || dominant || '', declared: !!own, invalid: own ? null : String(raw || '').slice(0, 40), guess: { by: 'declared', declaredLang: String(raw || '').slice(0, 40) } });
+    }
+    // A short quoted phrase with none of its part's common words: often an
+    // expression in another language ("Allons, Madame plaisante!").
+    const QUOTE = /["“„«]([^"“”„«»]{3,120})["”»]/g;
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n && found.length < max * 3; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || !usable(el) || found.some((f) => f.el === el)) continue;
+        const lang = langOf(el) || pageLang || dominant;
+        if (!lang || !STOP[lang]) continue;
+        const quotes = [...String(n.nodeValue).matchAll(QUOTE)].map((m) => m[1].trim()).filter((q) => {
+            const w = q.toLowerCase().match(/\p{L}{2,}/gu) || [];
+            return w.length >= 2 && w.length <= 12 && !w.some((x) => STOP[lang].includes(x));
+        });
+        if (!quotes.length) continue;
+        const text = String(el.innerText || '').replace(/\s+/g, ' ').trim();
+        found.push({ el, text, lang, declared: !!(langOf(el) || pageLang), invalid: invalidLangOf(el), guess: { by: 'quote', quotes: quotes.slice(0, 3) } });
+    }
     // The smallest element that holds the run: an element gives way to a
     // flagged one inside it for the same language or script, or that holds
     // most of its text.
-    const kind = (g) => g.script || g.language;
+    const kind = (g) => g.script || g.language || g.by;
     const keep = found.filter((f) => !found.some((g) => g !== f && f.el.contains(g.el) && (kind(g.guess) === kind(f.guess) || g.text.length >= f.text.length * 0.6)));
     return keep.slice(0, max).map((f) => ({
         selector: selectorOf(f.el),
         html: f.el.outerHTML.slice(0, 1500),
         text: f.text.slice(0, 1000),
-        facts: { lang: f.lang || null, pageLang: pageLang || null, guess: f.guess },
+        facts: { lang: f.lang || null, langDeclared: f.declared, ...(f.invalid ? { langInvalid: f.invalid } : {}), pageLang: pageLang || null, guess: f.guess },
     }));
 }
 
