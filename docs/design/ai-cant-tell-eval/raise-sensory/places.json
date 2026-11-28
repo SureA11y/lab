@@ -1,0 +1,621 @@
+[
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/images-image-with-partial-text-alternative.html",
+  "selector": "body > main > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "The image below contains a lot of information, such as which departments the sale is on."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": []
+  },
+  "text": "The image below contains a lot of information, such as which departments the sale is on. The text alternative in the alt attribute does not include this information, only a partial \"25% off sale\""
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-very-small-text-found.html",
+  "selector": "body > main > p",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "This is some tiny text, much too small for some people to read"
+   ],
+   "words": {
+    "size": [
+     "tiny"
+    ]
+   },
+   "controls": []
+  },
+  "text": "This is some tiny text, much too small for some people to read"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/textual/",
+  "selector": "#main > aside:nth-of-type(14) > div > p:nth-of-type(1)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "To see the MathML example below, this Firefox plugin may be needed."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Images Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Example 1: Styled text with decorative effect"
+    },
+    {
+     "tag": "a",
+     "name": "Using an image"
+    },
+    {
+     "tag": "a",
+     "name": "Using CSS3"
+    },
+    {
+     "tag": "a",
+     "name": "Example 2: Image of text used as an unlinked logo"
+    },
+    {
+     "tag": "a",
+     "name": "Example 3: Mathematical expressions"
+    },
+    {
+     "tag": "a",
+     "name": "Using images"
+    },
+    {
+     "tag": "a",
+     "name": "Using MathML"
+    },
+    {
+     "tag": "a",
+     "name": "CSS Transforms"
+    },
+    {
+     "tag": "a",
+     "name": "CSS Fonts"
+    },
+    {
+     "tag": "a",
+     "name": "vendor prefixes"
+    },
+    {
+     "tag": "a",
+     "name": "Functional Images: Image used alone as a linked logo"
+    }
+   ]
+  },
+  "text": "Most web browsers need plugins to render MathML correctly – especially for the new MathML 3.0 features used in this example. To see the MathML example below, this Firefox plugin may be needed."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/images/decorative/",
+  "selector": "#main > aside:nth-of-type(1) > div > p:nth-of-type(4)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "The examples below show how to use the alt attribute when decorative images are provided using the <img> element."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Images Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "informative"
+    },
+    {
+     "tag": "a",
+     "name": "Example 1: Image used as part of page design"
+    },
+    {
+     "tag": "a",
+     "name": "Example 2: Decorative image as part of a text link"
+    },
+    {
+     "tag": "a",
+     "name": "Example 3: Image with adjacent text alternative"
+    },
+    {
+     "tag": "a",
+     "name": "Example 4: Image used for ambiance (eye-candy)"
+    },
+    {
+     "tag": "a",
+     "name": "Crocus bulbs"
+    },
+    {
+     "tag": "a",
+     "name": "informative"
+    },
+    {
+     "tag": "a",
+     "name": "H2: Combining adjacent image and text links for the same res"
+    },
+    {
+     "tag": "a",
+     "name": "H67: Using null alt text and no title attribute on img eleme"
+    },
+    {
+     "tag": "a",
+     "name": "Previous: Informative Images"
+    },
+    {
+     "tag": "a",
+     "name": "Next: Functional Images"
+    }
+   ]
+  },
+  "text": "The examples below show how to use the alt attribute when decorative images are provided using the <img> element. Where possible, decorative images should be provided using CSS background images instead."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/labels/",
+  "selector": "#main > p:nth-of-type(2)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "Web browsers provide the label as a larger clickable area, for example, to select or activate the control."
+   ],
+   "words": {
+    "size": [
+     "larger"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels explicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding label text"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding the label element"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-label"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-labelledby"
+    },
+    {
+     "tag": "a",
+     "name": "Using the title attribute"
+    },
+    {
+     "tag": "a",
+     "name": "Note on hiding elements"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels implicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Labeling buttons"
+    },
+    {
+     "tag": "a",
+     "name": "Visual position of label text"
+    },
+    {
+     "tag": "a",
+     "name": "Form field controls for mobile"
+    }
+   ]
+  },
+  "text": "A label and a form control should be associated with each other either implicitly or explicitly. Web browsers provide the label as a larger clickable area, for example, to select or activate the control. It also ensures that assistive technology can refer to the correct label when presenting a form "
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/labels/",
+  "selector": "#main > p:nth-of-type(7)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "This approach is well supported by screen readers and other assistive technology, but, unlike the title attribute (see below), the information is not conveyed to visual users."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels explicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding label text"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding the label element"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-label"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-labelledby"
+    },
+    {
+     "tag": "a",
+     "name": "Using the title attribute"
+    },
+    {
+     "tag": "a",
+     "name": "Note on hiding elements"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels implicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Labeling buttons"
+    },
+    {
+     "tag": "a",
+     "name": "Visual position of label text"
+    },
+    {
+     "tag": "a",
+     "name": "Form field controls for mobile"
+    }
+   ]
+  },
+  "text": "The aria-label attribute can also be used to identify form controls. This approach is well supported by screen readers and other assistive technology, but, unlike the title attribute (see below), the information is not conveyed to visual users. The approach should therefore only be used when the lab"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/labels/",
+  "selector": "#main > p:nth-of-type(8)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "This approach is well supported by screen readers and other assistive technology, but, unlike the title attribute (see below), the information is not conveyed to visual users."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels explicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding label text"
+    },
+    {
+     "tag": "a",
+     "name": "Hiding the label element"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-label"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-labelledby"
+    },
+    {
+     "tag": "a",
+     "name": "Using the title attribute"
+    },
+    {
+     "tag": "a",
+     "name": "Note on hiding elements"
+    },
+    {
+     "tag": "a",
+     "name": "Associating labels implicitly"
+    },
+    {
+     "tag": "a",
+     "name": "Labeling buttons"
+    },
+    {
+     "tag": "a",
+     "name": "Visual position of label text"
+    },
+    {
+     "tag": "a",
+     "name": "Form field controls for mobile"
+    }
+   ]
+  },
+  "text": "The aria-labelledby attribute can also be used to identify form controls. This approach is well supported by screen readers and other assistive technology, but, unlike the title attribute (see below), the information is not conveyed to visual users. The approach should therefore only be used when th"
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/instructions/",
+  "selector": "#main > p:nth-of-type(3)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "In the example below, form instructions indicate how required fields are marked, the expected format for the main data fields, and where to find additional help for each input."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Overall instructions"
+    },
+    {
+     "tag": "a",
+     "name": "In-line instructions"
+    },
+    {
+     "tag": "a",
+     "name": "Providing instructions within labels"
+    },
+    {
+     "tag": "a",
+     "name": "Providing instructions outside labels"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-labelledby"
+    },
+    {
+     "tag": "a",
+     "name": "Using aria-describedby"
+    },
+    {
+     "tag": "a",
+     "name": "Placeholder text"
+    },
+    {
+     "tag": "a",
+     "name": "Styling"
+    },
+    {
+     "tag": "input",
+     "name": "Expiration date (MM/YYYY):"
+    },
+    {
+     "tag": "input",
+     "name": "Expiration date:"
+    },
+    {
+     "tag": "a",
+     "name": "Note on hiding elements"
+    }
+   ]
+  },
+  "text": "In the example below, form instructions indicate how required fields are marked, the expected format for the main data fields, and where to find additional help for each input."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#main > p:nth-of-type(4)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "In the example below, there are three radio buttons that allow the user to choose an output format."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Associating related controls with fieldset"
+    },
+    {
+     "tag": "a",
+     "name": "Radio buttons"
+    },
+    {
+     "tag": "a",
+     "name": "Checkboxes"
+    },
+    {
+     "tag": "a",
+     "name": "Related fields"
+    },
+    {
+     "tag": "a",
+     "name": "Associating related controls with WAI-ARIA"
+    },
+    {
+     "tag": "a",
+     "name": "Grouping items in select elements"
+    },
+    {
+     "tag": "input",
+     "name": "txt"
+    },
+    {
+     "tag": "input",
+     "name": "csv"
+    },
+    {
+     "tag": "input",
+     "name": "HTML"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    }
+   ]
+  },
+  "text": "In the example below, there are three radio buttons that allow the user to choose an output format. Radio button groups should always be grouped using <fieldset>."
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#main > p:nth-of-type(10)",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "sentences": [
+    "In the example below, users can choose from lectures in one of three courses."
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "a",
+     "name": "Forms Tutorial"
+    },
+    {
+     "tag": "a",
+     "name": "Associating related controls with fieldset"
+    },
+    {
+     "tag": "a",
+     "name": "Radio buttons"
+    },
+    {
+     "tag": "a",
+     "name": "Checkboxes"
+    },
+    {
+     "tag": "a",
+     "name": "Related fields"
+    },
+    {
+     "tag": "a",
+     "name": "Associating related controls with WAI-ARIA"
+    },
+    {
+     "tag": "a",
+     "name": "Grouping items in select elements"
+    },
+    {
+     "tag": "input",
+     "name": "txt"
+    },
+    {
+     "tag": "input",
+     "name": "csv"
+    },
+    {
+     "tag": "input",
+     "name": "HTML"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    }
+   ]
+  },
+  "text": "For select elements with groups of options, the optgroup element can be used to indicate such groups. The label attribute of the optgroup element is used to provide a label for the group. This is especially useful for lists with many related options. In the example below, users can choose from lectu"
+ },
+ {
+  "page": "https://projects.accesscomputing.uw.edu/au/before.html",
+  "selector": "#captcha > p",
+  "status": "raised",
+  "quote": "Please enter the two words you see below, separated by a space",
+  "facts": {
+   "sentences": [
+    "Please enter the two words you see below, separated by a space"
+   ],
+   "words": {
+    "position": [
+     "below"
+    ]
+   },
+   "controls": [
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "on"
+    },
+    {
+     "tag": "input",
+     "name": "Submit"
+    }
+   ]
+  },
+  "text": "Please enter the two words you see below, separated by a space"
+ }
+]

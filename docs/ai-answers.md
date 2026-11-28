@@ -300,7 +300,11 @@ never sent to the model (only whether a field holds a value).
 ## Raised by the AI (`raise`)
 
 Phase 2 of the AI support: the AI looks for problems where no rule looks,
-one success criterion at a time. Built so far: **3.1.2 language of parts**.
+one success criterion at a time. Built so far: **3.1.2 language of parts**
+and **1.3.3 sensory characteristics** (instructions that point at something
+only by its colour, shape, size, position or sound: "click the green
+button"; for 1.3.3 the lab picks English sentences that ask the user to act
+or look and point by such words, with the controls near them).
 
 1. **The lab picks the places** (no model): for 3.1.2, text whose script or
    common words do not fit the language of its part of the page (its own

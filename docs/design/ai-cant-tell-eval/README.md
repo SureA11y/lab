@@ -1215,3 +1215,34 @@ What this does not measure: problems the finder never picks (recall beyond
 its places), which only a person reading the pages can count; and enough
 raised items for trust (the user's rule: 30 labelled raised items per
 criterion, 90% real; 4 so far, all real).
+
+## Phase 2: 1.3.3 sensory characteristics (2026-11-28)
+
+The second criterion (`raise: ["1.3.3"]`; `"reading"` now holds 3.1.2 and
+1.3.3). The finder (`sensoryCharacteristicsInPage` in `raise.js`) picks
+English sentences that point at something by colour, shape, size, position
+or sound: a verb asking the user to act or look (click, use, see, find...)
+with a thing (button, icon, box...) or a position, or a thing said to be
+somewhere ("the times are in the box on the right"); with them, the
+buttons, links and fields near the sentence, by name.
+
+**The demo** gains a sensory page (`examples/demo-site/ai/sensory.html`):
+three instructions that point only by look or place ("click the green
+button", "use the round icon on the right", "the times are in the box on
+the right": raise) and their twins that also name the thing ("the green
+Save button", "the Orders button at the top right", "see Opening hours on
+the right": not), and a product's colours, which the finder rightly does
+not pick. All 6 as expected, each raised one quoted; the demo is **165 of
+165**.
+
+**Real pages** (`examples/specs/ai-raise-sensory.spec.json`, the same 171
+pages; [raise-sensory/](raise-sensory/)): 11 places, all labelled pass
+before the answers: "the example below" and "see below" pointing at what
+follows in reading order (which 1.3.3's Understanding accepts), "tiny text"
+and "a larger clickable area" as descriptions, and UW's CAPTCHA, "Please
+enter the two words you see below", labelled pass for 1.3.3 (its problem is
+the CAPTCHA, 1.1.1). **10 agree; the AI raised the CAPTCHA instruction** at
+0.7 ("relies on seeing"): a judgement for a person, kept as labelled. So on
+real pages 1.3.3 has 1 raised item, not real by the label. The sites have no
+real 1.3.3 failure to find; a site with instructions like "click the green
+button" is needed (ask the user for hosts).

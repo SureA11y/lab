@@ -1,0 +1,11 @@
+{"id": "q14", "verdict": "pass", "confidence": 0.85, "rationale": "The sentence describes the image that follows; it does not ask the user to use or find anything by position."}
+{"id": "q185", "verdict": "pass", "confidence": 0.95, "rationale": "\"Tiny\" describes the text itself; nothing is identified for the user to use or find."}
+{"id": "q237", "verdict": "pass", "confidence": 0.85, "rationale": "The target is named as the MathML example (under the Using MathML heading) and the plugin link has its own text; \"below\" is not the only cue."}
+{"id": "q286", "verdict": "pass", "confidence": 0.85, "rationale": "Descriptive lead-in to examples that have named headings (Example 1, Example 2...); no control is identified only by position."}
+{"id": "q313", "verdict": "pass", "confidence": 0.95, "rationale": "\"Larger\" describes browser behaviour, not something the user must locate."}
+{"id": "q314", "verdict": "pass", "confidence": 0.85, "rationale": "The reference names the title attribute, which has its own section (Using the title attribute); \"see below\" is supplementary."}
+{"id": "q315", "verdict": "pass", "confidence": 0.85, "rationale": "The reference names the title attribute, which has its own section (Using the title attribute); \"see below\" is supplementary."}
+{"id": "q321", "verdict": "pass", "confidence": 0.85, "rationale": "Descriptive lead-in to an example box headed Example; it names what the example contains rather than relying only on position."}
+{"id": "q337", "verdict": "pass", "confidence": 0.85, "rationale": "It names the example (three radio buttons for output format, legend Output format) under the Radio buttons heading; position is not the only cue."}
+{"id": "q338", "verdict": "pass", "confidence": 0.85, "rationale": "Descriptive lead-in to the example under the Grouping items in select elements heading, naming its content (lectures in three courses)."}
+{"id": "q586", "verdict": "fail", "confidence": 0.7, "rationale": "The instruction points to the words only as what you \"see below\"; the captcha image has no alt or label, so the target is identified only by visual position and appearance.", "quote": "Please enter the two words you see below, separated by a space"}

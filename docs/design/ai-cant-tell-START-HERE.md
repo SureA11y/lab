@@ -25,13 +25,15 @@ Read, in this order:
 Everything is committed and pushed (last code change: `1522737`, the 3.1.2
 finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
 measured on 171 real pages (4 raised, all real), and the review's new
-section has a browser test; next is 1.3.3 (see "Where to pick up").
+section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
+places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
+CAPTCHA instruction). Next is 3.3.2 (see "Where to pick up").
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **156 of 156** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **165 of 165** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.
@@ -175,7 +177,13 @@ towards nothing until a person confirms; the AI only flags, never passes).
    - **The review's "Raised by the AI" section: browser test done**
      (`app-boot.browserspec.js`: a report with a raised item opens, the
      section shows it, Confirm counts it).
-   - **Then 1.3.3, 3.3.2, 1.3.1**, in the user's order, each the same way:
+   - **1.3.3: built and measured** (eval README, "Phase 2: 1.3.3";
+     `raise-sensory/`). The evaluation sites have no real 1.3.3 failure:
+     more cases need a site with instructions like "click the green
+     button" (ask the user for hosts). UW's CAPTCHA instruction ("the two
+     words you see below"), raised by the AI, labelled pass for 1.3.3
+     (1.1.1's problem): a judgement for a person.
+   - **Then 3.3.2, 1.3.1**, in the user's order, each the same way:
      a finder in `raise.js` (`FINDERS`, read only, bounded), an entry in
      `RAISE` (question, evidence, howToCheck), `GROUP_READING` extended, a
      demo page with planted problems and clean twins (expected `fail` =
