@@ -22,9 +22,9 @@ Read, in this order:
 
 ## State (2026-11-28)
 
-Everything is committed and pushed (last code change: `796c112`: the focus
-walk reads a control's label, and `heading-order`'s question; the rest since
-`279df36` is evaluation runs and docs). **Phase 1 of the
+Everything is committed and pushed (last code change: `7825d1d`, phase 2's
+first criterion, 3.1.2). **Phase 2 has started** (see "Where to pick up").
+**Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
@@ -127,87 +127,72 @@ it):
    One judgement left for a person: WAI's bold "Techniques:" paragraphs
    (`p-as-heading` 87%). **`trust.md`: 8 of 40 checks trusted**
    (`css-hidden-focus`, `landmark-unique` new).
+11. **Phase 2 designed, agreed and started (2026-11-28).** The design is in
+   the roadmap ("Phase 2 design"), with the user's four answers: option
+   `raise: [criteria]` (or `"reading"`), a confirmed item becomes a fail of
+   its criterion with its source marked, trust at 30 labelled raised items
+   and 90% real per criterion, order 3.1.2, 1.3.3, 3.3.2, 1.3.1. **3.1.2
+   language of parts is built** (eval README, "Phase 2 begins"): demo 5 of
+   5, not yet on real pages.
 
 **The plan** (`ai-cant-tell-roadmap.md`): phase 1, the AI for every "can't
 tell" from the rules, then phase 2, criteria no rule can automate (decisions
 1 and 2: AI-raised items in a section of their own, unconfirmed, counting
 towards nothing until a person confirms; the AI only flags, never passes).
 
-**Where to pick up**, in this order:
+**Where to pick up**, in this order. The main line is phase 2; items 2 to
+4 wait on the user or run beside it.
 
-1. **Real sites for the new families, on hosts the user must allow.** The
-   environment's allowed hosts (www.w3.org, projects.accesscomputing.uw.edu,
-   alphagov.github.io, design-system.service.gov.uk) are used up for these
-   families (items 8 and 9 above): no page there leaves an `aria-invalid`
-   field without a shown, tied message, and none has autoplay or animation
-   the engine sees. **Ask the user** to allow hosts with such pages (sites
-   with known form-error problems, real `<video>`/`<audio>`, carousels,
-   live regions). Then: survey as a preview, label the
-   new-family questions before reading any answer, answer blind (with and
-   without the paste or pictures where they apply), score, record in the
-   eval README and START-HERE, rerun `trust-table.js`. A sign-in form for
-   the paste needs a test system the user names (`A11Y_AI_FORM_HOSTS`).
-   **Found on the way, for the engine (decision 4's repository):** a
-   carousel rotated by a script timer (the APG examples) is not seen by
-   `moving-content-pausable`, which reads CSS and Web Animations only.
-2. **The engine's tree lane (decision 4): parked** (see the top of State):
-   nothing to settle on the sites we reach; build it when a site with web
-   components comes up, in `SureA11y/core`.
-3. **Polish** (the roadmap's list): a person's labels (Next, item 1), a run
-   through the lab's own Claude call with a real key (item 2), more cases
-   for link text, field labels and bold as heading, the open walk's open
-   points (item 7).
-
-Without the user, what can go on, in this order:
-
-- **Top up the checks closest to trust** on the allowed hosts: the rows of
-  `trust.md` that say "N of 30 cases" (`focus-visible-element`,
-  `focus-contrast-element`, `keyboard-element` 12 each,
-  `mouse-only-event-handlers` and `svg-text-alternative-quality` 13 and 11,
-  `td-has-header` 12...). `p-as-heading` has its cases but needs a person
-  on the "Techniques:" judgement (item 10 above).
-- **Radios the walk never reaches:** a radio group is one Tab stop and
-  arrow keys move within it, so the walk (Tab only) leaves the other radios
-  open (16 in the Design System run). Settling them means pressing arrow
-  keys, which also checks the radio: it changes the page, so it would be an
-  opt-in step like the open walk (press, read the focus change, put the
-  checked radio back, checked by the fingerprint). Design it before
-  building; the same would reach menu items and tabs (the open walk's open
-  points, Next item 7).
-  Same method: preview, label every question before reading answers, blind
-  answers, score, a run folder in `ai-cant-tell-eval/`, its name added to
-  `QUESTION_RUNS` in `trust-table.js`, rerun it, record in the eval README
-  and here. Prefer cases that can fail: every label of the Design System
-  run was pass, which tests no wrong pass.
-- **Phase 2's design: drafted** (2026-11-28) in the roadmap, "Phase 2
-  design: a draft for the user to agree": candidates found by lab-side
-  finders, one AI question each, items quoted and checked against the page,
-  shown apart until a person confirms. **The user answered its four
-  questions on 2026-11-28** (all recommended: `raise: [criteria]`, a
-  confirmed item becomes a finding with its source marked, trust at 30
-  items and 90% real, order 3.1.2, 1.3.3, 3.3.2, 1.3.1).
-- **Phase 2 started: 3.1.2 built** (2026-11-28; eval README, "Phase 2
-  begins"). `src/server-side/ai-answer/raise.js`: the criteria
-  (`RAISE`, `raiseCriteriaOf`), the finder (`languageOfPartsInPage`, read
-  only), the status of a place (`statusOf`: raised only for a sure fail
-  whose quote is in the element). Wired at the end of `answerCantTells`
-  (after the "can't tell" questions, same budget); every place in
-  `canonical.aiRaised`, dropped if the pass changed the page. Review:
-  `collectRaised` and the "Raised by the AI, not confirmed" section in
-  `ai-review.js` (Confirm = `aiReview` verdict fail, Dismiss = pass);
-  `confirmedByCriterion` adds confirmed items as fails marked `raised`.
-  `answer-offline.js apply` and `ai-demo-score.js` read raised places.
-  Demo 155 of 155 (5 language places). **Next:** 3.1.2 on real pages
-  (survey and WAI tutorials, labelled first; then a browser test of the
-  review's new section), then 1.3.3 sensory characteristics, 3.3.2, 1.3.1,
-  each the same way: a finder in `raise.js`, an entry in `RAISE`, a demo
-  page with planted problems and clean twins, real pages, trust at 30 items
-  and 90% real.
-
-4. **Phase 2**, once the user agrees phase 1 is done: start with what is
-   already read (roadmap, "Phase 2", group 1: language of parts, sensory
-   characteristics, structure shown only visually, missing format
-   instructions).
+1. **Phase 2, criterion by criterion** (no user needed):
+   - **3.1.2 on real pages first.** Run `raise: ["3.1.2"]` as a preview over
+     the survey's pages (`ai-answers-survey-pictures.spec.json`, with
+     `"raise": ["3.1.2"]` added to its steps, or a spec of its own) and the
+     WAI tutorials (`ai-answers-wai-tutorials.spec.json`; WAI marks its own
+     language changes, so a raise there is likely false). Label every
+     place the finder picked before reading answers (`canonical.aiRaised`
+     of the payload: selector, text, facts), answer blind
+     (`answer-offline.js prompts`; raise prompts ask for a `quote`), apply
+     (`answer-offline.js apply` recomputes each place's status), score:
+     raised and real (precision, the trust rule: 30 items, 90%), raised
+     and not real, real and missed, quote not found. A run folder in
+     `ai-cant-tell-eval/`; record in the eval README and here. If the
+     finder picks too much or too little (single words, names, menus of
+     languages), tune `languageOfPartsInPage` in `raise.js` with a browser
+     test case for each change.
+   - **A browser test of the review's "Raised by the AI" section** (open
+     `openAiReview` on a payload with raised items, confirm one, see
+     `confirmedByCriterion` hold it). A first try, serving the repo with a
+     local static server and opening a scratch page in headless Chromium,
+     was refused by the session's permission check; write it instead as a
+     browser spec in the existing style (as `app-boot.browserspec.js` loads
+     the app), or ask the user.
+   - **Then 1.3.3, 3.3.2, 1.3.1**, in the user's order, each the same way:
+     a finder in `raise.js` (`FINDERS`, read only, bounded), an entry in
+     `RAISE` (question, evidence, howToCheck), `GROUP_READING` extended, a
+     demo page with planted problems and clean twins (expected `fail` =
+     raised, `pass` = not), unit and browser tests, real pages, the user
+     guide's "Raised by the AI". Candidate finders are in the roadmap's
+     table (1.3.3: instructions with shape, colour, position or sound
+     words; 3.3.2: fields with a format and no hint; 1.3.1: text that looks
+     like a list, table or heading and is not marked up as one).
+2. **Real sites for phase 1's new families, on hosts the user must allow**:
+   the allowed hosts (www.w3.org, projects.accesscomputing.uw.edu,
+   alphagov.github.io, design-system.service.gov.uk) have no `aria-invalid`
+   field without a shown, tied message, no autoplay and no animation the
+   engine sees. Ask for hosts with form errors, media, carousels, live
+   regions. A sign-in form for the paste needs a test system the user
+   names (`A11Y_AI_FORM_HOSTS`). **For the engine:** a carousel rotated by a
+   script timer is not seen by `moving-content-pausable`.
+3. **The engine's tree lane (decision 4): parked** (top of State).
+4. **Polish beside it:** a person's labels (Next, item 1), a run with a real
+   key (item 2), the checks short of trust (`trust.md` rows "N of 30
+   cases": the per-element focus checks 12 each, `mouse-only-event-handlers`
+   13, `td-has-header` 12, `svg-text-alternative-quality` 11), the
+   "Techniques:" judgement for a person (`p-as-heading` 87%), and radios
+   the walk never reaches (an opt-in arrow-key step, like the open walk,
+   to design first). Same evaluation method as always: preview, label
+   first, blind answers, score, a run folder, `QUESTION_RUNS` in
+   `trust-table.js`, rerun it, record. Prefer cases that can fail.
 
 | Step | Checks | Demo | Real cases |
 | --- | --- | --- | --- |
@@ -288,6 +273,11 @@ Without the user, what can go on, in this order:
     Evidence for keyboard and focus order; the review lists each control
     pressed in a sentence. User guide: "Opening menus and dialogs"; design
     note: "Opening what the page opens".
+- **Phase 2, raised by the AI** (2026-11-28): `raise.js` (finders, the
+  criteria, statuses), the end of `answerCantTells`, `canonical.aiRaised`,
+  the review's "Raised by the AI, not confirmed" (`collectRaised`,
+  Confirm/Dismiss into `aiReview`), confirmed items in
+  `confirmedByCriterion`; user guide "Raised by the AI".
 - **Pictures, forms, media** (2026-11-27): `pictures: true` (with
   `A11Y_AI_PICTURES`), `forms: true` (with `A11Y_AI_FORM_HOSTS`), and the
   `field`, `paste` and `media` evidence; see State above and the user
@@ -306,15 +296,17 @@ Without the user, what can go on, in this order:
   examples README, this folder.
 - **The demo:** `examples/demo-site/ai/` (`reading.html`, `labels.html`,
   `structure.html`, `text.html`, `keyboard.html`, `measure.html`,
-  `forms.html`, `media.html`, `focus.html`, `dialog.html` for the open walk),
+  `forms.html`, `media.html`, `language.html` for phase 2, `focus.html`,
+  `dialog.html` for the open walk),
   `examples/specs/ai-answers.spec.json` (run it with `A11Y_AI_PICTURES=localhost
   A11Y_AI_FORM_HOSTS=localhost`), the correct answers in
-  `expected.json`, `examples/ai-demo-score.js`. 148 questions, including a Help
+  `expected.json` (a raised place: `fail` = raised, `pass` = not),
+  `examples/ai-demo-score.js`. 155 questions, including a Help
   link that shows focus from a script (2.4.7, 1.4.11 and 2.4.13 pass) and a
   modal dialog a keyboard user cannot close (keyboard and focus order fail,
   found by the open walk).
   Evaluated blind, a model answering the lab's exact prompts outside the lab
-  (`ai-cant-tell-spike/answer-offline.js`): **148 of 148**
+  (`ai-cant-tell-spike/answer-offline.js`): **155 of 155**
   (`ai-cant-tell-eval/demo/`). Clear cases by design: it shows the pipeline,
   not real-site accuracy.
 - **Real sites,** built with documented accessibility problems (the WAI
@@ -524,7 +516,7 @@ Items 1 to 3b need the user; the rest can be done without. Item 4 points to
   `<body>` or in `<head>`, which the evidence never includes.
 - The demo workflow's call budget (`budget.calls`, per run) must cover every
   question: when cases are added, a page left open with `budget-calls` means
-  the budget, not the AI (it is 200 now, for 148 questions).
+  the budget, not the AI (it is 240 now, for 155 questions).
 - Re-scoring after a change: a prompt that comes out identical can keep its
   earlier blind answer (match the runs' `questions.jsonl` by prompt text);
   only new or changed prompts need answering again.
