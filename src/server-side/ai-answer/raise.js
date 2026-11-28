@@ -93,7 +93,9 @@ function languageOfPartsInPage(max) {
             const n = (text.match(re) || []).length;
             if (n >= 3 && !langs.includes(lang)) return { by: 'script', script: name, letters: n };
         }
-        const words = (text.toLowerCase().match(/\p{L}+/gu) || []);
+        // One-letter words are left out: they are as often initials or
+        // spelled-out letters ("C-H-O-K-E") as words.
+        const words = (text.toLowerCase().match(/\p{L}{2,}/gu) || []);
         if (words.length < 3 || (lang && !LATIN.includes(lang))) return null;
         const count = {};
         for (const [l, list] of Object.entries(STOP)) count[l] = words.filter((w) => list.includes(w)).length;
@@ -102,6 +104,11 @@ function languageOfPartsInPage(max) {
         if (!best || best[1] < 2 || best[1] < own * 1.5 + 1) return null;
         return { by: 'words', language: best[0], words: best[1], ownWords: own, of: words.length };
     };
+    // The language most of the page is written in, by the same word count:
+    // a part in it whose declared language differs has a page-level problem
+    // (a wrong or missing lang on the page, 3.1.1), not one of its parts.
+    const bodyGuess = guessOf(String(document.body ? document.body.innerText : '').slice(0, 20000), pageLang);
+    const dominant = bodyGuess && bodyGuess.by === 'words' ? bodyGuess.language : null;
     const BLOCK = 'p, li, blockquote, q, td, th, dd, dt, figcaption, caption, label, h1, h2, h3, h4, h5, h6, legend, summary';
     const INLINE = 'a, button, em, i, cite, span, b, strong, small, abbr, mark';
     const found = [];
@@ -111,8 +118,12 @@ function languageOfPartsInPage(max) {
         const text = String(el.innerText || '').replace(/\s+/g, ' ').trim();
         if (text.length < 2) return;
         const lang = langOf(el) || pageLang;
+        // No declared language: nothing to compare a part with (that is
+        // 3.1.1, the page's language).
+        if (!lang) return;
         const guess = guessOf(text, lang);
         if (!guess) return;
+        if (guess.by === 'words' && dominant && guess.language === dominant && lang === pageLang) return;
         found.push({ el, text, lang, guess });
     };
     for (const el of document.querySelectorAll(BLOCK)) take(el);

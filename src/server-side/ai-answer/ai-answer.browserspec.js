@@ -174,6 +174,18 @@ test('the language-of-parts finder picks text in another language or script, not
     await page.close();
 });
 
+test('the language-of-parts finder leaves page-level language problems to 3.1.1, and one-letter words out', async () => {
+    const page = await browser.newPage();
+    const run = async (html) => { await page.setContent(html); const { findCandidates } = require('./raise'); return (await findCandidates(page, '3.1.2')).map((f) => f.selector); };
+    const english = '<p id="a">Our garden tools are made to last, and we deliver them to your door with care.</p><p id="b">The shop is open every day of the week, and you can call us at any time.</p>';
+    assert.deepEqual(await run(`<html><title>x</title><body>${english}</body></html>`), [], 'no lang: nothing to compare with');
+    assert.deepEqual(await run(`<html lang="fr"><title>x</title><body>${english}</body></html>`), [], 'the whole page in English under lang="fr"');
+    assert.deepEqual(await run('<html lang="en"><title>x</title><body><p id="c">Call the hotline: C-H-O-K-E or 269 24653 for advice.</p></body></html>'), []);
+    const mixed = await run(`<html lang="en"><title>x</title><body>${english}<p id="es">Accesible Universidad es una universidad ficticia, y esta es su página de ficción para la gente.</p></body></html>`);
+    assert.deepEqual(mixed, ['#es']);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');
