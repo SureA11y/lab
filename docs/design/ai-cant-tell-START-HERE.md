@@ -22,8 +22,10 @@ Read, in this order:
 
 ## State (2026-11-28)
 
-Everything is committed and pushed (last code change: `7825d1d`, phase 2's
-first criterion, 3.1.2). **Phase 2 has started** (see "Where to pick up").
+Everything is committed and pushed (last code change: `1522737`, the 3.1.2
+finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
+measured on 171 real pages (4 raised, all real); next is a browser test of
+the review's new section, then 1.3.3 (see "Where to pick up").
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
@@ -152,23 +154,24 @@ towards nothing until a person confirms; the AI only flags, never passes).
 4 wait on the user or run beside it.
 
 1. **Phase 2, criterion by criterion** (no user needed):
-   - **3.1.2 on real pages: done** (item 11). More raised items for trust
-     need pages with unmarked language changes (multilingual sites: ask
-     the user for hosts). The method, kept for the next criteria: Run `raise: ["3.1.2"]` as a preview over
-     the survey's pages (`ai-answers-survey-pictures.spec.json`, with
-     `"raise": ["3.1.2"]` added to its steps, or a spec of its own) and the
-     WAI tutorials (`ai-answers-wai-tutorials.spec.json`; WAI marks its own
-     language changes, so a raise there is likely false). Label every
-     place the finder picked before reading answers (`canonical.aiRaised`
-     of the payload: selector, text, facts), answer blind
-     (`answer-offline.js prompts`; raise prompts ask for a `quote`), apply
-     (`answer-offline.js apply` recomputes each place's status), score:
-     raised and real (precision, the trust rule: 30 items, 90%), raised
-     and not real, real and missed, quote not found. A run folder in
-     `ai-cant-tell-eval/`; record in the eval README and here. If the
-     finder picks too much or too little (single words, names, menus of
-     languages), tune `languageOfPartsInPage` in `raise.js` with a browser
-     test case for each change.
+   - **3.1.2: built and measured** (item 11). More raised items for trust
+     (4 of 30) need pages with unmarked language changes: multilingual
+     sites, on hosts the user must allow. Rerun
+     `examples/specs/ai-raise-language.spec.json` after any change to the
+     finder.
+   - **The method for each criterion** (as 3.1.2 went): preview over the
+     evaluation sites with `raise: [sc]`; read every place the finder picked
+     (`canonical.aiRaised`: selector, text, facts) and **label them before
+     reading any answer**; answer blind (`answer-offline.js prompts`; raise
+     prompts ask for a `quote`); `answer-offline.js apply` (recomputes each
+     place's status); score raised and real (precision, the trust rule: 30
+     raised items, 90% real), raised and not real, real and not raised,
+     quote not found. Expect to fix the finder on the first real run:
+     3.1.2's picked plain text on pages with page-level problems, then
+     nothing, then missed short phrases; each fix with a browser test case
+     (`ai-answer.browserspec.js`). A run folder in `ai-cant-tell-eval/`
+     (as `raise-language/`, with `places.json`); record in the eval README
+     and here.
    - **A browser test of the review's "Raised by the AI" section** (open
      `openAiReview` on a payload with raised items, confirm one, see
      `confirmedByCriterion` hold it). A first try, serving the repo with a
