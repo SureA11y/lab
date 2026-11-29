@@ -29,6 +29,12 @@
 - [In a container](container.md): the runner, the app and a browser in one image.
 - [In GitHub Actions](ci-action.md): a check on every pull request.
 
+## The browser extension
+
+- [Publishing it](store/listing.md): the store listing, the permissions and
+  why, packaging (`npm run package:extension`) and the store images
+  (`npm run build:store-assets`). [Its privacy policy](store/privacy.md).
+
 ## Integrate
 
 - [The HTTP API](http-api.md): start runs and take their reports from another

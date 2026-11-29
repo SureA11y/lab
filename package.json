@@ -19,6 +19,8 @@
     "build:report": "node src/js/build-report-assets.cjs.js",
     "build:extension-shared": "node src/js/copy-shared-to-extension.cjs.js",
     "build:extension": "node src/js/build-extension.cjs.js",
+    "package:extension": "node src/js/package-extension.cjs.js",
+    "build:store-assets": "node src/scripts/store-assets.js",
     "build:guide": "node src/js/build-guide.cjs.js",
     "build:action-docs": "node src/js/generate-action-docs.cjs.js",
     "build:showcase": "node src/scripts/showcase.js",
