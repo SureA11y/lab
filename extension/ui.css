@@ -1016,6 +1016,8 @@ input:focus, textarea:focus, select:focus{
 .src-dialog-trigger,
 .src-dialog-close { display: inline-flex; align-items: center; justify-content: center; }
 .src-dialog-close { min-height: 36px; padding: var(--space-2) var(--space-3); }
+/* A longer word for Close (Schließen, Fermer) stays on one line. */
+.src-dialog-close { white-space: nowrap; flex: none; }
 .src-dialog-trigger { min-height: 28px; padding: var(--space-1) var(--space-3); font-size: var(--fs-xs); }
 
 .src-dialog-trigger:hover,
@@ -2020,6 +2022,11 @@ body.popup .scan-shortcut { display: none; }
 .empty-state-title { margin: 0 0 var(--space-1); font: 600 var(--fs-xl) var(--font-display); letter-spacing: -0.01em; color: var(--text-main); }
 .empty-state-text { margin: 0; max-width: 40ch; color: var(--text-muted); font-size: var(--fs-sm); }
 .empty-state-action { margin-top: var(--space-4); }
+/* Settings: the interface's and the findings' language, side by side. */
+.language-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.language-fields .field { margin: 0; }
+@media (max-width: 460px) { .language-fields { grid-template-columns: 1fr; } }
+#resultsLanguageHint { display: block; margin: var(--space-2) 0 0; }
 /* How it works: three numbered cards, side by side, one column when narrow. */
 .empty-steps {
     display: grid;

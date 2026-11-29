@@ -110,8 +110,12 @@
                 fresh.forEach(function (l) { labelled[l] = true; });
                 var tag = document.createElement('span');
                 tag.className = 'tag';
-                var text = fresh[0] + (countOf[fresh[0]] > 1 ? '  ·  ' + countOf[fresh[0]] + ' elements' : '');
-                if (fresh.length > 1) text += '  +' + (fresh.length - 1) + ' more';
+                // The words in the interface's language (opts.words), as
+                // the extension gives them: this runs in the page.
+                var words = opts.words || {};
+                var say = function (template, fallback, n) { return String(template || fallback).replace('{count}', String(n)); };
+                var text = fresh[0] + (countOf[fresh[0]] > 1 ? '  ·  ' + say(words.elements, '{count} elements', countOf[fresh[0]]) : '');
+                if (fresh.length > 1) text += '  ' + say(words.more, '+{count} more', fresh.length - 1);
                 tag.textContent = text;
                 tag.title = fresh.join('\n');
                 b.appendChild(tag);
@@ -191,9 +195,18 @@
 
     const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined });
 
-    function show(targets, { label = '', tone = 'fail', scroll = false } = {}) {
+    // The labels' words, from the interface's language: "{count} elements"
+    // (always 2 or more) and "+{count} more". Text only, kept short.
+    const wordsOf = (words) => {
+        if (!words || typeof words !== 'object') return undefined;
+        const out = {};
+        for (const k of ['elements', 'more']) if (typeof words[k] === 'string') out[k] = words[k].slice(0, 60);
+        return out;
+    };
+
+    function show(targets, { label = '', tone = 'fail', scroll = false, words } = {}) {
         const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS).map(clip);
-        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll });
+        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll, words: wordsOf(words) });
     }
 
     function clear() {
@@ -201,9 +214,9 @@
     }
 
     /** The kept highlights, all at once: each target with its own tone and label. */
-    function showPinned(targets) {
+    function showPinned(targets, { words } = {}) {
         const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS * 10).map(clip);
-        return list.length ? invocationIn(PINNED_ID, list, { pinned: true }) : invocationIn(PINNED_ID, [], { clear: true });
+        return list.length ? invocationIn(PINNED_ID, list, { pinned: true, words: wordsOf(words) }) : invocationIn(PINNED_ID, [], { clear: true });
     }
 
     function clearPinned() {

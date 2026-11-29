@@ -31,7 +31,8 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 
 **Category:** Developer Tools
 
-**Language:** English
+**Language:** English (the extension is also in German, Spanish, French and
+Japanese; a listing in those languages is still to write)
 
 **Description:**
 
@@ -58,7 +59,9 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 > • Scan a whole journey: each page or state joins the session.
 > • Export it as an HTML report anyone can open, a spreadsheet with one row
 >   per element, or a file for the surea11y lab, which compares runs over time.
-> • Findings in English, German, Spanish, French or Japanese.
+> • In English, German, Spanish, French or Japanese: the interface follows
+>   your browser's language, and the findings follow the interface, or each
+>   one you choose.
 > • Move through the findings from the keyboard: J and K, L to show one on
 >   the page, P to keep it highlighted.
 > • Scan part of a page, leave parts out, or apply CSS while scanning.

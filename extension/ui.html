@@ -33,7 +33,7 @@
         <div class="scan-meta">
             <button type="button" id="profileChip" class="profile-chip" aria-describedby="profileChipHint">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-                <span class="visually-hidden">Checks against: </span><span id="profileToggleValue">WCAG 2.2 AA</span>
+                <span class="visually-hidden">Checks against: </span><span id="profileToggleValue" translate="no">WCAG 2.2 AA</span>
             </button>
             <span id="profileChipHint" class="visually-hidden">Change it in Settings</span>
             <span class="scan-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd></span>
@@ -150,13 +150,13 @@
                 </button>
                 <ul id="exportMenu" class="menu" role="menu" aria-labelledby="download" hidden>
                     <li role="none"><button type="button" role="menuitem" data-export="json" tabindex="-1">
-                        <span class="menu-title">Lab session <span class="menu-ext">.json</span></span>
+                        <span class="menu-title">Lab session <span class="menu-ext" translate="no">.json</span></span>
                         <span class="menu-desc">Open it in the lab’s Open report, compare it later</span></button></li>
                     <li role="none"><button type="button" role="menuitem" data-export="html" tabindex="-1">
-                        <span class="menu-title">Report <span class="menu-ext">.html</span></span>
+                        <span class="menu-title">Report <span class="menu-ext" translate="no">.html</span></span>
                         <span class="menu-desc">One file to share, opens in any browser</span></button></li>
                     <li role="none"><button type="button" role="menuitem" data-export="csv" tabindex="-1">
-                        <span class="menu-title">Spreadsheet <span class="menu-ext">.csv</span></span>
+                        <span class="menu-title">Spreadsheet <span class="menu-ext" translate="no">.csv</span></span>
                         <span class="menu-desc">One row per element, for a tracker or Excel</span></button></li>
                 </ul>
             </div>
@@ -180,6 +180,39 @@
     <!-- What a scan checks against and how: kept between scans. -->
     <section id="panel-settings" class="tab-panel settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="-1" hidden>
         <div id="advancedContent" class="settings-content">
+            <!-- The interface's language and the findings': each kept
+                 between sessions (the extension's local storage). The
+                 interface follows the browser's until one is chosen; the
+                 findings follow the interface's until one is chosen. -->
+            <section class="settings-group" aria-labelledby="settingsLanguageTitle">
+                <h2 id="settingsLanguageTitle" class="settings-group-title">Language</h2>
+                <div class="language-fields">
+                    <div class="field">
+                        <label class="label" for="uiLanguage">Interface</label>
+                        <select id="uiLanguage">
+                            <option value="">Browser default</option>
+                            <option value="en" lang="en" translate="no">English</option>
+                            <option value="de" lang="de" translate="no">Deutsch</option>
+                            <option value="es" lang="es" translate="no">Español</option>
+                            <option value="fr" lang="fr" translate="no">Français</option>
+                            <option value="ja" lang="ja" translate="no">日本語</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="resultsLanguage">Results</label>
+                        <select id="resultsLanguage" aria-describedby="resultsLanguageHint">
+                            <option value="" selected>Same as the interface</option>
+                            <option value="en" lang="en" translate="no">English</option>
+                            <option value="de" lang="de" translate="no">Deutsch</option>
+                            <option value="es" lang="es" translate="no">Español</option>
+                            <option value="fr" lang="fr" translate="no">Français</option>
+                            <option value="ja" lang="ja" translate="no">日本語</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="resultsLanguageHint" class="field-hint">Results: rule titles, what failed, how to fix it and how to check it. Rules that judge wording go by the page’s own language.</p>
+            </section>
+
             <!-- What the scan checks against: one WCAG level (or none), and any
                  standards, as the lab's scan step offers them. The standards
                  of the packs the extension was built with are added at start. -->
@@ -189,7 +222,7 @@
                     <legend class="visually-hidden">Check against</legend>
                     <div class="profiles-groups">
                         <fieldset class="profiles-group">
-                            <legend>WCAG 2.2</legend>
+                            <legend translate="no">WCAG 2.2</legend>
                             <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-a"> Level A</label>
                             <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aa" checked> Level AA</label>
                             <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aaa"> Level AAA</label>
@@ -197,8 +230,8 @@
                         </fieldset>
                         <fieldset class="profiles-group" id="profileStandards">
                             <legend>Standards</legend>
-                            <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v4.1.1"> EN 301 549 V4.1.1</label>
-                            <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v3.2.1"> EN 301 549 V3.2.1</label>
+                            <label class="profiles-option" translate="no"><input type="checkbox" name="profileStandard" value="en301549-v4.1.1"> EN 301 549 V4.1.1</label>
+                            <label class="profiles-option" translate="no"><input type="checkbox" name="profileStandard" value="en301549-v3.2.1"> EN 301 549 V3.2.1</label>
                         </fieldset>
                     </div>
                     <p class="profiles-note" id="profileOverlap" hidden></p>
@@ -207,19 +240,6 @@
                 <div class="field field-checkbox">
                     <input id="includeBestPractice" type="checkbox" />
                     <label class="label-inline" for="includeBestPractice">Include best-practice rules <span class="field-hint">Advice beyond the standards, listed apart from the requirements.</span></label>
-                </div>
-                <!-- The language surea11y writes its findings in, as the lab's
-                     Results language: English is built in, the others are
-                     core's message files, loaded in the page when chosen. -->
-                <div class="field field-language">
-                    <label class="label" for="resultsLanguage">Results language <span class="field-hint">Rule titles, what failed and how to fix it. Rules that judge wording go by the page’s own language.</span></label>
-                    <select id="resultsLanguage">
-                        <option value="en" lang="en" selected>English</option>
-                        <option value="de" lang="de">Deutsch</option>
-                        <option value="es" lang="es">Español</option>
-                        <option value="fr" lang="fr">Français</option>
-                        <option value="ja" lang="ja">日本語</option>
-                    </select>
                 </div>
             </section>
 

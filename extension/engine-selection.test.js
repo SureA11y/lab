@@ -38,18 +38,19 @@ describe('engine registry', () => {
         assert.doesNotMatch(html, /id="engineSelect"/);
         const main = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
         assert.match(main, /const DEFAULT_EXTENSION_ENGINE_ID = '@surea11y';/);
-        assert.match(main, /engineOptions: \{ locale: resultsLanguage \}/);
-        assert.match(main, /let resultsLanguage = 'en';/);
+        assert.match(main, /engineOptions: \{ locale: resultsLanguage\(\) \}/);
+        assert.match(main, /function resultsLanguage\(\)/);
     });
 
     test('each results language offered has its message file and review dictionary, English built in', () => {
         const fs = require('node:fs');
         const path = require('node:path');
         const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
-        const select = html.match(/<select id="resultsLanguage">([^]*?)<\/select>/);
+        const select = html.match(/<select id="resultsLanguage"[^>]*>([^]*?)<\/select>/);
         assert.ok(select, 'Settings offers a results language');
-        const offered = [...select[1].matchAll(/value="([a-z]+)"/g)].map((m) => m[1]);
-        assert.deepEqual(offered, ['en', 'de', 'es', 'fr', 'ja']);
+        const offered = [...select[1].matchAll(/value="([a-z]*)"/g)].map((m) => m[1]);
+        assert.deepEqual(offered, ['', 'en', 'de', 'es', 'fr', 'ja']);
+        offered.shift();
         const vendor = path.join(__dirname, 'engines', 'vendor');
         for (const lang of offered) {
             assert.ok(fs.existsSync(path.join(vendor, 'review', lang + '.json')), 'review/' + lang + '.json');

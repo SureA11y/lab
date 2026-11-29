@@ -12,6 +12,14 @@ const { isoNow, makeLocalId } = SHARED;
 
 const DEFAULT_EXTENSION_ENGINE_ID = '@surea11y';
 
+// The interface's words in its language (ui-i18n.js, loaded by ui-loader.js),
+// English the key: t('Scan page'), t('{count, plural, one {# scan} other {# scans}}', { count }).
+function t(key, values) {
+    const i18n = globalThis.A11Y_I18N || (globalThis.A11Y_UI_I18N && globalThis.A11Y_UI_I18N.fallback);
+    if (i18n) return i18n.t(key, values);
+    return String(key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m));
+}
+
 function createFallbackExtensionUiEngineFacade() {
     return {
         getDefaultEngineId() {
@@ -287,7 +295,7 @@ function initUi() {
             let host = '';
             try { const u = new URL(tab.url); host = u.host + (u.pathname !== '/' ? u.pathname : ''); } catch { host = tab.url || ''; }
             targetPageUrl = tab.url || '';
-            if (targetTitleEl) targetTitleEl.textContent = tab.title || host || 'This page';
+            if (targetTitleEl) targetTitleEl.textContent = tab.title || host || t('This page');
             if (targetUrlEl) { targetUrlEl.textContent = host; targetUrlEl.title = tab.url || ''; }
             if (targetFaviconEl) {
                 const icon = tab.favIconUrl && /^(https?:|data:)/.test(tab.favIconUrl) ? tab.favIconUrl : '';
@@ -333,7 +341,7 @@ function initUi() {
             shots.choice !== ELEMENT_SHOTS_DEFAULT.choice || (shots.choice !== 'off' && shots.max !== ELEMENT_SHOTS_DEFAULT.max)
         ].filter(Boolean).length;
         badge.hidden = !applied;
-        badge.textContent = applied ? `${applied} applied` : '';
+        badge.textContent = applied ? t('{count} applied', { count: applied }) : '';
     }
     document.getElementById('advancedContent')?.addEventListener('input', syncAdvancedBadge);
     document.getElementById('advancedContent')?.addEventListener('change', syncAdvancedBadge);
@@ -438,7 +446,7 @@ function initUi() {
                     ? viewportRatio.toFixed(3)
                     : '';
 
-            metaText = /fullpage/i.test(mode) ? 'Full page' : 'Visible area';
+            metaText = /fullpage/i.test(mode) ? t('Full page') : t('Visible area');
 
             shotMeta.textContent = metaText;
         }
@@ -460,15 +468,15 @@ function initUi() {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'shotButton';
-                btn.setAttribute('aria-label', 'Open screenshot preview');
+                btn.setAttribute('aria-label', t('Open screenshot preview'));
 
                 btn.appendChild(shotBox);
 
                 btn.addEventListener('click', () => {
                     dialogApi.open({
                         src: shotImg.src,
-                        alt: 'Screenshot preview',
-                        title: 'Screenshot preview',
+                        alt: t('Screenshot preview'),
+                        title: t('Screenshot preview'),
                         meta: metaText
                     });
                 });
@@ -499,7 +507,7 @@ function initUi() {
             ? viewportRatio.toFixed(3)
             : '';
 
-        return /fullpage/i.test(mode) ? 'Full page' : 'Visible area';
+        return /fullpage/i.test(mode) ? t('Full page') : t('Visible area');
     }
 
     function makeScreenshotButton({ boxEl, imgEl, metaText, titleText }) {
@@ -613,7 +621,7 @@ function initUi() {
 
         const header = document.createElement('div');
         header.className = 'muted muted-block';
-        header.textContent = `Global findings, aggregated across all scans (${gf.length} rule(s))`;
+        header.textContent = t('Global findings, aggregated across all scans ({count, plural, one {# rule} other {# rules}})', { count: gf.length });
         outEl.appendChild(header);
 
         const row = document.createElement('div');
@@ -636,7 +644,7 @@ function initUi() {
         const pseudoScan = {
             id: 'global',
             scanId: 'global',
-            label: 'Global findings',
+            label: t('Global findings'),
             url: (payload && payload.url) ? String(payload.url) : null,
             canonical: { findings: gf }
         };
@@ -659,7 +667,7 @@ function initUi() {
         if (!css) return;
 
         try {
-            setStatus('Previewing custom CSS on the page...');
+            setStatus(t('Previewing custom CSS on the page…'));
             const tab = await getTargetTab();
             if (!tab || !tab.id) throw new Error('No target tab');
 
@@ -668,15 +676,15 @@ function initUi() {
             syncCustomCssButtons();
             await saveCustomCssState();
 
-            setStatus('Preview applied. Remove it when done, or run a scan (it will be applied automatically either way).');
+            setStatus(t('Preview applied. Remove it when done, or run a scan (it will be applied automatically either way).'));
         } catch (e) {
-            setStatus(`Could not preview custom CSS: ${String(e && e.message ? e.message : e)}`);
+            setStatus(t('Could not preview custom CSS: {error}', { error: String(e && e.message ? e.message : e) }));
         }
     });
 
     customCssRemoveBtn?.addEventListener('click', async () => {
         try {
-            setStatus('Removing custom CSS preview...');
+            setStatus(t('Removing custom CSS preview…'));
             const tab = await getTargetTab();
             if (!tab || !tab.id) throw new Error('No target tab');
 
@@ -685,9 +693,9 @@ function initUi() {
             syncCustomCssButtons();
             await saveCustomCssState();
 
-            setStatus('Preview removed.');
+            setStatus(t('Preview removed.'));
         } catch (e) {
-            setStatus(`Could not remove custom CSS preview: ${String(e && e.message ? e.message : e)}`);
+            setStatus(t('Could not remove custom CSS preview: {error}', { error: String(e && e.message ? e.message : e) }));
         }
     });
 
@@ -767,7 +775,7 @@ function initUi() {
         if (!tab || !tab.id) throw new Error('No target tab');
 
         pickerActive = true;
-        setStatus('Picker active. Use arrows, Enter, Escape in this panel. Click in page to select.');
+        setStatus(t('Picker active. Use arrows, Enter, Escape in this panel. Click in page to select.'));
 
         const sessionId = String(Date.now()) + ':' + Math.random().toString(16).slice(2);
         const payload = {
@@ -841,9 +849,9 @@ function initUi() {
                     const selectorType = pickerBtn.getAttribute('data-selector-type');
                     try { pickerBtn.blur(); } catch {}
                     await startPicker(target, selectorType);
-                    setStatus('Pick an element in the page, press Escape to cancel.');
+                    setStatus(t('Pick an element in the page, press Escape to cancel.'));
                 } catch (err) {
-                    setStatus('Picker failed.');
+                    setStatus(t('Picker failed.'));
                     console.warn(err);
                 }
                 return;
@@ -858,7 +866,7 @@ function initUi() {
                 try {
                     const target = clearBtnLocal.getAttribute('data-selector');
                     clearSelectorField(target);
-                    setStatus('Cleared.');
+                    setStatus(t('Cleared.'));
                 } catch (err) {
                     console.warn(err);
                 }
@@ -877,7 +885,7 @@ function initUi() {
                         typeof msg.value === 'string' ? msg.value : msg.selector,
                         msg.selectorType
                     );
-                    setStatus('Selector added.');
+                    setStatus(t('Selector added.'));
                 } catch {}
             });
         }
@@ -967,7 +975,7 @@ function initUi() {
         runBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
         document.getElementById('panel-results')?.classList.toggle('is-scanning', !!busy);
         const text = runBtn.querySelector('.btn-scan-text');
-        if (text) text.textContent = busy ? 'Scanning…' : 'Scan page';
+        if (text) text.textContent = busy ? t('Scanning…') : t('Scan page');
     }
 
     // Results shows its empty state until there is something to show.
@@ -992,21 +1000,21 @@ function initUi() {
         box.className = 'error-box';
         const title = document.createElement('p');
         title.className = 'error-box-title';
-        title.textContent = 'The scan could not finish';
+        title.textContent = t('The scan could not finish');
         const msg = document.createElement('p');
         msg.className = 'error-box-text';
         msg.textContent = /Cannot access|chrome:\/\/|cannot be scripted|extensions gallery|about:/i.test(detail)
-            ? 'The browser does not let extensions read this page (a browser or store page). Open a website and scan again.'
+            ? t('The browser does not let extensions read this page (a browser or store page). Open a website and scan again.')
             : firstLine;
         const more = document.createElement('details');
         const sum = document.createElement('summary');
-        sum.textContent = 'Technical details';
+        sum.textContent = t('Technical details');
         const pre = document.createElement('pre');
         pre.textContent = detail;
         more.append(sum, pre);
         box.append(title, msg, more);
         out.appendChild(box);
-        setStatus('The scan failed.', 'error');
+        setStatus(t('The scan failed.'), 'error');
         selectTab('results');
     }
 
@@ -1064,19 +1072,19 @@ function initUi() {
         const summary = document.getElementById('profileSummary');
         if (summary) {
             summary.textContent = ids.length
-                ? `This scan checks: ${ids.map(targetLabelOf).join(' + ')}`
-                : 'Choose a WCAG level or a standard.';
+                ? t('This scan checks: {targets}', { targets: ids.map(targetLabelOf).join(' + ') })
+                : t('Choose a WCAG level or a standard.');
         }
         // On the Profile's toggle, seen folded too.
         const onToggle = document.getElementById('profileToggleValue');
-        if (onToggle) onToggle.textContent = ids.length ? ids.map(targetLabelOf).join(' + ') : 'none chosen';
+        if (onToggle) onToggle.textContent = ids.length ? ids.map(targetLabelOf).join(' + ') : t('none chosen');
         const note = document.getElementById('profileOverlap');
         const wcag = ids.find((id) => globalThis.A11Y_CONFORMANCE_TARGETS?.isWcagTarget(id));
         const restated = wcag ? ids.filter((id) => RESTATES_WCAG.has(id)) : [];
         if (note) {
             note.hidden = !restated.length;
             note.textContent = restated.length
-                ? `${restated.map(targetLabelOf).join(' and ')} restate${restated.length === 1 ? 's' : ''} WCAG Level A and AA: beside ${targetLabelOf(wcag)} the scan checks those criteria again, under the standard’s name.`
+                ? t('{standards} restates WCAG Level A and AA: beside {wcag} the scan checks those criteria again, under the standard’s name.', { count: restated.length, standards: restated.map(targetLabelOf).join(t(' and ')), wcag: targetLabelOf(wcag) })
                 : '';
         }
     }
@@ -1155,22 +1163,42 @@ function initUi() {
         };
     }
 
-    // The language surea11y writes its findings and steps in (Settings,
-    // kept between scans): English, or one of core's message files.
+    // The languages (Settings), each kept between sessions in the
+    // extension's local storage: the interface's (uiLanguage; ui-loader.js
+    // reads it before the markup loads, so a change reloads the page), and
+    // the findings' (resultsLanguage), which follows the interface's until
+    // one is chosen. English, or one of core's message files.
     const RESULTS_LANGUAGES = ['en', 'de', 'es', 'fr', 'ja'];
+    const uiLanguageSelect = document.getElementById('uiLanguage');
     const resultsLanguageSelect = document.getElementById('resultsLanguage');
-    let resultsLanguage = 'en';
-    async function loadResultsLanguage() {
-        const data = await sessionGet(['resultsLanguage']);
-        const saved = data && typeof data.resultsLanguage === 'string' ? data.resultsLanguage : '';
-        resultsLanguage = RESULTS_LANGUAGES.includes(saved) ? saved : 'en';
-        if (resultsLanguageSelect) resultsLanguageSelect.value = resultsLanguage;
+    const localStore = api.storage && api.storage.local;
+    let resultsLanguageChoice = '';
+    function interfaceLocale() {
+        const loc = globalThis.A11Y_I18N ? globalThis.A11Y_I18N.lang : 'en';
+        return RESULTS_LANGUAGES.includes(loc) ? loc : 'en';
     }
-    resultsLanguageSelect?.addEventListener('change', async () => {
-        resultsLanguage = RESULTS_LANGUAGES.includes(resultsLanguageSelect.value) ? resultsLanguageSelect.value : 'en';
-        try { await sessionSet({ resultsLanguage }); } catch {}
+    // The language a scan asks for: the one chosen, else the interface's.
+    function resultsLanguage() {
+        return RESULTS_LANGUAGES.includes(resultsLanguageChoice) ? resultsLanguageChoice : interfaceLocale();
+    }
+    async function loadLanguages() {
+        const data = localStore ? await localStore.get(['uiLanguage', 'resultsLanguage']) : {};
+        const ui = data && typeof data.uiLanguage === 'string' ? data.uiLanguage : '';
+        if (uiLanguageSelect) uiLanguageSelect.value = [...uiLanguageSelect.options].some((o) => o.value === ui) ? ui : '';
+        const results = data && typeof data.resultsLanguage === 'string' ? data.resultsLanguage : '';
+        resultsLanguageChoice = RESULTS_LANGUAGES.includes(results) ? results : '';
+        if (resultsLanguageSelect) resultsLanguageSelect.value = resultsLanguageChoice;
+    }
+    uiLanguageSelect?.addEventListener('change', async () => {
+        try { await localStore?.set({ uiLanguage: uiLanguageSelect.value }); } catch {}
+        // The markup is translated as it loads: load it again.
+        location.reload();
     });
-    loadResultsLanguage().catch(() => {});
+    resultsLanguageSelect?.addEventListener('change', async () => {
+        resultsLanguageChoice = RESULTS_LANGUAGES.includes(resultsLanguageSelect.value) ? resultsLanguageSelect.value : '';
+        try { await localStore?.set({ resultsLanguage: resultsLanguageChoice }); } catch {}
+    });
+    loadLanguages().catch(() => {});
 
     async function loadProfile() {
         await loadBuiltStandards();
@@ -1271,11 +1299,11 @@ function initUi() {
         // "Don't check WCAG" and no standard: nothing to check against, and
         // the scan would check WCAG 2.2 AA after all.
         if (!selectedProfiles().length) {
-            setStatus('Choose a WCAG level or a standard to check against.', 'error');
+            setStatus(t('Choose a WCAG level or a standard to check against.'), 'error');
             selectTab('settings');
             return;
         }
-        setStatus('Scanning the page…', 'busy');
+        setStatus(t('Scanning the page…'), 'busy');
         setBusy(true);
         selectTab('results');
 
@@ -1308,7 +1336,7 @@ function initUi() {
             // Auto-inject custom CSS just for this run (if textarea has content)
             const cssForThisRun = getCustomCssText();
             if (cssForThisRun) {
-                setStatus('Injecting custom CSS for this run...');
+                setStatus(t('Applying custom CSS for this scan…'));
                 await removeCustomCss(tab.id).catch(() => {});
                 await injectOrReplaceCustomCss(tab.id, cssForThisRun);
                 didAutoInjectCustomCss = true;
@@ -1330,7 +1358,7 @@ function initUi() {
                     packs: builtPackNames,
                     // Pictures of the elements it flags (element-screenshots.js).
                     elementScreenshots: elementShotChoices(),
-                    engineOptions: { locale: resultsLanguage }
+                    engineOptions: { locale: resultsLanguage() }
                 }
             });
 
@@ -1342,7 +1370,7 @@ function initUi() {
 
             const label = String(labelInput.value || '').trim() || null;
 
-            setStatus('Preparing canonical scan...');
+            setStatus(t('Preparing the results…'));
 
             const pageUrl = (res && res.page && typeof res.page.url === 'string' && res.page.url)
                 ? res.page.url
@@ -1492,7 +1520,10 @@ function initUi() {
             ISSUES_TABLE.renderInto(out, scanObj, { enableDialogs: true });
 
             const fails = failingCountOf(scanObj);
-            setStatus(`Scan done: ${fails ? `${fails} ${fails === 1 ? 'failure' : 'failures'}` : 'no failures'}. This session has ${count} ${count === 1 ? 'scan' : 'scans'}.`, fails ? 'info' : 'ok');
+            setStatus(t('Scan done: {result}. {session}', {
+                result: fails ? t('{count, plural, one {# failure} other {# failures}}', { count: fails }) : t('no failures'),
+                session: t('This session has {count, plural, one {# scan} other {# scans}}.', { count })
+            }), fails ? 'info' : 'ok');
         } catch (e) {
             showError(e);
         } finally {
@@ -1515,6 +1546,13 @@ function initUi() {
     // page, scrolled to and kept until another is shown. Only in the page
     // the finding was found on: a finding of another page is not looked for.
     const HIGHLIGHT = globalThis.A11Y_PAGE_HIGHLIGHT;
+    // The words on the page's labels, in the interface's language: the
+    // highlight runs in the page, which has no translations of its own.
+    const highlightWords = () => ({
+        // Shown only for two elements or more.
+        elements: t('{count} elements on the page'),
+        more: t('+{count} more')
+    });
     let highlightKey = '';
     let highlightPinned = false;
     let highlightTimer = 0;
@@ -1539,14 +1577,14 @@ function initUi() {
     function showHighlight({ targets, label, tone, pageUrl, scroll }) {
         if (!HIGHLIGHT || !targets || !targets.length) return false;
         if (!onScannedPage(pageUrl)) {
-            if (scroll) setStatus('This finding is on another page. Open that page to show it.', 'info');
+            if (scroll) setStatus(t('This finding is on another page. Open that page to show it.'), 'info');
             return false;
         }
         const key = JSON.stringify(targets) + (scroll ? '#scroll' + Date.now() : '');
         if (key === highlightKey) return true;
         highlightKey = key;
         highlightPinned = !!scroll;
-        runInPage(HIGHLIGHT.show(targets, { label, tone, scroll }), { targets, options: { label, tone, scroll } }).catch(() => {});
+        runInPage(HIGHLIGHT.show(targets, { label, tone, scroll, words: highlightWords() }), { targets, options: { label, tone, scroll, words: highlightWords() } }).catch(() => {});
         return true;
     }
     function clearHighlight({ force = false } = {}) {
@@ -1598,7 +1636,7 @@ function initUi() {
         if (locate || e.target.closest('.locate-selector-btn')) clearTimeout(highlightTimer);
         if (locate) {
             const tr = locate.closest('tr[data-targets]');
-            if (tr && rowHighlight(tr, true)) { pinnedRow = tr; flashLocate(locate, 'Shown'); }
+            if (tr && rowHighlight(tr, true)) { pinnedRow = tr; flashLocate(locate, t('Shown')); }
             return;
         }
         const one = e.target.closest('.locate-selector-btn');
@@ -1612,7 +1650,7 @@ function initUi() {
                 pageUrl: one.getAttribute('data-page-url') || '',
                 scroll: true
             });
-            if (shown) flashLocate(one, 'Shown');
+            if (shown) flashLocate(one, t('Shown'));
         }
     });
     // Kept highlights: the findings pinned, each with its elements, tone
@@ -1623,8 +1661,8 @@ function initUi() {
         const targets = [];
         for (const p of pinned.values()) for (const t of p.targets) targets.push({ ...t, tone: p.tone, label: p.label });
         if (HIGHLIGHT) {
-            runInPage(targets.length ? HIGHLIGHT.showPinned(targets) : HIGHLIGHT.clearPinned(),
-                { layer: 'pinned', targets, clear: !targets.length }).catch(() => {});
+            runInPage(targets.length ? HIGHLIGHT.showPinned(targets, { words: highlightWords() }) : HIGHLIGHT.clearPinned(),
+                { layer: 'pinned', targets, clear: !targets.length, options: { words: highlightWords() } }).catch(() => {});
         }
         syncSwitches();
     }
@@ -1663,11 +1701,11 @@ function initUi() {
             if (!tr) return;
             const on = pin.getAttribute('aria-pressed') !== 'true';
             if (!pinRow(tr, on)) {
-                setStatus('This finding is on another page. Open that page to highlight it.', 'info');
+                setStatus(t('This finding is on another page. Open that page to highlight it.'), 'info');
                 return;
             }
             syncPinned();
-            setStatus(on ? `Kept highlighted: ${tr.getAttribute('data-label') || 'this finding'}.` : 'No longer kept highlighted.', 'info');
+            setStatus(on ? t('Kept highlighted: {name}.', { name: tr.getAttribute('data-label') || t('this finding') }) : t('No longer kept highlighted.'), 'info');
             return;
         }
         // The filter changes which cards the switch acts on.
@@ -1680,12 +1718,14 @@ function initUi() {
             rows.forEach((tr) => { if (!pinRow(tr, on)) skipped += 1; });
             syncPinned();
             setStatus(on
-                ? `Highlighting ${rows.length - skipped} ${rows.length - skipped === 1 ? 'finding' : 'findings'} on the page${skipped ? ` (${skipped} on another page)` : ''}. They stay until you turn this off.`
-                : 'Highlights removed from the page.', 'info');
+                ? (skipped
+                    ? t('Highlighting {count, plural, one {# finding} other {# findings}} on the page ({skipped} on another page). They stay until you turn this off.', { count: rows.length - skipped, skipped })
+                    : t('Highlighting {count, plural, one {# finding} other {# findings}} on the page. They stay until you turn this off.', { count: rows.length - skipped }))
+                : t('Highlights removed from the page.'), 'info');
         }
     });
     out?.addEventListener('a11y-inspected', () => {
-        setStatus('Selected in the Elements panel. Its Accessibility tab, beside Styles, shows the name and role the browser exposes.', 'info');
+        setStatus(t('Selected in the Elements panel. Its Accessibility tab, beside Styles, shows the name and role the browser exposes.'), 'info');
     });
     // A new result: its cards start unpinned, and so does the page.
     function resetPinned() {
@@ -1844,7 +1884,7 @@ function initUi() {
             num.textContent = `${i + 1}/${scans.length}`;
             const name = document.createElement('span');
             name.className = 'scan-heading-name';
-            name.textContent = label || url || `Scan ${i + 1}`;
+            name.textContent = label || url || t('Scan {n}', { n: i + 1 });
             const meta = document.createElement('span');
             meta.className = 'scan-heading-meta';
             meta.textContent = [label ? url : '', targetLabel].filter(Boolean).join(' · ');
@@ -1870,7 +1910,7 @@ function initUi() {
 
                 const img = document.createElement('img');
                 img.className = 'shotImg';
-                img.alt = 'Screenshot captured after the scan';
+                img.alt = t('Screenshot captured after the scan');
                 img.src = dataUrl;
 
                 box.appendChild(img);
@@ -1883,13 +1923,13 @@ function initUi() {
                     box.style.setProperty('--shot-ratio', `${ratio} / 1`);
                 }
 
-                const metaText = /fullpage/i.test(String(shot && shot.mode || '')) ? 'Full page' : 'Visible area';
+                const metaText = /fullpage/i.test(String(shot && shot.mode || '')) ? t('Full page') : t('Visible area');
 
                 const clickableBox = makeScreenshotButton({
                     boxEl: box,
                     imgEl: img,
                     metaText,
-                    titleText: `Screenshot preview, scan ${i + 1}`
+                    titleText: t('Screenshot preview, scan {n}', { n: i + 1 })
                 });
 
                 fig.appendChild(clickableBox);
@@ -1927,7 +1967,7 @@ function initUi() {
     // A scan as the session lists it: its label, else its page's title or
     // address.
     function scanTitleOf(scan) {
-        return String((scan && (scan.label || scan.pageTitle || scan.title || scan.url)) || 'Untitled scan');
+        return String((scan && (scan.label || scan.pageTitle || scan.title || scan.url)) || t('Untitled scan'));
     }
 
     function failingCountOf(scan) {
@@ -1956,7 +1996,7 @@ function initUi() {
 
         const badge = document.createElement('span');
         badge.className = 'session-item-badge' + (fails ? ' is-fail' : ' is-ok');
-        badge.textContent = fails ? `${fails} ${fails === 1 ? 'failure' : 'failures'}` : 'No failures';
+        badge.textContent = fails ? t('{count, plural, one {# failure} other {# failures}}', { count: fails }) : t('No failures');
 
         const actions = document.createElement('span');
         actions.className = 'session-item-actions';
@@ -1964,14 +2004,14 @@ function initUi() {
         show.type = 'button';
         show.className = 'btn btn-small';
         show.dataset.action = 'show';
-        show.textContent = 'View';
-        show.setAttribute('aria-label', `View ${title}`);
+        show.textContent = t('View');
+        show.setAttribute('aria-label', t('View {name}', { name: title }));
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'btn btn-small btn-ghost';
         remove.dataset.action = 'remove';
-        remove.textContent = 'Remove';
-        remove.setAttribute('aria-label', `Remove ${title}`);
+        remove.textContent = t('Remove');
+        remove.setAttribute('aria-label', t('Remove {name}', { name: title }));
         actions.append(show, remove);
 
         li.append(badge, text, actions);
@@ -2006,7 +2046,7 @@ function initUi() {
         if (!record) return;
         if (btn.dataset.action === 'show') {
             renderScansView([record.scan], [record.scanId]);
-            setStatus(`Showing ${scanTitleOf(record.scan)}.`);
+            setStatus(t('Showing {name}.', { name: scanTitleOf(record.scan) }));
             selectTab('results');
             return;
         }
@@ -2034,14 +2074,14 @@ function initUi() {
             ? sessionListEl.querySelector(`.session-item[data-scan-id="${CSS.escape(next.scanId)}"] button[data-action="remove"]`)
             : document.getElementById('sessionTitle');
         try { focusTo?.focus(); } catch {}
-        setStatus(`Removed ${scanTitleOf(record.scan)} from this session.`);
+        setStatus(t('Removed {name} from this session.', { name: scanTitleOf(record.scan) }));
     });
 
     sessionShowAllBtn?.addEventListener('click', async () => {
         const records = await scanSession.list();
         if (!records.length) return;
         renderScansView(records.map((r) => r.scan), records.map((r) => r.scanId));
-        setStatus(`Showing all ${records.length} scans.`);
+        setStatus(t('Showing all {count} scans.', { count: records.length }));
         selectTab('results');
     });
 
@@ -2110,7 +2150,7 @@ function initUi() {
         const records = await scanSession.list();
         if (!records.length) return;
         const payload = buildSessionPayload(records.map((r) => r.scan));
-        const n = `${records.length} ${records.length === 1 ? 'scan' : 'scans'}`;
+        const n = t('{count, plural, one {# scan} other {# scans}}', { count: records.length });
         const base = sessionFileName().replace(/\.json$/, '');
         const EXPORT = globalThis.A11Y_SESSION_EXPORT;
         try {
@@ -2118,16 +2158,16 @@ function initUi() {
                 downloadJson(sessionFileName(), payload);
                 // Only the lab's own file can be opened again: it keeps the session.
                 await scanSession.markShared();
-                setStatus(`Exported the session: ${n}. Open the file in the lab's Open report.`, 'ok');
+                setStatus(t('Exported the session: {n}. Open the file in the lab’s Open report.', { n }), 'ok');
             } else if (item.dataset.export === 'csv' && EXPORT) {
                 downloadText(`${base}.csv`, EXPORT.toCsv(payload), 'text/csv;charset=utf-8');
-                setStatus(`Exported a spreadsheet of ${n}: one row per element.`, 'ok');
+                setStatus(t('Exported a spreadsheet of {n}: one row per element.', { n }), 'ok');
             } else if (item.dataset.export === 'html' && EXPORT) {
                 downloadText(`${base}.html`, EXPORT.toHtml(payload), 'text/html;charset=utf-8');
-                setStatus(`Exported a report of ${n}, one file that opens in any browser.`, 'ok');
+                setStatus(t('Exported a report of {n}, one file that opens in any browser.', { n }), 'ok');
             }
         } catch (err) {
-            setStatus(`Could not export it (${String(err && err.message ? err.message : err)}).`, 'error');
+            setStatus(t('Could not export it ({error}).', { error: String(err && err.message ? err.message : err) }), 'error');
         }
     });
 
@@ -2144,10 +2184,10 @@ function initUi() {
     openInLabBtn?.addEventListener('click', async () => {
         const records = await scanSession.list();
         if (!records.length) return;
-        setStatus('Opening in the lab…', 'busy');
+        setStatus(t('Opening in the lab…'), 'busy');
         try {
             if (!(await labIsRunning())) {
-                setStatus(`The lab is not running at ${SERVER_BASE}. Start it and try again, or download the session and open the file in the lab later.`, 'error');
+                setStatus(t('The lab is not running at {address}. Start it and try again, or export the session and open the file in the lab later.', { address: SERVER_BASE }), 'error');
                 return;
             }
             const res = await runtimeSendMessage({
@@ -2157,9 +2197,9 @@ function initUi() {
             });
             if (!res || !res.ok) throw new Error(res && res.error ? res.error : 'the lab did not take it');
             await scanSession.markShared();
-            setStatus(`Opened in the lab: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}, ready in its Open report tab.`, 'ok');
+            setStatus(t('Opened in the lab: {count, plural, one {# scan} other {# scans}}, ready in its Open report tab.', { count: records.length }), 'ok');
         } catch (e) {
-            setStatus(`Could not open it in the lab (${String(e && e.message ? e.message : e)}). Download the session instead.`, 'error');
+            setStatus(t('Could not open it in the lab ({error}). Export the session instead.', { error: String(e && e.message ? e.message : e) }), 'error');
         }
     });
 
@@ -2183,17 +2223,17 @@ function initUi() {
     newSessionBtn?.addEventListener('click', async () => {
         const unshared = await scanSession.unsharedCount();
         if (!unshared) {
-            await startNewSession('New session started.');
+            await startNewSession(t('New session started.'));
             try { runBtn.focus(); } catch {}
             return;
         }
-        newSessionConfirmText.textContent = `${unshared} ${unshared === 1 ? 'scan has' : 'scans have'} not been opened in the lab or exported as a lab session. A new session discards ${unshared === 1 ? 'it' : 'them'}.`;
+        newSessionConfirmText.textContent = t('{count, plural, one {# scan has not been opened in the lab or exported as a lab session. A new session discards it.} other {# scans have not been opened in the lab or exported as a lab session. A new session discards them.}}', { count: unshared });
         newSessionConfirm.hidden = false;
         try { newSessionConfirmText.focus(); } catch {}
     });
 
     newSessionDiscardBtn?.addEventListener('click', async () => {
-        await startNewSession('New session started. The previous scans were discarded.');
+        await startNewSession(t('New session started. The previous scans were discarded.'));
         try { runBtn.focus(); } catch {}
     });
 

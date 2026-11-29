@@ -17,7 +17,9 @@
 (function () {
     const STORAGE_KEY = 'surea11y-ext-theme';
     const ORDER = ['auto', 'light', 'dark'];
-    const LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+    // msg() marks a string for translation (ui-i18n.js); t() translates it where shown.
+    const msg = (key) => key;
+    const LABELS = { auto: msg('Auto'), light: msg('Light'), dark: msg('Dark') };
 
     const root = document.documentElement;
 
@@ -41,7 +43,11 @@
     function reflectButton(choice, btn) {
         if (!btn) return;
         btn.setAttribute('data-choice', choice);
-        const label = 'Color theme: ' + LABELS[choice];
+        // In the interface's language once it is loaded (ui-loader.js).
+        const i18n = globalThis.A11Y_I18N;
+        const label = i18n
+            ? i18n.t('Color theme: {name}', { name: i18n.t(LABELS[choice]) })
+            : 'Color theme: ' + LABELS[choice];
         btn.setAttribute('aria-label', label);
         btn.title = label;
     }
@@ -55,6 +61,7 @@
     function wire() {
         const btn = document.querySelector('[data-theme-toggle]');
         reflectButton(current, btn);
+        document.addEventListener('a11y-i18n-ready', () => reflectButton(current, btn));
 
         // The saved choice is applied; re-enable transitions for interaction.
         requestAnimationFrame(() => root.classList.remove('no-theme-transition'));

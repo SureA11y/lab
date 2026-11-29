@@ -13,6 +13,15 @@
 (function () {
     if (globalThis.A11Y_ISSUES_TABLE?.__loaded) return;
 
+    // The interface's words in its language (ui-i18n.js), English the key.
+    // msg() marks a string kept in a table, translated where it is shown.
+    function t(key, values) {
+        const i18n = globalThis.A11Y_I18N || (globalThis.A11Y_UI_I18N && globalThis.A11Y_UI_I18N.fallback);
+        if (i18n) return i18n.t(key, values);
+        return String(key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m));
+    }
+    const msg = (key) => key;
+
     function escapeHtml(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -128,11 +137,18 @@
 
     // A finding's impact as a pill: the word, in the impact's colour, never
     // the colour alone. Unknown impacts get no pill.
-    const IMPACT_LABELS = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor', info: 'Info' };
+    const IMPACT_LABELS = { critical: msg('Critical'), serious: msg('Serious'), moderate: msg('Moderate'), minor: msg('Minor'), info: msg('Info') };
+    // The severity legend's counts: "3 serious".
+    const SEVERITY_COUNTS = {
+        critical: msg('{count} critical'), serious: msg('{count} serious'), moderate: msg('{count} moderate'),
+        minor: msg('{count} minor'), info: msg('{count} info'), other: msg('{count} other')
+    };
+    // An impact as a word in the sentence it is in: 'serious', or 'unknown'.
+    const impactWord = (impact) => (IMPACT_LABELS[impact] ? t(IMPACT_LABELS[impact]).toLowerCase() : t('unknown'));
     function impactPillHtml(impact) {
         const key = String(impact || '').toLowerCase();
         if (!IMPACT_LABELS[key]) return '';
-        return '<span class="impact-pill impact-pill--' + key + '">' + IMPACT_LABELS[key] + '</span>';
+        return '<span class="impact-pill impact-pill--' + key + '">' + escapeHtml(t(IMPACT_LABELS[key])) + '</span>';
     }
 
     function getFindings(scan) {
@@ -165,18 +181,17 @@
         const cantTell = rowsFor('cantTell');
         if (!fail.length && !cantTell.length) return '';
         const counts = [
-            fail.length ? `${fail.length} failing` : '',
-            cantTell.length ? `${cantTell.length} to review` : ''
+            fail.length ? t('{count} failing', { count: fail.length }) : '',
+            cantTell.length ? t('{count} to review', { count: cantTell.length }) : ''
         ].filter(Boolean).join(', ');
         // Several scans render into one panel, so each section names its own.
         bestPracticesSections += 1;
         const headingId = `bp-heading-${bestPracticesSections}`;
         return (
             '<section class="best-practices" aria-labelledby="' + headingId + '">' +
-            '<h2 class="best-practices-title" id="' + headingId + '">Best practices</h2>' +
-            '<p class="best-practices-note">' + escapeHtml(counts) + '. Good practice beyond the conformance target: '
-            + 'these count toward no criterion, score or compliance rate.</p>' +
-            buildIssuesTableHtml({ fail, cantTell }, { index: `bp${bestPracticesSections}`, label: `${label}: best practices` }, { enableDialogs }) +
+            '<h2 class="best-practices-title" id="' + headingId + '">' + escapeHtml(t('Best practices')) + '</h2>' +
+            '<p class="best-practices-note">' + escapeHtml(t('{counts}. Good practice beyond the conformance target: these count toward no criterion, score or compliance rate.', { counts })) + '</p>' +
+            buildIssuesTableHtml({ fail, cantTell }, { index: `bp${bestPracticesSections}`, label: t('{name}: best practices', { name: label }) }, { enableDialogs }) +
             '</section>'
         );
     }
@@ -416,8 +431,8 @@
 
     function buildHelpLinkHtml(issue) {
         return issue?.helpUrl
-            ? '<a class="issue-learn" href="' + escapeAttr(issue.helpUrl) + '" target="_blank" rel="noreferrer">Learn more' +
-              '<span class="visually-hidden"> about ' + escapeHtml(issue.id || 'this rule') + ' (opens in a new tab)</span></a>'
+            ? '<a class="issue-learn" href="' + escapeAttr(issue.helpUrl) + '" target="_blank" rel="noreferrer">' + escapeHtml(t('Learn more')) +
+              '<span class="visually-hidden"> ' + escapeHtml(t('about {rule} (opens in a new tab)', { rule: issue.id || t('this rule') })) + '</span></a>'
             : '';
     }
 
@@ -596,12 +611,12 @@
     // Plain wording for the engine's reasons a can't-tell occurrence was left
     // open. An unknown code still shows, just without the explanation.
     const UNCERTAINTY_LABELS = {
-        'not-computable': 'The engine could not read what it needed to measure this here.',
-        'runtime-dependent': 'Script decides this at runtime, so the markup alone cannot settle it.',
-        'spec-only': 'The markup breaks the specification, but the name, role and value still come through.',
-        'equivalence-unknown': 'These may or may not do the same job; the page does not make it clear.',
-        'judgement-required': 'This needs a person to decide.',
-        'out-of-scope': 'Real, but outside the WCAG version this scan targets.'
+        'not-computable': msg('The engine could not read what it needed to measure this here.'),
+        'runtime-dependent': msg('Script decides this at runtime, so the markup alone cannot settle it.'),
+        'spec-only': msg('The markup breaks the specification, but the name, role and value still come through.'),
+        'equivalence-unknown': msg('These may or may not do the same job; the page does not make it clear.'),
+        'judgement-required': msg('This needs a person to decide.'),
+        'out-of-scope': msg('Real, but outside the WCAG version this scan targets.')
     };
 
     // The review group of a question, as the app and core's own report group
@@ -611,13 +626,15 @@
         return toward === 'fail' ? 'leanFail' : toward === 'pass' ? 'leanPass' : 'open';
     }
 
-    const REVIEW_GROUP_WORDS = { leanFail: 'Likely fails', leanPass: 'Likely passes', open: 'Needs a person' };
+    const REVIEW_GROUP_WORDS = { leanFail: msg('Likely fails'), leanPass: msg('Likely passes'), open: msg('Needs a person') };
+    // As a badge, inside a sentence's flow: in lower case where a language has it.
+    const LEAN_BADGE_WORDS = { leanFail: msg('likely fails'), leanPass: msg('likely passes') };
     const REVIEW_GROUP_RANK = { leanFail: 0, leanPass: 1, open: 2 };
 
     function leanBadgeHtml(group) {
         if (group !== 'leanFail' && group !== 'leanPass') return '';
         return '<span class="lean-badge lean-badge-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            escapeHtml(REVIEW_GROUP_WORDS[group].toLowerCase()) + '</span>';
+            escapeHtml(t(LEAN_BADGE_WORDS[group])) + '</span>';
     }
 
     // A review row's group: likely fails when any of its questions does,
@@ -646,13 +663,13 @@
         const caution = typeof lean.caution === 'string' ? lean.caution.trim() : '';
         const m = lean.measured;
         const measured = m && Number.isInteger(m.agreed) && Number.isInteger(m.cases) && m.cases > 0
-            ? 'right in ' + m.agreed + ' of ' + m.cases + ' known cases'
+            ? t('right in {agreed} of {cases} known cases', { agreed: m.agreed, cases: m.cases })
             : '';
         return '<div class="node-detail node-lean node-lean-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            '<strong>' + escapeHtml(REVIEW_GROUP_WORDS[group]) + ':</strong> ' +
+            '<strong>' + escapeHtml(t(REVIEW_GROUP_WORDS[group])) + ':</strong> ' +
             (why ? withLang(escapeHtml(why), n.lang) : '') +
             (measured ? ' <span class="node-lean-measured">(' + escapeHtml(measured) + ')</span>' : '') +
-            (caution ? '<br><strong>Caution:</strong> ' + withLang(escapeHtml(caution), n.lang) : '') +
+            (caution ? '<br><strong>' + escapeHtml(t('Caution:')) + '</strong> ' + withLang(escapeHtml(caution), n.lang) : '') +
             '</div>';
     }
 
@@ -665,13 +682,15 @@
         const passWhen = typeof h.passWhen === 'string' ? h.passWhen.trim() : '';
         const failWhen = typeof h.failWhen === 'string' ? h.failWhen.trim() : '';
         if (!steps.length && !passWhen && !failWhen) return '';
-        const count = steps.length ? ' (' + steps.length + ' ' + (steps.length === 1 ? 'step' : 'steps') + ')' : '';
+        const summary = steps.length
+            ? (forAll ? t('How to check ({count, plural, one {# step} other {# steps}}), for every instance', { count: steps.length }) : t('How to check ({count, plural, one {# step} other {# steps}})', { count: steps.length }))
+            : (forAll ? t('How to check, for every instance') : t('How to check'));
         return '<div class="node-detail node-how-to-check"><details>' +
-            '<summary>How to check' + count + (forAll ? ', for every instance' : '') + '</summary>' +
+            '<summary>' + escapeHtml(summary) + '</summary>' +
             '<div' + langAttr(lang) + '>' +
             (steps.length ? '<ol>' + steps.map((x) => '<li>' + escapeHtml(x.trim()) + '</li>').join('') + '</ol>' : '') +
-            (passWhen ? '<p><strong>Passes when:</strong> ' + escapeHtml(passWhen) + '</p>' : '') +
-            (failWhen ? '<p><strong>Fails when:</strong> ' + escapeHtml(failWhen) + '</p>' : '') +
+            (passWhen ? '<p><strong>' + escapeHtml(t('Passes when:')) + '</strong> ' + escapeHtml(passWhen) + '</p>' : '') +
+            (failWhen ? '<p><strong>' + escapeHtml(t('Fails when:')) + '</strong> ' + escapeHtml(failWhen) + '</p>' : '') +
             '</div></details></div>';
     }
 
@@ -693,14 +712,14 @@
         let out = buildLeanHtml(n);
         if (code) {
             const why = UNCERTAINTY_LABELS[code] || '';
-            out += '<div class="node-detail node-uncertainty"><strong>Why it is undecided:</strong> ' +
-                (why ? escapeHtml(why) + ' ' : '') + '<code>' + escapeHtml(code) + '</code>' +
-                (needed ? '<br><strong>To settle it:</strong> ' + withLang(escapeHtml(needed), n.lang) : '') +
+            out += '<div class="node-detail node-uncertainty"><strong>' + escapeHtml(t('Why it is undecided:')) + '</strong> ' +
+                (why ? escapeHtml(t(why)) + ' ' : '') + '<code>' + escapeHtml(code) + '</code>' +
+                (needed ? '<br><strong>' + escapeHtml(t('To settle it:')) + '</strong> ' + withLang(escapeHtml(needed), n.lang) : '') +
                 '</div>';
         }
         if (!stepsShown) out += buildHowToCheckHtml(n.howToCheck, { lang: n.lang });
         if (hint) {
-            out += '<div class="node-detail node-hint"><strong>How to fix:</strong> ' + withLang(escapeHtml(hint), n.lang) + '</div>';
+            out += '<div class="node-detail node-hint"><strong>' + escapeHtml(t('How to fix:')) + '</strong> ' + withLang(escapeHtml(hint), n.lang) + '</div>';
         }
         return out;
     }
@@ -713,7 +732,7 @@
 
     function detailValue(v) {
         if (Array.isArray(v)) return v.map(detailValue).join(', ');
-        if (typeof v === 'boolean') return v ? 'yes' : 'no';
+        if (typeof v === 'boolean') return v ? t('yes') : t('no');
         if (typeof v === 'number') return String(Math.round(v * 100) / 100);
         return String(v);
     }
@@ -725,12 +744,12 @@
         let out = '';
         const hosts = Array.isArray(n?.shadowHostSelectors) ? n.shadowHostSelectors.filter(Boolean) : [];
         if (hosts.length) {
-            out += '<div class="node-detail node-shadow"><strong>Inside the shadow DOM of:</strong> ' +
+            out += '<div class="node-detail node-shadow"><strong>' + escapeHtml(t('Inside the shadow DOM of:')) + '</strong> ' +
                 hosts.map((h) => '<code>' + escapeHtml(String(h)) + '</code>').join(' › ') + '</div>';
         }
         const entries = n?.details && typeof n.details === 'object' ? Object.entries(n.details) : [];
         if (entries.length) {
-            out += '<div class="node-detail node-measured"><strong>What the engine found:</strong><dl class="node-details-list">' +
+            out += '<div class="node-detail node-measured"><strong>' + escapeHtml(t('What the engine found:')) + '</strong><dl class="node-details-list">' +
                 entries.map(([k, v]) => '<div><dt>' + escapeHtml(detailLabel(k)) + '</dt><dd>' + escapeHtml(detailValue(v)) + '</dd></div>').join('') +
                 '</dl></div>';
         }
@@ -740,24 +759,24 @@
     // Why an element has no picture, as the lab says it
     // (src/js/a11y-ui.rendering.js).
     const SCREENSHOT_SKIP_LABELS = {
-        'no-element': 'the finding names no element, or it is no longer in the page.',
-        'page-level': 'the finding is about the whole page.',
-        'not-rendered': 'the element is not rendered (hidden by CSS, for instance).',
-        'zero-size': 'the element has no width or height.',
-        'off-screen': 'the element is outside the page.',
-        'max-reached': 'the scan reached its limit of pictures.',
-        'capture-failed': 'the picture could not be taken.',
-        'store-failed': 'the picture was taken but could not be saved.',
-        'time-limit': 'the scan ran out of time for pictures.',
+        'no-element': msg('the finding names no element, or it is no longer in the page.'),
+        'page-level': msg('the finding is about the whole page.'),
+        'not-rendered': msg('the element is not rendered (hidden by CSS, for instance).'),
+        'zero-size': msg('the element has no width or height.'),
+        'off-screen': msg('the element is outside the page.'),
+        'max-reached': msg('the scan reached its limit of pictures.'),
+        'capture-failed': msg('the picture could not be taken.'),
+        'store-failed': msg('the picture was taken but could not be saved.'),
+        'time-limit': msg('the scan ran out of time for pictures.'),
         // Pictures the extension takes without scrolling the page.
-        'hidden-in-container': 'the element is scrolled out of sight inside its container.',
-        'outside-view': 'the element is outside the visible part of the page, which this browser can\'t picture without scrolling it.'
+        'hidden-in-container': msg('the element is scrolled out of sight inside its container.'),
+        'outside-view': msg('the element is outside the visible part of the page, which this browser can’t picture without scrolling it.')
     };
 
     function screenshotSkipText(shot) {
         const why = shot.skipped === 'max-reached' && shot.max
-            ? `the scan reached its limit of ${shot.max} pictures.`
-            : (SCREENSHOT_SKIP_LABELS[shot.skipped] || String(shot.skipped));
+            ? t('the scan reached its limit of {count, plural, one {# picture} other {# pictures}}.', { count: shot.max })
+            : (SCREENSHOT_SKIP_LABELS[shot.skipped] ? t(SCREENSHOT_SKIP_LABELS[shot.skipped]) : String(shot.skipped));
         const detail = shot.error ? ' (' + String(shot.error).replace(/\.$/, '') + ')' : '';
         return detail ? why.replace(/\.$/, '') + detail + '.' : why;
     }
@@ -781,19 +800,21 @@
         const src = typeof shot.url === 'string' && PICTURE_SRC.test(shot.url) ? shot.url : '';
         if (!src) {
             return shot.skipped
-                ? '<div class="node-detail node-screenshot-none"><strong>No picture:</strong> ' + escapeHtml(screenshotSkipText(shot)) + '</div>'
+                ? '<div class="node-detail node-screenshot-none"><strong>' + escapeHtml(t('No picture:')) + '</strong> ' + escapeHtml(screenshotSkipText(shot)) + '</div>'
                 : '';
         }
         const tag = elementTagOf(n.html);
-        const alt = (name ? name + ': the' : 'The') + ' flagged ' + (tag ? tag + ' element' : 'element') + ', with a box drawn around it';
+        const alt = name
+            ? (tag ? t('{name}: the flagged {tag} element, with a box drawn around it', { name, tag }) : t('{name}: the flagged element, with a box drawn around it', { name }))
+            : (tag ? t('The flagged {tag} element, with a box drawn around it', { tag }) : t('The flagged element, with a box drawn around it'));
         return '<figure class="node-screenshot">' +
             '<img src="' + escapeAttr(src) + '" alt="' + escapeAttr(alt) + '" loading="lazy">' +
-            (shot.cropped ? '<figcaption>Only part of the element fits in the picture.</figcaption>' : '') +
+            (shot.cropped ? '<figcaption>' + escapeHtml(t('Only part of the element fits in the picture.')) + '</figcaption>' : '') +
             '</figure>';
     }
 
     function buildInstancesListHtml(nodes, type = 'fail') {
-        const instanceLabel = type === 'fail' ? 'Occurrence' : 'Instance';
+        const instanceLabel = type === 'fail' ? t('Occurrence') : t('Instance');
         const list = dedupeWithUrlMerge(nodes);
         // Questions in the order a review takes them: likely failures first.
         const ordered = type === 'cantTell'
@@ -818,7 +839,7 @@
                 const selectorPart = selector
                     ? '<div class="example-node-header">' +
                     '<h2>' + instanceLabel + ' ' + (nodeIndex + 1) +
-                    (urls ? ' <span class="node-urls">URLs: ' + urls + '</span>' : '') +
+                    (urls ? ' <span class="node-urls">' + escapeHtml(t('URLs:')) + ' ' + urls + '</span>' : '') +
                     (n.lean ? ' ' + leanBadgeHtml(reviewGroupOfNode(n)) : '') +
                     '</h2>' +
                     '<div class="node-selector-row">' +
@@ -830,19 +851,19 @@
                         ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
                         : '') +
                     (n.urls && n.urls[0] ? ' data-page-url="' + escapeAttr(n.urls[0]) + '"' : '') +
-                    '>Show on page</button>' +
-                    '<button type="button" class="copy-selector-btn" data-selector="' + escapeAttr(selector) + '">Copy selector</button>' +
+                    '>' + escapeHtml(t('Show on page')) + '</button>' +
+                    '<button type="button" class="copy-selector-btn" data-selector="' + escapeAttr(selector) + '">' + escapeHtml(t('Copy selector')) + '</button>' +
                     (canInspectElements()
                         ? '<button type="button" class="inspect-selector-btn" data-selector="' + escapeAttr(selector) + '"' +
                         (Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
                             ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
                             : '') +
-                        ' title="Select this element in the Elements panel">Inspect</button>'
+                        ' title="' + escapeAttr(t('Select this element in the Elements panel')) + '">' + escapeHtml(t('Inspect')) + '</button>'
                         : '') +
                     '</span>' +
                     '</div>' +
                     '</div>'
-                    : '<div class="example-node-header"><h2>' + instanceLabel + ' ' + (nodeIndex + 1) + '</h2><code class="node-selector">(no target selector)</code></div>';
+                    : '<div class="example-node-header"><h2>' + instanceLabel + ' ' + (nodeIndex + 1) + '</h2><code class="node-selector">' + escapeHtml(t('(no target selector)')) + '</code></div>';
 
                 const htmlPart = shortHtml
                     ? '<div class="example-node-code"><code>' + escapeHtml(shortHtml) + '</code></div>'
@@ -858,7 +879,7 @@
                 );
                 const resolvedAtomicRules = sourceAtomicRules.length ? sourceAtomicRules : sourceAtomicFromContrib;
                 const sourceLine = resolvedAtomicRules.length
-                    ? '<div class="node-detail node-check"><strong>' + (resolvedAtomicRules.length === 1 ? 'Check' : 'Checks') + ':</strong> <code>' +
+                    ? '<div class="node-detail node-check"><strong>' + escapeHtml(resolvedAtomicRules.length === 1 ? t('Check:') : t('Checks:')) + '</strong> <code>' +
                     escapeHtml(resolvedAtomicRules.join(', ')) +
                     '</code></div>'
                     : '';
@@ -877,14 +898,14 @@
         const contrib = Array.isArray(hints.contributors) ? hints.contributors : [];
 
         const intro = hints.isComposite
-            ? 'This grouped rule matched no single element, so it could not be auto-verified. Review the contributing checks below manually.'
-            : 'No direct element match was reported, so this could not be auto-verified. Review the contributing checks below manually.';
+            ? t('This grouped rule matched no single element, so it could not be auto-verified. Review the contributing checks below manually.')
+            : t('No direct element match was reported, so this could not be auto-verified. Review the contributing checks below manually.');
 
         const checksItems = checks
             .map((c) => '<li><code>' + escapeHtml(String(c)) + '</code></li>')
             .join('');
         const checksBlock = checksItems
-            ? '<div class="node-detail"><strong>Checks to review:</strong><ul>' + checksItems + '</ul></div>'
+            ? '<div class="node-detail"><strong>' + escapeHtml(t('Checks to review:')) + '</strong><ul>' + checksItems + '</ul></div>'
             : '';
 
         const contribItems = contrib
@@ -897,11 +918,11 @@
             .filter(Boolean)
             .join('');
         const contribBlock = contribItems
-            ? '<div class="node-detail"><strong>Contributors:</strong><ul>' + contribItems + '</ul></div>'
+            ? '<div class="node-detail"><strong>' + escapeHtml(t('Contributors:')) + '</strong><ul>' + contribItems + '</ul></div>'
             : '';
 
         const reasonBlock = hints.reasonCode
-            ? '<div class="node-detail"><strong>Reason:</strong> <code>' + escapeHtml(String(hints.reasonCode)) + '</code></div>'
+            ? '<div class="node-detail"><strong>' + escapeHtml(t('Reason:')) + '</strong> <code>' + escapeHtml(String(hints.reasonCode)) + '</code></div>'
             : '';
 
         return (
@@ -915,7 +936,7 @@
     }
 
     function buildReviewHintsCellHtml({ hints, index, rowIndex, ruleId, impact, enableDialogs }) {
-        const shortLabel = 'Needs review';
+        const shortLabel = t('Needs review');
 
         // Minimal mode: keep it to a compact label, no dialog (mirrors the
         // count-only fallback used for occurrence rows).
@@ -925,23 +946,23 @@
 
         const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
         const dialogId = `occ-s${index}-r${rowIndex}-${safeRule}-review`;
-        const ruleLabel = ruleId || 'rule';
-        const triggerAriaLabel = 'View manual-review guidance for ' + ruleLabel + ', ' + (impact || 'unknown') + ' impact';
-        const closeAriaLabel = 'Close review guidance for ' + ruleLabel;
+        const ruleLabel = ruleId || t('rule');
+        const triggerAriaLabel = t('View manual-review guidance for {rule}, {impact} impact', { rule: ruleLabel, impact: impactWord(impact) });
+        const closeAriaLabel = t('Close review guidance for {rule}', { rule: ruleLabel });
 
         return (
             impactPillHtml(impact) +
             '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>' +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">Details</button>' +
+            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">' + escapeHtml(t('Details')) + '</button>' +
             '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
             '<div class="src-dialog-header">' +
             '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
-            '<p class="src-dialog-meta">Impact: ' + escapeHtml(impact || 'unknown') + ' · Needs manual review</p>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">Close</button>' +
+            '<p class="src-dialog-meta">' + escapeHtml(t('Impact: {impact}', { impact: impactWord(impact) })) + ' · ' + escapeHtml(t('Needs manual review')) + '</p>' +
+            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
             '</div>' +
             '<div class="src-dialog-body">' + buildReviewHintsBodyHtml(hints) + '</div>' +
             '<div class="src-dialog-footer">' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">Close</button>' +
+            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
             '</div>' +
             '</dialog>'
         );
@@ -964,13 +985,11 @@
             if (type === 'cantTell' && hasHints) {
                 return buildReviewHintsCellHtml({ hints, index, rowIndex, ruleId, impact, enableDialogs });
             }
-            return '<span class="instances-meta">No instances reported.</span>';
+            return '<span class="instances-meta">' + escapeHtml(t('No instances reported.')) + '</span>';
         }
 
-        const instanceLabel = type === 'fail' ? 'occurrence' : 'instance';
-
         const countHtml = impactPillHtml(impact) +
-            '<span class="instances-meta">' + nodeCount + ' ' + (nodeCount === 1 ? 'element' : 'elements') + '</span>';
+            '<span class="instances-meta">' + escapeHtml(t('{count, plural, one {# element} other {# elements}}', { count: nodeCount })) + '</span>';
 
         // Minimal mode: just show the count, no dialogs
         if (!enableDialogs) {
@@ -981,26 +1000,26 @@
         const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
         const dialogId = `occ-s${index}-r${rowIndex}-${safeRule}`;
         const instancesList = buildInstancesListHtml(nodes, type);
-        const instanceCountLabel = nodeCount + ' ' + instanceLabel + (nodeCount === 1 ? '' : 's');
-        const ruleLabel = ruleId || 'rule';
-        const triggerAriaLabel = 'View details for ' + ruleLabel + ', ' + (impact || 'unknown') + ' impact, ' + instanceCountLabel;
-        const closeAriaLabel = 'Close details for ' + ruleLabel;
+        const instanceCountLabel = type === 'fail' ? t('{count, plural, one {# occurrence} other {# occurrences}}', { count: nodeCount }) : t('{count, plural, one {# instance} other {# instances}}', { count: nodeCount });
+        const ruleLabel = ruleId || t('rule');
+        const triggerAriaLabel = t('View details for {rule}, {impact} impact, {occurrences}', { rule: ruleLabel, impact: impactWord(impact), occurrences: instanceCountLabel });
+        const closeAriaLabel = t('Close details for {rule}', { rule: ruleLabel });
 
         return (
             countHtml +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">Details</button>' +
+            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">' + escapeHtml(t('Details')) + '</button>' +
             '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
             '<div class="src-dialog-header">' +
             '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
-            '<p class="src-dialog-meta">Impact: ' + escapeHtml(impact || 'unknown') + ' · ' +
-            instanceCountLabel +
+            '<p class="src-dialog-meta">' + escapeHtml(t('Impact: {impact}', { impact: impactWord(impact) })) + ' · ' +
+            escapeHtml(instanceCountLabel) +
             '</p>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">Close</button>' +
+            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
             '</div>' +
             '<div class="src-dialog-body">' + instancesList + '</div>' +
             '<div class="src-dialog-footer">' +
-            '<span class="src-dialog-meta">' + instanceCountLabel + ' listed.</span>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">Close</button>' +
+            '<span class="src-dialog-meta">' + escapeHtml(t('{occurrences} listed.', { occurrences: instanceCountLabel })) + '</span>' +
+            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
             '</div>' +
             '</dialog>'
         );
@@ -1010,7 +1029,7 @@
         const impactClass = issue?.impact ? 'impact-' + issue.impact : '';
         const nodes = Array.isArray(issue?.nodes) ? issue.nodes : [];
 
-        const statusTextMap = { fail: 'Failed', cantTell: 'Needs review', pass: 'Passed' };
+        const statusTextMap = { fail: t('Failed'), cantTell: t('Needs review'), pass: t('Passed') };
         const group = type === 'cantTell' ? reviewGroupOfIssue(issue) : 'open';
         const status = resultGlyphHtml(type, 'sm') + (group !== 'open' ? leanBadgeHtml(group) : '');
         const statusText = statusTextMap[type] || '';
@@ -1040,9 +1059,9 @@
               ' data-label="' + escapeAttr(issue.help || issue.id || '') + '"' +
               (pageUrl ? ' data-page-url="' + escapeAttr(pageUrl) + '"' : '')
             : '';
-        const title = issue.help || issue.id || 'this finding';
+        const title = issue.help || issue.id || t('this finding');
         const pinBtn = targets.length && enableDialogs
-            ? '<button type="button" class="pin-btn" aria-pressed="false" aria-label="' + escapeAttr('Keep highlighted on the page: ' + title) + '" title="Keep highlighted on the page">' +
+            ? '<button type="button" class="pin-btn" aria-pressed="false" aria-label="' + escapeAttr(t('Keep highlighted on the page: {name}', { name: title })) + '" title="' + escapeAttr(t('Keep highlighted on the page')) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>'
             : '';
         // In DevTools: select its first element in the Elements panel.
@@ -1050,12 +1069,12 @@
         const inspectBtn = firstTarget && enableDialogs && canInspectElements()
             ? '<button type="button" class="inspect-selector-btn inspect-row-btn" data-selector="' + escapeAttr(firstTarget.s) + '"' +
               (firstTarget.h && firstTarget.h.length ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(firstTarget.h)) + '"' : '') +
-              ' title="Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose">Inspect</button>'
+              ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + escapeHtml(t('Inspect')) + '</button>'
             : '';
         const locateBtn = targets.length && enableDialogs
-            ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr('Show on the page: ' + (issue.help || issue.id || 'this finding')) + '">' +
+            ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr(t('Show on the page: {name}', { name: issue.help || issue.id || t('this finding') })) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
-              '<span>Locate</span></button>'
+              '<span>' + escapeHtml(t('Locate')) + '</span></button>'
             : '';
 
         // The roles keep the cells a table to a screen reader while the rows
@@ -1071,7 +1090,7 @@
             groupedTagsHtml +
             (issue.id || helpLink
                 ? '<p class="issue-rule">' +
-                  (issue.id ? '<span>Rule: <code>' + escapeHtml(issue.id) + '</code></span>' : '') +
+                  (issue.id ? '<span>' + escapeHtml(t('Rule:')) + ' <code>' + escapeHtml(issue.id) + '</code></span>' : '') +
                   (helpLink ? ' ' + helpLink : '') +
                   '</p>'
                 : '') +
@@ -1083,16 +1102,16 @@
     function buildIssuesTableShellHtml({ ariaLabel, bodyHtml, failCount, cantTellCount }) {
         return (
             '<div class="table-container">' +
-            '<table role="table" class="issues-table" aria-label="Accessibility results: ' + escapeAttr(ariaLabel || '') + '">' +
+            '<table role="table" class="issues-table" aria-label="' + escapeAttr(t('Accessibility results: {name}', { name: ariaLabel || '' })) + '">' +
             '<colgroup>' +
             '<col style="width: 8%">' +
             '<col style="width: 11%">' +
             '<col style="width: 60%">' +
             '</colgroup>' +
             '<thead role="rowgroup"><tr role="row">' +
-            '<th role="columnheader" scope="col" class="issue-status">Status</th>' +
-            '<th role="columnheader" scope="col" class="issue-status">Elements</th>' +
-            '<th role="columnheader" scope="col">Finding</th>' +
+            '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Status')) + '</th>' +
+            '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Elements')) + '</th>' +
+            '<th role="columnheader" scope="col">' + escapeHtml(t('Finding')) + '</th>' +
             '</tr></thead>' +
             '<tbody role="rowgroup">' + (bodyHtml || '') + '</tbody>' +
             '</table>' +
@@ -1104,8 +1123,8 @@
         const hasAny = (fail && fail.length) || (cantTell && cantTell.length);
         if (!hasAny) {
             return '<div class="no-results">' + resultGlyphHtml('pass') +
-                '<div><p class="no-results-title">No failures and nothing to review</p>' +
-                '<p class="no-results-text">Automated checks cover only part of WCAG: check the rest of this page by hand.</p></div></div>';
+                '<div><p class="no-results-title">' + escapeHtml(t('No failures and nothing to review')) + '</p>' +
+                '<p class="no-results-text">' + escapeHtml(t('Automated checks cover only part of WCAG: check the rest of this page by hand.')) + '</p></div></div>';
         }
 
         const enableDialogs = !!options?.enableDialogs;
@@ -1155,14 +1174,14 @@
             : '';
         const pPass = seg(pass), pReview = seg(cantTell), pFail = seg(fail);
         return (
-            '<div class="ring" role="img" aria-label="' + pass + ' of ' + total + ' checked criteria passed">' +
+            '<div class="ring" role="img" aria-label="' + escapeAttr(t('{pass} of {total} checked criteria passed', { pass, total })) + '">' +
             '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
             '<circle class="ring-track" cx="32" cy="32" r="' + r + '"/>' +
             '<g transform="rotate(-90 32 32)">' +
             arc('pass', pPass, 0) + arc('cantTell', pReview, pPass) + arc('fail', pFail, pPass + pReview) +
             '</g></svg>' +
             '<span class="ring-text" aria-hidden="true"><span class="ring-value">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
-            '<span class="ring-label">passed</span></span>' +
+            '<span class="ring-label">' + escapeHtml(t('passed')) + '</span></span>' +
             '</div>'
         );
     }
@@ -1174,7 +1193,7 @@
         const profilesLabel = globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel(scan);
         const tile = (key, n, label, glyph) =>
             '<div class="stat-tile stat-tile--' + key + (n ? '' : ' is-zero') + '">' +
-            '<span class="stat-tile-head">' + resultGlyphHtml(glyph, 'sm') + '<span class="stat-tile-label">' + label + '</span></span>' +
+            '<span class="stat-tile-head">' + resultGlyphHtml(glyph, 'sm') + '<span class="stat-tile-label">' + escapeHtml(t(label)) + '</span></span>' +
             '<span class="stat-tile-value">' + n + '</span>' +
             '</div>';
 
@@ -1192,10 +1211,10 @@
               order.filter((k) => byImpact.get(k)).map((k) =>
                   '<span class="severity-seg severity-seg--' + k + '" style="flex-grow:' + byImpact.get(k) + '"></span>').join('') +
               '</div>' +
-              '<ul class="severity-legend" aria-label="Failures by impact">' +
+              '<ul class="severity-legend" aria-label="' + escapeAttr(t('Failures by impact')) + '">' +
               order.filter((k) => byImpact.get(k)).map((k) =>
                   '<li><span class="severity-dot severity-seg--' + k + '" aria-hidden="true"></span>' +
-                  byImpact.get(k) + ' ' + escapeHtml((IMPACT_LABELS[k] || 'Other').toLowerCase()) + '</li>').join('') +
+                  escapeHtml(t(SEVERITY_COUNTS[k] || SEVERITY_COUNTS.other, { count: byImpact.get(k) })) + '</li>').join('') +
               '</ul></div>'
             : '';
 
@@ -1204,28 +1223,28 @@
         const hasTargets = [...(fail || []), ...(cantTell || [])].some((r) => (r.nodes || []).some((n) => Array.isArray(n.target) && n.target.length));
         const switchHtml = hasTargets && globalThis.A11Y_PAGE_HIGHLIGHT
             ? '<button type="button" class="hl-all" role="switch" aria-checked="false">' +
-              '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>Highlight all on page</button>'
+              '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>' + escapeHtml(t('Highlight all on page')) + '</button>'
             : '';
         const filterHtml = (nFail && nReview)
-            ? '<div class="results-filter" role="group" aria-label="Show findings">' +
-              '<button type="button" class="seg" data-filter="all" aria-pressed="true">All <span class="seg-count">' + (nFail + nReview) + '</span></button>' +
-              '<button type="button" class="seg" data-filter="fail" aria-pressed="false">Failures <span class="seg-count">' + nFail + '</span></button>' +
-              '<button type="button" class="seg" data-filter="cantTell" aria-pressed="false">Needs review <span class="seg-count">' + nReview + '</span></button>' +
+            ? '<div class="results-filter" role="group" aria-label="' + escapeAttr(t('Show findings')) + '">' +
+              '<button type="button" class="seg" data-filter="all" aria-pressed="true">' + escapeHtml(t('All')) + ' <span class="seg-count">' + (nFail + nReview) + '</span></button>' +
+              '<button type="button" class="seg" data-filter="fail" aria-pressed="false">' + escapeHtml(t('Failures')) + ' <span class="seg-count">' + nFail + '</span></button>' +
+              '<button type="button" class="seg" data-filter="cantTell" aria-pressed="false">' + escapeHtml(t('Needs review')) + ' <span class="seg-count">' + nReview + '</span></button>' +
               '</div>'
             : '';
 
         return (
             '<section class="scan-overview" aria-labelledby="' + id + '-title">' +
             '<div class="scan-overview-head">' +
-            '<h2 class="scan-overview-title" id="' + id + '-title">Summary</h2>' +
+            '<h2 class="scan-overview-title" id="' + id + '-title">' + escapeHtml(t('Summary')) + '</h2>' +
             (profilesLabel ? '<span class="scan-overview-profile">' + escapeHtml(String(profilesLabel)) + '</span>' : '') +
-            (scan?.context ? '<span class="scan-overview-profile">Within ' + escapeHtml(scan.context) + '</span>' : '') +
+            (scan?.context ? '<span class="scan-overview-profile">' + escapeHtml(t('Within {selector}', { selector: scan.context })) + '</span>' : '') +
             '</div>' +
             '<div class="overview-grid">' + ringHtml(counts) +
             '<div class="stat-tiles">' +
-            tile('fail', counts.fail, 'Failures', 'fail') +
-            tile('cantTell', counts.cantTell, 'Needs review', 'cantTell') +
-            tile('pass', counts.pass, 'Passed', 'pass') +
+            tile('fail', counts.fail, msg('Failures'), 'fail') +
+            tile('cantTell', counts.cantTell, msg('Needs review'), 'cantTell') +
+            tile('pass', counts.pass, msg('Passed'), 'pass') +
             '</div></div>' +
             severityHtml +
             '</section>' +
@@ -1263,16 +1282,15 @@
         const messages = scanNoticeMessages(scan, false);
         if (!messages.length) return '';
         return '<div class="hint scan-notices"><p class="scan-notices-title">' +
-            (messages.length === 1 ? 'Note on this scan' : 'Notes on this scan') + '</p><ul>' +
+            escapeHtml(t('{count, plural, one {Note on this scan} other {Notes on this scan}}', { count: messages.length })) + '</p><ul>' +
             messages.map((m) => '<li>' + escapeHtml(m) + '</li>').join('') + '</ul></div>';
     }
 
     function buildScanNoticesAfterHtml(scan) {
         const messages = scanNoticeMessages(scan, true);
         if (!messages.length) return '';
-        return '<details class="a11y-details scan-notices-after"><summary>What this scan could not see (' +
-            messages.length + (messages.length === 1 ? ' note' : ' notes') + ')</summary>' +
-            '<p class="hint">Parts of this page surea11y could not fully see, and which results that affects.</p><ul>' +
+        return '<details class="a11y-details scan-notices-after"><summary>' + escapeHtml(t('What this scan could not see ({count, plural, one {# note} other {# notes}})', { count: messages.length })) + '</summary>' +
+            '<p class="hint">' + escapeHtml(t('Parts of this page surea11y could not fully see, and which results that affects.')) + '</p><ul>' +
             messages.map((m) => '<li>' + escapeHtml(m) + '</li>').join('') + '</ul></details>';
     }
 
@@ -1290,9 +1308,9 @@
     }
     function formatMarginRoom(m) {
         if (isRatioMargin(m)) {
-            return m.headroom < 0.01 ? 'less than 0.01' : (Math.floor(m.headroom * 100) / 100).toFixed(2);
+            return m.headroom < 0.01 ? t('less than 0.01') : (Math.floor(m.headroom * 100) / 100).toFixed(2);
         }
-        return m.headroom < 1 ? 'less than 1 px' : `${Math.round(m.headroom)} px`;
+        return m.headroom < 1 ? t('less than 1 px') : `${Math.round(m.headroom)} px`;
     }
     function isNearMiss(m) {
         if (!m || !Number.isFinite(m.headroom)) return false;
@@ -1315,17 +1333,16 @@
                 (m.title && m.title !== m.ruleId ? ' <code>' + escapeHtml(m.ruleId) + '</code>' : '') + '</th>' +
                 '<td>' + escapeHtml(formatMarginValue(m)) + '</td>' +
                 '<td>' + escapeHtml(formatMarginLimit(m)) + '</td>' +
-                '<td>' + escapeHtml(formatMarginRoom(m)) + (nearMiss ? ' <span class="a11y-margins-badge">near miss</span>' : '') + '</td>' +
+                '<td>' + escapeHtml(formatMarginRoom(m)) + (nearMiss ? ' <span class="a11y-margins-badge">' + escapeHtml(t('near miss')) + '</span>' : '') + '</td>' +
                 '<td>' + (m.selector ? '<code>' + escapeHtml(m.selector) + '</code>' : '—') + '</td>' +
                 '</tr>';
         }).join('');
         return '<details class="a11y-details a11y-margins">' +
-            '<summary>Closest to the limit' + (near ? ` (${near} near ${near === 1 ? 'miss' : 'misses'})` : '') + '</summary>' +
-            '<p class="hint">For each rule that measures against a limit, the element that met it with the least room. ' +
-            'These are passes; a near miss is one a small change in colour, text or layout would turn into a failure.</p>' +
+            '<summary>' + escapeHtml(near ? t('Closest to the limit ({count, plural, one {# near miss} other {# near misses}})', { count: near }) : t('Closest to the limit')) + '</summary>' +
+            '<p class="hint">' + escapeHtml(t('For each rule that measures against a limit, the element that met it with the least room. These are passes; a near miss is one a small change in colour, text or layout would turn into a failure.')) + '</p>' +
             '<div class="a11y-margins-wrap"><table class="a11y-margins-table">' +
-            '<thead><tr><th scope="col">Rule</th><th scope="col">Closest</th><th scope="col">Limit</th>' +
-            '<th scope="col">Room left</th><th scope="col">Element</th></tr></thead>' +
+            '<thead><tr><th scope="col">' + escapeHtml(t('Rule')) + '</th><th scope="col">' + escapeHtml(t('Closest')) + '</th><th scope="col">' + escapeHtml(t('Limit')) + '</th>' +
+            '<th scope="col">' + escapeHtml(t('Room left')) + '</th><th scope="col">' + escapeHtml(t('Element')) + '</th></tr></thead>' +
             '<tbody>' + rows + '</tbody></table></div></details>';
     }
 
@@ -1337,7 +1354,7 @@
         outEl.textContent = '';
 
         const url = scan?.url || scan?.canonical?.page?.url || '';
-        const label = scan?.label || scan?.id || 'Scan';
+        const label = scan?.label || scan?.id || t('Scan');
 
         const fail = mergeCompositeIssueRows(getFindingsByOutcome(scan, 'fail').map(f => findingToIssueRow(f, url, (globalThis.A11Y_REPORT_SCAN?.scanListingStandardId(scan) ?? null))));
         const cantTell = mergeCompositeIssueRows(getFindingsByOutcome(scan, 'cantTell').map(f => findingToIssueRow(f, url, (globalThis.A11Y_REPORT_SCAN?.scanListingStandardId(scan) ?? null))));
@@ -1398,8 +1415,8 @@
                     const copyBtn = event.target.closest('.copy-selector-btn');
                     if (copyBtn) {
                         copyText(copyBtn.getAttribute('data-selector'))
-                            .then((ok) => flashButtonResult(copyBtn, ok, 'Copied', 'Copy failed'))
-                            .catch(() => flashButtonResult(copyBtn, false, 'Copied', 'Copy failed'));
+                            .then((ok) => flashButtonResult(copyBtn, ok, t('Copied'), t('Copy failed')))
+                            .catch(() => flashButtonResult(copyBtn, false, t('Copied'), t('Copy failed')));
                         return;
                     }
 
@@ -1412,14 +1429,14 @@
                         try { hosts = JSON.parse(inspectBtn.getAttribute('data-shadow-hosts') || '[]'); } catch { hosts = []; }
                         inspectSelector(inspectBtn.getAttribute('data-selector'), hosts)
                             .then((ok) => {
-                                flashButtonResult(inspectBtn, ok, 'Inspecting', 'Not on page');
+                                flashButtonResult(inspectBtn, ok, t('Inspecting'), t('Not on page'));
                                 // Said where the panel can say it: the Accessibility
                                 // pane is one no extension can open.
                                 if (ok && typeof CustomEvent === 'function') {
                                     try { outEl.dispatchEvent(new CustomEvent('a11y-inspected', { bubbles: true })); } catch {}
                                 }
                             })
-                            .catch(() => flashButtonResult(inspectBtn, false, 'Inspecting', 'Not on page'));
+                            .catch(() => flashButtonResult(inspectBtn, false, t('Inspecting'), t('Not on page')));
                     }
                 });
             }

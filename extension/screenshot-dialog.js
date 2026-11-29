@@ -1,6 +1,12 @@
 'use strict';
 
 (function (global) {
+    // The interface's words in its language (ui-i18n.js), English the key.
+    function t(key, values) {
+        const i18n = global.A11Y_I18N || (global.A11Y_UI_I18N && global.A11Y_UI_I18N.fallback);
+        return i18n ? i18n.t(key, values) : key;
+    }
+
     function createScreenshotDialog() {
         const dialog = document.createElement('dialog');
         dialog.className = 'src-dialog screenshot-dialog';
@@ -22,6 +28,12 @@
                 <button type="button" class="src-dialog-close">Close</button>
             </div>
         `;
+
+        // Its words in the interface's language, set as text.
+        dialog.querySelector('.src-dialog-title').textContent = t('Screenshot preview');
+        dialog.querySelector('.instances-meta').textContent = t('Press Escape to close');
+        dialog.querySelectorAll('.src-dialog-close').forEach((b) => { b.textContent = t('Close'); });
+        dialog.querySelector('.src-dialog-header .src-dialog-close').setAttribute('aria-label', t('Close screenshot preview'));
 
         document.body.appendChild(dialog);
 
