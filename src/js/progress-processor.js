@@ -27,7 +27,9 @@ export function createProgressProcessor(deps) {
         addScanTotals,
         mergeScanTotals,
         setStepTotals,
-        getUseLiveStream
+        getUseLiveStream,
+        // optional: each step event, for the run's timeline (run-timeline.js)
+        onStepEvent
     } = deps;
 
     if (!liveVarState) throw new Error('createProgressProcessor: liveVarState is required');
@@ -102,6 +104,9 @@ export function createProgressProcessor(deps) {
         appendLog(marked, entry.type || '', {stepRef});
 
         updateStepTotals(entry);
+        if (typeof onStepEvent === 'function' && entry?.extra?.stepEvent) {
+            try { onStepEvent(entry); } catch { /* the log line matters more */ }
+        }
 
         // Parse iteration info from the message string
         const txt = String(entry?.message || '');

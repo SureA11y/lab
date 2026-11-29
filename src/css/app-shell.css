@@ -922,3 +922,101 @@ html.has-mode-bar { scroll-padding-top: calc(72px + var(--space-3)); }
     .line.is-drop-before { border-top: 3px solid Highlight; }
     .line.is-drop-after { border-bottom: 3px solid Highlight; }
 }
+
+/* ==========================================================================
+   THE RUN — its steps as a timeline (run-timeline.js), then the live
+   preview; the log folded under them.
+   ========================================================================== */
+.run-timeline {
+    margin: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+.run-timeline[hidden] { display: none; }
+.run-timeline__title { margin: 0 0 var(--space-2); font: 600 var(--fs-xxs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
+.run-timeline__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 280px;
+    overflow-y: auto;
+}
+.run-timeline__step {
+    --mark: var(--accent);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    background: var(--surface-0);
+    animation: app-shell-rise var(--duration-base) var(--ease-standard);
+}
+.run-timeline__mark { width: 10px; height: 10px; border-radius: 50%; background: var(--mark); }
+.run-timeline__step[data-state="running"] .run-timeline__mark {
+    background: none;
+    border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-top-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    animation: app-shell-spin .8s linear infinite;
+}
+.run-timeline__step[data-state="done"] { --mark: var(--ok); }
+.run-timeline__step[data-state="failed"] { --mark: var(--danger); background: var(--danger-soft); }
+.run-timeline__step[data-state="skipped"] { --mark: var(--border-strong); opacity: .75; }
+.run-timeline__step[data-inner-failed="true"]:not([data-state="failed"]) { box-shadow: inset 3px 0 0 var(--warn); }
+.run-timeline__body { display: grid; min-width: 0; }
+.run-timeline__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; color: var(--text-main); }
+.run-timeline__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xxs); color: var(--text-soft); }
+.run-timeline__state { font-size: var(--fs-xxs); font-weight: 600; color: var(--text-muted); }
+.run-timeline__step[data-state="failed"] .run-timeline__state { color: var(--danger); }
+.run-timeline__step[data-state="done"] .run-timeline__state { color: var(--ok); }
+@keyframes app-shell-spin { to { transform: rotate(360deg); } }
+
+/* The log, every line, folded. */
+.run-log { margin: var(--space-2) 0 var(--space-3); }
+.run-log__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-ctl);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+.run-log__summary { list-style: none; }
+.run-log__summary::-webkit-details-marker { display: none; }
+.run-log__summary::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    -webkit-mask: var(--chevron-right) center / 14px 14px no-repeat;
+    mask: var(--chevron-right) center / 14px 14px no-repeat;
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+.run-log[open] > .run-log__summary::before { transform: rotate(90deg); }
+/* Before the first line, nothing to unfold. */
+.run-log:not(:has(.log-panel-entry)) { display: none; }
+.run-log__summary:hover { background: var(--surface-hover); color: var(--text-main); }
+.run-log__summary:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+@media (prefers-reduced-motion: reduce) {
+    .run-timeline__step { animation: none; }
+    .run-timeline__step[data-state="running"] .run-timeline__mark { animation: none; border-color: var(--accent); }
+}
+@media (forced-colors: active) {
+    .run-timeline, .run-timeline__step { border: 1px solid CanvasText; }
+    .run-timeline__mark { forced-color-adjust: none; background: CanvasText; }
+}
+
+.run-log__count { font-weight: 400; font-size: var(--fs-xs); color: var(--text-soft); }

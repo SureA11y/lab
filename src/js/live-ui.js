@@ -6,6 +6,7 @@ import {escapeAttr, escapeHtml, parseForEachIteration, parseRepeatIteration} fro
 import {enhanceAsLiveCarousel} from './carousel-ui.js';
 import {createStreamCardAdder} from './stream-ui.js';
 import {createProgressProcessor} from './progress-processor.js';
+import {createRunTimeline} from './run-timeline.js';
 import {createLiveTotals} from './live-totals.js';
 import {collectVarsDeep, deriveScreenshotCaption as deriveLiveScreenshotCaption, findUnresolvedVars, resolveLabelTemplate as resolveLiveLabel} from './live-view.js';
 import {resolveStepRefForLogEntry} from './action-tree.js';
@@ -176,6 +177,14 @@ export function createLiveUi(app) {
         tryUpdateLiveScreenshotCaptions();
     }
 
+    // The run's steps as a timeline, above the live preview.
+    const runTimelineList = document.getElementById('run-timeline-list');
+    const runTimeline = runTimelineList ? createRunTimeline(runTimelineList, {
+        // A step's kind by its name in the editor: "Wait for selector".
+        typeLabel: (type) => app.actionsBuilder?.typeLabel?.(type) || type,
+    }) : null;
+    app.runTimeline = runTimeline;
+
     /** Handle a single progress log entry (exact same behavior, just extracted) */
     const progressProcessor = createProgressProcessor({
         liveVarState: app.groupingUi.liveVarState,
@@ -192,7 +201,8 @@ export function createLiveUi(app) {
         addScanTotals: (payload) => liveTotals.add(payload),
         mergeScanTotals: (payload) => liveTotals.merge(payload),
         setStepTotals: (snapshot) => liveTotals.setSteps(snapshot),
-        getUseLiveStream: () => app.useLiveStream
+        getUseLiveStream: () => app.useLiveStream,
+        onStepEvent: (entry) => runTimeline?.accept(entry)
     });
 
     const THEME_KEY = 'a11y-lab-theme';
