@@ -1560,3 +1560,18 @@ heading outlines). Answered blind with the pictures: **61 of 61 agree**
 photographs picked only for their alt or for being a link's content: on
 the same places, 66 become 48, the 18 left out all labelled pass.
 
+**1.4.10 on real pages** (`ai-raise-reflow.spec.json`, the same 210
+pages). The first run gave 82 places, all overlaps, all false: a link
+wrapping onto two lines has one box around both lines that covers its
+neighbours, and text clipped by its container has a box though it is not
+drawn (GOV.UK's checkbox labels, WAI's toolbar). The walk now compares
+line boxes (`getClientRects`) and checks that what is drawn at the overlap
+is one of the two. The second run: **no place** on the 210 pages (these
+sites hide content at small widths only behind a menu button, or not at
+all), so the walk's recall on real pages is unmeasured; the demo's three
+places (one hidden, one overlap, one hidden but repeated) are found. On
+three pages (the WAI carousel, two WAI tutorials) the pass's check said the
+page was left changed; the carousel rotates by itself, the other two did
+not repeat when run alone, before or after the walk was made to wait after
+scrolling back. **Group 4 done (2026-11-29).**
+

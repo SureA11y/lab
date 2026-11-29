@@ -245,6 +245,11 @@ coding among sibling items with no other cue, with the page's sentences
 that explain colours), then 1.4.5 images of text beyond the rule's cases,
 then the visual side of reflow.
 
+**Group 4 done (2026-11-29):** 1.4.1 (1 real place, raised and real),
+1.4.5 (61 of 61 labelled real places agree, 22 raised), 1.4.10's visual
+side (a narrow walk; no real place after its false overlaps were fixed).
+Next: the user's choice (the AAA reading criteria, or polish).
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with

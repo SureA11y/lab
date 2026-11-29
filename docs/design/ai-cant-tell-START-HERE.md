@@ -56,8 +56,11 @@ its own picture, taken at 320, which replaces the element's; demo 3 of 3,
 **done** (1 place, raised and real; colour by border or background is a
 gap); 1.4.5 on real pages **done** (61 of 61 labelled agree, 22 raised,
 all real; JPEG photos picked for their alt alone no longer asked); then
-Next: 1.4.10 on real pages (`ai-raise-reflow.spec.json`); then report to the user and ask for
-the next group (the AAA reading criteria, or polish).
+1.4.10 on real pages **done** (`ai-raise-reflow.spec.json`: 82 false
+overlaps fixed by comparing line boxes and what is drawn; then no place on
+the 210 pages; recall on real pages unmeasured). **Group 4 is done.**
+Next: report to the user and ask for the next group (the AAA reading
+criteria, or polish).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):

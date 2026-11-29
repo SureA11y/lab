@@ -132,8 +132,10 @@ async function narrowWalk(page, options = {}) {
     } finally {
         try {
             await page.setViewport(was);
-            await wait(opt.settleMs);
+            // Scrolled back, then a pause: what a scroll shows (a "back to
+            // top" link) has time to hide again.
             await page.evaluate((key, s) => { delete window[key]; window.scrollTo(s[0], s[1]); }, KEY, scroll);
+            await wait(opt.settleMs);
         } catch { /* checked by the pass's fingerprint */ }
     }
     return result;
