@@ -1669,3 +1669,10 @@ documentation (a link) lies over them where the pointer goes, and focusing
 the button does not open them either; calling the component's `show()`
 does. The demo's prompts are unchanged (246 of 246).
 
+**3.1.5 captions.** The reading level now leaves out figures, details and
+example boxes, and ends a sentence at a block that closes with a colon (an
+example's lead-in). By hand, four of the five WAI and APG tutorials the AI
+answered "unsure" on (functional images, form labels, form instructions,
+the APG carousel) measure below grade 12 and are no longer asked about;
+WAI's media page still is (13.6). The demo pages measure the same.
+

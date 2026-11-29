@@ -1124,10 +1124,11 @@ function readingLevelInPage() {
     const root = document.querySelector('main, [role=main]') || document.body;
     // Running text only: paragraphs, items and quotes, not navigation,
     // code, forms or tables.
-    const blocks = [...root.querySelectorAll('p, li, blockquote, dd')].filter((el) => { if (el.closest('nav, header, footer, aside, form, table, pre, code, [aria-hidden="true"]') || el.parentElement.closest('p, li, blockquote, dd')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    // (Not figures and examples: their captions and samples are not prose.)
+    const blocks = [...root.querySelectorAll('p, li, blockquote, dd')].filter((el) => { if (el.closest('nav, header, footer, aside, form, table, pre, code, figure, figcaption, details, [class*="example" i], [role=img], [aria-hidden="true"]') || el.parentElement.closest('p, li, blockquote, dd')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
     // Each block ends a sentence (a list item with no full stop is not
     // joined to the next one into one long sentence).
-    const text = blocks.map((el) => clip(el.innerText, 5000)).filter((t) => t.split(' ').length >= 6).map((t) => (/[.!?:;]["”’)]?$/.test(t) ? t : t + '.')).join(' ');
+    const text = blocks.map((el) => clip(el.innerText, 5000)).filter((t) => t.split(' ').length >= 6).map((t) => t.replace(/[:;]\s*$/, '.')).map((t) => (/[.!?]["”’)]?$/.test(t) ? t : t + '.')).join(' ');
     const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).map((t) => t.trim()).filter((t) => t.split(' ').length >= 3);
     const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-z'-]/g, '')).filter((w) => /[a-z]/i.test(w));
     if (words.length < 100 || sentences.length < 3) return [];
