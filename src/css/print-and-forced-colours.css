@@ -422,7 +422,7 @@
         border-bottom-color: Canvas;
     }
     .mode-tab[aria-selected="true"] {
-        border-bottom-color: Highlight;
+        border-bottom: 2px solid Highlight;
     }
 
     /* Chosen rows and options are filled instead, using the one pair the OS

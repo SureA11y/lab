@@ -21,24 +21,11 @@ html > body:has(> main.page) {
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
-/* The page is the canvas itself, not a box on it: its sections are the
-   cards. */
-.page {
-    background: transparent;
-    border-color: transparent;
-}
-.mode-bar {
-    background: color-mix(in srgb, var(--canvas) 82%, transparent);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
-}
 .mode-bar:not(.is-stuck) {
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-.mode-bar.is-stuck { box-shadow: 0 1px 0 var(--card-border), var(--elev-2); }
-
 /* The run's form is no box of its own: the Configuration card in it is. */
 #scan-form {
     padding: 0;
@@ -47,17 +34,6 @@ html > body:has(> main.page) {
 }
 
 /* ---- Tabs: a gradient underline that grows into place --------------------- */
-.mode-switch { border-bottom-color: var(--card-border); }
-.mode-tab {
-    position: relative;
-    /* The tabs are named in lower case in the markup (and in the guides
-       that name them): shown capitalised, as a tool's tabs are. */
-    text-transform: capitalize;
-    border-bottom-color: transparent;
-    border-radius: var(--radius-ctl) var(--radius-ctl) 0 0;
-    font-weight: 600;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
-}
 .mode-tab::after {
     content: "";
     position: absolute;
@@ -70,10 +46,7 @@ html > body:has(> main.page) {
     transform: scaleX(0);
     transition: transform var(--duration-base) var(--ease-spring);
 }
-.mode-tab[aria-selected="true"] { border-bottom-color: transparent; }
 .mode-tab[aria-selected="true"]::after { transform: scaleX(1); }
-.mode-tab:hover:not([aria-selected="true"]) { background: var(--surface-hover); }
-
 /* ---- Cards ---------------------------------------------------------------- */
 #config-section,
 .dry-run-report {
@@ -84,10 +57,6 @@ html > body:has(> main.page) {
 }
 
 /* ---- Controls ------------------------------------------------------------- */
-button { border-radius: var(--radius-ctl); }
-.secondary-button { border-radius: var(--radius-ctl); }
-.mode-tab { border-radius: var(--radius-ctl) var(--radius-ctl) 0 0; }
-
 :is(input[type="text"], input[type="url"], input[type="number"], input[type="search"], input[type="password"], select, textarea) {
     border-radius: var(--radius-ctl);
     background-color: var(--card);
@@ -97,18 +66,6 @@ button { border-radius: var(--radius-ctl); }
 }
 
 /* The one primary action per view: the brand gradient, lifting on hover. */
-#scan-button {
-    border: 0;
-    background: var(--grad-brand);
-    box-shadow: var(--glow-ok);
-    transition: transform var(--duration-fast) var(--ease-standard), filter var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
-}
-#scan-button:hover:not(:disabled, [aria-disabled=true]) {
-    border: 0;
-    background: var(--grad-brand);
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-}
 #scan-button:active:not(:disabled, [aria-disabled=true]) { transform: none; filter: brightness(.96); }
 
 /* ---- Overlays ------------------------------------------------------------- */
@@ -125,8 +82,7 @@ dialog[open] { animation: app-shell-pop var(--duration-base) var(--ease-standard
 }
 
 @media (forced-colors: active) {
-    .mode-tab[aria-selected="true"] { border-bottom: 2px solid Highlight; }
-    .mode-tab::after { display: none; }
+        .mode-tab::after { display: none; }
     #scan-button { border: 1px solid ButtonText; }
     #config-section { border: 1px solid CanvasText; }
 }
@@ -396,9 +352,6 @@ main.page .live-stream { padding: var(--space-3); }
 main.page .steps-panel { border-radius: var(--radius-card); border-color: var(--card-border); background: var(--card); }
 
 /* ---- Floating totals -------------------------------------------------------- */
-.live-totals { border-radius: var(--radius-card); border-color: var(--card-border); background: var(--card); box-shadow: var(--elev-2); }
-
-
 /* ---- Compare and Queue: their settings and lists as cards --------------- */
 main.page :is(.compare-settings, .queue-sessions > *) {
     border: 1px solid var(--card-border);
@@ -693,8 +646,6 @@ header.app-bar button.activity-button { order: 4; }
 header.app-bar .theme-switch { order: 5; }
 
 /* What a link to a part of the page scrolls past: the bar. */
-html.has-mode-bar { scroll-padding-top: calc(72px + var(--space-3)); }
-
 /* Narrow: the title and the buttons on one line, the tabs under them,
    scrolling sideways when they do not fit. */
 @media (max-width: 760px) {
