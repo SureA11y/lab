@@ -955,6 +955,7 @@ function abbreviationsInPage(max) {
         return false;
     };
     const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lowerText = text.replace(/[A-Z]{2,}/g, ' ');
     const titled = new Set([...document.querySelectorAll('abbr[title], acronym[title]')].map((e) => clip(e.textContent).replace(/s$/, '')));
     const first = new Map(); const count = new Map();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -967,9 +968,18 @@ function abbreviationsInPage(max) {
         // Text all in capitals (a shouted heading) is not read for them, nor
         // codes (CNS-0540615) or names with a dot (GOV.UK).
         if ((t.match(/\b[A-Z]{2,}\b/g) || []).length >= 3 && t.toUpperCase() === t) continue;
-        for (const m of t.matchAll(/(^|[^A-Za-z0-9.])([A-Z][A-Z0-9&]{1,7})s?(?![A-Za-z0-9]|-\d|\.[A-Za-z])/g)) {
-            const a = m[2];
-            if ((a.match(/[A-Z]/g) || []).length < 2 || /^[IVXLCDM]+$/.test(a) || /^[A-Z]\d|\d{2,}/.test(a)) continue;
+        // A block set all in capitals is not read for them either.
+        const block = el.closest('p, li, td, th, dd, dt, h1, h2, h3, h4, h5, h6, figcaption, caption, label, blockquote') || el;
+        const own = String(block.innerText || '');
+        if (own.split(/\s+/).length >= 3 && own.toUpperCase() === own && /[A-Z]{2}/.test(own)) continue;
+        for (const m of t.matchAll(/(^|[^A-Za-z0-9.\/-])([A-Z][A-Z0-9&]{1,7})s?(?![A-Za-z0-9\/]|-\d|\.[A-Za-z]|\s\d+\s\d)/g)) {
+            // A version or a technique's number is the same abbreviation
+            // (HTML5, ARIA19).
+            const a = m[2].replace(/(?<=[A-Z]{2})\d+$/, '');
+            if ((a.match(/[A-Z]/g) || []).length < 2 || /^[IVXLCDM]+$/.test(a) || /\d/.test(a) || /^(.)\1+$/.test(a) || a === 'OK') continue;
+            // A word set in capitals (CONTACT, NOTE): the page uses it in
+            // lower case too, or it is long and reads as a word.
+            if (new RegExp('(^|[\\s(“"‘\'])' + a.toLowerCase() + '([\\s.,;:!?)”"’\']|$)').test(lowerText) || (a.length >= 6 && (a.match(/[AEIOU]/g) || []).length >= 2)) continue;
             count.set(a, (count.get(a) || 0) + 1);
             if (!first.has(a)) first.set(a, el.closest('p, li, td, th, dd, dt, h1, h2, h3, h4, h5, h6, figcaption, caption, label, blockquote, a, button') || el);
         }
