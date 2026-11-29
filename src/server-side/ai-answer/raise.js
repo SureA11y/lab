@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 2: criteria judged by comparing a run's pages. */
-const GROUP_PAGES = ['3.2.3', '3.2.4'];
+const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5'];
 /** The most earlier pages a run keeps facts of, to compare with. */
 const MAX_PAGES_KEPT = 30;
 /** The most places asked about per criterion and page. */
@@ -116,6 +116,19 @@ const RAISE = Object.freeze({
             steps: ['Find components that do the same thing on several pages.', 'Check they are named the same way on each page.'],
             passWhen: 'Components with the same function are identified consistently.',
             failWhen: 'The same component is named differently across pages (WCAG 3.2.4, F31).',
+        },
+    }),
+    '2.4.5': Object.freeze({
+        check: 'raise-multiple-ways',
+        sc: '2.4.5',
+        title: 'Multiple ways',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 2.4.5 (AA): is there more than one way to find this page, and the site's other pages, from here (a navigation menu, a search, a site map, an A to Z index, a table of contents, links between related pages)? The lab found fewer than two (`reported.ways`: what it found; `reported.links`: how many links the page has, and a sample of their names; `reported.title`, `reported.h1`). Answer \"fail\" when the page offers only one way, or none, and it is not excepted; then quote the page's main heading (or its title) in \"quote\". Answer \"pass\" when the evidence shows a second way the lab did not count (a list of links to the site's sections, a search in another form), or the page is a step in a process (a checkout, a form's next page) or the result of one, which 2.4.5 excepts, or the site is one page. \"unsure\" when you cannot tell from one page: 2.4.5 is about the set of pages.",
+        howToCheck: {
+            steps: ['List the ways this page offers to reach other pages: navigation, search, site map, index, related links.', 'Check whether the page is a step in a process.'],
+            passWhen: 'Two or more ways are offered, or the page is a step in, or the result of, a process.',
+            failWhen: 'Only one way, or none, is offered to locate pages in the set (WCAG 2.4.5, G125, G64, G63, G161).',
         },
     }),
 });
@@ -533,14 +546,40 @@ function comparePages(sc, facts, earlier, max = MAX_CANDIDATES) {
     return out.slice(0, max);
 }
 
-const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage };
+// 2.4.5: the ways a page offers to reach the site's other pages; a place
+// (the page's main) only when fewer than two are found. Runs in the page.
+function multipleWaysInPage() {
+    const clip = (t, n = 80) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const links = [...document.querySelectorAll('a[href]')].filter(shown);
+    const named = (re) => links.some((a) => re.test(clip(a.innerText || a.getAttribute('aria-label'))));
+    const ways = [];
+    const navs = [...document.querySelectorAll('nav, [role=navigation]')].filter((n) => shown(n) && n.querySelectorAll('a[href]').length >= 3);
+    if (navs.length) ways.push('navigation (' + navs.length + ')');
+    if (document.querySelector('[role=search], search, input[type=search], form[action*="search" i], input[name="q"], input[name*="search" i], input[aria-label*="search" i], input[placeholder*="search" i]')) ways.push('search');
+    if (named(/^(site ?map|sitemap)$/i)) ways.push('site map link');
+    if (named(/\b(a ?(-|to) ?z|index)\b/i)) ways.push('index link');
+    if (document.querySelector('[aria-label*="breadcrumb" i], .breadcrumb, .breadcrumbs, nav ol')) ways.push('breadcrumbs');
+    if (document.querySelector('[aria-label*="contents" i], .toc, #toc')) ways.push('table of contents');
+    if (ways.length >= 2) return [];
+    const main = document.querySelector('main, [role=main]') || document.body;
+    const h1 = document.querySelector('h1');
+    return [{
+        selector: main === document.body ? 'body' : (main.id ? '#' + CSS.escape(main.id) : 'main'),
+        html: main.outerHTML.slice(0, 1200),
+        text: clip((document.title || '') + ' ' + (h1 ? h1.innerText : ''), 400),
+        facts: { ways, title: clip(document.title), h1: h1 ? clip(h1.innerText) : null, links: { count: links.length, sample: links.slice(0, 15).map((a) => clip(a.innerText || a.getAttribute('aria-label'), 40)).filter(Boolean) } },
+    }];
+}
+
+const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
     const finder = FINDERS[sc];
     if (!finder || !page || typeof page.evaluate !== 'function') return [];
     try {
-        const found = await page.evaluate(finder, max);
+        const found = finder.length ? await page.evaluate(finder, max) : await page.evaluate(finder);
         return Array.isArray(found) ? found : [];
     } catch {
         return [];
@@ -562,4 +601,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage };
+module.exports = { GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

@@ -1288,6 +1288,13 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Seed sowing - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/consistent-a.html",
+      "check": "raise-multiple-ways",
+      "target": "main",
+      "expected": "fail",
+      "why": "Only the main navigation leads to the shop's other pages: no search, no site map, no index."
     }
   ]
 }

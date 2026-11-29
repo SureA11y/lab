@@ -46,7 +46,7 @@ test('the pass asks about each place the finder picks, keeps them apart from the
 
 test('group 2: a repeated navigation in another order, and the same link named differently, are places; additions and other kinds are not', () => {
     const { comparePages, raiseCriteriaOf } = require('./raise');
-    assert.deepEqual(raiseCriteriaOf('pages'), ['3.2.3', '3.2.4']);
+    assert.deepEqual(raiseCriteriaOf('pages'), ['3.2.3', '3.2.4', '2.4.5']);
     const link = (h, n) => ({ href: 'https://s/' + h, name: n });
     const a = { url: 'https://s/a', navs: [{ selector: 'nav', links: [link('', 'Home'), link('shop', 'Shop'), link('blog', 'Blog'), link('help', 'Help')] }],
         components: [{ selector: '#c', href: 'https://s/contact', name: 'Contact us', kind: 'text link' }, { selector: '#l', href: 'https://s/', name: 'Demo Shop home', kind: 'image link' }] };

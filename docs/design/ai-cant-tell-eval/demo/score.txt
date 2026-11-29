@@ -183,6 +183,7 @@ consistent-a.htmlimg-alt-quality                           #logo > img          
 consistent-a.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 consistent-b.htmlimg-alt-quality                           #logo > img                         pass     pass                    agrees
 consistent-b.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+consistent-a.htmlraise-multiple-ways                       main                                fail     fail                    agrees
 
-184 questions: 184 answered by the AI, 184 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+185 questions: 185 answered by the AI, 185 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

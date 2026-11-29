@@ -259,6 +259,18 @@ test('a page\'s facts for group 2: its navigation\'s links in order, and its hea
     await page.close();
 });
 
+test('the multiple-ways finder asks only about a page with fewer than two ways to other pages', async () => {
+    const page = await browser.newPage();
+    const { findCandidates } = require('./raise');
+    const nav = '<nav aria-label="Main"><a href="/a">A</a> <a href="/b">B</a> <a href="/c">C</a></nav>';
+    await page.setContent(`<html lang="en"><title>Tips</title>${nav}<main><h1>Tips</h1></main></html>`);
+    const one = await findCandidates(page, '2.4.5');
+    assert.deepEqual([one.length, one[0].facts.ways, one[0].facts.h1], [1, ['navigation (1)'], 'Tips']);
+    await page.setContent(`<html lang="en"><title>Tips</title>${nav}<form role="search"><input type="search"></form><main><h1>Tips</h1></main></html>`);
+    assert.deepEqual(await findCandidates(page, '2.4.5'), [], 'navigation and search');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');
