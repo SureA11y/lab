@@ -853,7 +853,11 @@ function imagesOfTextInPage(max) {
         if (words(alt) >= 2 && !PHOTO.test(alt)) why.push('alt reads as words');
         if (img.closest('a[href], button') && !clip(img.closest('a[href], button').innerText)) why.push('the only content of a link or button');
         if (/\b(text|title|heading|banner|button|btn|header|quote|slogan|offer)\b/i.test(fileOf(img.currentSrc || img.src).replace(/[-_.]/g, ' '))) why.push('its file name');
-        if (why.length) add(img, 'img', alt, fileOf(img.currentSrc || img.src), why);
+        // A photograph (a JPEG) is asked about only when it is wide or its
+        // name says text: one picked for its alt alone was a photo.
+        const file = fileOf(img.currentSrc || img.src);
+        if (/\.(jpe?g|webp)$/i.test(file) && !why.includes('wide') && !why.includes('its file name')) continue;
+        if (why.length) add(img, 'img', alt, file, why);
     }
     for (const el of document.querySelectorAll('body *')) {
         if (found.length >= max * 4) break;

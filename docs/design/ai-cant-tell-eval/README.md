@@ -1549,3 +1549,14 @@ answering; answered fail, quoting "Amanita": **1 raised, real**. The finder
 is narrow: colour shown by a border or a background (GOV.UK's "errors
 identified by colour only") is not picked.
 
+**1.4.5 on real pages** (`ai-raise-images.spec.json`, the same 210 pages;
+`raise-images/`, labels made from the pictures before answering): 66
+places; 61 labelled (22 fail: the W3C "before" demo's navigation, phone
+numbers and headings drawn as images, GOV.UK's sale banner; 39 pass:
+logos, photographs, icons, charts, a CAPTCHA), 5 left as judgement (a
+tutorial's stylised slogan, an organisation chart, three pictures of
+heading outlines). Answered blind with the pictures: **61 of 61 agree**
+(22 raised, all real). The finder then stopped asking about JPEG
+photographs picked only for their alt or for being a link's content: on
+the same places, 66 become 48, the 18 left out all labelled pass.
+

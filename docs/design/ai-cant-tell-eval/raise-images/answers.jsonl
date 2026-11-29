@@ -1,0 +1,66 @@
+{"id": "q6", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q9", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q12", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q15", "verdict": "pass", "confidence": 0.95, "rationale": "The image is a decorative flourish with no text."}
+{"id": "q18", "verdict": "fail", "confidence": 0.95, "rationale": "The sale banner draws its offer as an image of text that CSS could render.", "quote": "25% off Gifts Clothing Stationery General Books Sale does not includeTexbooks and Graduation frames, rings and electronics."}
+{"id": "q45", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q48", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q50", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q55", "verdict": "pass", "confidence": 0.9, "rationale": "The animated image shows a Christmas tree and toy train with no text."}
+{"id": "q63", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a red panda shows no text."}
+{"id": "q67", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a red panda shows no text."}
+{"id": "q70", "verdict": "pass", "confidence": 0.9, "rationale": "The image shows only the BBC block logo, which is a brand name."}
+{"id": "q212", "verdict": "pass", "confidence": 0.6, "rationale": "The image itself is a photograph of Amsterdam; the caption appears to be overlaid page text rather than part of the image."}
+{"id": "q220", "verdict": "pass", "confidence": 0.6, "rationale": "The image itself is a photograph of Amsterdam; the caption appears to be overlaid page text rather than part of the image."}
+{"id": "q249", "verdict": "fail", "confidence": 0.8, "rationale": "The slogan is drawn as a handwritten-style image of text that a web font with CSS could reproduce.", "quote": "your access to the city"}
+{"id": "q250", "verdict": "pass", "confidence": 0.85, "rationale": "The image shows the Web Accessibility Initiative logo, a brand name."}
+{"id": "q261", "verdict": "pass", "confidence": 0.95, "rationale": "The image is the W3C logo."}
+{"id": "q268", "verdict": "pass", "confidence": 0.85, "rationale": "The text is the title, axis and data labels of a bar chart."}
+{"id": "q269", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a peacock head shows no text."}
+{"id": "q294", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a dog shows no text."}
+{"id": "q295", "verdict": "pass", "confidence": 0.9, "rationale": "The photo shows a bottle cap with pictograms only, no text."}
+{"id": "q296", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a family shows no text."}
+{"id": "q316", "verdict": "pass", "confidence": 0.9, "rationale": "The image of a castle shows no text."}
+{"id": "q317", "verdict": "pass", "confidence": 0.9, "rationale": "The image of a castle shows no text."}
+{"id": "q318", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a ruined castle shows no text."}
+{"id": "q328", "verdict": "pass", "confidence": 0.55, "rationale": "The text consists of names and roles labelling boxes in an organizational chart diagram, i.e. a chart's labels."}
+{"id": "q364", "verdict": "fail", "confidence": 0.65, "rationale": "The image draws a heading outline as plain styled text that could be real text with CSS.", "quote": "(h1) SpaceTeddy (h2) Cotton Fur (h2) Sapphire Eyes (h2) Synthetic Felt Paws"}
+{"id": "q365", "verdict": "fail", "confidence": 0.65, "rationale": "The image draws a heading outline as plain styled text that could be real text with CSS.", "quote": "(h1) SpaceTeddy Inc. (h2) Navigation Menu (h2) Sidebar (h3) More news (h3) What our clients say (h3) Ratings (h2) An inside look at the ... (h3) Cotton Fur (h3) Sapphire Eyes (h4) How they are produced (h2) Footer (h3) About the company (h3) Our retail stores"}
+{"id": "q366", "verdict": "fail", "confidence": 0.65, "rationale": "The image draws a heading outline as plain styled text that could be real text with CSS.", "quote": "(h2) Navigation Menu (h2) Sidebar (h3) More news (h3) What our clients say (h3) Ratings (h1) Space Teddy (h2) Cotton Fur (h2) Sapphire Eyes (h3) How they are produced (h2) Footer (h3) About the company (h3) Our retail stores"}
+{"id": "q405", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "HOME"}
+{"id": "q406", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "NEWS"}
+{"id": "q407", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "TICKETS"}
+{"id": "q408", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "SURVEY"}
+{"id": "q409", "verdict": "fail", "confidence": 0.9, "rationale": "A phone number is drawn as an image of text that could be real text.", "quote": "(1) 269 C-H-O-K-E"}
+{"id": "q410", "verdict": "pass", "confidence": 0.9, "rationale": "The background photograph of a man in a hat shows no text."}
+{"id": "q411", "verdict": "pass", "confidence": 0.9, "rationale": "The background photograph of a violin shows no text."}
+{"id": "q412", "verdict": "pass", "confidence": 0.9, "rationale": "The background photograph of a brain model shows no text."}
+{"id": "q425", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "HOME"}
+{"id": "q426", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "NEWS"}
+{"id": "q427", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "TICKETS"}
+{"id": "q428", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "SURVEY"}
+{"id": "q429", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a child shows no text."}
+{"id": "q430", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a woman at a canyon lookout shows no text."}
+{"id": "q440", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "HOME"}
+{"id": "q441", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "NEWS"}
+{"id": "q442", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "TICKETS"}
+{"id": "q443", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "SURVEY"}
+{"id": "q444", "verdict": "fail", "confidence": 0.9, "rationale": "A phone number is drawn as an image of text that could be real text.", "quote": "(1) 269 M-U-S-I-C"}
+{"id": "q445", "verdict": "fail", "confidence": 0.9, "rationale": "A phone number is drawn as an image of text that could be real text.", "quote": "(1) 269 M-U-S-I-C"}
+{"id": "q446", "verdict": "fail", "confidence": 0.95, "rationale": "A heading is drawn as an image of text that CSS could render.", "quote": "Citylights Ticket Offers"}
+{"id": "q447", "verdict": "fail", "confidence": 0.95, "rationale": "A heading is drawn as an image of text that CSS could render.", "quote": "Ticket Prices"}
+{"id": "q466", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "HOME"}
+{"id": "q467", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "NEWS"}
+{"id": "q468", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "TICKETS"}
+{"id": "q469", "verdict": "fail", "confidence": 0.85, "rationale": "The image is a navigation link label drawing the word next to an icon; the word could be real styled text.", "quote": "SURVEY"}
+{"id": "q507", "verdict": "pass", "confidence": 0.9, "rationale": "The image is a weather icon (sun and cloud) with no text."}
+{"id": "q508", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a performer on stage shows no legible text."}
+{"id": "q509", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a flower shows no text."}
+{"id": "q551", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a child shows no text."}
+{"id": "q552", "verdict": "pass", "confidence": 0.9, "rationale": "The image is a weather icon (sun and cloud) with no text."}
+{"id": "q553", "verdict": "pass", "confidence": 0.9, "rationale": "The photograph of a woman at a canyon lookout shows no text."}
+{"id": "q554", "verdict": "pass", "confidence": 0.85, "rationale": "The text consists of a bar chart's axis and month labels."}
+{"id": "q605", "verdict": "pass", "confidence": 0.9, "rationale": "The image is a weather icon (sun and cloud) with no text."}
+{"id": "q624", "verdict": "pass", "confidence": 0.9, "rationale": "The image is a weather icon (sun and cloud) with no text."}
+{"id": "q640", "verdict": "pass", "confidence": 0.75, "rationale": "The image is a CAPTCHA whose distorted look is essential to its purpose."}
+{"id": "q682", "verdict": "pass", "confidence": 0.6, "rationale": "The image is a photograph of buildings; the caption appears to be overlaid page text rather than part of the image."}

@@ -52,11 +52,11 @@ fail counts only when the picture was sent: `quoteFromPicture`; demo 3 of
 3, `ai/images.html`; demo **213 of 213**). **1.4.10's visual side is
 built** with a narrow walk (`narrow.js`, `acts: 'narrow'`; a place may carry
 its own picture, taken at 320, which replaces the element's; demo 3 of 3,
-`ai/reflow.html`; demo **218 of 218**). Next: 1.4.1 on real pages
-(`ai-raise-colour.spec.json`, run as a preview; GOV.UK's "colour alone"
-page is picked; its "errors identified by colour only" uses a border
-colour, not picked: a gap), labelled before answers; then 1.4.5 on real
-pages the same way (`ai-raise-images.spec.json`), then 1.4.10 (`ai-raise-reflow.spec.json`); then report to the user and ask for
+`ai/reflow.html`; demo **218 of 218**). 1.4.1 on real pages (`ai-raise-colour.spec.json`)
+**done** (1 place, raised and real; colour by border or background is a
+gap); 1.4.5 on real pages **done** (61 of 61 labelled agree, 22 raised,
+all real; JPEG photos picked for their alt alone no longer asked); then
+Next: 1.4.10 on real pages (`ai-raise-reflow.spec.json`); then report to the user and ask for
 the next group (the AAA reading criteria, or polish).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
