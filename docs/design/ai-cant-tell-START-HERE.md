@@ -33,9 +33,11 @@ are a judgement left unlabelled (eval README, "Group 2 done"). gov.wales
 turned out to serve automated browsers an error page: out of the specs.
 **The user chose group 3 next** (new measurements): **1.4.13 content on
 hover or focus is built**, with a hover walk (`hover-walk.js`; demo 2 of 2;
-demo **190 of 190**); its real-page run is next (Able Player's control
-tooltips, Shoelace's tooltip), then 3.2.1 and 3.2.2 change of context on
-focus or input, then 2.2.2 moving content. **The user allowed five more hosts on 2026-11-29**
+demo **190 of 190**); on real pages 25 tooltips (Able Player, europa.eu)
+all passed the walk's measurements, none raised; Shoelace's slotted
+shadow-DOM tooltips are not seen (a known gap). Next: 3.2.1 and 3.2.2
+change of context on focus or input, then 2.2.2 moving content.
+code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
 21 of 22 labelled media and raised questions agree there; the Mars demo
@@ -590,7 +592,8 @@ Items 1 to 3b need the user; the rest can be done without. Item 4 points to
 - In a cloud session, the user's "lab" environment allows www.w3.org,
   projects.accesscomputing.uw.edu, alphagov.github.io,
   design-system.service.gov.uk, dequeuniversity.com, ableplayer.github.io,
-  www.gov.wales, european-union.europa.eu and shoelace.style (the
+  www.gov.wales, european-union.europa.eu, shoelace.style and
+  code.jquery.com (Able Player's jQuery) (the
   evaluation sites) and api.anthropic.com; other sites are blocked.
   gov.wales refuses automated browsers (a 403 error page from its content network): it cannot be evaluated, and is out of the specs. A new host is proposed with
   the environment tools (the user approves it) after a request to it was

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://ableplayer.github.io/ableplayer/demos/video1.html",
+  "scenarioName": "AI raised items: 1.4.13 content on hover or focus",
+  "actions": [
+    { "type": "a11yScan", "label": "ableplayer.github.io/ableplayer/demos/video1.html", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } },
+    { "type": "navigate", "url": "https://ableplayer.github.io/ableplayer/demos/audio1.html" },
+    { "type": "a11yScan", "label": "ableplayer.github.io/ableplayer/demos/audio1.html", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } },
+    { "type": "navigate", "url": "https://shoelace.style/components/tooltip" },
+    { "type": "a11yScan", "label": "shoelace.style/components/tooltip", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-b", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } },
+    { "type": "navigate", "url": "https://european-union.europa.eu/index_en" },
+    { "type": "a11yScan", "label": "european-union.europa.eu/index_en", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } },
+    { "type": "navigate", "url": "https://design-system.service.gov.uk/components/details/default/index.html" },
+    { "type": "a11yScan", "label": "design-system.service.gov.uk/components/details/default/inde", "ai": { "raise": [ "1.4.13" ], "budget": { "calls": 200, "seconds": 180 } } }
+  ]
+}

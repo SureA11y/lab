@@ -35,7 +35,7 @@ async function triggersOf(page, max) {
         };
         const byIds = (el, attr) => String(el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
         const out = [];
-        for (const el of document.querySelectorAll('a[href], button, [tabindex], input, [aria-describedby], [data-tooltip], [data-tippy-content], [data-bs-toggle="tooltip"], [data-toggle="tooltip"], abbr, span, img')) {
+        for (const el of document.querySelectorAll('a[href], button, [role=button], [tabindex], input, [aria-describedby], [data-tooltip], [data-tippy-content], [data-bs-toggle="tooltip"], [data-toggle="tooltip"], abbr, span, img')) {
             if (out.length >= max) break;
             if (!shown(el) || el.closest('[aria-hidden="true"], [hidden]')) continue;
             const reasons = [];
@@ -43,6 +43,11 @@ async function triggersOf(page, max) {
             if (el.hasAttribute('data-tooltip') || el.hasAttribute('data-tippy-content') || /tooltip/.test(el.getAttribute('data-bs-toggle') || el.getAttribute('data-toggle') || '')) reasons.push('marked as a tooltip trigger');
             const near = [...el.children, ...(el.nextElementSibling ? [el.nextElementSibling] : [])].filter((c) => c.nodeType === 1 && hidden(c) && String(c.textContent || '').trim() && /tooltip|popover|tip|hint|dropdown|flyout|bubble/i.test(c.className + ' ' + (c.getAttribute('role') || '')));
             if (near.length) reasons.push('a hidden tooltip next to it');
+            // Controls whose tooltip is made by script when hovered: icon-only
+            // controls (they often carry one) and controls inside a tooltip
+            // component (<sl-tooltip>, a "tooltip" wrapper).
+            if (el.matches('a[href], button, [role=button]') && !String(el.innerText || '').trim() && (el.getAttribute('aria-label') || el.querySelector('img, svg, i'))) reasons.push('an icon-only control');
+            if (el.parentElement && el.parentElement.closest('[class*="tooltip" i], sl-tooltip, [data-tooltip], tool-tip')) reasons.push('inside a tooltip component');
             if (!reasons.length) continue;
             out.push({ focusable: el.matches('a[href], button, input, select, textarea, [tabindex]'), selector: selectorOf(el), html: el.outerHTML.slice(0, 800), name: String(el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 80), reasons });
         }
@@ -53,8 +58,11 @@ async function triggersOf(page, max) {
 // Marks what is shown now, so what appears after can be told apart.
 const markShown = (page) => page.evaluate((key) => {
     const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
+    // Every element, open shadow roots included (a web component draws its
+    // tooltip inside one).
+    const deepAll = () => { const out = []; const walk = (root) => { for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) walk(el.shadowRoot); } }; walk(document.body || document.documentElement); return out; };
     window[key] = window[key] || {};
-    window[key].before = new WeakSet([...document.querySelectorAll('body *')].filter(shown));
+    window[key].before = new WeakSet(deepAll().filter(shown));
 }, KEY);
 
 // What appeared since markShown: the outermost newly shown elements with text
@@ -63,9 +71,12 @@ const markShown = (page) => page.evaluate((key) => {
 // still show.
 const appeared = (page, triggerSel) => page.evaluate((key, sel) => {
     const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
+    // Every element, open shadow roots included (a web component draws its
+    // tooltip inside one).
+    const deepAll = () => { const out = []; const walk = (root) => { for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) walk(el.shadowRoot); } }; walk(document.body || document.documentElement); return out; };
     const st = window[key] || {};
     const trigger = document.querySelector(sel);
-    const fresh = [...document.querySelectorAll('body *')].filter((el) => shown(el) && !(st.before && st.before.has(el)) && el !== trigger && !el.contains(trigger) && (String(el.innerText || '').trim() || el.querySelector('img, svg')));
+    const fresh = deepAll().filter((el) => shown(el) && !(st.before && st.before.has(el)) && el !== trigger && !el.contains(trigger) && (String(el.innerText || '').trim() || el.querySelector('img, svg')));
     const top = fresh.filter((el) => !fresh.some((o) => o !== el && o.contains(el))).slice(0, 3);
     st.content = top;
     return top.map((el) => {

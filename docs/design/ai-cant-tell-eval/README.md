@@ -1437,3 +1437,16 @@ now gives the wrapper `focusin`/`focusout`, and the question is not asked.
 Escape, covering text (raise); a note that Escape does not hide but that
 covers nothing (not: excepted); a tooltip that passes all three (not
 asked). **190 of 190.**
+
+**1.4.13 on real pages** (`examples/specs/ai-raise-hover.spec.json`). The
+first run found no candidate anywhere: the walk only knew tooltips already
+hidden in the page. It now also tries icon-only controls and controls inside
+a tooltip component (their tooltips are made by script on hover), and reads
+open shadow roots. Able Player's player needs jQuery from code.jquery.com,
+which the environment blocked, so it never ran (here and in "The new
+hosts", whose media labels used only the markup, so they stand); the user's
+environment now allows that host. Then: **Able Player's controls showed 19
+tooltips and europa.eu's 6; all 25 passed the three measurements**, so
+nothing was raised. Shoelace's tooltips were not seen: their text is
+slotted into nested shadow roots, which the walk's "what appeared" does not
+read (a known gap). 1.4.13 has no real failing case yet.
