@@ -2069,13 +2069,18 @@ export function createRenderer({
         return parts.join(' ') + ' ';
     }
 
-    /** The fail, can't tell and pass counts, each with the comma after it inside, so no line starts with one. */
+    /**
+     * The fail, can't tell and pass counts, each with the comma after it
+     * inside, so no line starts with one. The comma is read, and copied, but
+     * not shown: the counts are chips, which separate them already.
+     */
     function streamCountsHtml({fail, cantTell, likely = '', pass}) {
+        const comma = '<span class="visually-hidden">,</span>';
         // None failing is said as such, in plain text: "0 fail" beside the
         // red fail glyph read as a failure at a glance.
-        return (Number(fail) === 0 ? '<span class="stream-nofail">No failures,</span> '
-            : '<span class="stream-fail">' + resultGlyphHtml('fail') + ' ' + fail + ' fail,</span> ') +
-            '<span class="stream-cantTell">' + resultGlyphHtml('cantTell') + ' ' + cantTell + ' can\'t tell' + likely + ',</span> ' +
+        return (Number(fail) === 0 ? '<span class="stream-nofail">No failures' + comma + '</span> '
+            : '<span class="stream-fail">' + resultGlyphHtml('fail') + ' ' + fail + ' fail' + comma + '</span> ') +
+            '<span class="stream-cantTell">' + resultGlyphHtml('cantTell') + ' ' + cantTell + ' can\'t tell' + likely + comma + '</span> ' +
             '<span class="stream-pass">' + resultGlyphHtml('pass') + ' ' + pass + ' pass</span>';
     }
 
