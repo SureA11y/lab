@@ -73,6 +73,35 @@
             </svg>
             <h2 class="empty-state-title">Check this page for accessibility problems</h2>
             <p class="empty-state-text">Scan as many pages, or states of a page, as you like. Each scan joins this session, ready to open in the lab or download.</p>
+            <button id="emptyScan" type="button" class="btn btn-primary empty-state-action">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                Scan this page
+            </button>
+            <!-- How it works, in three steps: what a first-time user needs to
+                 find the highlighting, pinning and export on their own. -->
+            <ol class="empty-steps" aria-label="How it works">
+                <li class="empty-step">
+                    <span class="empty-step-num" aria-hidden="true">1</span>
+                    <span class="empty-step-title">Scan</span>
+                    <span class="empty-step-text">Against WCAG 2.2 and EN 301 549, in seconds, in your browser.</span>
+                </li>
+                <li class="empty-step">
+                    <span class="empty-step-num" aria-hidden="true">2</span>
+                    <span class="empty-step-title">See it on the page</span>
+                    <span class="empty-step-text">Hover a finding to highlight its elements; pin it to keep them lit.</span>
+                </li>
+                <li class="empty-step">
+                    <span class="empty-step-num" aria-hidden="true">3</span>
+                    <span class="empty-step-title">Share it</span>
+                    <span class="empty-step-text">Export a report or a spreadsheet, or open the session in the lab.</span>
+                </li>
+            </ol>
+            <p class="empty-keys">
+                <span class="empty-key"><kbd>J</kbd><kbd>K</kbd> next and previous finding</span>
+                <span class="empty-key"><kbd>L</kbd> show it on the page</span>
+                <span class="empty-key"><kbd>P</kbd> keep it highlighted</span>
+                <span class="empty-key empty-key-scan"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd> scan</span>
+            </p>
         </div>
 
         <!-- While a scan runs: the shape of the results to come. -->
@@ -178,6 +207,19 @@
                 <div class="field field-checkbox">
                     <input id="includeBestPractice" type="checkbox" />
                     <label class="label-inline" for="includeBestPractice">Include best-practice rules <span class="field-hint">Advice beyond the standards, listed apart from the requirements.</span></label>
+                </div>
+                <!-- The language surea11y writes its findings in, as the lab's
+                     Results language: English is built in, the others are
+                     core's message files, loaded in the page when chosen. -->
+                <div class="field field-language">
+                    <label class="label" for="resultsLanguage">Results language <span class="field-hint">Rule titles, what failed and how to fix it. Rules that judge wording go by the page’s own language.</span></label>
+                    <select id="resultsLanguage">
+                        <option value="en" lang="en" selected>English</option>
+                        <option value="de" lang="de">Deutsch</option>
+                        <option value="es" lang="es">Español</option>
+                        <option value="fr" lang="fr">Français</option>
+                        <option value="ja" lang="ja">日本語</option>
+                    </select>
                 </div>
             </section>
 

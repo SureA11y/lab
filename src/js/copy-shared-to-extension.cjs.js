@@ -92,6 +92,12 @@ const BINDING_BASE_SRC = () => path.join(bindingBaseDir(), 'src');
 const DEST_SCREENSHOTS = path.join(PROJECT_ROOT, 'extension', 'engines', 'vendor', 'surea11y-screenshots.min.js');
 const SRC_REVIEW_EN = path.join(PROJECT_ROOT, 'node_modules', '@surea11y', 'core', 'src', 'i18n', 'review', 'en.json');
 const DEST_REVIEW_EN = path.join(PROJECT_ROOT, 'extension', 'engines', 'vendor', 'review', 'en.json');
+// The languages besides English that findings can be written in: core's own
+// message file for each (registered in the page only when a scan asks for it;
+// the engine bundle keeps English alone), and its review dictionary.
+const LANGUAGES = ['de', 'es', 'fr', 'ja'];
+const CORE_DIR = path.join(PROJECT_ROOT, 'node_modules', '@surea11y', 'core');
+const DEST_VENDOR = path.join(PROJECT_ROOT, 'extension', 'engines', 'vendor');
 
 // Self-hosted brand webfonts (SureA11y design system)
 const SRC_FONTS_DIR = path.join(PROJECT_ROOT, 'src', 'fonts');
@@ -438,6 +444,10 @@ function writePacks() {
             bundleLabel: 'surea11y how-to-check'
         });
         copyFile(SRC_REVIEW_EN, DEST_REVIEW_EN);
+        for (const lang of LANGUAGES) {
+            copyFile(path.join(CORE_DIR, `surea11y.i18n.${lang}.js`), path.join(DEST_VENDOR, 'i18n', `${lang}.js`));
+            copyFile(path.join(CORE_DIR, 'src', 'i18n', 'review', `${lang}.json`), path.join(DEST_VENDOR, 'review', `${lang}.json`));
+        }
 
         await buildScreenshotsBundle();
 

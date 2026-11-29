@@ -1155,8 +1155,22 @@ function initUi() {
         };
     }
 
-    // The language surea11y writes its findings and steps in.
-    const RESULTS_LANGUAGE = 'en';
+    // The language surea11y writes its findings and steps in (Settings,
+    // kept between scans): English, or one of core's message files.
+    const RESULTS_LANGUAGES = ['en', 'de', 'es', 'fr', 'ja'];
+    const resultsLanguageSelect = document.getElementById('resultsLanguage');
+    let resultsLanguage = 'en';
+    async function loadResultsLanguage() {
+        const data = await sessionGet(['resultsLanguage']);
+        const saved = data && typeof data.resultsLanguage === 'string' ? data.resultsLanguage : '';
+        resultsLanguage = RESULTS_LANGUAGES.includes(saved) ? saved : 'en';
+        if (resultsLanguageSelect) resultsLanguageSelect.value = resultsLanguage;
+    }
+    resultsLanguageSelect?.addEventListener('change', async () => {
+        resultsLanguage = RESULTS_LANGUAGES.includes(resultsLanguageSelect.value) ? resultsLanguageSelect.value : 'en';
+        try { await sessionSet({ resultsLanguage }); } catch {}
+    });
+    loadResultsLanguage().catch(() => {});
 
     async function loadProfile() {
         await loadBuiltStandards();
@@ -1316,7 +1330,7 @@ function initUi() {
                     packs: builtPackNames,
                     // Pictures of the elements it flags (element-screenshots.js).
                     elementScreenshots: elementShotChoices(),
-                    engineOptions: { locale: RESULTS_LANGUAGE }
+                    engineOptions: { locale: resultsLanguage }
                 }
             });
 
@@ -1694,6 +1708,44 @@ function initUi() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && highlightKey && !document.querySelector('dialog[open]')) clearHighlight({ force: true });
     });
+    // Keys for working through the findings, as a mail reader's: J and K
+    // move to the next and previous finding (its card focused, so its
+    // elements light up on the page), L shows it there, P keeps it lit.
+    // Not while typing, in a dialog or a menu, or with a modifier held.
+    const ROW_FOCUSABLE = 'button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])';
+    function findingRows() {
+        if (!out || document.getElementById('panel-results')?.hidden) return [];
+        return Array.from(out.querySelectorAll('.issues-table tbody tr')).filter((tr) => tr.offsetParent !== null);
+    }
+    function moveToFinding(step) {
+        const rows = findingRows();
+        if (!rows.length) return false;
+        const current = document.activeElement && document.activeElement.closest
+            ? document.activeElement.closest('.issues-table tbody tr') : null;
+        const at = rows.indexOf(current);
+        const next = rows[at < 0 ? (step > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + step))];
+        const target = next.querySelector(ROW_FOCUSABLE);
+        if (!target) return false;
+        target.focus({ preventScroll: true });
+        next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return true;
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const t = e.target;
+        const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+        if (document.querySelector('dialog[open]') || (t && t.closest && t.closest('[role="menu"]'))) return;
+        const key = e.key.toLowerCase();
+        if (key === 'j' || key === 'k') {
+            if (moveToFinding(key === 'j' ? 1 : -1)) e.preventDefault();
+            return;
+        }
+        if (key !== 'l' && key !== 'p') return;
+        const row = t && t.closest ? t.closest('.issues-table tbody tr') : null;
+        const btn = row && row.querySelector(key === 'l' ? '.locate-btn' : '.pin-btn');
+        if (btn) { e.preventDefault(); btn.click(); }
+    });
     window.addEventListener('pagehide', () => clearHighlight({ force: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearHighlight({ force: true }); });
 
@@ -1704,6 +1756,9 @@ function initUi() {
             runBtn.click();
         }
     });
+
+    // The empty state's own Scan button does what the scan bar's does.
+    document.getElementById('emptyScan')?.addEventListener('click', () => { if (!runBtn.disabled) runBtn.click(); });
 
     runBtn.addEventListener('click', () => {
         runScanFromUi().catch((e) => {
