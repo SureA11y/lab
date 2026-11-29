@@ -292,6 +292,29 @@ test('the hover walk sees a tooltip component whose trigger is slotted and whose
     await page.close();
 });
 
+test('the submit walk presses submit with fields wrong, stops the request, records the messages and puts the values back', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><body><main>
+        <form id="a" novalidate action="https://example.invalid/post" method="post"><label for="e">Email</label><input id="e" type="email" aria-describedby="m"><p id="m" hidden></p><button>Go</button></form>
+        <form id="b" action="https://example.invalid/post" method="post"><label for="n">Name</label><input id="n" required value="Kim"><button>Go</button></form>
+        <form id="c" action="https://example.invalid/post" method="post"><label for="q">Anything</label><input id="q"><button>Go</button></form>
+        <script>document.getElementById('a').addEventListener('submit', (e) => { e.preventDefault(); const m = document.getElementById('m'); m.textContent = 'Enter an email address like name@example.com'; m.hidden = false; });</script>
+        </main></body></html>`);
+    const { submitWalk } = require('./submit-walk');
+    const walk = await submitWalk(page, { settleMs: 200 });
+    assert.equal(walk.tried, 3);
+    const a = walk.forms.find((f) => f.selector === '#a');
+    assert.equal(a.fields[0].tried, 'name.example.com');
+    assert.match(a.fields[0].describedBy, /name@example.com/);
+    const b = walk.forms.find((f) => f.selector === '#b');
+    assert.match(b.fields[0].browserMessage, /./);
+    assert.ok(b.pictureNotSent, 'a form that held a value sends no picture');
+    assert.equal(walk.silent, 1, 'a form that shows nothing (its errors would come from a server) is counted, not asked');
+    assert.equal(await page.$eval('#n', (el) => el.value), 'Kim', 'the value is put back');
+    assert.match(await page.url(), /^about:blank/, 'nothing left the page');
+    await page.close();
+});
+
 test('the hover walk measures content on hover: dismissable, hoverable, persistent, and puts the page back', async () => {
     const page = await browser.newPage();
     await page.setViewport({ width: 900, height: 700 });

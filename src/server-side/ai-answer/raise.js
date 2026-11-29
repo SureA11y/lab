@@ -22,7 +22,7 @@ const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
 const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10', '3.1.5', '3.1.6'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
-const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
+const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2', '3.3.1', '3.3.3'];
 /** Group 2: criteria judged by comparing a run's pages. */
 const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
@@ -270,6 +270,36 @@ const RAISE = Object.freeze({
             steps: ['Find the abbreviation in the text.', 'Look for its expansion: on its first use, in an abbr title, in a glossary the page links to.', 'Leave out names not used for their letters, abbreviations that have become words, units, and codes.'],
             passWhen: 'What each abbreviation stands for can be found on the page, or it needs no expansion.',
             failWhen: 'An abbreviation is used with no way to find its expanded form (WCAG 3.1.4, G102, G97, G55, H28).',
+        },
+    }),
+    '3.3.1': Object.freeze({
+        check: 'raise-error-identification',
+        sc: '3.3.1',
+        title: 'Error identification',
+        tier: 0,
+        acts: 'submit',
+        picture: true,
+        evidence: ['element', 'reported'],
+        question: "WCAG 3.3.1 (A): the lab submitted this form with its fields left empty or in a wrong format (`reported.fields`: each field's label, type and the value tried; then what the page did: `browserMessage`, the browser's own message for it; `ariaInvalid`; `describedBy` or `errorMessage`, the text tied to it; `borderNow`, a border colour that changed), stopping the submission before it left the page; `reported.appeared`: text that appeared; `reported.focus`: where focus went. A picture of the form after, when attached. Errors the page detected: is each field in error identified, and the error described to the user, in text? Answer \"fail\" when an error is shown only by colour, an icon or a border, or only by a general message that does not say which field is wrong, or the text does not say what is wrong; then copy the label of one such field, exactly as in `reported.fields`, in \"quote\". Answer \"pass\" when every field in error is named or pointed to in text with what is wrong (the browser's own message counts: it points to the field and says what is wrong). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Submit the form with fields empty or in a wrong format.', 'Check that each field in error is identified in text (named, or the message beside it) and the error is described.'],
+            passWhen: 'Each field in error is identified, and the error described, in text.',
+            failWhen: 'An error is shown only by colour or an icon, or no text says which field is wrong or what is wrong (WCAG 3.3.1, F/G83, G84, G85, ARIA21).',
+        },
+    }),
+    '3.3.3': Object.freeze({
+        check: 'raise-error-suggestion',
+        sc: '3.3.3',
+        title: 'Error suggestion',
+        tier: 0,
+        acts: 'submit',
+        picture: true,
+        evidence: ['element', 'reported'],
+        question: "WCAG 3.3.3 (AA): the lab submitted this form with its fields left empty or in a wrong format (`reported.fields`: each field's label, type and the value tried; then `browserMessage`, `describedBy`, `errorMessage`: the messages for it), stopping the submission before it left the page; `reported.appeared`: text that appeared. A picture of the form after, when attached. Where the page detected an error and the correction is known (a required field: it must be filled; a format: which one), does the message suggest it (\"Enter your email address, like name@example.com\")? Answer \"fail\" when a message only says that something is wrong (\"invalid\", \"error\") where a suggestion could be given (except where it would put security or the purpose at risk, such as a password's rules on sign-in); then copy the label of one such field, exactly as in `reported.fields`, in \"quote\". Answer \"pass\" when the messages say how to correct it (the browser's own messages do: \"Please include an '@'\"), or no correction can be known. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Submit the form with fields empty or in a wrong format.', 'Read each error message: does it say how to correct the input?'],
+            passWhen: 'Each error message suggests a correction where one is known.',
+            failWhen: 'An error is detected and a correction is known, but the message does not suggest it (WCAG 3.3.3, G83, G84, G85, G177).',
         },
     }),
     '1.4.1': Object.freeze({
@@ -851,6 +881,18 @@ function watchPlaces(watch, max = MAX_CANDIDATES) {
     }));
 }
 
+/** 3.3.1's and 3.3.3's places, from the submit walk: one per form that showed something. */
+function submitPlaces(walk, max = MAX_CANDIDATES) {
+    return ((walk && walk.forms) || []).slice(0, max).map((f) => ({
+        selector: f.selector,
+        html: f.html,
+        text: f.fields.map((x) => x.name).join(' | ') + ' | ' + f.appeared.map((a) => a.text).join(' | '),
+        facts: { fields: f.fields, appeared: f.appeared, focus: f.focus, ...(f.stopped ? { stopped: f.stopped } : {}) },
+        ...(f.picture ? { picture: f.picture } : {}),
+        ...(f.pictureNotSent ? { pictureNotSent: f.pictureNotSent } : {}),
+    }));
+}
+
 /** 1.4.10's places, from the narrow walk; an overlap carries its picture at 320. */
 function narrowPlaces(walk, max = MAX_CANDIDATES) {
     return ((walk && walk.places) || []).slice(0, max).map((p) => ({
@@ -1206,4 +1248,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { pronunciationInPage, readingLevelInPage, sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { submitPlaces, pronunciationInPage, readingLevelInPage, sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

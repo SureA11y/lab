@@ -310,7 +310,7 @@ about each; what it flags is shown apart until a person confirms it. Built:
 |---|---|---|
 | Reading (`"reading"`) | 3.1.2 language of parts, 1.3.3 sensory characteristics, 3.3.2 format instructions, 1.3.1 structure shown only visually | the page's text and markup |
 | Pages compared (`"pages"`) | 3.2.3 consistent navigation, 3.2.4 consistent identification, 3.2.6 consistent help, 2.4.5 multiple ways | the run's pages compared (up to the last 30) |
-| New measurements (`"measure"`) | 1.4.13 content on hover or focus, 3.2.1 on focus, 3.2.2 on input, 2.2.2 moving content | walks: hover, Tab, change inputs, watch |
+| New measurements (`"measure"`) | 1.4.13 content on hover or focus, 3.2.1 on focus, 3.2.2 on input, 2.2.2 moving content, 3.3.1 error identification, 3.3.3 error suggestion | walks: hover, Tab, change inputs, watch, submit (forms: test hosts only) |
 | Seeing the page (`"seeing"`) | 1.4.1 use of colour, 1.4.5 images of text, 1.4.10 reflow (its visual side) | the page as drawn, asked with a picture where pictures are allowed |
 | AAA reading (`"aaa-reading"`) | 3.1.4 abbreviations, 3.1.3 unusual words, 2.4.10 section headings, 3.1.5 reading level, 3.1.6 pronunciation | the page's text (scan at AAA) |
 
@@ -455,6 +455,23 @@ tear, bow, Polish...), leaving out the commonest ones, whose context
 settles them, and words with their pronunciation in brackets beside them.
 The AI judges whether the sentence leaves the word ambiguous without
 knowing how it is said (rare) and nothing gives its pronunciation.
+
+**3.3.1 error identification** and **3.3.3 error suggestion:** the
+*submit walk*, only where forms may be used (the step's `forms`, a host in
+the server's `A11Y_AI_FORM_HOSTS`, as for the paste probe). For each form
+(up to 5; a lone search box left out) it leaves the fields empty or gives
+them a value in a wrong format (an email without "@", letters in a phone
+field), presses the submit button, and stops every request that would
+leave the page or change data, so only what the page itself checks is seen
+(errors only a server returns are not: a form that shows nothing is
+counted, `silent`, and not asked about). It records the browser's own
+messages, text that appeared, `aria-invalid`, the text tied to each field,
+border colours that changed, where focus went, and a picture of the form
+(not when the form held values before), then puts the values back; what
+the page's script added may stay, and the walk's check says so. The AI
+judges whether each field in error is identified and the error described
+in text (3.3.1), and whether the messages suggest a correction where one is
+known (3.3.3); the browser's own messages count for both.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

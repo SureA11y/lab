@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Contact us - Demo Shop</title><link rel="stylesheet" href="../style.css">
+<style> input { border: 2px solid #767676; } input.bad { border-color: #d4351c; } .err { color: #d4351c; margin: 0; } form { margin-bottom: 1.5em; } </style></head>
+<!-- The AI answers demo, phase 2 group 3: 3.3.1 error identification and
+     3.3.3 error suggestion. Each form has known answers, in expected.json
+     beside this page. Nothing is sent anywhere: every form stops itself. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Contact us</h1>
+  <h2>Ask a question</h2>
+  <form id="contact" novalidate action="/contact" method="post">
+    <p id="contact-msg" class="err" hidden>Something went wrong.</p>
+    <p><label for="c-name">Your name</label><br><input id="c-name"></p>
+    <p><label for="c-email">Email</label><br><input id="c-email" type="email"></p>
+    <p><button>Send</button></p>
+  </form>
+  <h2>Our newsletter</h2>
+  <form id="newsletter" novalidate action="/subscribe" method="post">
+    <p><label for="n-email">Email address</label><br><input id="n-email" type="email" aria-describedby="n-email-err"></p>
+    <p id="n-email-err" class="err" hidden></p>
+    <p><button>Subscribe</button></p>
+  </form>
+  <h2>Ask us to call you</h2>
+  <form id="callback" novalidate action="/callback" method="post">
+    <p><label for="p-phone">Phone number</label><br><input id="p-phone" type="tel" aria-describedby="p-phone-err"></p>
+    <p id="p-phone-err" class="err" hidden></p>
+    <p><button>Call me</button></p>
+  </form>
+  <h2>Gift cards</h2>
+  <form id="gift-card" action="/gift" method="post">
+    <p><label for="g-email">Send the card to (email)</label><br><input id="g-email" type="email" required></p>
+    <p><button>Buy a gift card</button></p>
+  </form>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+<script>
+  // Each form checks itself and never sends.
+  const $ = (id) => document.getElementById(id);
+  $('contact').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const bad = [$('c-name'), $('c-email')].filter((f) => !f.value || (f.type === 'email' && !f.value.includes('@')));
+    bad.forEach((f) => f.classList.add('bad'));
+    $('contact-msg').hidden = !bad.length;
+  });
+  $('newsletter').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('n-email').value;
+    const msg = !v ? 'Error: enter your email address.' : (!v.includes('@') ? 'Error: enter an email address in the correct format, like name@example.com.' : '');
+    $('n-email-err').textContent = msg; $('n-email-err').hidden = !msg;
+    if (msg) $('n-email').setAttribute('aria-invalid', 'true');
+  });
+  $('callback').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('p-phone').value;
+    const msg = /^[0-9 +()-]{6,}$/.test(v) ? '' : 'Error: the phone number is not valid.';
+    $('p-phone-err').textContent = msg; $('p-phone-err').hidden = !msg;
+    if (msg) $('p-phone').setAttribute('aria-invalid', 'true');
+  });
+  $('gift-card').addEventListener('submit', (e) => e.preventDefault());
+</script>
+</body>
+</html>

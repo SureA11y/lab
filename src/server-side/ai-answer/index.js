@@ -18,9 +18,10 @@ const { loadLessons, lessonsFor, lessonsPrompt } = require('./lessons');
 const { allowedSitesOf, siteAllowed, picturesAllowed, formHostAllowed, maskingOn, previewForced, maskDeep, withoutPictures } = require('./outgoing');
 const { walkFocus, walkFactsFor } = require('./focus-walk');
 const { openWalk } = require('./open-walk');
-const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces, watchPlaces, narrowPlaces } = require('./raise');
+const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces, watchPlaces, narrowPlaces, submitPlaces } = require('./raise');
 const { watchPage } = require('./watch');
 const { narrowWalk } = require('./narrow');
+const { submitWalk } = require('./submit-walk');
 const { hoverWalk } = require('./hover-walk');
 const { contextWalk } = require('./context-walk');
 const { withRuntimeKey } = require('./runtime-key');
@@ -383,6 +384,7 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
             const needsPages = raiseList.some((sc) => RAISE[sc].pages);
             const facts = needsPages ? await readPageFacts(page) : null;
             const earlier = (shared.raisePages = shared.raisePages || []);
+            const walkedBy = {};
             for (const sc of raiseList) {
                 const entry = raiseEntryOf(sc);
                 let places;
@@ -390,16 +392,26 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                     // Group 3 acts on the page (the hover walk): only when a
                     // question may go out, with its own check that the page
                     // was put back, as for the other walks.
-                    if (!allowed || (!preview && !model)) { places = []; } else {
-                        const beforeWalk3 = await fingerprint(page);
-                        if (!beforeActs) beforeActs = beforeWalk3;
-                        const how = RAISE[sc].acts;
-                        const walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : how === 'narrow' ? await narrowWalk(page) : await contextWalk(page, { mode: how });
-                        const changed = viewChanges(beforeWalk3, await fingerprint(page));
-                        const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'narrow' ? 'narrowWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
-                        summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || walked.changed || walked.places || []).length, ...(walked.error ? { error: walked.error } : {}), ...(changed && changed.length ? { leftChanged: changed } : {}) };
-                        if (changed && changed.length) log('warning', `The ${how} walk for ${sc} left the page changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
-                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : how === 'narrow' ? narrowPlaces(walked) : contextPlaces(walked);
+                    const how = RAISE[sc].acts;
+                    // The submit walk uses the page's forms: test hosts only,
+                    // as the paste probe (the step's `forms`, A11Y_AI_FORM_HOSTS).
+                    if (!allowed || (!preview && !model) || (how === 'submit' && !forms)) {
+                        places = [];
+                        if (how === 'submit' && allowed && !forms) summary.raised.submitWalk = { skipped: 'forms not allowed here (the step\'s forms, A11Y_AI_FORM_HOSTS)' };
+                    } else {
+                        // One walk serves every criterion that uses it (3.3.1 and 3.3.3).
+                        let walked = walkedBy[how];
+                        if (!walked) {
+                            const beforeWalk3 = await fingerprint(page);
+                            if (!beforeActs) beforeActs = beforeWalk3;
+                            walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : how === 'narrow' ? await narrowWalk(page) : how === 'submit' ? await submitWalk(page) : await contextWalk(page, { mode: how });
+                            walkedBy[how] = walked;
+                            const changed = viewChanges(beforeWalk3, await fingerprint(page));
+                            const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'narrow' ? 'narrowWalk' : how === 'submit' ? 'submitWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
+                            summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || walked.changed || walked.places || walked.forms || []).length, ...(walked.silent ? { silent: walked.silent } : {}), ...(walked.error ? { error: walked.error } : {}), ...(changed && changed.length ? { leftChanged: changed } : {}) };
+                            if (changed && changed.length) log('warning', `The ${how} walk for ${sc} left the page changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
+                        }
+                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : how === 'narrow' ? narrowPlaces(walked) : how === 'submit' ? submitPlaces(walked) : contextPlaces(walked);
                     }
                 } else places = RAISE[sc].pages ? comparePages(sc, facts, earlier) : await findCandidates(page, sc);
                 summary.raised.places += places.length;

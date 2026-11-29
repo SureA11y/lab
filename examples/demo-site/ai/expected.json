@@ -1722,6 +1722,76 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Delivery address - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-identification",
+      "target": "#contact",
+      "expected": "fail",
+      "why": "Only red borders and \"Something went wrong.\": no text says which fields are wrong or what is wrong."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-suggestion",
+      "target": "#contact",
+      "expected": "fail",
+      "why": "\"Something went wrong.\" suggests nothing, though the corrections are known (fill in your name, an email with @)."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-identification",
+      "target": "#newsletter",
+      "expected": "pass",
+      "why": "The message under the field says what is wrong, tied to it."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-suggestion",
+      "target": "#newsletter",
+      "expected": "pass",
+      "why": "It says how to correct it: \"like name@example.com\"."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-identification",
+      "target": "#callback",
+      "expected": "pass",
+      "why": "\"Error: the phone number is not valid.\" names the field and says it is wrong."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-suggestion",
+      "target": "#callback",
+      "expected": "fail",
+      "why": "It says only \"not valid\": the expected format (digits, at least six) is known and not said."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-identification",
+      "target": "#gift-card",
+      "expected": "pass",
+      "why": "The browser's own message points to the field and says what is wrong."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "raise-error-suggestion",
+      "target": "#gift-card",
+      "expected": "pass",
+      "why": "The browser's message says how to correct it: include an '@'."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/form-errors.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Contact us - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

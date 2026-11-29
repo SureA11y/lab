@@ -1676,3 +1676,17 @@ answered "unsure" on (functional images, form labels, form instructions,
 the APG carousel) measure below grade 12 and are no longer asked about;
 WAI's media page still is (13.6). The demo pages measure the same.
 
+## Phase 2, the rest of group 3: form errors (2026-11-29, the user's choice)
+
+**3.3.1 error identification, 3.3.3 error suggestion** (`raise: ["3.3.1",
+"3.3.3"]`, with `forms: true` on a test host), with a submit walk
+(`submit-walk.js`): fields left empty or in a wrong format, submit pressed,
+every request stopped, what the page shows recorded, the values put back.
+The demo (`ai/form-errors.html`, four forms that check themselves and never
+send): red borders and "Something went wrong." (fails both), a message tied
+to the field with an example (passes both), "the phone number is not valid"
+(passes 3.3.1, fails 3.3.3), the browser's own validation (passes both).
+Labelled first, answered blind with the pictures: **256 of 256**. The
+messages the demo's script shows stay after the walk, and the pass says the
+page was left changed, as designed.
+
