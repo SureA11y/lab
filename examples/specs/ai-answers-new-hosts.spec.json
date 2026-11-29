@@ -2,11 +2,9 @@
   "$schema": "../../schemas/run-spec.v1.schema.json",
   "type": "a11y-run-spec",
   "specVersion": 1,
-  "url": "https://dequeuniversity.com/demo/mars/",
-  "scenarioName": "AI answers and raised items on the new hosts (Mars demo, Able Player, gov.wales, europa.eu, Shoelace), pictures sent",
+  "url": "https://ableplayer.github.io/ableplayer/demos/video1.html",
+  "scenarioName": "AI answers and raised items on the new hosts (Able Player, gov.wales, europa.eu, Shoelace), pictures sent",
   "actions": [
-    { "type": "a11yScan", "label": "dequeuniversity.com/demo/mars/", "includeBestPractice": true, "ai": { "raise": "reading", "pictures": true, "budget": { "calls": 3000, "seconds": 240 } } },
-    { "type": "navigate", "url": "https://ableplayer.github.io/ableplayer/demos/video1.html" },
     { "type": "a11yScan", "label": "ableplayer.github.io/ableplayer/demos/video1.html", "includeBestPractice": true, "ai": { "raise": "reading", "pictures": true, "budget": { "calls": 3000, "seconds": 240 } } },
     { "type": "navigate", "url": "https://ableplayer.github.io/ableplayer/demos/video2.html" },
     { "type": "a11yScan", "label": "ableplayer.github.io/ableplayer/demos/video2.html", "includeBestPractice": true, "ai": { "raise": "reading", "pictures": true, "budget": { "calls": 3000, "seconds": 240 } } },
