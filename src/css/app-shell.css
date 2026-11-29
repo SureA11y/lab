@@ -150,13 +150,11 @@ dialog::backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px
 dialog[open] { animation: app-shell-pop var(--duration-base) var(--ease-standard); }
 @keyframes app-shell-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 
-/* Panes appear rather than snap. */
-[role="tabpanel"]:not([hidden]) { animation: app-shell-rise var(--duration-base) var(--ease-standard); }
 @keyframes app-shell-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
     #scan-button:hover:not(:disabled, [aria-disabled=true]) { transform: none; }
-    dialog[open], [role="tabpanel"]:not([hidden]) { animation: none; }
+    dialog[open] { animation: none; }
 }
 
 @media (forced-colors: active) {
