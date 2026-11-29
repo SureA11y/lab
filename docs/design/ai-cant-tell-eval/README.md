@@ -1715,3 +1715,11 @@ focus on the field: pass both; it checks one field at a time). **8 of 8
 agree; 2 raised, both real.** Two pages were left changed by the walk
 (messages the page's script showed stay).
 
+**1.4.4 and 1.4.12 on real pages** (`ai-raise-text-size.spec.json`, the 210
+pages): both walks ran on every page with no error, and found **no place**
+(nothing lost at 200%, no text over text, with or without the spacing; the
+engine's own checks already report text cut off by its box). Their recall
+on real pages is unmeasured; the demo's four places are found. The only
+page reported left changed is WAI's rotating carousel, which changes by
+itself. **Group 3 is done (2026-11-29).**
+

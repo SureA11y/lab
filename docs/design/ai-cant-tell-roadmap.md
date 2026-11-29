@@ -258,6 +258,11 @@ page), then 3.1.3 unusual words, 2.4.9 link purpose from the link alone,
 raised, all real), 3.1.3, 2.4.10, 3.1.5, 3.1.6 (18 real places, the 9
 labelled all agree); 2.4.9 left to the engine's own questions.
 
+**Group 3 done (2026-11-29):** 3.3.1 and 3.3.3 with a submit walk (test
+hosts only; demo 8 of 8; real test-site forms 8 of 8 agree, 2 raised),
+1.4.4 and 1.4.12 with the narrow walk zoomed or spaced (demo 4 of 4; no
+real place on 210 pages).
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with
