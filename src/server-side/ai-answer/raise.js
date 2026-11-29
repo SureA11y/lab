@@ -17,6 +17,8 @@
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
+/** Group 3: criteria judged from a measurement that acts on the page. */
+const GROUP_MEASURE = ['1.4.13'];
 /** Group 2: criteria judged by comparing a run's pages. */
 const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
@@ -145,12 +147,26 @@ const RAISE = Object.freeze({
             failWhen: 'Help repeated on several pages is in a different relative order (WCAG 3.2.6).',
         },
     }),
+    '1.4.13': Object.freeze({
+        check: 'raise-content-on-hover-focus',
+        sc: '1.4.13',
+        title: 'Content on hover or focus',
+        tier: 0,
+        acts: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.13 (AA): hovering or focusing this element shows more content (`reported.how`: hover or focus; `reported.content`: what appeared, its text and whether it covers other content, `coversOther`). The lab measured: `escapeHides` (Escape hid it without moving the pointer or focus), `hoverable` (the pointer could move onto it and it stayed; only for content shown on hover), `persistent` (it stayed for 1.5 seconds with the pointer or focus still there). 1.4.13 asks that such content can be dismissed without moving the pointer or focus (unless it shows an input error or covers nothing), that the pointer can move over it without it disappearing (content shown on hover), and that it stays until the user dismisses it, moves away or it is no longer valid. Answer \"fail\" when a measurement it needs failed and no exception applies; then quote the element's name, or the content's text, in \"quote\". Answer \"pass\" when the failed measurement is excepted (the content covers nothing, so it need not be dismissable; it is the browser's own tooltip from a title; it is an error message), or the content is not additional content (a menu opened by a click). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Hover and focus the element and see what appears.', 'Press Escape without moving: does it go? Move the pointer onto it: does it stay? Wait: does it stay?'],
+            passWhen: 'The content is dismissable, hoverable and persistent, or an exception applies.',
+            failWhen: 'Content on hover or focus cannot be dismissed, disappears when the pointer moves onto it, or vanishes by itself (WCAG 1.4.13, F95).',
+        },
+    }),
 });
 
 /** The criteria a step's `raise` asks for, built ones only, in order. */
 function raiseCriteriaOf(value) {
     if (!value) return [];
-    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
+    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : value === 'measure' ? GROUP_MEASURE : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
     return [...new Set(list.map((s) => s.trim()).filter((s) => Object.prototype.hasOwnProperty.call(RAISE, s)))];
 }
 
@@ -635,6 +651,26 @@ function multipleWaysInPage() {
     }];
 }
 
+/**
+ * 1.4.13's places, from the hover walk: an element whose content on hover or
+ * focus failed a measurement (not dismissable, not hoverable, not
+ * persistent). Content that passed all three is not asked about.
+ */
+function hoverPlaces(walk, max = MAX_CANDIDATES) {
+    const out = [];
+    for (const t of (walk && walk.triggers) || []) {
+        if (t.escapeHides && t.persistent && t.hoverable !== false) continue;
+        out.push({
+            selector: t.selector,
+            html: t.html || '',
+            text: [t.name, ...t.content.map((c) => c.text)].join(' ').slice(0, 1000),
+            facts: { name: t.name, why: t.reasons, how: t.how, content: t.content, escapeHides: t.escapeHides, hoverable: t.hoverable, persistent: t.persistent },
+        });
+        if (out.length >= max) break;
+    }
+    return out;
+}
+
 const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
@@ -664,4 +700,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { GROUP_MEASURE, hoverPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

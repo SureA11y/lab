@@ -1302,6 +1302,34 @@
       "target": "#help",
       "expected": "fail",
       "why": "The Help link is in the header on the page before and in the footer here: the same help in a different place."
+    },
+    {
+      "page": "ai/hover.html",
+      "check": "raise-content-on-hover-focus",
+      "target": "#bad-tip",
+      "expected": "fail",
+      "why": "Its tooltip covers the text below, Escape does not hide it, and it vanishes when the pointer moves onto it (a gap): neither dismissable nor hoverable."
+    },
+    {
+      "page": "ai/hover.html",
+      "check": "raise-content-on-hover-focus",
+      "target": "#free-tip",
+      "expected": "pass",
+      "why": "Escape does not hide its note, but the note covers nothing (it sits in empty space), which 1.4.13 excepts; it stays and the pointer can move onto it."
+    },
+    {
+      "page": "ai/hover.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/hover.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Delivery - Demo Shop\" says what the page is."
     }
   ]
 }

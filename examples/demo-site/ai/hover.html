@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Delivery - Demo Shop</title><link rel="stylesheet" href="../style.css">
+<style>
+  .row { position: relative; margin: 8px 0; }
+  .bad .tooltip { display: none; position: absolute; left: 0; top: 40px; width: 300px; background: #222; color: #fff; padding: 6px; }
+  .bad:hover .tooltip { display: block; }
+  .free { position: relative; display: inline-block; }
+  .free .tooltip { display: none; position: absolute; left: 110%; top: 0; width: 180px; background: #ffe8a3; padding: 4px; }
+  .free:hover .tooltip, .free:focus-within .tooltip { display: block; }
+  .good-tip { position: absolute; left: 0; top: 100%; background: #222; color: #fff; padding: 6px; width: 260px; }
+  .good-wrap { position: relative; display: inline-block; }
+  .gap { height: 40px; }
+</style></head>
+<!-- The AI answers demo, phase 2 group 3: 1.4.13 content on hover or focus.
+     Each tooltip has a known answer, in expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Delivery</h1>
+  <div class="row bad"><button type="button" id="bad-tip">Shipping costs<span class="tooltip">Free over 50 €, else 4.90 € a parcel. Islands may cost more.</span></button></div>
+  <p>Orders placed before noon leave the same day, and arrive within two to three working days.</p>
+  <p>Large items come by courier, who will call you the day before to agree a time.</p>
+  <div class="gap"></div>
+  <div class="row"><span class="free"><button type="button" id="free-tip">Gift wrap</button><span class="tooltip">Wrapped in recycled paper, 2 €.</span></span></div>
+  <div class="gap"></div>
+  <div class="row"><span class="good-wrap" id="good-wrap"><button type="button" id="good-tip" aria-describedby="good-text">Returns</button><span class="good-tip" id="good-text" role="tooltip" hidden>30 days to return any item, in its box.</span></span></div>
+  <p>Returns are free for faulty items.</p>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+<script>
+  const wrap = document.getElementById('good-wrap'), tip = document.getElementById('good-text'), btn = document.getElementById('good-tip');
+  const show = () => { tip.hidden = false; }, hide = () => { tip.hidden = true; };
+  wrap.addEventListener('mouseenter', show); wrap.addEventListener('mouseleave', () => { if (document.activeElement !== btn) hide(); });
+  wrap.addEventListener('focusin', show); wrap.addEventListener('focusout', hide);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+</script>
+</body>
+</html>

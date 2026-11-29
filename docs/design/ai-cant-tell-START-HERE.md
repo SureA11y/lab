@@ -30,7 +30,12 @@ Everything is committed and pushed (last code change: `467009c`, group 2's
 pages (`ai-raise-pages-*.spec.json`, one run per site) the comparisons found
 no place (the sites are consistent), and 2.4.5's 8 places on the W3C demo
 are a judgement left unlabelled (eval README, "Group 2 done"). gov.wales
-turned out to serve automated browsers an error page: out of the specs. **The user allowed five more hosts on 2026-11-29**
+turned out to serve automated browsers an error page: out of the specs.
+**The user chose group 3 next** (new measurements): **1.4.13 content on
+hover or focus is built**, with a hover walk (`hover-walk.js`; demo 2 of 2;
+demo **190 of 190**); its real-page run is next (Able Player's control
+tooltips, Shoelace's tooltip), then 3.2.1 and 3.2.2 change of context on
+focus or input, then 2.2.2 moving content. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
 21 of 22 labelled media and raised questions agree there; the Mars demo
@@ -50,7 +55,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **186 of 186** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **190 of 190** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

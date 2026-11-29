@@ -343,6 +343,18 @@ pages of one site in one run, and only pages that should share their
 navigation (a site's redesign compared with its old pages would differ
 everywhere).
 
+**New measurements** (`"raise": "measure"`, or `["1.4.13"]`): the lab
+acts on the page, as the walks do, and the AI judges what the measurement
+leaves. **1.4.13 content on hover or focus:** the *hover walk* hovers, or
+focuses, each element that may show content (one described by a hidden
+element, a tooltip's trigger, one with a hidden tooltip beside it), sees
+what appears, and measures whether Escape hides it without moving
+(dismissable), whether the pointer can move onto it (hoverable), and
+whether it stays (persistent), and whether it covers other content; then
+it moves the pointer away and gives focus back, checked as the walks are.
+Content that passes all three is not asked about; the AI judges the rest
+and its exceptions (content that covers nothing need not be dismissable).
+
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the
 report (`canonical.aiRaised`, with its status: `raised`, `not-raised`,

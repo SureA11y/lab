@@ -185,6 +185,10 @@ consistent-b.htmlimg-alt-quality                           #logo > img          
 consistent-b.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 consistent-a.htmlraise-multiple-ways                       main                                fail     fail                    agrees
 consistent-b.htmlraise-consistent-help                     #help                               fail     fail                    agrees
+hover.html    raise-content-on-hover-focus              #bad-tip                            fail     fail                    agrees
+hover.html    raise-content-on-hover-focus              #free-tip                           pass     pass                    agrees
+hover.html    p-as-heading                              html > body > header > p            pass     pass                    agrees
+hover.html    page-title-patterns                       html > head > title                 pass     pass                    agrees
 
-186 questions: 186 answered by the AI, 186 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+190 questions: 190 answered by the AI, 190 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

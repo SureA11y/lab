@@ -272,6 +272,27 @@ test('the multiple-ways finder asks only about a page with fewer than two ways t
     await page.close();
 });
 
+test('the hover walk measures content on hover: dismissable, hoverable, persistent, and puts the page back', async () => {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 900, height: 700 });
+    await page.setContent(`<html lang="en"><title>x</title><style>
+        .bad .tooltip { display: none; position: absolute; left: 0; top: 60px; width: 200px; background: #222; color: #fff; }
+        .bad:hover .tooltip { display: block; } .bad { position: relative; }
+        .gw { position: relative; display: inline-block; } .gt { position: absolute; left: 0; top: 100%; background: #222; color: #fff; width: 200px; }
+      </style><main><p class="bad"><button id="bad">Costs<span class="tooltip">Free over 50 €</span></button></p><p>Text under the tooltip, long enough to be covered.</p>
+      <p style="margin-top:80px"><span class="gw" id="gw"><button id="good" aria-describedby="gt">Returns</button><span class="gt" id="gt" role="tooltip" hidden>30 days</span></span></p></main>
+      <script>const w=document.getElementById('gw'),t=document.getElementById('gt');w.onmouseenter=()=>{t.hidden=false};w.onmouseleave=()=>{t.hidden=true};document.addEventListener('keydown',(e)=>{if(e.key==='Escape')t.hidden=true});</script></html>`);
+    const { hoverWalk } = require('./hover-walk');
+    const { fingerprint, viewChanges } = require('./evidence');
+    const before = await fingerprint(page);
+    const w = await hoverWalk(page, { persistMs: 300 });
+    const by = Object.fromEntries(w.triggers.map((t) => [t.selector, t]));
+    assert.deepEqual([by['#bad'].escapeHides, by['#bad'].hoverable, by['#bad'].persistent], [false, false, true]);
+    assert.deepEqual([by['#good'].escapeHides, by['#good'].hoverable, by['#good'].persistent], [true, true, true]);
+    assert.deepEqual(viewChanges(before, await fingerprint(page)) || [], [], 'put back');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

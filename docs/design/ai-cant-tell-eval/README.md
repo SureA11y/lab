@@ -1408,3 +1408,32 @@ does not settle; left unlabelled. The finder now also counts a menu made of
 a plain list of links. Group 2 has no real place labelled yet: it needs a
 site whose pages differ (a redesign in progress, sections built by
 different teams), which the allowed hosts do not have.
+
+## Phase 2, group 3: new measurements; 1.4.13 content on hover or focus (2026-11-29)
+
+The user chose group 3 next. First, **1.4.13** (`raise: ["1.4.13"]`, or
+`"measure"`), with a new walk, `hover-walk.js`: for each element that may
+show content on hover or focus (described by a hidden element, marked as a
+tooltip trigger, a hidden tooltip next to it or inside it; controls first,
+so content is reported under its control, and each piece of content once),
+it hovers it (or focuses it), records what appeared, whether it covers
+other content, then whether Escape hides it, whether the pointer can move
+onto it, and whether it stays 1.5 seconds; then puts the pointer and focus
+back, checked by the view fingerprint (`summary.raised.hoverWalk`). Content
+that passes all three is not asked about.
+
+Built with the demo's hover page, which found three bugs in the walk before
+any answer: a tooltip inside its button was ignored (content inside the
+trigger was left out); "still shown" read what was drawn at the content's
+place (the paragraph under a hidden tooltip counted); a tooltip's own
+container counted as content it covers. And one in the page: the "good"
+tooltip had a few pixels of gap under its button, so the pointer lost it on
+the way: a real 1.4.13 failure, measured rightly; the page was fixed. A
+mouse-only-handlers question the page raised was ambiguous from its
+evidence (the keyboard equivalent was on the button, in script); the page
+now gives the wrapper `focusin`/`focusout`, and the question is not asked.
+
+**The demo:** a tooltip inside its button, hidden by a gap and not by
+Escape, covering text (raise); a note that Escape does not hide but that
+covers nothing (not: excepted); a tooltip that passes all three (not
+asked). **190 of 190.**
