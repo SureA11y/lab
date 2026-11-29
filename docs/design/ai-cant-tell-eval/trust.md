@@ -27,21 +27,22 @@ its fails only, and on the answers it gave: few for keyboard.
 | `focus-visible-element` | no | 12 | 12 | 12 | 0 | 0 | 100% | 12 of 30 cases | govuk-audit, uw-au |
 | `keyboard-element` | no | 12 | 8 | 8 | 0 | 0 | 100% | 12 of 30 cases | govuk-audit, uw-au |
 | `td-has-header` | no | 12 | 12 | 12 | 0 | 0 | 100% | 12 of 30 cases | structure, survey-rest |
+| `video-poster-text-alternative-present` | no | 12 | 11 | 11 | 0 | 0 | 100% | 12 of 30 cases | media-alt, new-hosts |
 | `svg-text-alternative-quality` | no | 11 | 11 | 11 | 0 | 0 | 100% | 11 of 30 cases | govuk-design-system, survey-pictures, svg-w3c |
 | `bypass-blocks-present` | no | 9 | 9 | 9 | 0 | 0 | 100% | 9 of 30 cases | govuk-design-system, govuk-design-system-choices, structure |
 | `link-name-quality` | no | 8 | 3 | 3 | 0 | 0 | 100% | 8 of 30 cases | govuk-audit, govuk-audit-more, survey-rest, uw-au, w3c-bad |
 | `identical-links-same-purpose` | no | 7 | 7 | 7 | 0 | 0 | 100% | 7 of 30 cases | names-labels |
+| `media-alternative-transcript-evidence` | no | 7 | 7 | 7 | 0 | 0 | 100% | 7 of 30 cases | new-hosts, survey-pictures |
 | `form-group-name-present` | no | 5 | 5 | 5 | 0 | 0 | 100% | 5 of 30 cases | structure, survey-rest |
 | `heading-order` | no | 5 | 5 | 5 | 0 | 0 | 100% | 5 of 30 cases | structure, survey-rest |
 | `empty-table-header` | no | 3 | 3 | 3 | 0 | 0 | 100% | 3 of 30 cases | structure, survey-rest |
 | `form-control-programmatic-label-quality` | no | 3 | 2 | 2 | 0 | 0 | 100% | 3 of 30 cases | govuk-audit, w3c-bad, wai-tutorials |
+| `video-caption` | no | 3 | 3 | 3 | 0 | 0 | 100% | 3 of 30 cases | new-hosts, survey-pictures |
 | `form-control-label-quality` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | names-labels |
 | `heading-quality` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | survey-rest |
 | `input-image-alt-quality` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | image-buttons, survey-pictures |
 | `link-in-text-block` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | measure-lane-exact |
-| `media-alternative-transcript-evidence` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | survey-pictures |
 | `object-text-alternative-quality` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | media-alt, survey-pictures |
-| `video-poster-text-alternative-present` | no | 2 | 2 | 2 | 0 | 0 | 100% | 2 of 30 cases | media-alt |
 | `deprecated-elements-not-used` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | survey-pictures |
 | `form-control-single-label` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | structure |
 | `image-of-text` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | survey-pictures |
@@ -50,4 +51,3 @@ its fails only, and on the answers it gave: few for keyboard.
 | `live-region-announcements` | no | 1 | 0 | 0 | 0 | 0 | - | 1 of 30 cases, never answered | govuk-design-system |
 | `scrollable-region-focusable` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | survey-rest |
 | `tabindex` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | walk-lane-walk |
-| `video-caption` | no | 1 | 1 | 1 | 0 | 0 | 100% | 1 of 30 cases | survey-pictures |

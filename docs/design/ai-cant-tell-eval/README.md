@@ -1282,3 +1282,37 @@ format on screen).
 **4 raised, all 4 real; 9 rightly not raised; 1 left open** (WAI's
 filled-in expiry field, fail at 0.55: blanking the value hides the format
 it shows; the price of never sending values, kept). No quote missing.
+
+## The new hosts the user allowed (2026-11-29)
+
+The user allowed five hosts for cases the earlier sites lacked:
+dequeuniversity.com (the Mars Commuter demo), ableplayer.github.io (the
+Able Player media demos), www.gov.wales and european-union.europa.eu (pages
+mixing languages), shoelace.style (web components).
+`examples/specs/ai-answers-new-hosts.spec.json`: 20 pages, every "can't
+tell" question and all four raised criteria (`"raise": "reading"`), with
+pictures; [new-hosts/](new-hosts/).
+
+- **The Mars demo cannot be scanned:** its scripts replace
+  `String.prototype.startsWith`, and the engine stops ("a scan of it can't
+  be trusted"), which ends the run at that step. Left out of the spec. An
+  engine option to keep its own copies of the built-ins from before the
+  page's scripts (it suggests "scan it before its scripts change them")
+  would let such pages be scanned: a question for the engine.
+- **Shoelace's web components gave no name-check result at all** (no fail,
+  no "can't tell"): the engine reads their open shadow roots. The parked
+  tree lane (decision 4) has nothing to settle there either.
+- **Media:** 297 questions, 35 about media. Labelled before the answers,
+  only what the pages show: 10 video posters whose headings name the demo
+  ("Video with closed captions in one language"), not the video (fail, by
+  the question's own rule); 5 media with no transcript and no tracks (fail);
+  2 videos with no captions track (fail); the 5 raised places (pass: English
+  quotations, English header and navigation rightly marked on the French
+  demo, "use the circle attribute"). **Left out** (19): whether captions
+  are complete (it takes listening) and transcripts of Able Player videos
+  with tracks (the player builds an interactive transcript from them with
+  script, which the evidence does not show), and Shoelace's spinner.
+- **21 of 22 agree, 1 open (a poster), none wrong.** In the trust table
+  (raised items now left out of it: they have their own rule).
+- gov.wales and europa.eu gave no 3.1.2 raise: their language changes are
+  marked.

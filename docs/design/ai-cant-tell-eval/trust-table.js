@@ -24,7 +24,7 @@ const MIN_CONFIDENCE = 0.6;
 // From ai:agreement's tables (the first, "as recorded").
 const TABLE_RUNS = ['w3c-bad', 'uw-au', 'govuk-audit', 'govuk-audit-more', 'wai-tutorials', 'apg-open'];
 // Labelled by question id.
-const QUESTION_RUNS = ['svg-w3c', 'image-buttons', 'media-alt', 'names-labels', 'structure', 'walk-lane-walk', 'measure-lane-exact', 'survey-pictures', 'govuk-design-system', 'govuk-design-system-choices', 'survey-rest'];
+const QUESTION_RUNS = ['svg-w3c', 'image-buttons', 'media-alt', 'names-labels', 'structure', 'walk-lane-walk', 'measure-lane-exact', 'survey-pictures', 'govuk-design-system', 'govuk-design-system-choices', 'survey-rest', 'new-hosts'];
 // Left out as re-runs of pages counted above: govuk-open (the GOV.UK keyboard
 // pages again, with the open walk), walk-lane-read (the same elements as
 // walk-lane-walk, without the walk), measure-lane (the same cases as
@@ -78,7 +78,8 @@ function fromQuestions(run, totals) {
     for (const a of jsonl(path.join(run, 'answers.jsonl'))) {
         const label = labels[a.id];
         const check = checkOf[a.id];
-        if (!label || label === 'unsure' || !check) continue;
+        // Phase 2's raised items have their own trust rule (30 raised, 90% real).
+        if (!label || label === 'unsure' || !check || check.startsWith('raise-')) continue;
         const row = totals[check] || (totals[check] = empty());
         row.runs.add(run);
         row.labelled++;
