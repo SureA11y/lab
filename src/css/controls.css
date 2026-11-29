@@ -206,7 +206,7 @@ button {
        the label is centred by flex, in the UI font (--font-ui) at 600. */
     min-height: 36px;
     padding: 0 var(--space-4);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-ctl);
     border: 1px solid var(--border-strong);
 
     cursor: pointer;
@@ -278,18 +278,23 @@ button:not(.secondary-button):not(.mode-tab):not(.copy-selector-btn):not(.src-di
     border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
-/* The one primary action per view — a true solid fill, not the soft tint above.
-   Height follows the sm (36px) default like every other button. */
+/* The one primary action per view: the brand gradient, not the soft tint
+   above, lifting on hover. Height follows the sm (36px) default like every
+   other button. */
 #scan-button {
-    background: var(--ok);
-    border-color: var(--ok);
+    background: var(--grad-brand);
     color: var(--ok-contrast);
     font-weight: 600;
+    border: 0;
+    box-shadow: var(--glow-ok);
+    transition: transform var(--duration-fast) var(--ease-standard), filter var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 #scan-button:hover:not(:disabled, [aria-disabled=true]) {
-    background: color-mix(in srgb, var(--ok) 88%, black);
-    border-color: color-mix(in srgb, var(--ok) 88%, black);
+    background: var(--grad-brand);
+    border: 0;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
 }
 
 /* A focused control's ring is drawn outside it, over its neighbours. One
@@ -315,7 +320,7 @@ button.src-dialog-close:focus-visible {
 /* Secondary buttons */
 .secondary-button {
     padding: 0 var(--space-4);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-ctl);
     border: 1px solid var(--border-strong);
 
     font-family: var(--font-ui);
@@ -546,12 +551,14 @@ button.src-dialog-close:focus-visible {
     margin: calc(-1 * var(--space-1)) calc(-1 * var(--page-pad-x)) 0.75rem;
     padding: var(--space-1) var(--page-pad-x) 0;
 
-    background: var(--surface-1);
+    background: color-mix(in srgb, var(--canvas) 82%, transparent);
     transition: box-shadow var(--duration-fast) var(--ease-standard);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
 }
 
 .mode-bar.is-stuck {
-    box-shadow: 0 1px 0 var(--border-subtle), 0 6px 16px -10px rgba(4, 21, 14, .35);
+    box-shadow: 0 1px 0 var(--card-border), var(--elev-2);
 }
 
 /* The logo and title, small, at the bar's start once it is stuck: the page
@@ -605,7 +612,7 @@ button.src-dialog-close:focus-visible {
 /* Targets of in-page links and focus land below the bar, not under it.
    index.html, which has the bar, has the class. */
 html.has-mode-bar {
-    scroll-padding-top: calc(var(--mode-bar-h, 44px) + var(--space-3));
+    scroll-padding-top: calc(72px + var(--space-3));
 }
 
 .back-to-top {
@@ -694,7 +701,7 @@ html.has-mode-bar {
     flex: 0 1 auto;
 
     border: 0;
-    border-bottom: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--card-border);
 }
 
 .mode-tab {
@@ -705,18 +712,22 @@ html.has-mode-bar {
     border: 0;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
-    border-radius: 0;
+    border-radius: var(--radius-ctl) var(--radius-ctl) 0 0;
     padding: .65rem .9rem;
 
     background: transparent;
     color: var(--text-muted);
 
     font-family: var(--font-ui);
-    font-weight: 400;
+    font-weight: 600;
     font-size: var(--fs-sm);
 
     box-shadow: none;
-    transition: color var(--duration-instant) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+    position: relative;
+    /* The tabs are named in lower case in the markup (and in the guides
+       that name them): shown capitalised, as a tool's tabs are. */
+    text-transform: capitalize;
 }
 
 /* On a narrow screen the tabs take less padding, so with text spacing the
@@ -741,11 +752,11 @@ html.has-mode-bar {
     color: var(--text-main);
     font-weight: 600;
     box-shadow: none;
-    border-bottom-color: var(--accent);
+    border-bottom-color: transparent;
 }
 
 .mode-tab:hover:not([aria-selected="true"]) {
-    background: transparent;
+    background: var(--surface-hover);
     color: var(--text-main);
 }
 

@@ -187,6 +187,10 @@
     max-width: min(92vw, 360px);
     color: var(--text-main);
     font-size: var(--fs-sm);
+    border-radius: var(--radius-card);
+    border-color: var(--card-border);
+    background: var(--card);
+    box-shadow: var(--elev-2);
 }
 
 /* Hidden while another top-level tab is active (kept out of the a11y tree). */
