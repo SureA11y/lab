@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
-const GROUP_SEEING = ['1.4.1'];
+const GROUP_SEEING = ['1.4.1', '1.4.5'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -219,6 +219,24 @@ const RAISE = Object.freeze({
             failWhen: 'Colour is the only visual means of conveying information (WCAG 1.4.1, F73, F81).',
         },
     }),
+    '1.4.5': Object.freeze({
+        check: 'raise-images-of-text',
+        sc: '1.4.5',
+        title: 'Images of text',
+        tier: 0,
+        picture: true,
+        // Judged from the picture only: without one nothing is asked, and the
+        // quote (the words the picture shows) cannot be found in the page.
+        needsPicture: true,
+        quoteFromPicture: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.5 (AA): this image may show text (`reported.kind`: an `img`, or an element's CSS `background` image, often with its own text hidden; `reported.alt`: its text alternative, or the element's hidden text; `reported.file`: the image's file name; `reported.size`: its size drawn, in CSS pixels). The picture attached shows it as the page draws it. Does it show text that could be real text, styled with CSS? Answer \"fail\" when it shows words that carry content drawn as an image (a heading, a link's or a button's label, a paragraph, a banner's offer or slogan, a quotation); then give the words as the picture shows them in \"quote\". Answer \"pass\" when it shows no text, or the text is part of a logo or brand name, or incidental (in a photograph of a scene, on a product, a sign), or its look is essential (a sample of a typeface, a screenshot, a chart's or a map's labels). \"unsure\" when no picture is attached or you cannot read it.",
+        howToCheck: {
+            steps: ['Look at the image as the page draws it.', 'Read any text it shows, and decide whether CSS could show the same text with the same look.', 'Leave out logos, text in photographs, and text whose look is essential.'],
+            passWhen: 'The image shows no text, or only a logo, incidental text, or text whose look is essential.',
+            failWhen: 'Text that could be real text is drawn as an image (WCAG 1.4.5, G136, C22, C30).',
+        },
+    }),
 });
 
 /** The criteria a step's `raise` asks for, built ones only, in order. */
@@ -233,7 +251,7 @@ function entryOf(sc) {
     const r = RAISE[sc];
     // `picture`: the place's picture goes with the question where the step and
     // the server allow pictures (group 4, seeing the page).
-    return r ? { check: r.check, tier: 0, question: r.question, evidence: r.evidence, raise: true, ...(r.picture ? { picture: true } : {}) } : null;
+    return r ? { check: r.check, tier: 0, question: r.question, evidence: r.evidence, raise: true, ...(r.picture ? { picture: true } : {}), ...(r.needsPicture ? { needsPicture: true } : {}), ...(r.quoteFromPicture ? { quoteFromPicture: true } : {}) } : null;
 }
 
 // The places in the page, read only. Runs in the page: no outside references.
@@ -778,7 +796,56 @@ function useOfColourInPage(max) {
     return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: clip(f.el.innerText, 1000), facts: { items: f.items, baseColour: f.base, legend } }));
 }
 
-const FINDERS = { '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 1.4.5: images that may show text: wide images (a strip of text), images
+// whose text alternative reads as words, images inside links and buttons,
+// and elements drawn by a CSS background image with their own text hidden
+// (image replacement). Not logos, not icons, not what the engine asks about
+// (image buttons, SVG drawn inline).
+function imagesOfTextInPage(max) {
+    const clip = (t, n = 160) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0; };
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const fileOf = (url) => { try { const u = new URL(url, location.href); return u.protocol === 'data:' ? 'data:' : decodeURIComponent(u.pathname.split('/').pop() || '').slice(0, 80); } catch { return ''; } };
+    const LOGO = /logo|brand|crest|emblem|wordmark/i;
+    const PHOTO = /\b(photo|photograph|picture of|image of|portrait)\b/i;
+    const words = (t) => clip(t).split(' ').filter((w) => /[a-z]{2,}/i.test(w)).length;
+    const found = [];
+    const add = (el, kind, alt, file, why) => {
+        const r = el.getBoundingClientRect();
+        // Not icons, not what is too small to hold a word.
+        if (r.width < 40 || r.height < 14 || (r.width <= 48 && r.height <= 48)) return;
+        if (LOGO.test([alt, file, el.className, el.id, el.parentElement && el.parentElement.className].join(' ')) || el.closest('[class*="logo" i], [id*="logo" i]')) return;
+        found.push({ el, score: why.length, facts: { kind, alt: clip(alt), file, size: [Math.round(r.width), Math.round(r.height)], why } });
+    };
+    for (const img of document.querySelectorAll('img')) {
+        if (!shown(img) || img.closest('[aria-hidden="true"], svg')) continue;
+        const r = img.getBoundingClientRect();
+        const alt = img.getAttribute('alt') || '';
+        const why = [];
+        if (r.width / r.height >= 3) why.push('wide');
+        if (words(alt) >= 2 && !PHOTO.test(alt)) why.push('alt reads as words');
+        if (img.closest('a[href], button') && !clip(img.closest('a[href], button').innerText)) why.push('the only content of a link or button');
+        if (/\b(text|title|heading|banner|button|btn|header|quote|slogan|offer)\b/i.test(fileOf(img.currentSrc || img.src).replace(/[-_.]/g, ' '))) why.push('its file name');
+        if (why.length) add(img, 'img', alt, fileOf(img.currentSrc || img.src), why);
+    }
+    for (const el of document.querySelectorAll('body *')) {
+        if (found.length >= max * 4) break;
+        if (/^(IMG|SVG|INPUT|VIDEO|CANVAS|IFRAME|HTML|BODY)$/i.test(el.tagName) || !shown(el) || el.closest('[aria-hidden="true"]')) continue;
+        const cs = getComputedStyle(el);
+        const m = /url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage);
+        if (!m) continue;
+        // Its own text hidden: pushed off, made transparent, sized to nothing.
+        const own = clip(el.innerText || el.getAttribute('aria-label') || el.getAttribute('title'));
+        const hidden = parseFloat(cs.textIndent) <= -500 || cs.color === 'transparent' || /rgba\([^)]*,\s*0\)/.test(cs.color) || parseFloat(cs.fontSize) === 0 || (!clip(el.innerText) && own);
+        if (!hidden || !own) continue;
+        add(el, 'background', own, fileOf(m[1]), ['its own text hidden over a background image']);
+    }
+    found.sort((a, b) => b.score - a.score);
+    return found.filter((f, i) => !found.slice(0, i).some((o) => o.el.contains(f.el) || f.el.contains(o.el))).slice(0, max)
+        .map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 800), text: f.facts.alt, facts: f.facts }));
+}
+
+const FINDERS = { '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -799,12 +866,15 @@ const squash = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
  * whose quote is in the element's text; a sure "pass" is `not-raised`;
  * anything else `unresolved`.
  */
-function statusOf(ai, text) {
+function statusOf(ai, text, entry = null) {
     if (!ai || ai.provenance !== 'ai-supported') return 'unresolved';
     if (ai.verdict === 'pass') return 'not-raised';
     if (ai.verdict !== 'fail') return 'unresolved';
     const q = squash(ai.quote);
+    // Words read from a picture are not in the page's text: a fail counts
+    // only when the picture was sent, with the words it shows.
+    if (entry && entry.quoteFromPicture) return ai.pictureSent && q.length >= 2 ? 'raised' : 'unresolved';
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_SEEING, useOfColourInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

@@ -377,6 +377,17 @@ colours ("Green: in stock"). The AI judges whether the colour is the only
 way a difference that matters is shown, quoting one such item; a word such
 as "(sold out)" beside it, a symbol or an icon is another way. Colour shown
 otherwise (a border, a background, an icon's colour) is not picked yet.
+**1.4.5 images of text** (`["1.4.5"]`, in `"seeing"`): asked only with a
+picture. The finder picks images that may show text: wide images (a strip
+of text), images whose alt reads as words, images that are a link's or a
+button's only content, images whose file name says banner, button, title or
+the like, and elements drawn by a CSS background image with their own text
+hidden (pushed off the screen, transparent, sized to nothing). Not logos,
+not icons, not image buttons or inline SVG (the engine asks about those).
+The AI reads the picture and answers whether it shows text that could be
+real text, giving the words it shows; logos, text in photographs, and text
+whose look is essential pass. The words cannot be checked against the
+page's text, so a fail counts only when the picture was sent.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

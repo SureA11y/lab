@@ -26,6 +26,14 @@ test('raised only for a sure fail whose quote is in the text', () => {
     assert.equal(statusOf({ provenance: 'unresolved', verdict: 'fail', quote: 'la vie' }, text), 'unresolved');
 });
 
+test('images of text: words read from the picture raise only when the picture was sent', () => {
+    const entry = { quoteFromPicture: true };
+    assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', quote: 'Spring sale', pictureSent: true }, 'banner', entry), 'raised');
+    assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', quote: 'Spring sale' }, 'banner', entry), 'unresolved');
+    assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', pictureSent: true }, 'banner', entry), 'unresolved');
+    assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'pass', pictureSent: true }, 'banner', entry), 'not-raised');
+});
+
 test('the pass asks about each place the finder picks, keeps them apart from the findings, and never passes a criterion', async () => {
     const places = [
         { selector: '#a', html: '<p id="a">Nous livrons partout en France et en Belgique.</p>', text: 'Nous livrons partout en France et en Belgique.', facts: { lang: 'en', pageLang: 'en', guess: { by: 'words', language: 'fr' } } },

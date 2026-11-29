@@ -22,7 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const { entryFor, PROMPT_VERSION } = require('../../../src/server-side/ai-answer/registry');
-const { statusOf } = require('../../../src/server-side/ai-answer/raise');
+const { statusOf, entryOf } = require('../../../src/server-side/ai-answer/raise');
 
 const MIN_CONFIDENCE = 0.6;
 const readJsonl = (file) => fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
@@ -111,7 +111,7 @@ function apply(payloadFile, questionsFile, answersFile, outFile, modelName = 'a 
                 const sure = verdict && verdict !== 'unsure' && confidence >= MIN_CONFIDENCE;
                 r.ai = { ...r.ai, verdict, confidence, rationale: String(a.rationale || '').slice(0, 600), ...(typeof a.quote === 'string' ? { quote: a.quote.slice(0, 300) } : {}), provenance: sure ? 'ai-supported' : 'unresolved', model: modelName };
                 if (sure) delete r.ai.reason; else r.ai.reason = verdict ? 'unsure' : 'unreadable-answer';
-                r.status = statusOf(r.ai, r.text);
+                r.status = statusOf(r.ai, r.text, entryOf(r.sc));
                 applied++;
             }
         }

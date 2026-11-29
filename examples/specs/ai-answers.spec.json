@@ -40,6 +40,8 @@
     { "type": "a11yScan", "label": "Raised: moving content", "ai": { "raise": ["2.2.2"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/colour.html", "label": "Open the colour page" },
     { "type": "a11yScan", "label": "Raised: use of colour", "ai": { "raise": ["1.4.1"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/images.html", "label": "Open the images page" },
+    { "type": "a11yScan", "label": "Raised: images of text", "ai": { "raise": ["1.4.5"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/focus.html", "label": "Open the focus page" },
     { "type": "a11yScan", "label": "Focus and keyboard (AAA)", "profile": "wcag22-aaa", "ai": { "focus": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/dialog.html", "label": "Open the dialog page" },

@@ -338,6 +338,23 @@ test('the use-of-colour finder picks items told apart by text colour alone, with
     await page.close();
 });
 
+test('the images-of-text finder picks wide or worded images and hidden text over a background image, not logos or icons', async () => {
+    const IMG = (w, h) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#2d6a4f"/></svg>`);
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>x</title><style>.bg{display:inline-block;width:160px;height:44px;background:url('${IMG(160, 44)}');text-indent:-9999px;overflow:hidden}</style><main>
+        <img id="banner" src="${IMG(600, 100)}" width="600" height="100" alt="Spring sale on seeds">
+        <img id="photo" src="${IMG(300, 300)}" width="300" height="300" alt="photo">
+        <img id="logo" src="${IMG(400, 60)}" width="400" height="60" alt="Demo Shop logo">
+        <a href="/x"><img id="icon" src="${IMG(24, 24)}" width="24" height="24" alt="Search"></a>
+        <a id="bg" class="bg" href="/s">Shop now</a></main></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '1.4.5');
+    assert.deepEqual(found.map((f) => f.selector).sort(), ['#banner', '#bg'], 'not a photo without words, a logo or an icon');
+    assert.equal(found.find((f) => f.selector === '#bg').facts.kind, 'background');
+    assert.equal(found.find((f) => f.selector === '#bg').text, 'Shop now');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

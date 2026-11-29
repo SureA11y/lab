@@ -409,6 +409,7 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                     let ai;
                     if (!allowed) ai = { ...base, provenance: 'unresolved', reason: 'site-not-allowed' };
                     else if (!preview && !model) ai = { ...base, provenance: 'unresolved', reason: 'no-model' };
+                    else if (entry.needsPicture && !withPictureOf(entry, evidence, pictures)) ai = { ...base, provenance: 'unresolved', reason: 'no-picture' };
                     else if (shared.calls >= maxCalls) ai = { ...base, provenance: 'unresolved', reason: 'budget-calls' };
                     else if (!preview && Date.now() >= deadline) ai = { ...base, provenance: 'unresolved', reason: 'budget-time' };
                     else {
@@ -418,7 +419,7 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                         summary.raised.asked++;
                         ai = asked.ai;
                     }
-                    const status = raiseStatusOf(ai, place.text);
+                    const status = raiseStatusOf(ai, place.text, entry);
                     if (status === 'raised') summary.raised.raised++;
                     if (status === 'quote-not-found') summary.raised.quoteNotFound++;
                     raised.push({ sc, check: entry.check, selector: place.selector, html: place.html, text: place.text, facts: place.facts, ai, status, confirmed: null });

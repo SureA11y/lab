@@ -46,10 +46,14 @@ real place, the WAI carousel, rightly not raised). **Group 3 is done.**
 **The user chose group 4, seeing the page** (1.4.1 use of colour, 1.4.5
 images of text beyond the rule, reflow's visual side). **1.4.1 is built**
 (`useOfColourInPage` in `raise.js`, `"seeing"`, asked with a picture; demo
-2 of 2, `ai/colour.html`; demo **205 of 205**). Next: 1.4.1 on real pages
-(GOV.UK's "colour alone" page is picked; its "errors identified by colour
-only" uses a border colour, not picked: a gap), labelled before answers;
-then 1.4.5, then reflow's visual side; then report to the user and ask for
+2 of 2, `ai/colour.html`; demo **205 of 205**). **1.4.5 is built**
+(`imagesOfTextInPage`, asked only with a picture: `needsPicture`, and a
+fail counts only when the picture was sent: `quoteFromPicture`; demo 3 of
+3, `ai/images.html`; demo **213 of 213**). Next: 1.4.1 on real pages
+(`ai-raise-colour.spec.json`, run as a preview; GOV.UK's "colour alone"
+page is picked; its "errors identified by colour only" uses a border
+colour, not picked: a gap), labelled before answers; then 1.4.5 on real
+pages the same way; then reflow's visual side; then report to the user and ask for
 the next group (the AAA reading criteria, or polish).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
@@ -71,7 +75,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **205 of 205** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **213 of 213** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

@@ -1435,6 +1435,62 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Stock - Demo Shop\" says what the page is (the shop's stock) and names the site."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "raise-images-of-text",
+      "target": "#sale-banner",
+      "expected": "fail",
+      "why": "The banner's offer, \"Spring sale: 20% off all seeds\", is text drawn in an image: CSS could show it as real text."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "raise-images-of-text",
+      "target": "#shop-link",
+      "expected": "fail",
+      "why": "The link's label is drawn in its background image, its own text pushed off the screen: an image of text (CSS could style the real text)."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "raise-images-of-text",
+      "target": "#garden-photo",
+      "expected": "pass",
+      "why": "A picture of a garden with no text in it."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "img-alt-quality",
+      "target": "#sale-banner",
+      "expected": "pass",
+      "why": "Its alt says the words the banner shows."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "img-alt-quality",
+      "target": "#garden-photo",
+      "expected": "pass",
+      "why": "Its alt says what the picture shows: seedlings in a garden under the sun."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Spring sale - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/images.html",
+      "check": "css-hidden-focus",
+      "target": "#shop-link",
+      "expected": "pass",
+      "why": "Only its text is pushed off the screen; the link itself, drawn by its background image, is shown, and shows where focus is."
     }
   ]
 }

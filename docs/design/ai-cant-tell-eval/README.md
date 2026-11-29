@@ -1523,3 +1523,12 @@ marked sold out only in red, with a legend (raise), pots whose red item
 also says "(sold out)" (not). Labelled first, answered blind with the
 pictures: **205 of 205** (with the page's own title and header questions).
 
+**1.4.5 images of text** (`raise: ["1.4.5"]`, `"seeing"`, asked only with
+a picture; a fail counts when the picture was sent, its quote being the
+words the picture shows). The demo (`ai/images.html`, with images made for
+it): a banner with an offer drawn in it (raise), a link whose label is
+drawn in its background image, its text pushed off the screen (raise), a
+drawing of a garden with no text (not). Labelled first, answered blind:
+**213 of 213** (with the page's alt, title, header and hidden-focus
+questions).
+
