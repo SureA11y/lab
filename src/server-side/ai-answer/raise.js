@@ -279,7 +279,7 @@ const RAISE = Object.freeze({
         tier: 0,
         picture: true,
         evidence: ['element', 'context', 'reported'],
-        question: "WCAG 1.4.1 (A): items here differ in text colour from each other and from the text around them, with no other difference the lab could see (`reported.items`: each item's text and colour; `reported.baseColour`: the surrounding text's; same weight, style and underline), and `reported.legend` holds sentences on the page that speak of colours (\"green: in stock\"). A picture of the place may be attached. Is colour the only way these items show a difference that matters (a status, which are required, errors, a selection, a category)? Answer \"fail\" when the colour carries information that nothing else gives (no text, symbol, icon, pattern or position saying the same); then quote one such item's text in \"quote\". Answer \"pass\" when the difference is also given another way (a word such as \"sold out\", a symbol, an icon), or the colour is decoration, emphasis whose meaning the text already says, or a link (links are asked about elsewhere). \"unsure\" when you cannot tell.",
+        question: "WCAG 1.4.1 (A): items here differ in colour from each other, with no other difference the lab could see (`reported.by`: their text colour, their background, or the border or background of form fields, such as fields with errors; `reported.items`: each item's text or field label and its colours; `reported.baseColour`: the surrounding text's; same weight, style and size), and `reported.legend` holds sentences on the page that speak of colours (\"green: in stock\"). A picture of the place may be attached. Is colour the only way these items show a difference that matters (a status, which are required, errors, a selection, a category)? Answer \"fail\" when the colour carries information that nothing else gives (no text, symbol, icon, pattern or position saying the same); then quote one such item's text in \"quote\". Answer \"pass\" when the difference is also given another way (a word such as \"sold out\", a symbol, an icon), or the colour is decoration, emphasis whose meaning the text already says, or a link (links are asked about elsewhere). \"unsure\" when you cannot tell.",
         howToCheck: {
             steps: ['Find what the colour difference means, using any legend.', 'Check whether the same thing is said another way: text, a symbol, an icon, a pattern.'],
             passWhen: 'Information given by colour is also given another way, or the colour carries none.',
@@ -887,7 +887,40 @@ function useOfColourInPage(max) {
         if (!coloured.length || (colours.size < 2 && coloured.length === items.length)) continue;
         found.push({ el: box, items: items.slice(0, 8).map((el) => ({ text: clip(el.innerText, 60), colour: getComputedStyle(el).color })), base: base.color });
     }
-    return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: clip(f.el.innerText, 1000), facts: { items: f.items, baseColour: f.base, legend } }));
+    // Items told apart by their background, or form fields by their border
+    // or background (an error shown only in red): some differ from the
+    // others in that colour and in nothing else the lab can see.
+    const opaque = (c) => { const m = String(c).match(/rgba\([^)]*,\s*([\d.]+)\)/); return !m || Number(m[1]) > 0.1; };
+    const fieldLook = (cs) => [cs.fontWeight, cs.fontStyle, cs.fontSize].join('|');
+    const groups = [];
+    for (const box of document.querySelectorAll('form, fieldset')) {
+        const fields = [...box.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]), select, textarea')].filter(shown);
+        if (fields.length >= 2 && !found.some((f) => f.el.contains(box) || box.contains(f.el))) groups.push({ box, members: fields, kind: 'fields' });
+    }
+    // (Lists only: in tables, header rows and stripes differ by background.)
+    for (const box of document.querySelectorAll('ul, ol, dl')) {
+        if (box.closest('nav, header, footer, [aria-hidden="true"]') || !shown(box) || found.some((f) => f.el.contains(box) || box.contains(f.el)) || groups.some((g) => g.box.contains(box))) continue;
+        const members = [...box.querySelectorAll(':scope > li, :scope > dd')].filter((el) => shown(el) && !el.querySelector('a, button, img, svg, input') && clip(el.innerText).length > 0 && clip(el.innerText).length <= 80);
+        if (members.length >= 2) groups.push({ box, members, kind: 'items' });
+    }
+    for (const g of groups) {
+        if (found.length >= max) break;
+        const paint = (el) => { const cs = getComputedStyle(el); return { bg: opaque(cs.backgroundColor) ? cs.backgroundColor : 'none', border: g.kind === 'fields' && parseFloat(cs.borderTopWidth) > 0 ? cs.borderTopColor : 'none' }; };
+        const ps = g.members.map(paint);
+        const key = (p) => p.bg + '/' + p.border;
+        const counts = new Map(); for (const p of ps) counts.set(key(p), (counts.get(key(p)) || 0) + 1);
+        if (counts.size < 2) continue;
+        const usual = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        const norm = ps.find((p) => key(p) === usual);
+        const odd = g.members.filter((el, i) => key(ps[i]) !== usual && ((ps[i].bg !== 'none' && norm.bg !== 'none' ? far(ps[i].bg, norm.bg) : ps[i].bg !== norm.bg) || (ps[i].border !== 'none' && norm.border !== 'none' && far(ps[i].border, norm.border))));
+        if (!odd.length || odd.length === g.members.length) continue;
+        const first = getComputedStyle(g.members[g.members.indexOf(odd[0])]);
+        const plain = getComputedStyle(g.members.find((el, i) => key(ps[i]) === usual));
+        if ((g.kind === 'fields' ? fieldLook : look)(first) !== (g.kind === 'fields' ? fieldLook : look)(plain)) continue;
+        const labelOf = (el) => clip((el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.name || el.innerText, 60);
+        found.push({ el: g.box, items: g.members.slice(0, 8).map((el, i) => ({ text: labelOf(el), ...(ps[i].bg !== 'none' ? { background: ps[i].bg } : {}), ...(ps[i].border !== 'none' ? { border: ps[i].border } : {}) })), base: getComputedStyle(g.box).color, kind: g.kind });
+    }
+    return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: clip(f.el.innerText, 1000) + ' ' + f.items.map((i) => i.text).join(' '), facts: { items: f.items, baseColour: f.base, legend, ...(f.kind ? { by: f.kind === 'fields' ? 'border or background of form fields' : 'background' } : { by: 'text colour' }) } }));
 }
 
 // 1.4.5: images that may show text: wide images (a strip of text), images

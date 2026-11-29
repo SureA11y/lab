@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Delivery address - Demo Shop</title><link rel="stylesheet" href="../style.css">
+<style> input { border: 2px solid #767676; background: #fff; } .bad { border-color: #d4351c; background: #fbe4e1; } .msg { color: #d4351c; margin: 0; } </style></head>
+<!-- The AI answers demo, phase 2 group 4: 1.4.1 use of colour in form
+     fields. Each form has a known answer, in expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Delivery address</h1>
+  <form id="address" action="#" onsubmit="return false">
+    <p>There is a problem with your address.</p>
+    <p><label for="street">Street</label><br><input id="street" class="bad"></p>
+    <p><label for="town">Town</label><br><input id="town" value="Leeds"></p>
+    <p><label for="postcode">Postcode</label><br><input id="postcode" class="bad"></p>
+  </form>
+  <h2>Gift message</h2>
+  <form id="gift" action="#" onsubmit="return false">
+    <p><label for="to">To</label><br><input id="to" value="Sam"></p>
+    <p><label for="message">Message</label><br><input id="message" class="bad" aria-describedby="message-error"></p>
+    <p class="msg" id="message-error">Error: enter a message of 200 characters or fewer.</p>
+  </form>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+</body>
+</html>

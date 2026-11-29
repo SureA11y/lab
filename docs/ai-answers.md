@@ -375,8 +375,11 @@ different (the same weight, style, underline and size; not links, buttons,
 navigation, header or footer), with the page's sentences that speak of
 colours ("Green: in stock"). The AI judges whether the colour is the only
 way a difference that matters is shown, quoting one such item; a word such
-as "(sold out)" beside it, a symbol or an icon is another way. Colour shown
-otherwise (a border, a background, an icon's colour) is not picked yet.
+as "(sold out)" beside it, a symbol or an icon is another way. It also
+picks list items told apart by their background, and form fields told
+apart by their border or background (fields with errors shown only in
+red). Tables are left out (header rows and stripes differ by background),
+and so is an icon's colour.
 **1.4.5 images of text** (`["1.4.5"]`, in `"seeing"`): asked only with a
 picture. The finder picks images that may show text: wide images (a strip
 of text), images whose alt reads as words, images that are a link's or a

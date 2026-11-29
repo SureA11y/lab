@@ -1694,6 +1694,34 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Shop news - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/colour-form.html",
+      "check": "raise-use-of-colour",
+      "target": "#address",
+      "expected": "fail",
+      "why": "Which fields have errors (Street, Postcode) is shown only by a red border and background; the message names none of them."
+    },
+    {
+      "page": "ai/colour-form.html",
+      "check": "raise-use-of-colour",
+      "target": "#gift",
+      "expected": "pass",
+      "why": "The red field also has a text error message beside it: colour is not the only means."
+    },
+    {
+      "page": "ai/colour-form.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/colour-form.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Delivery address - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

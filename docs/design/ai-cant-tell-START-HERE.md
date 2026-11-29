@@ -73,7 +73,7 @@ spec: see below. **2.4.10 is built**
 (`readingLevelInPage`, Flesch-Kincaid grade 12 or more; demo 2 of 2,
 `ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**). **3.1.6 is built** (`pronunciationInPage`,
 heteronyms from a list; demo 2 of 2, `ai/pronunciation.html`; demo **242 of
-242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four **done** (`ai-raise-aaa-reading.spec.json`: 18 places, 9 labelled, all agree; 9 judgement). **The AAA reading group is done.** **The user chose polish next (2026-11-29):** colour by border or background (1.4.1), Shoelace's slotted tooltips (1.4.13), reading level's captions (3.1.5), then tidying the review section and the docs.
+242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four **done** (`ai-raise-aaa-reading.spec.json`: 18 places, 9 labelled, all agree; 9 judgement). **The AAA reading group is done.** **The user chose polish next (2026-11-29):** colour by border or background (1.4.1) **done** (form fields and list backgrounds; demo **246 of 246**); next Shoelace's slotted tooltips (1.4.13), reading level's captions (3.1.5), then tidying the review section and the docs.
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
@@ -94,7 +94,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **242 of 242** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **246 of 246** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

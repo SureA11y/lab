@@ -241,5 +241,9 @@ pronunciation.htmlraise-pronunciation                       #closed             
 pronunciation.htmlraise-pronunciation                       #sowing                             pass     pass                    agrees
 pronunciation.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
 pronunciation.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+colour-form.htmlraise-use-of-colour                       #address                            fail     fail                    agrees
+colour-form.htmlraise-use-of-colour                       #gift                               pass     pass                    agrees
+colour-form.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+colour-form.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 
-242 questions: 242 answered by the AI, 242 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+246 questions: 246 answered by the AI, 246 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

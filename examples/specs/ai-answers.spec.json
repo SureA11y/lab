@@ -40,6 +40,8 @@
     { "type": "a11yScan", "label": "Raised: moving content", "ai": { "raise": ["2.2.2"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/colour.html", "label": "Open the colour page" },
     { "type": "a11yScan", "label": "Raised: use of colour", "ai": { "raise": ["1.4.1"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/colour-form.html", "label": "Open the colour form page" },
+    { "type": "a11yScan", "label": "Raised: use of colour in form fields", "ai": { "raise": ["1.4.1"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/images.html", "label": "Open the images page" },
     { "type": "a11yScan", "label": "Raised: images of text", "ai": { "raise": ["1.4.5"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/reflow.html", "label": "Open the reflow page" },

@@ -335,6 +335,12 @@ test('the use-of-colour finder picks items told apart by text colour alone, with
     const found = await findCandidates(page, '1.4.1');
     assert.deepEqual(found.map((f) => f.selector), ['#a'], 'not one also bold, not plain items, not navigation');
     assert.deepEqual(found[0].facts.legend, ['Green: in stock. Red: sold out.']);
+    // Form fields told apart by border and background; not table stripes.
+    await page.setContent(`<html lang="en"><title>x</title><style>input{border:2px solid #767676;background:#fff}.bad{border-color:#d4351c;background:#fbe4e1}tr:nth-child(odd) td{background:#eee}</style><main>
+        <form id="f"><label>A <input class="bad"></label><label>B <input></label></form>
+        <table><tr><td>1</td></tr><tr><td>2</td></tr><tr><td>3</td></tr></table></main></html>`);
+    const fields = await findCandidates(page, '1.4.1');
+    assert.deepEqual(fields.map((f) => f.selector + ' ' + f.facts.by), ['#f border or background of form fields']);
     await page.close();
 });
 

@@ -1647,3 +1647,15 @@ GOV.UK's dense paragraph on heading levels (raised, confidence 0.6), UW's
 page whose text is half Spanish under an English `lang` (pass).
 **The AAA reading group is done (2026-11-29).**
 
+## Polish (2026-11-29, the user's choice)
+
+**1.4.1 by border or background.** The finder also picks list items told
+apart by background, and form fields told apart by border or background
+(tables left out: header rows and stripes). By hand: GOV.UK's "errors
+identified by colour only" and "errors identified with a poor colour
+contrast" are now picked (both fail), the W3C demo's tables no longer. The
+demo gains `ai/colour-form.html`: errors shown only by a red border (raise),
+an error with a message beside it (not); its fields hold values, so their
+pictures are not sent (the masking rule) and they are answered from the
+markup. **246 of 246.**
+
