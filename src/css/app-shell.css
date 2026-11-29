@@ -735,3 +735,89 @@ main.page :is(#results, #results-container) .scan-results-wrapper:not(:has(~ .sc
         .review-conformance-btn, .compare-report-btn, .close-report-btn, #hide-excluded-scans-btn,
         .scan-include-toggle, .scan-summary-toggle)::before { forced-color-adjust: none; background: ButtonText; }
 }
+
+/* ==========================================================================
+   THE APP BAR — the title, the mode tabs and the header's buttons on one
+   line, floating at the top of the window as the page scrolls.
+   ========================================================================== */
+header.app-bar {
+    position: sticky;
+    top: var(--space-2);
+    z-index: 60;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
+    box-shadow: var(--elev-1);
+    transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+header.app-bar:has(.mode-bar.is-stuck) { box-shadow: var(--elev-2); }
+header.app-bar h1 { --logo-size: 24px; flex: none; margin: 0 var(--space-3) 0 0; padding: 0; }
+header.app-bar .wordmark-product { color: var(--text-soft); }
+
+/* The tab bar, inside it: no box of its own. */
+header.app-bar .mode-bar {
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+header.app-bar .mode-bar-brand { display: none; }
+header.app-bar .mode-switch { border-bottom: 0; gap: 2px; }
+/* The tabs as pills: the chosen one filled, its underline set aside. */
+header.app-bar .mode-tab {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: 9px;
+}
+header.app-bar .mode-tab::after { left: var(--space-3); right: var(--space-3); bottom: 4px; }
+header.app-bar .mode-tab[aria-selected="true"] { background: var(--surface-0); }
+header.app-bar .back-to-top { margin-left: auto; }
+
+/* The header's buttons, in the line, not pinned to its corner. */
+header.app-bar :is(.guide-link, .theme-switch, button.activity-button) {
+    position: static;
+    top: auto;
+    right: auto;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-ctl);
+    border-color: transparent;
+    background: transparent;
+}
+header.app-bar :is(.guide-link, .theme-switch, button.activity-button):hover { background: var(--surface-hover); border-color: transparent; }
+header.app-bar .guide-link { order: 3; }
+header.app-bar button.activity-button { order: 4; }
+header.app-bar .theme-switch { order: 5; }
+
+/* What a link to a part of the page scrolls past: the bar. */
+html.has-mode-bar { scroll-padding-top: calc(72px + var(--space-3)); }
+
+/* Narrow: the title and the buttons on one line, the tabs under them,
+   scrolling sideways when they do not fit. */
+@media (max-width: 760px) {
+    header.app-bar { flex-wrap: wrap; padding: var(--space-2); row-gap: var(--space-1); }
+    header.app-bar h1 { --logo-size: 22px; flex: 1 1 0; min-width: 0; padding: 0 0 0 var(--space-2); }
+    header.app-bar .mode-bar { order: 10; flex: 1 1 100%; overflow-x: auto; }
+    header.app-bar .mode-switch { flex-wrap: nowrap; }
+}
+@media (forced-colors: active) {
+    header.app-bar { border: 1px solid CanvasText; }
+    header.app-bar .mode-tab[aria-selected="true"] { outline: 2px solid Highlight; }
+}

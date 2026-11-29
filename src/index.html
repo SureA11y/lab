@@ -62,11 +62,69 @@
 </head>
 <body>
 
-<header>
+<header class="app-bar">
     <h1>
         <img src="icon/logo.png" alt="" class="site-logo" />
         <span class="wordmark"><span class="wordmark-sure">sure</span><span class="wordmark-a11y">a11y</span><span class="wordmark-product">scanner</span></span>
     </h1>
+        <!-- Mode switch, in the app bar beside the title and the header's
+             buttons, which sticks to the top of the window as the page scrolls;
+             "Back to top" at its end once the page has scrolled. The bar's own
+             small logo is the page's heading's, so it is not drawn twice. -->
+        <div class="mode-bar">
+            <div class="mode-bar-brand" aria-hidden="true">
+                <img src="icon/logo.png" alt="" class="site-logo" />
+                <span class="wordmark"><span class="wordmark-sure">sure</span><span class="wordmark-a11y">a11y</span><span class="wordmark-product">scanner</span></span>
+            </div>
+            <div class="mode-switch" role="tablist" aria-label="Mode">
+                <button type="button"
+                        id="mode-run"
+                        class="mode-tab"
+                        role="tab"
+                        aria-label="run workflow"
+                        aria-selected="true"
+                        aria-controls="pane-run">
+                    <span id="mode-run-text">run workflow</span>
+                </button>
+                <button type="button"
+                        id="mode-open"
+                        class="mode-tab"
+                        role="tab"
+                        aria-label="open report"
+                        aria-selected="false"
+                        aria-controls="pane-open"
+                        tabindex="-1">
+                    open report
+                </button>
+                <button type="button"
+                        id="mode-compare"
+                        class="mode-tab"
+                        role="tab"
+                        aria-label="compare reports"
+                        aria-selected="false"
+                        aria-controls="pane-compare"
+                        tabindex="-1">
+                    compare
+                </button>
+                <button type="button"
+                        id="mode-queue"
+                        class="mode-tab"
+                        role="tab"
+                        aria-label="queue"
+                        aria-selected="false"
+                        aria-controls="pane-queue"
+                        tabindex="-1">
+                    queue
+                </button>
+            </div>
+            <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M5 4h14"></path>
+                    <path d="M12 20V9"></path>
+                    <path d="M7 13l5-5 5 5"></path>
+                </svg>
+            </button>
+        </div>
     <!-- The testing guide (guide.html), in a tab of its own: shown once the
          server's core is known to have test procedures (report-view.js). -->
     <a id="guide-link" class="guide-link" href="/guide" target="_blank" rel="noopener" hidden
@@ -92,64 +150,9 @@
     </button>
 </header>
 <main class="page">
-    <!-- Mode switch: sticks to the top of the window as the page scrolls,
-         with the logo and title at its start and "Back to top" at its end
-         once the header is out of view. The logo repeats the page's heading,
-         so assistive technology skips it. -->
-    <div class="mode-bar">
-        <div class="mode-bar-brand" aria-hidden="true">
-            <img src="icon/logo.png" alt="" class="site-logo" />
-            <span class="wordmark"><span class="wordmark-sure">sure</span><span class="wordmark-a11y">a11y</span><span class="wordmark-product">scanner</span></span>
-        </div>
-        <div class="mode-switch" role="tablist" aria-label="Mode">
-            <button type="button"
-                    id="mode-run"
-                    class="mode-tab"
-                    role="tab"
-                    aria-label="run workflow"
-                    aria-selected="true"
-                    aria-controls="pane-run">
-                <span id="mode-run-text">run workflow</span>
-            </button>
-            <button type="button"
-                    id="mode-open"
-                    class="mode-tab"
-                    role="tab"
-                    aria-label="open report"
-                    aria-selected="false"
-                    aria-controls="pane-open"
-                    tabindex="-1">
-                open report
-            </button>
-            <button type="button"
-                    id="mode-compare"
-                    class="mode-tab"
-                    role="tab"
-                    aria-label="compare reports"
-                    aria-selected="false"
-                    aria-controls="pane-compare"
-                    tabindex="-1">
-                compare
-            </button>
-            <button type="button"
-                    id="mode-queue"
-                    class="mode-tab"
-                    role="tab"
-                    aria-label="queue"
-                    aria-selected="false"
-                    aria-controls="pane-queue"
-                    tabindex="-1">
-                queue
-            </button>
-        </div>
-        <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M5 4h14"></path>
-                <path d="M12 20V9"></path>
-                <path d="M7 13l5-5 5 5"></path>
-            </svg>
-        </button>
-    </div>
+    <!-- Where the page starts: "Back to top" shows once it has scrolled out
+         of view (back-to-top.js). -->
+    <div class="app-bar-sentinel" aria-hidden="true"></div>
 
     <!-- Run pane: your existing form goes inside -->
     <section id="pane-run" role="tabpanel" aria-labelledby="mode-run-text">

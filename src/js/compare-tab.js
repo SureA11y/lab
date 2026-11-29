@@ -313,7 +313,7 @@ export function createCompareTab(app) {
         const view = app.runComparisonEl;
         const title = view?.querySelector('.cmp2 .doc-title');
         if (!title || view.closest('[hidden]')) return;
-        const bar = document.querySelector('.mode-bar');
+        const bar = document.querySelector('.app-bar') || document.querySelector('.mode-bar');
         title.style.scrollMarginTop = `${(bar ? Math.round(bar.getBoundingClientRect().height) : 0) + 16}px`;
         title.tabIndex = -1;
         title.scrollIntoView({ block: 'start' });
@@ -440,7 +440,7 @@ export function createCompareTab(app) {
             view.setAttribute('aria-busy', 'true');
             // Below the tab bar, which sticks to the top of the window and
             // wraps to two lines on a narrow one.
-            const bar = document.querySelector('.mode-bar');
+            const bar = document.querySelector('.app-bar') || document.querySelector('.mode-bar');
             view.style.setProperty('--compare-updating-top', `${bar ? Math.round(bar.getBoundingClientRect().height) : 0}px`);
             if (!view.querySelector(':scope > .compare-updating-note')) {
                 const note = document.createElement('div');

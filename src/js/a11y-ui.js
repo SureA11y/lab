@@ -3121,7 +3121,9 @@ function storeActiveMode(mode) {
     installBackToTop({
         bar: document.querySelector('.mode-bar'),
         button: document.getElementById('back-to-top'),
-        header: document.querySelector('body > header'),
+        // The header is the sticky app bar now: what scrolls away is the
+        // top of the page.
+        header: document.querySelector('.app-bar-sentinel') || document.querySelector('body > header'),
     });
     installRunBar({bar: document.querySelector('#config-section > .inline-actions')});
 
