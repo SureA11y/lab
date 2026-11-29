@@ -22,7 +22,8 @@ const APP_STYLESHEETS = [
     'print-and-forced-colours.css',
     'compare.css',
     'panels.css',
-    'conformance-review.css'
+    'conformance-review.css',
+    'app-shell.css'
 ];
 
 // The stylesheets of the lab's other pages, by page: not parts of the app's.
