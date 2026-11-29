@@ -420,6 +420,12 @@ as "key priorities", "drive growth"), when no definition is beside them (a
 whether the phrase is used as an idiom or jargon with nothing to explain
 it, or meant literally, or a name. Technical jargon needs a dictionary and
 is not picked.
+**2.4.10 section headings:** the finder picks long runs of text in the
+main content with no heading among them (six blocks or more and 200 words,
+or 400 words; a list counts as one block; navigation, header, footer,
+asides, forms and tables left out). The AI judges whether the run changes
+topic with no heading to name the new ones, quoting where a section starts,
+or is one continuous piece.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

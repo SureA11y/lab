@@ -1594,3 +1594,10 @@ Labelled first, answered blind: **228 of 228**. On five real pages tried
 by hand (WAI, GOV.UK, UW, the W3C demo, europa.eu) the finder picked
 nothing.
 
+**2.4.10 section headings** (`raise: ["2.4.10"]`): long runs of text with
+no heading. The demo (`ai/sections.html`): help on delivery, returns and
+keeping seeds under one heading (raise), a shop's story told in order
+(not). **232 of 232.** The thresholds were raised after trying real pages
+by hand (GOV.UK's lists of short items, the W3C demo's banner were picked
+at first); on seven real pages it then picked nothing.
+

@@ -400,6 +400,18 @@ test('the unusual-words finder picks idioms and figurative jargon with no defini
     await page.close();
 });
 
+test('the section-headings finder picks long runs of text with no heading, a list counting as one block', async () => {
+    const page = await browser.newPage();
+    const para = (n) => Array.from({ length: n }, (_, i) => `<p>Paragraph ${i} has enough words in it to count as a block of running text here, and it goes on for a while longer so that the whole run is long enough.</p>`).join('');
+    await page.setContent(`<html lang="en"><body><main><h1>A</h1><div id="long">${para(7)}</div><h2>B</h2><div id="short">${para(3)}</div>
+        <h2>C</h2><div id="list"><p>Some words that open the list below, enough to count as a block.</p><ul>${'<li>An item with enough words to count as text on its own line.</li>'.repeat(12)}</ul></div></main></body></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '2.4.10');
+    assert.deepEqual(found.map((f) => f.selector + ' ' + f.facts.blocks), ['#long 7']);
+    assert.equal(found[0].facts.headingBefore, 'A');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

@@ -20,7 +20,7 @@ const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
 const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
-const GROUP_AAA_READING = ['3.1.4', '3.1.3'];
+const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -205,6 +205,19 @@ const RAISE = Object.freeze({
             steps: ['Watch the page without touching it: what moves, scrolls or updates by itself?', 'For each, find a control that pauses, stops or hides it.'],
             passWhen: 'Moving or updating content can be paused, stopped or hidden, stops within five seconds, or is essential.',
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
+        },
+    }),
+    '2.4.10': Object.freeze({
+        check: 'raise-section-headings',
+        sc: '2.4.10',
+        title: 'Section headings',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 2.4.10 (AAA): this is a long run of text with no heading in it (`reported.blocks`: how many paragraphs or lists; `reported.words`; `reported.headingBefore`: the last heading before it, if any; `reported.starts`: the first words of each block). Is it organised in sections, topics that change, which have no headings to name them, so a reader cannot see or move between them? Answer \"fail\" when the text changes topic and the new topics have no headings (or text styled as headings that are not marked up as headings, which is also asked elsewhere); then copy, exactly as on the page, the first words (up to ten) of a block where a new section starts in \"quote\". Answer \"pass\" when it is one continuous piece on one topic (a story, a letter, one argument, a list of like items), or it is not content that sections would organise (a form, a table of data, a footer). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Read the run of text and note where its topic changes.', 'Check whether each new topic has a heading (marked up as one).'],
+            passWhen: 'Each section of the content starts with a heading, or the text is one section.',
+            failWhen: 'The content is in sections that have no headings (WCAG 2.4.10, G141, H69).',
         },
     }),
     '3.1.3': Object.freeze({
@@ -996,7 +1009,42 @@ function unusualWordsInPage(max) {
     return out;
 }
 
-const FINDERS = { '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 2.4.10: long runs of text in the main content with no heading among them.
+// Runs in the page.
+function sectionHeadingsInPage(max) {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const root = document.querySelector('main, [role=main]') || document.body;
+    if (!root) return [];
+    const HEAD = 'h1, h2, h3, h4, h5, h6, [role=heading]';
+    // The page's blocks of text and its headings, in reading order.
+    // (A list counts as one block: its items are alike.)
+    const items = [...root.querySelectorAll(HEAD + ', p, ul, ol, blockquote, dd, pre')]
+        .filter((el) => shown(el) && !el.closest('nav, header, footer, aside, form, table, [aria-hidden="true"]') && (el.matches(HEAD) || (!el.parentElement.closest('p, ul, ol, blockquote, dd') && clip(el.innerText).length >= 40)));
+    const runs = []; let run = []; let before = null;
+    const flush = () => { if (run.length) runs.push({ run, before }); run = []; };
+    for (const el of items) {
+        if (el.matches(HEAD)) { flush(); before = clip(el.innerText, 120); continue; }
+        run.push(el);
+    }
+    flush();
+    const out = [];
+    for (const { run: r, before: h } of runs) {
+        if (out.length >= max) break;
+        const texts = r.map((el) => clip(el.innerText, 5000));
+        const words = texts.join(' ').split(' ').filter(Boolean).length;
+        if (!((r.length >= 6 && words >= 200) || words >= 400)) continue;
+        // The smallest element holding the whole run, else its first block.
+        let box = r[0].parentElement;
+        while (box && box !== root.parentElement && !r.every((el) => box.contains(el))) box = box.parentElement;
+        const holder = box && box.querySelectorAll(HEAD).length === 0 ? box : r[0];
+        out.push({ selector: selectorOf(holder), html: holder.outerHTML.slice(0, 1200), text: texts.join(' ').slice(0, 6000), facts: { blocks: r.length, words, headingBefore: h, starts: texts.map((t) => t.split(' ').slice(0, 10).join(' ')).slice(0, 20) } });
+    }
+    return out;
+}
+
+const FINDERS = { '2.4.10': sectionHeadingsInPage, '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -1028,4 +1076,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

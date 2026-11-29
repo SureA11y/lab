@@ -1596,6 +1596,34 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Orchard care - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/sections.html",
+      "check": "raise-section-headings",
+      "target": "#help",
+      "expected": "fail",
+      "why": "Under one heading, \"Help\", the text moves from delivery to returns to keeping seeds, with no heading for any of them."
+    },
+    {
+      "page": "ai/sections.html",
+      "check": "raise-section-headings",
+      "target": "#story",
+      "expected": "pass",
+      "why": "One story told in order, on one topic: it needs no headings inside."
+    },
+    {
+      "page": "ai/sections.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/sections.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Help and our story - Demo Shop\" says what the page holds and names the site."
     }
   ]
 }

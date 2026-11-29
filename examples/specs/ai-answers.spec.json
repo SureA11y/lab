@@ -48,6 +48,8 @@
     { "type": "a11yScan", "label": "Raised: abbreviations (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.4"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/unusual.html", "label": "Open the unusual words page" },
     { "type": "a11yScan", "label": "Raised: unusual words (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.3"], "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/sections.html", "label": "Open the sections page" },
+    { "type": "a11yScan", "label": "Raised: section headings (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["2.4.10"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/focus.html", "label": "Open the focus page" },
     { "type": "a11yScan", "label": "Focus and keyboard (AAA)", "profile": "wcag22-aaa", "ai": { "focus": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/dialog.html", "label": "Open the dialog page" },
