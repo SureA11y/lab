@@ -969,7 +969,8 @@ function abbreviationsInPage(max) {
     };
     const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const lowerText = text.replace(/[A-Z]{2,}/g, ' ');
-    const titled = new Set([...document.querySelectorAll('abbr[title], acronym[title]')].map((e) => clip(e.textContent).replace(/s$/, '')));
+    // (A titled WAI-AGE expands WAI too: its parts count.)
+    const titled = new Set([...document.querySelectorAll('abbr[title], acronym[title]')].flatMap((e) => { const t = clip(e.textContent).replace(/s$/, ''); return [t, ...t.split(/[-\s]+/)]; }));
     const first = new Map(); const count = new Map();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {

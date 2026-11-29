@@ -1617,3 +1617,18 @@ plain. The demo (`ai/pronunciation.html`): "Our sewer is out of action"
 (a drain, or the person who sews? raise), "Sow the carrot seeds" (not).
 **242 of 242.**
 
+**3.1.4 on real pages** (`ai-raise-abbreviations.spec.json`, the 210
+pages at AAA; `raise-abbreviations/`). The first run picked 111 places,
+with words set in capitals (CONTACT, NOTE), codes ("JH 21 90 0A"), date
+formats (MM/YYYY), technique numbers (ARIA19) and the second half of
+compound names (WAI-ACT): left out. The second: 80 places, labelled by the
+letter of 3.1.4 before answering (an abbreviation the page expands nowhere
+fails, however familiar: WCAG, ARIA, HTML, PDF on WAI's tutorials, GDS on
+GOV.UK's test page; element names, a key's label, words in capitals and
+"HM" as part of a department's name pass). Answered blind: **79 of 80
+agree; 62 raised, all real**; "HM" left unresolved (confidence 0.55). The
+answers first disagreed on the W3C demo's 8 "WAI" places: the pages give
+WAI-AGE a titled `<acronym>` starting "Web Accessibility Initiative", so
+the AI was right and the labels were corrected; the finder now counts the
+parts of a titled abbreviation as expanded, and no longer picks them.
+
