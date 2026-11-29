@@ -154,6 +154,75 @@ export function createStepLine(builder) {
         return {controls, infoDialog, collapseBtn: toggleActionBtn}
     }
 
+    // The step's first values, for its one-line summary: what a reader
+    // needs to tell one collapsed step from the next.
+    function summarizeLine(line) {
+        const fields = line.querySelector(":scope > .fields");
+        if (!fields) return "";
+        const values = [];
+        for (const el of fields.querySelectorAll("input, select, textarea")) {
+            if (el.closest(".line") !== line) continue;
+            const type = String(el.type || "").toLowerCase();
+            if (["password", "hidden", "checkbox", "radio", "button", "file"].includes(type)) continue;
+            if (el.dataset.secret != null || /password|secret|token/i.test(el.name || el.id || "")) continue;
+            let v = el.tagName === "SELECT" ? (el.selectedOptions?.[0]?.textContent || "") : String(el.value || "");
+            v = v.replace(/\s+/g, " ").trim();
+            if (!v || values.includes(v)) continue;
+            values.push(v);
+            if (values.length === 2) break;
+        }
+        const text = values.join(" · ");
+        return text.length > 90 ? text.slice(0, 89) + "…" : text;
+    }
+
+    // Dragging a step by its handle among its siblings: a line marks where
+    // it would land, and the drop moves it there in one go (moveLineBy).
+    let dragged = null;
+    function clearDropMarks(container) {
+        container?.querySelectorAll(":scope > .line.is-drop-before, :scope > .line.is-drop-after")
+            .forEach((l) => l.classList.remove("is-drop-before", "is-drop-after"));
+    }
+    function wireDrag(line, handle) {
+        handle.addEventListener("dragstart", (e) => {
+            dragged = line;
+            line.classList.add("is-dragging");
+            try {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", line.dataset.baseTitle || "step");
+                e.dataTransfer.setDragImage(line, 24, 24);
+            } catch {
+                // a browser without a drag image still moves it
+            }
+        });
+        handle.addEventListener("dragend", () => {
+            line.classList.remove("is-dragging");
+            clearDropMarks(line.parentElement);
+            dragged = null;
+        });
+        line.addEventListener("dragover", (e) => {
+            if (!dragged || dragged === line || dragged.parentElement !== line.parentElement) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const r = line.getBoundingClientRect();
+            const after = e.clientY > r.top + r.height / 2;
+            clearDropMarks(line.parentElement);
+            line.classList.add(after ? "is-drop-after" : "is-drop-before");
+        });
+        line.addEventListener("drop", (e) => {
+            if (!dragged || dragged === line || dragged.parentElement !== line.parentElement) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const container = line.parentElement;
+            const after = line.classList.contains("is-drop-after");
+            clearDropMarks(container);
+            const lines = Array.from(container.children).filter((c) => c.classList.contains("line"));
+            const from = lines.indexOf(dragged);
+            let to = lines.indexOf(line) + (after ? 1 : 0);
+            if (to > from) to -= 1;
+            if (from >= 0 && to !== from) builder.moveLineBy(container, dragged, to - from);
+        });
+    }
+
     function makeLine(actionKey, actionDef, onMove) {
         const line = createEl("div", {className: "line", role: "group"});
         line._uid = builder.randomId("ln");
@@ -289,8 +358,27 @@ export function createStepLine(builder) {
 
         line.setAttribute("aria-labelledby", titleId);
 
+        // What the step does, in one line, shown while it is collapsed: its
+        // first values (a selector, a text, an address), never a secret.
+        const summary = createEl("span", {className: "line-summary"});
+        titleLine.append(summary);
+        const refreshSummary = () => { summary.textContent = summarizeLine(line); };
+        line.addEventListener("input", refreshSummary);
+        line.addEventListener("change", refreshSummary);
+        line._refreshSummary = refreshSummary;
+
+        // A handle to drag the step to another place among its siblings.
+        // For the pointer only: the keyboard has Move up and Move down.
+        const dragHandle = createEl("span", {
+            className: "line-drag-handle",
+            draggable: "true",
+            title: "Drag to move this step",
+            "aria-hidden": "true"
+        }, svgIcon("grip"));
+        wireDrag(line, dragHandle);
+
         const {controls, infoDialog, collapseBtn} = createActionControls(actionKey, actionDef, line, onMove);
-        const header = createEl("div", {className: "line-header"}, [titleLine, controls]);
+        const header = createEl("div", {className: "line-header"}, [dragHandle, titleLine, controls]);
 
         // A card shows Collapse and a menu of the rest, as on a phone, so
         // forty steps are not 280 buttons. With a mouse, the rest show in
