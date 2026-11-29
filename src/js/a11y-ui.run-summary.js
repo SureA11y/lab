@@ -248,6 +248,9 @@ export function createRunSummaryRenderer(deps) {
             // to the first, which is still the right neighborhood in the log.
             const target = path ? document.querySelector(`.log-panel-entry[data-action-path="${path}"]`) : null;
             if (!target) return;
+            // The log is folded under the run's timeline: open it first.
+            const fold = target.closest('details');
+            if (fold && !fold.open) fold.open = true;
             target.scrollIntoView({behavior: 'smooth', block: 'center'});
             target.classList.add('log-panel-entry-highlight');
             setTimeout(() => target.classList.remove('log-panel-entry-highlight'), 1500);

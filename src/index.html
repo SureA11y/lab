@@ -593,12 +593,22 @@
                 <ol class="dry-run-steps"></ol>
                 <p class="dry-run-scans"></p>
             </section>
-            <div id="log-panel" class="log-panel" aria-live="polite"></div>
-            <div id="log-panel-toolbar" class="log-panel-toolbar">
-                <button type="button" id="log-open-dialog-btn" class="secondary-button log-copy-btn" aria-haspopup="dialog">Open in a dialog</button>
-                <button type="button" id="log-copy-last-btn" class="secondary-button log-copy-btn">Copy last 30 lines</button>
-                <button type="button" id="log-copy-all-btn" class="secondary-button log-copy-btn">Copy all</button>
-            </div>
+            <!-- The run's steps, as they start and end (run-timeline.js): what
+                 the run is doing, read at a glance. Shown once a step starts. -->
+            <section id="run-timeline" class="run-timeline" aria-labelledby="run-timeline-title" hidden>
+                <h3 id="run-timeline-title" class="run-timeline__title">Steps</h3>
+                <ol id="run-timeline-list" class="run-timeline__list"></ol>
+            </section>
+            <!-- The log, every line of it, folded under the timeline. -->
+            <details id="run-log" class="run-log">
+                <summary class="run-log__summary">Log <span id="run-log-count" class="run-log__count"></span></summary>
+                <div id="log-panel" class="log-panel" aria-live="polite"></div>
+                <div id="log-panel-toolbar" class="log-panel-toolbar">
+                    <button type="button" id="log-open-dialog-btn" class="secondary-button log-copy-btn" aria-haspopup="dialog">Open in a dialog</button>
+                    <button type="button" id="log-copy-last-btn" class="secondary-button log-copy-btn">Copy last 30 lines</button>
+                    <button type="button" id="log-copy-all-btn" class="secondary-button log-copy-btn">Copy all</button>
+                </div>
+            </details>
             <div id="live-stream" class="live-stream">
                 <div class="live-stream-grid" id="live-stream-grid"></div>
             </div>

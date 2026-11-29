@@ -1735,6 +1735,8 @@ export function createActionsBuilder ({
     return {
         validate,
         showFieldErrors,
+        // A kind of step by the name the editor gives it: "Wait for selector".
+        typeLabel: (type) => (defs && defs[type] && defs[type].label) || '',
         passwordsToType,
         // Steps' keys this editor would leave out (unusedStepKeys), for steps
         // kept elsewhere until opened in it: the custom steps.

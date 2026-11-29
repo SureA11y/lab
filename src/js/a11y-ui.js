@@ -1768,6 +1768,8 @@ function storeActiveMode(mode) {
         if (!logsPanelEl) return;
         logsPanelEl.innerHTML = '';
         logsFollow?.reset();
+        // A new run, a new timeline.
+        app.runTimeline?.reset();
         logToolbarEl?.classList.remove('is-visible');
     }
 
@@ -2543,6 +2545,12 @@ function storeActiveMode(mode) {
 
         logsPanelEl.appendChild(entry);
         logsFollow.lineAdded();
+        // How many lines the folded log holds, on its toggle.
+        const logCount = document.getElementById('run-log-count');
+        if (logCount) {
+            const n = logsPanelEl.childElementCount;
+            logCount.textContent = `${n} ${n === 1 ? 'line' : 'lines'}`;
+        }
         return entry;
     }
 
