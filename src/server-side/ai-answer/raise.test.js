@@ -43,3 +43,23 @@ test('the pass asks about each place the finder picks, keeps them apart from the
     assert.deepEqual(canonical.findings, [], 'nothing joins the findings');
     assert.match(prompts[0], /"quote"/);
 });
+
+test('group 2: a repeated navigation in another order, and the same link named differently, are places; additions and other kinds are not', () => {
+    const { comparePages, raiseCriteriaOf } = require('./raise');
+    assert.deepEqual(raiseCriteriaOf('pages'), ['3.2.3', '3.2.4']);
+    const link = (h, n) => ({ href: 'https://s/' + h, name: n });
+    const a = { url: 'https://s/a', navs: [{ selector: 'nav', links: [link('', 'Home'), link('shop', 'Shop'), link('blog', 'Blog'), link('help', 'Help')] }],
+        components: [{ selector: '#c', href: 'https://s/contact', name: 'Contact us', kind: 'text link' }, { selector: '#l', href: 'https://s/', name: 'Demo Shop home', kind: 'image link' }] };
+    const b = { url: 'https://s/b', navs: [{ selector: 'nav', links: [link('', 'Home'), link('blog', 'Blog'), link('shop', 'Shop'), link('help', 'Help')] }],
+        components: [{ selector: '#c', href: 'https://s/contact', name: 'Get in touch', kind: 'text link' }, { selector: '#h', href: 'https://s/', name: 'Home', kind: 'text link' }] };
+    const c = { url: 'https://s/c', navs: [{ selector: 'nav', links: [link('', 'Home'), link('shop', 'Shop'), link('blog', 'Blog'), link('new', 'New'), link('help', 'Help')] }],
+        components: [{ selector: '#c', href: 'https://s/contact', name: 'Contact  us!', kind: 'text link' }] };
+    const nav = comparePages('3.2.3', b, [a]);
+    assert.equal(nav.length, 1);
+    assert.deepEqual([nav[0].facts.shared, nav[0].facts.sharedThere], [['Home', 'Blog', 'Shop', 'Help'], ['Home', 'Shop', 'Blog', 'Help']]);
+    assert.deepEqual(comparePages('3.2.3', c, [a]), [], 'a link added, the same order');
+    const ids = comparePages('3.2.4', b, [a]);
+    assert.deepEqual(ids.map((x) => [x.selector, x.facts.here, x.facts.there]), [['#c', 'Get in touch', 'Contact us']], 'the text "Home" is not compared with the logo image link');
+    assert.deepEqual(comparePages('3.2.4', c, [a]), [], 'the same name, up to case and punctuation');
+    assert.deepEqual(comparePages('3.2.3', a, []), [], 'the first page has nothing to compare with');
+});

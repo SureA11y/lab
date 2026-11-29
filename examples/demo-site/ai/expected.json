@@ -1239,6 +1239,55 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Seed trays - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "raise-consistent-navigation",
+      "target": "#main-nav",
+      "expected": "fail",
+      "why": "The main navigation of the page before lists Products then Garden tips; this page swaps them: the same navigation in another order."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "raise-consistent-identification",
+      "target": "#contact-form",
+      "expected": "fail",
+      "why": "The footer link to the contact form is \"Contact us\" on the page before and \"Get in touch\" here: the same link named differently."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "raise-consistent-identification",
+      "target": "#delivery",
+      "expected": "pass",
+      "why": "\"Delivery\" and \"Delivery information\" say the same thing: consistent."
+    },
+    {
+      "page": "ai/consistent-a.html",
+      "check": "img-alt-quality",
+      "target": "#logo > img",
+      "expected": "pass",
+      "why": "The logo is the only content of a link to the home page; \"Demo Shop home\" says where it goes."
+    },
+    {
+      "page": "ai/consistent-a.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Garden tips - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "img-alt-quality",
+      "target": "#logo > img",
+      "expected": "pass",
+      "why": "The logo is the only content of a link to the home page; \"Demo Shop home\" says where it goes."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Seed sowing - Demo Shop\" says what the page is."
     }
   ]
 }

@@ -330,6 +330,19 @@ or look and point by such words, with the controls near them).
    the Conformance view with your reason, as other confirmed fails);
    **Dismiss** drops it.
 
+**Pages compared within a run** (`"raise": "pages"`, or `["3.2.3"]`,
+`["3.2.4"]`): a scan step that asks keeps facts of its page for the rest of
+the run (its navigation blocks and their links in order; the links and image
+controls of its header, navigation and footer) and compares its page with
+the run's earlier pages. **3.2.3 consistent navigation:** a navigation
+block whose links shared with one on an earlier page come in another order.
+**3.2.4 consistent identification:** a header, navigation or footer link
+going where one of the same kind on an earlier page goes, named
+differently. The first page of a run has nothing to compare with; put the
+pages of one site in one run, and only pages that should share their
+navigation (a site's redesign compared with its old pages would differ
+everywhere).
+
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the
 report (`canonical.aiRaised`, with its status: `raised`, `not-raised`,

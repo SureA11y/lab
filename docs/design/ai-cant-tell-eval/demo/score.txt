@@ -176,6 +176,13 @@ visual.html   raise-visual-structure                    #prices                 
 visual.html   raise-visual-structure                    #talk                               pass     pass                    agrees
 visual.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
 visual.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
+consistent-b.htmlraise-consistent-navigation               #main-nav                           fail     fail                    agrees
+consistent-b.htmlraise-consistent-identification           #contact-form                       fail     fail                    agrees
+consistent-b.htmlraise-consistent-identification           #delivery                           pass     pass                    agrees
+consistent-a.htmlimg-alt-quality                           #logo > img                         pass     pass                    agrees
+consistent-a.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+consistent-b.htmlimg-alt-quality                           #logo > img                         pass     pass                    agrees
+consistent-b.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 
-177 questions: 177 answered by the AI, 177 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+184 questions: 184 answered by the AI, 184 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

@@ -245,6 +245,20 @@ test('the visual-structure finder picks lists made of text and grids of boxes, n
     await page.close();
 });
 
+test('a page\'s facts for group 2: its navigation\'s links in order, and its header and footer links by where they go and their kind', async () => {
+    const page = await browser.newPage();
+    // Full addresses: a page set with setContent is at about:blank.
+    const u = 'https://shop.test';
+    await page.setContent(`<html lang="en"><title>x</title><header><a href="${u}/"><img src="data:," alt="Shop home" width="10" height="10"></a> <a href="${u}/delivery">Delivery</a></header>
+        <nav aria-label="Main"><a href="${u}/">Home</a> <a href="${u}/tips">Tips</a> <a href="javascript:void(0)">Menu</a></nav><main><a href="${u}/x">In the text</a></main>
+        <footer><a href="${u}/contact-form">Contact us</a></footer></html>`);
+    const { readPageFacts } = require('./raise');
+    const f = await readPageFacts(page);
+    assert.deepEqual(f.navs.map((n) => [n.label, n.links.map((l) => l.name)]), [['Main', ['Home', 'Tips']]]);
+    assert.deepEqual(f.components.map((c) => [c.name, c.kind]), [['Shop home', 'image link'], ['Delivery', 'text link'], ['Home', 'text link'], ['Tips', 'text link'], ['Contact us', 'text link']]);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

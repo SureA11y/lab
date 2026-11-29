@@ -18,7 +18,7 @@ const { loadLessons, lessonsFor, lessonsPrompt } = require('./lessons');
 const { allowedSitesOf, siteAllowed, picturesAllowed, formHostAllowed, maskingOn, previewForced, maskDeep, withoutPictures } = require('./outgoing');
 const { walkFocus, walkFactsFor } = require('./focus-walk');
 const { openWalk } = require('./open-walk');
-const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf } = require('./raise');
+const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT } = require('./raise');
 const { withRuntimeKey } = require('./runtime-key');
 
 const DEFAULTS = { maxCalls: 10, seconds: 60, minConfidence: 0.6 };
@@ -374,9 +374,14 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
         if (raiseList.length) {
             const raised = [];
             summary.raised = { criteria: raiseList, places: 0, asked: 0, raised: 0, quoteNotFound: 0 };
+            // Group 2 compares this page with the run's earlier pages: its
+            // facts are read once, and kept for the pages after it.
+            const needsPages = raiseList.some((sc) => RAISE[sc].pages);
+            const facts = needsPages ? await readPageFacts(page) : null;
+            const earlier = (shared.raisePages = shared.raisePages || []);
             for (const sc of raiseList) {
                 const entry = raiseEntryOf(sc);
-                const places = await findCandidates(page, sc);
+                const places = RAISE[sc].pages ? comparePages(sc, facts, earlier) : await findCandidates(page, sc);
                 summary.raised.places += places.length;
                 for (const place of places) {
                     const occurrence = { target: [place.selector], html: place.html, failureSummary: `The lab's finder picked this text for ${sc} ${RAISE[sc].title}.`, howToCheck: RAISE[sc].howToCheck, details: place.facts };
@@ -401,6 +406,7 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                 }
             }
             canonical.aiRaised = raised;
+            if (facts) { earlier.push(facts); if (earlier.length > MAX_PAGES_KEPT) earlier.shift(); }
         }
 
         // The focus walk must have put the page back. If not, its answers are

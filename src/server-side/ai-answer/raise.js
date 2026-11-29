@@ -17,6 +17,10 @@
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
+/** Group 2: criteria judged by comparing a run's pages. */
+const GROUP_PAGES = ['3.2.3', '3.2.4'];
+/** The most earlier pages a run keeps facts of, to compare with. */
+const MAX_PAGES_KEPT = 30;
 /** The most places asked about per criterion and page. */
 const MAX_CANDIDATES = 15;
 
@@ -86,12 +90,40 @@ const RAISE = Object.freeze({
             failWhen: 'A list or table is shown only by its look (WCAG 1.3.1, F2, F33, F34, H48, H51).',
         },
     }),
+    '3.2.3': Object.freeze({
+        check: 'raise-consistent-navigation',
+        sc: '3.2.3',
+        title: 'Consistent navigation',
+        tier: 0,
+        pages: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.2.3 (AA): a navigation block on this page is repeated on another page of the same run (`reported.otherPage`), and the links they share come in a different order (`reported.here` and `reported.there`: each page's links in order, `reported.shared` the ones on both). Does the shared navigation keep the same relative order, as 3.2.3 asks for navigation repeated on several pages? Answer \"fail\" when the same links are in a different relative order and nothing the user did explains it; then quote the first link name that moved, as it appears on this page, in \"quote\". Answer \"pass\" when the difference is allowed: links added or taken away (the current page left out, a section's own sub-links), or the two blocks are not the same navigation. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Compare the navigation blocks repeated on both pages.', 'Check the links they share are in the same order relative to each other.'],
+            passWhen: 'Repeated navigation keeps the same relative order (links may be added or left out).',
+            failWhen: 'Repeated navigation changes order across pages (WCAG 3.2.3, F66).',
+        },
+    }),
+    '3.2.4': Object.freeze({
+        check: 'raise-consistent-identification',
+        sc: '3.2.4',
+        title: 'Consistent identification',
+        tier: 0,
+        pages: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.2.4 (AA): a link or image control on this page goes where one on another page of the same run goes (`reported.href`), and is named differently (`reported.here`, `reported.there`, with `reported.otherPage`, and what each is: text link, image link, button). Is the same component, with the same function, identified inconsistently? Answer \"fail\" when it is the same kind of component doing the same thing, named differently in a way a user would not recognise as the same (\"Search\" and \"Find\", \"Contact us\" and \"Get in touch\"); then quote its name on this page in \"quote\". Answer \"pass\" when the names say the same thing (\"Home\" and \"Home page\"), or the two are different components (a logo image link and a text link), or their function differs. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Find components that do the same thing on several pages.', 'Check they are named the same way on each page.'],
+            passWhen: 'Components with the same function are identified consistently.',
+            failWhen: 'The same component is named differently across pages (WCAG 3.2.4, F31).',
+        },
+    }),
 });
 
 /** The criteria a step's `raise` asks for, built ones only, in order. */
 function raiseCriteriaOf(value) {
     if (!value) return [];
-    const list = value === 'reading' ? GROUP_READING : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
+    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
     return [...new Set(list.map((s) => s.trim()).filter((s) => Object.prototype.hasOwnProperty.call(RAISE, s)))];
 }
 
@@ -404,6 +436,103 @@ function visualStructureInPage(max) {
     return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: f.text.slice(0, 1000), facts: f.facts }));
 }
 
+// Group 2: what a page offers to compare with the run's other pages, read
+// once per page: its navigation blocks (their links, in order), and the
+// links and image controls of its header, navigation and footer, by where
+// they go. Runs in the page; reads only.
+function pageFactsInPage() {
+    const clip = (t, n = 80) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => {
+        if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
+        const parts = [];
+        for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
+            if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; }
+            const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : [];
+            parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : ''));
+        }
+        return parts.join(' > ');
+    };
+    const where = (a) => { try { const u = new URL(a.href, location.href); if (!/^https?:$/.test(u.protocol)) return null; return u.origin + u.pathname.replace(/\/index\.html?$/, '/') + u.search; } catch { return null; } };
+    const nameOf = (el) => clip(el.getAttribute('aria-label') || el.innerText || [...el.querySelectorAll('img[alt]')].map((i) => i.getAttribute('alt')).join(' ') || el.getAttribute('title') || '');
+    const kindOf = (a) => (a.querySelector('img, svg') && !String(a.innerText || '').trim() ? 'image link' : a.tagName === 'BUTTON' ? 'button' : 'text link');
+    const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const navs = [...document.querySelectorAll('nav, [role=navigation]')].filter(shown).slice(0, 8).map((n) => ({
+        selector: selectorOf(n),
+        label: clip(n.getAttribute('aria-label') || ''),
+        links: [...n.querySelectorAll('a[href]')].map((a) => ({ href: where(a), name: nameOf(a) })).filter((l) => l.href && l.name).slice(0, 40),
+        html: n.outerHTML.slice(0, 1500),
+        text: clip(n.innerText, 1000),
+    }));
+    const seen = new Set();
+    const components = [];
+    for (const a of document.querySelectorAll('header a[href], nav a[href], footer a[href], [role=banner] a[href], [role=navigation] a[href], [role=contentinfo] a[href]')) {
+        const href = where(a);
+        const name = nameOf(a);
+        if (!href || !name || !shown(a) || href === location.origin + location.pathname.replace(/\/index\.html?$/, '/') + location.search) continue;
+        const key = href + '|' + kindOf(a);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        components.push({ selector: selectorOf(a), href, name, kind: kindOf(a), html: a.outerHTML.slice(0, 800) });
+        if (components.length >= 120) break;
+    }
+    return { url: location.href, navs, components };
+}
+
+/** The page's facts for group 2, or null. */
+async function readPageFacts(page) {
+    if (!page || typeof page.evaluate !== 'function') return null;
+    try { return await page.evaluate(pageFactsInPage); } catch { return null; }
+}
+
+const same = (a, b) => String(a || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() === String(b || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * The places of a group 2 criterion on this page, from its facts and the
+ * run's earlier pages' (`earlier`, oldest first): for 3.2.3 a navigation
+ * block whose links shared with a block on an earlier page (half of them or
+ * more) come in another order; for 3.2.4 a header, navigation or footer
+ * link going where one of the same kind on an earlier page goes, named
+ * differently. Each place names the earlier page it differs from.
+ */
+function comparePages(sc, facts, earlier, max = MAX_CANDIDATES) {
+    if (!facts || !Array.isArray(earlier) || !earlier.length) return [];
+    const out = [];
+    if (sc === '3.2.3') {
+        for (const nav of facts.navs || []) {
+            const hrefs = nav.links.map((l) => l.href);
+            for (const other of [...earlier].reverse()) {
+                const match = (other.navs || []).map((o) => ({ o, shared: hrefs.filter((h, i) => hrefs.indexOf(h) === i && o.links.some((l) => l.href === h)) }))
+                    .filter(({ o, shared }) => shared.length >= 2 && shared.length >= Math.min(hrefs.length, o.links.length) / 2)
+                    .sort((a, b) => b.shared.length - a.shared.length)[0];
+                if (!match) continue;
+                const there = match.shared.slice().sort((a, b) => match.o.links.findIndex((l) => l.href === a) - match.o.links.findIndex((l) => l.href === b));
+                if (match.shared.join('|') !== there.join('|')) {
+                    const nameHere = (h) => (nav.links.find((l) => l.href === h) || {}).name;
+                    const nameThere = (h) => (match.o.links.find((l) => l.href === h) || {}).name;
+                    out.push({ selector: nav.selector, html: nav.html, text: nav.text, facts: { otherPage: other.url, here: nav.links.map((l) => l.name), there: match.o.links.map((l) => l.name), shared: match.shared.map(nameHere), sharedThere: there.map(nameThere) } });
+                }
+                break;
+            }
+            if (out.length >= max) break;
+        }
+    }
+    if (sc === '3.2.4') {
+        for (const c of facts.components || []) {
+            for (const other of [...earlier].reverse()) {
+                const o = (other.components || []).find((x) => x.href === c.href && x.kind === c.kind);
+                if (!o) continue;
+                if (!same(o.name, c.name)) {
+                    // The other kinds going there on the earlier page, for context.
+                    out.push({ selector: c.selector, html: c.html, text: c.name, facts: { href: c.href, here: c.name, there: o.name, kind: c.kind, otherPage: other.url, thereAlso: (other.components || []).filter((x) => x.href === c.href && x.kind !== c.kind).map((x) => x.kind + ': ' + x.name).slice(0, 3) } });
+                }
+                break;
+            }
+            if (out.length >= max) break;
+        }
+    }
+    return out.slice(0, max);
+}
+
 const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
@@ -433,4 +562,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage };
+module.exports = { GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage };

@@ -222,6 +222,16 @@ evaluation, as phase 1's labels are.
    shown without a "low trust" mark.
 4. **Order:** 3.1.2, then 1.3.3, then 3.3.2, then 1.3.1.
 
+**The first group done (2026-11-29);** the user chose **group 2 next**
+(pages compared within a run: 3.2.3, 3.2.4, 2.4.5, 3.2.6). Its shape: a
+scan step that asks (`raise: ["3.2.3"]`, or `"pages"`) keeps facts of its
+page for the run (navigation blocks and their links in order, the names of
+links and image controls in headers, navigation and footers), and compares
+its page with the run's earlier pages; a difference is a place, asked about
+as in the first group (is it a real inconsistency, or a legitimate one: the
+current page left out, a link added). Order: 3.2.3 and 3.2.4 first, then
+2.4.5 (per page: two ways to find pages), then 3.2.6.
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with
