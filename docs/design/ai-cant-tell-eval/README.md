@@ -1610,3 +1610,10 @@ in "…": the quote check now ignores a trailing ellipsis (for every raised
 question). Tried by hand, WAI's technical tutorials measure 12 to 14 and
 would be asked about: a judgement the AI has to make.
 
+**3.1.6 pronunciation** (`raise: ["3.1.6"]`): heteronyms from a list; the
+commonest (number, does, lead, row, minute...) were taken out after a hand
+trial on real pages picked "number" and "does" in sentences where they are
+plain. The demo (`ai/pronunciation.html`): "Our sewer is out of action"
+(a drain, or the person who sews? raise), "Sow the carrot seeds" (not).
+**242 of 242.**
+

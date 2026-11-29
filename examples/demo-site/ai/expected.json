@@ -1666,6 +1666,34 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Returns conditions - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/pronunciation.html",
+      "check": "raise-pronunciation",
+      "target": "#closed",
+      "expected": "fail",
+      "why": "\"Sewer\" could be the drain or the person who sews; nothing in the sentence or the page says which, nor how to say it."
+    },
+    {
+      "page": "ai/pronunciation.html",
+      "check": "raise-pronunciation",
+      "target": "#sowing",
+      "expected": "pass",
+      "why": "\"Sow the carrot seeds\": planting, clear from the sentence."
+    },
+    {
+      "page": "ai/pronunciation.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/pronunciation.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Shop news - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

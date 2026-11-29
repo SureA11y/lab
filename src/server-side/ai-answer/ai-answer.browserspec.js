@@ -426,6 +426,15 @@ test('the reading-level finder measures the main text and picks it only when har
     await page.close();
 });
 
+test('the pronunciation finder picks listed heteronyms, not ones with their pronunciation beside them', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><body><main><p id="a">Our sewer is out of action.</p><p id="b">Tie it with a bow (said like "go").</p><p id="c">The number of polish tins.</p></main></body></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '3.1.6');
+    assert.deepEqual(found.map((f) => f.selector + ' ' + f.facts.word), ['#a sewer']);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

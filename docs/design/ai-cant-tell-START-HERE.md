@@ -72,7 +72,9 @@ spec is `ai-raise-unusual.spec.json`. **2.4.10 is built**
 232**; spec `ai-raise-sections.spec.json`). **3.1.5 is built**
 (`readingLevelInPage`, Flesch-Kincaid grade 12 or more; demo 2 of 2,
 `ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**; spec
-`ai-raise-level.spec.json`). Then 2.4.9
+`ai-raise-level.spec.json`). **3.1.6 is built** (`pronunciationInPage`,
+heteronyms from a list; demo 2 of 2, `ai/pronunciation.html`; demo **242 of
+242**). Then 2.4.9
 (beyond the engine's questions), 3.1.5 reading level, 3.1.6 pronunciation.
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
@@ -94,7 +96,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **238 of 238** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **242 of 242** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

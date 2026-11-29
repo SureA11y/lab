@@ -54,6 +54,8 @@
     { "type": "a11yScan", "label": "Raised: reading level (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.5"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/level-summary.html", "label": "Open the conditions page with a summary" },
     { "type": "a11yScan", "label": "Raised: reading level, with a summary (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.5"], "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/pronunciation.html", "label": "Open the pronunciation page" },
+    { "type": "a11yScan", "label": "Raised: pronunciation (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.6"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/focus.html", "label": "Open the focus page" },
     { "type": "a11yScan", "label": "Focus and keyboard (AAA)", "profile": "wcag22-aaa", "ai": { "focus": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/dialog.html", "label": "Open the dialog page" },

@@ -237,5 +237,9 @@ level-hard.htmlp-as-heading                              html > body > header > 
 level-hard.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 level-summary.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
 level-summary.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+pronunciation.htmlraise-pronunciation                       #closed                             fail     fail                    agrees
+pronunciation.htmlraise-pronunciation                       #sowing                             pass     pass                    agrees
+pronunciation.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+pronunciation.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 
-238 questions: 238 answered by the AI, 238 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+242 questions: 242 answered by the AI, 242 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

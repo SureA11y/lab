@@ -434,6 +434,12 @@ longest sentences and the links that may lead to a summary or a simpler
 version. The AI judges whether the text needs more than lower secondary
 reading once names and titles are left out, and whether something simpler
 is offered.
+**3.1.6 pronunciation:** the finder picks, in English pages, words from a
+list of heteronyms (spelled alike, said differently: sewer, sow, wind,
+tear, bow, Polish...), leaving out the commonest ones, whose context
+settles them, and words with their pronunciation in brackets beside them.
+The AI judges whether the sentence leaves the word ambiguous without
+knowing how it is said (rare) and nothing gives its pronunciation.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

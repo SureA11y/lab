@@ -20,7 +20,7 @@ const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
 const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
-const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10', '3.1.5'];
+const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10', '3.1.5', '3.1.6'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -205,6 +205,19 @@ const RAISE = Object.freeze({
             steps: ['Watch the page without touching it: what moves, scrolls or updates by itself?', 'For each, find a control that pauses, stops or hides it.'],
             passWhen: 'Moving or updating content can be paused, stopped or hidden, stops within five seconds, or is essential.',
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
+        },
+    }),
+    '3.1.6': Object.freeze({
+        check: 'raise-pronunciation',
+        sc: '3.1.6',
+        title: 'Pronunciation',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.1.6 (AAA): this sentence uses a word spelled the same as another word that is said differently (`reported.word`; `reported.senses`: its meanings by pronunciation). Is the word's meaning, in this sentence and its context, ambiguous unless one knows how it is pronounced, with nothing on the page giving its pronunciation (a phonetic spelling beside it, a glossary, ruby text, an audio file)? Answer \"fail\" when a reader cannot tell which word is meant from the context, and nothing says how to say it; then copy the word, exactly as on the page, in \"quote\". Answer \"pass\" when the context makes the meaning clear (almost always), or the pronunciation is given. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Read the sentence: does its context say which of the words spelled alike is meant?', 'If not, look for a way to find its pronunciation: a phonetic spelling, a glossary, ruby text, a sound file.'],
+            passWhen: 'Each such word is clear from its context, or its pronunciation can be found.',
+            failWhen: 'A word whose meaning depends on its pronunciation is ambiguous in context and nothing gives the pronunciation (WCAG 3.1.6, H62, G120, G121, G163).',
         },
     }),
     '3.1.5': Object.freeze({
@@ -1091,7 +1104,39 @@ function readingLevelInPage() {
     return [{ selector: selectorOf(root), html: root.outerHTML.slice(0, 400), text: text.slice(0, 20000), facts: { grade: Math.round(grade * 10) / 10, words: words.length, sentences: sentences.length, wordsPerSentence: Math.round(words.length / sentences.length * 10) / 10, longWords: Math.round(words.filter((w) => syllables(w) >= 3).length / words.length * 100) + '%', hardest, simpler } }];
 }
 
-const FINDERS = { '3.1.5': readingLevelInPage, '2.4.10': sectionHeadingsInPage, '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 3.1.6: heteronyms (spelled alike, said differently) from a list, English
+// only, leaving out the commonest whose context nearly always settles them.
+// Runs in the page.
+function pronunciationInPage(max) {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const lang = String(document.documentElement.getAttribute('lang') || 'en').toLowerCase();
+    if (!lang.startsWith('en') || !document.body) return [];
+    const WORDS = { wind: 'moving air (wind) / to turn (wynd)', tear: 'a drop from the eye (teer) / to rip (tair)', bass: 'low sound (base) / a fish (bass)', bow: 'to bend (bough) / a knot, a weapon (boh)', sow: 'to plant seeds (soh) / a female pig (sou)', sewer: 'a drain (soo-er) / one who sews (soh-er)', wound: 'an injury (woond) / wrapped round (wownd)', dove: 'a bird (duv) / dived (dohv)', moped: 'a motorbike (moh-ped) / was gloomy (mohpt)', desert: 'dry land (DEZ-ert) / to abandon (di-ZERT)', buffet: 'a meal (BUH-fay) / to strike (BUF-it)', polish: 'to shine (POL-ish) / from Poland (POH-lish)', unionized: 'in a union (YOON-yun-ized) / not ionized (un-EYE-on-ized)' };
+    const out = []; const seen = new Set();
+    for (const el of document.body.querySelectorAll('p, li, td, dd, blockquote, figcaption, h1, h2, h3, h4, h5, h6')) {
+        if (out.length >= max) break;
+        if (el.closest('nav, footer, code, pre, script, style, [aria-hidden="true"]') || [...el.children].some((c) => c.matches('p, li, td, dd, blockquote'))) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const t = clip(el.innerText, 2000);
+        for (const m of t.matchAll(/\b([A-Za-z]+)\b/g)) {
+            const w = m[1];
+            // Polish only with a capital (the nationality); the others in
+            // any case. Given its pronunciation beside it: left out.
+            const key = w === 'Polish' ? 'polish' : w.toLowerCase();
+            if (!WORDS[key] || (key === 'polish' && w !== 'Polish') || seen.has(key)) continue;
+            if (/^\s*[(\/\[]/.test(t.slice(m.index + w.length, m.index + w.length + 3)) || el.querySelector('ruby')) continue;
+            seen.add(key);
+            const sentence = (t.match(new RegExp('[^.!?]*\\b' + w + '\\b[^.!?]*[.!?]?')) || [t])[0].trim();
+            out.push({ selector: selectorOf(el), html: el.outerHTML.slice(0, 1000), text: t.slice(0, 1000), facts: { word: w, senses: WORDS[key], sentence: clip(sentence, 300) } });
+            if (out.length >= max) break;
+        }
+    }
+    return out;
+}
+
+const FINDERS = { '3.1.6': pronunciationInPage, '3.1.5': readingLevelInPage, '2.4.10': sectionHeadingsInPage, '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -1124,4 +1169,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { readingLevelInPage, sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { pronunciationInPage, readingLevelInPage, sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
