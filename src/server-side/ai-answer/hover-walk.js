@@ -35,8 +35,12 @@ async function triggersOf(page, max) {
         };
         const byIds = (el, attr) => String(el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
         const out = [];
-        for (const el of document.querySelectorAll('a[href], button, [role=button], [tabindex], input, [aria-describedby], [data-tooltip], [data-tippy-content], [data-bs-toggle="tooltip"], [data-toggle="tooltip"], abbr, span, img')) {
-            if (out.length >= max) break;
+        // (Children of a tooltip component, such as Shoelace's <sl-button>
+        // inside <sl-tooltip content="...">, are triggers too.)
+        const tipComponent = (e) => !!e && e.tagName.includes('-') && /tip|popover|hint/i.test(e.tagName);
+        const slotted = [...document.querySelectorAll('*')].filter(tipComponent).flatMap((e) => [...e.children]);
+        for (const el of new Set([...document.querySelectorAll('a[href], button, [role=button], [tabindex], input, [aria-describedby], [data-tooltip], [data-tippy-content], [data-bs-toggle="tooltip"], [data-toggle="tooltip"], abbr, span, img'), ...slotted])) {
+            if (out.length >= max * 4) break;
             if (!shown(el) || el.closest('[aria-hidden="true"], [hidden]')) continue;
             const reasons = [];
             if (byIds(el, 'aria-describedby').some(hidden)) reasons.push('described by a hidden element');
@@ -47,11 +51,13 @@ async function triggersOf(page, max) {
             // controls (they often carry one) and controls inside a tooltip
             // component (<sl-tooltip>, a "tooltip" wrapper).
             if (el.matches('a[href], button, [role=button]') && !String(el.innerText || '').trim() && (el.getAttribute('aria-label') || el.querySelector('img, svg, i'))) reasons.push('an icon-only control');
-            if (el.parentElement && el.parentElement.closest('[class*="tooltip" i], sl-tooltip, [data-tooltip], tool-tip')) reasons.push('inside a tooltip component');
+            if (el.parentElement && (el.parentElement.closest('[class*="tooltip" i], sl-tooltip, [data-tooltip], tool-tip') || tipComponent(el.parentElement))) reasons.push('inside a tooltip component');
             if (!reasons.length) continue;
-            out.push({ focusable: el.matches('a[href], button, input, select, textarea, [tabindex]'), selector: selectorOf(el), html: el.outerHTML.slice(0, 800), name: String(el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 80), reasons });
+            out.push({ focusable: el.matches('a[href], button, input, select, textarea, [tabindex]') || el.tagName.includes('-'), selector: selectorOf(el), html: el.outerHTML.slice(0, 800), name: String(el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || (el.parentElement && el.parentElement.getAttribute('content')) || '').replace(/\s+/g, ' ').trim().slice(0, 80), reasons });
         }
-        return out;
+        // Signs of a tooltip first; an icon-only control alone last.
+        const weight = (t) => (t.reasons.some((r) => r !== 'an icon-only control') ? 1 : 0);
+        return out.sort((a, b) => weight(b) - weight(a)).slice(0, max);
     }, KEY, max);
 }
 
@@ -182,4 +188,4 @@ async function hoverWalk(page, options = {}) {
     return result;
 }
 
-module.exports = { hoverWalk, DEFAULTS };
+module.exports = { hoverWalk, triggersOf, DEFAULTS };

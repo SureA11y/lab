@@ -272,6 +272,26 @@ test('the multiple-ways finder asks only about a page with fewer than two ways t
     await page.close();
 });
 
+test('the hover walk sees a tooltip component whose trigger is slotted and whose popup is in its shadow root', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><body><main><p>Before</p>
+        <x-tip content="Saved to your basket"><x-button>Save</x-button></x-tip>
+        <script>
+        customElements.define('x-button', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open', delegatesFocus: true }).innerHTML = '<button><slot></slot></button>'; } });
+        customElements.define('x-tip', class extends HTMLElement {
+            constructor() { super(); const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<style>[part=body]{display:none;position:absolute;background:#333;color:#fff;padding:4px}:host([open]) [part=body]{display:block}</style><slot></slot><div part="body"></div>'; r.querySelector('[part=body]').textContent = this.getAttribute('content');
+                this.addEventListener('mouseover', () => this.setAttribute('open', '')); this.addEventListener('mouseout', () => this.removeAttribute('open')); this.addEventListener('focusin', () => this.setAttribute('open', '')); this.addEventListener('focusout', () => this.removeAttribute('open')); }
+        });
+        </script></main></body></html>`);
+    const { hoverWalk } = require('./hover-walk');
+    const walk = await hoverWalk(page, { settleMs: 150, persistMs: 300 });
+    const t = walk.triggers.find((x) => /x-button/.test(x.selector));
+    assert.ok(t, 'the slotted trigger is tried');
+    assert.equal(t.content[0].text, 'Saved to your basket');
+    assert.equal(t.escapeHides, false, 'nothing hides it on Escape');
+    await page.close();
+});
+
 test('the hover walk measures content on hover: dismissable, hoverable, persistent, and puts the page back', async () => {
     const page = await browser.newPage();
     await page.setViewport({ width: 900, height: 700 });

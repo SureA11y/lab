@@ -1659,3 +1659,13 @@ an error with a message beside it (not); its fields hold values, so their
 pictures are not sent (the masking rule) and they are answered from the
 markup. **246 of 246.**
 
+**1.4.13 tooltip components.** The hover walk now tries the children of
+any custom element named for a tooltip, popover or hint (Shoelace's
+`<sl-button>` slotted in `<sl-tooltip>`), and tries signs of a tooltip
+before icon-only controls. A browser test with such a component (the
+trigger slotted, the popup in its shadow root) passes. On Shoelace's own
+documentation page the examples are still not measured: an element of the
+documentation (a link) lies over them where the pointer goes, and focusing
+the button does not open them either; calling the component's `show()`
+does. The demo's prompts are unchanged (246 of 246).
+
