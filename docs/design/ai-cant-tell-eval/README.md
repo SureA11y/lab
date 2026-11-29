@@ -1702,3 +1702,16 @@ found nothing: the spacing's paragraph margin moved the next paragraph
 clear, and a tag already two lines wide overlapped before; the page uses a
 fixed-height box, the usual failure. **263 of 263.**
 
+**3.3.1 and 3.3.3 on real pages** (`ai-raise-forms.spec.json`, the 210
+pages, with `A11Y_AI_FORM_HOSTS=alphagov.github.io,www.w3.org,projects.accesscomputing.uw.edu`
+as the user allowed for this evaluation; `raise-forms/`). The walk ran on
+171 pages (39 on other hosts skipped) and tried 8 forms: 4 showed
+something, 4 nothing (their errors would come from a server, or they are
+static mock-ups, as GOV.UK's error pages are). Labelled before answering,
+8 questions: WAI's validation tutorial (the browser's own messages: pass
+both), UW's "before" form ("Your form has errors", no field named: fails
+both, raised), UW's "after" form ("ERROR: Name is required." in an alert,
+focus on the field: pass both; it checks one field at a time). **8 of 8
+agree; 2 raised, both real.** Two pages were left changed by the walk
+(messages the page's script showed stay).
+
