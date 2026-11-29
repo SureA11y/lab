@@ -9,6 +9,19 @@ The first public release.
 
 ### The lab
 
+- **A new design**, the same in the app, the exported report and the
+  comparison. One app bar holds the title, the mode tabs and the header's
+  buttons, and stays at the top as the page scrolls. The report opens on an
+  overview (a ring of what passed, failures and needs review as tiles) and
+  shows findings and scans as cards, with chips for counts and criteria; on
+  a phone its Contents is a button. The analysis's gauges show their bands
+  and where the value falls. Dialogs have a header, cards and one main
+  action: element details show the HTML as a code block and How to fix as a
+  callout, and the screenshot preview has a header bar with its position.
+  A run shows a timeline of its steps, the log folded under it; workflow
+  steps have an icon for each kind, a summary when collapsed, and a handle
+  to drag them. The colour theme follows the system's until one is chosen.
+  Light, dark and forced colours (Windows high contrast) are all covered.
 - **surea11y core 1.18**, in the lab and the extension, with its packs
   (EN 301 549 1.5.0, RGAA 1.3.0, WAI-ARIA 1.1.1) and the Puppeteer binding
   1.7.0 (the lab now needs surea11y core 1.18.1). New rules ask about focus
@@ -654,6 +667,19 @@ The first public release.
   profiles that ran, and says when the page has iframes, which the
   extension does not scan. A scan none of whose profiles ran stops, saying
   why, and a page scanned by an earlier build gets this build's packs.
+  The extension is redesigned as a tool, and named "surea11y – Accessibility
+  Checker": a scan bar, Results, Session and Settings tabs, an overview,
+  and findings as cards. Hovering a finding highlights its elements on the
+  page; Locate scrolls to them, the pin keeps them highlighted, and
+  Highlight all keeps every finding shown there. In its DevTools panel,
+  Inspect selects the element in the Elements panel. J and K move between
+  findings, L shows one on the page and P pins it. Findings can be in
+  English, German, Spanish, French or Japanese (Settings, Results
+  language). The session exports as a lab file, a report that opens in any
+  browser, or a spreadsheet with a row per element. With nothing scanned,
+  it says in three steps how it works. `npm run package:extension` makes
+  the store packages; `docs/store/` holds the listing, the privacy policy
+  and the images.
 - **Examples** that run against a demo shop, a getting-started guide, and
   use-case guides.
 
