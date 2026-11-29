@@ -22,10 +22,13 @@ Read, in this order:
 
 ## State (2026-11-29)
 
-Everything is committed and pushed (last code change: 1.3.1's finder
-fixed on real pages). **Phase 2's first group is done** (3.1.2, 1.3.3,
-3.3.2, 1.3.1; eval README, "the first group done", with a table of all
-four). **The user allowed five more hosts on 2026-11-29**
+Everything is committed and pushed (last code change: `467009c`, group 2's
+3.2.3 and 3.2.4). **Phase 2's first group is done** (3.1.2, 1.3.3, 3.3.2,
+1.3.1; eval README, "the first group done", with a table of all four).
+**The user chose group 2 next** (pages compared within a run); **3.2.3 and
+3.2.4 are built** (demo 3 of 3; demo 184 of 184), their real-page runs
+(`ai-raise-pages-*.spec.json`, one per site) are next to label and score;
+then 2.4.5 multiple ways and 3.2.6 consistent help. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
 21 of 22 labelled media and raised questions agree there; the Mars demo
@@ -45,7 +48,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **177 of 177** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **184 of 184** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.
@@ -203,7 +206,17 @@ towards nothing until a person confirms; the AI only flags, never passes).
      `raise-format/`). Its finder never sends a field's value; WAI's
      filled-in expiry field shows the cost (left open).
    - **1.3.1: built and measured** (eval README; `raise-structure/`).
-   - **The first group is done: report to the user and ask before the next
+   - **Group 2 (pages compared), chosen by the user:** 3.2.3 and 3.2.4
+     built (`pageFactsInPage`, `comparePages` in `raise.js`; the run's
+     pages in `shared.raisePages`); next, their real-page runs (one spec
+     per site, so only pages meant to share navigation are compared), then
+     **2.4.5 multiple ways** (per page: at least two ways to find pages, a
+     navigation, a search, a site map, a list of links; facts read from the
+     page, no comparison needed) and **3.2.6 consistent help** (help
+     mechanisms, contact links, chat, help pages, in the same relative
+     order across pages: a comparison like 3.2.3's, of help links within
+     the page's order of blocks).
+   - (Done: the first group, reported to the user.) Earlier note: **report to the user and ask before the next
      group** (the eval README's table of the four criteria). The roadmap's
      next candidates: 2.4.10 section headings and 3.1.3 to 3.1.5 (unusual
      words, abbreviations, reading level) with an AAA profile; or group 2,

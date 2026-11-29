@@ -1,0 +1,26 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialog/",
+  "scenarioName": "AI raised items, pages compared (3.2.3, 3.2.4): apg",
+  "actions": [
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/dialo", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/examples/alertdialog/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/alertdialog/examples/alertd", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-faq/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclos", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclos", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-actions/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-b", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-b", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordio", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/examples/menubar-navigation/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/menubar/examples/menubar-na", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } }
+  ]
+}

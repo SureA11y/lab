@@ -1355,3 +1355,29 @@ pages are tables, which phase 1's checks cover.
 
 9 raised on real pages, 8 real; none of the trust counts (30 raised items
 per criterion) is near; problems the finders never pick are not counted.
+
+## Phase 2, group 2: pages compared within a run (2026-11-29)
+
+The user chose group 2 after the first. Built: **3.2.3 consistent
+navigation** and **3.2.4 consistent identification** (`raise: "pages"`). A
+scan step that asks reads its page's facts once (`pageFactsInPage`: its
+navigation blocks with their links in order; the links and image controls
+of its header, navigation and footer, by where they go and their kind) and
+keeps them in the run's shared state (`shared.raisePages`, the last 30
+pages); `comparePages` then finds this page's places against the earlier
+pages: a navigation block sharing half or more of its links with one on an
+earlier page, those links in another order (3.2.3); a link going where one
+of the same kind on an earlier page goes, named differently, up to case and
+punctuation (3.2.4). The first page of a run has nothing to compare with.
+
+**The demo** gains two pages scanned one after the other
+(`consistent-a.html`, `consistent-b.html`): the main navigation with two
+links swapped (raise), the footer's contact-form link "Contact us" then
+"Get in touch" (raise), "Delivery" then "Delivery information" (not), and
+the logo image link and the text "Home" going to the same place (not
+compared: different kinds). All 3 as expected; the demo is **184 of 184**.
+
+Real pages: one run per site, so that only pages meant to share their
+navigation are compared (`examples/specs/ai-raise-pages-*.spec.json`: the
+W3C demo's before pages and its after pages apart, the WAI tutorials, the
+APG examples, gov.wales, europa.eu).

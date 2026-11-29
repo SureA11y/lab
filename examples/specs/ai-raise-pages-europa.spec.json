@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://european-union.europa.eu/index_en",
+  "scenarioName": "AI raised items, pages compared (3.2.3, 3.2.4): europa",
+  "actions": [
+    { "type": "a11yScan", "label": "european-union.europa.eu/index_en", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://european-union.europa.eu/principles-countries-history/languages_en" },
+    { "type": "a11yScan", "label": "european-union.europa.eu/principles-countries-history/langua", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://european-union.europa.eu/institutions-law-budget_en" },
+    { "type": "a11yScan", "label": "european-union.europa.eu/institutions-law-budget_en", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://european-union.europa.eu/live-work-study_en" },
+    { "type": "a11yScan", "label": "european-union.europa.eu/live-work-study_en", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } }
+  ]
+}

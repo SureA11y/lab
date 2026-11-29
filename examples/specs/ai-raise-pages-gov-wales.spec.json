@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://www.gov.wales/",
+  "scenarioName": "AI raised items, pages compared (3.2.3, 3.2.4): gov-wales",
+  "actions": [
+    { "type": "a11yScan", "label": "www.gov.wales/", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.gov.wales/about-us" },
+    { "type": "a11yScan", "label": "www.gov.wales/about-us", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.gov.wales/alternative-languages" },
+    { "type": "a11yScan", "label": "www.gov.wales/alternative-languages", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.gov.wales/cafcass-cymru" },
+    { "type": "a11yScan", "label": "www.gov.wales/cafcass-cymru", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.gov.wales/contact-us" },
+    { "type": "a11yScan", "label": "www.gov.wales/contact-us", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } }
+  ]
+}

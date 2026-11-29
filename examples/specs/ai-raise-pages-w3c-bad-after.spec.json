@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://www.w3.org/WAI/demos/bad/after/home.html",
+  "scenarioName": "AI raised items, pages compared (3.2.3, 3.2.4): w3c-bad-after",
+  "actions": [
+    { "type": "a11yScan", "label": "www.w3.org/WAI/demos/bad/after/home.html", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/demos/bad/after/news.html" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/demos/bad/after/news.html", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/demos/bad/after/tickets.html" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/demos/bad/after/tickets.html", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/demos/bad/after/survey.html" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/demos/bad/after/survey.html", "ai": { "raise": "pages", "budget": { "calls": 500, "seconds": 120 } } }
+  ]
+}
