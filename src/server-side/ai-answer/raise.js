@@ -616,6 +616,9 @@ function multipleWaysInPage() {
     const ways = [];
     const navs = [...document.querySelectorAll('nav, [role=navigation]')].filter((n) => shown(n) && n.querySelectorAll('a[href]').length >= 3);
     if (navs.length) ways.push('navigation (' + navs.length + ')');
+    // A menu made of a plain list of links to the site's pages, outside the
+    // main content, counts as a navigation too.
+    else if ([...document.querySelectorAll('ul, ol')].some((l) => shown(l) && !l.closest('main, [role=main], footer') && [...l.querySelectorAll('a[href]')].filter((a) => a.hostname === location.hostname).length >= 3)) ways.push('menu (a list of links)');
     if (document.querySelector('[role=search], search, input[type=search], form[action*="search" i], input[name="q"], input[name*="search" i], input[aria-label*="search" i], input[placeholder*="search" i]')) ways.push('search');
     if (named(/^(site ?map|sitemap)$/i)) ways.push('site map link');
     if (named(/\b(a ?(-|to) ?z|index)\b/i)) ways.push('index link');

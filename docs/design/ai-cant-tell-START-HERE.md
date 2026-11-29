@@ -25,10 +25,12 @@ Read, in this order:
 Everything is committed and pushed (last code change: `467009c`, group 2's
 3.2.3 and 3.2.4). **Phase 2's first group is done** (3.1.2, 1.3.3, 3.3.2,
 1.3.1; eval README, "the first group done", with a table of all four).
-**The user chose group 2 next** (pages compared within a run); **3.2.3 and
-3.2.4 are built** (demo 3 of 3; demo 184 of 184), their real-page runs
-(`ai-raise-pages-*.spec.json`, one per site) are next to label and score;
-then 2.4.5 multiple ways and 3.2.6 consistent help. **The user allowed five more hosts on 2026-11-29**
+**The user chose group 2 next** (pages compared within a run): **done**,
+3.2.3, 3.2.4, 2.4.5, 3.2.6 (demo 5 of 5; demo **186 of 186**); on real
+pages (`ai-raise-pages-*.spec.json`, one run per site) the comparisons found
+no place (the sites are consistent), and 2.4.5's 8 places on the W3C demo
+are a judgement left unlabelled (eval README, "Group 2 done"). gov.wales
+turned out to serve automated browsers an error page: out of the specs. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
 21 of 22 labelled media and raised questions agree there; the Mars demo
@@ -48,7 +50,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **184 of 184** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **186 of 186** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.
@@ -206,7 +208,8 @@ towards nothing until a person confirms; the AI only flags, never passes).
      `raise-format/`). Its finder never sends a field's value; WAI's
      filled-in expiry field shows the cost (left open).
    - **1.3.1: built and measured** (eval README; `raise-structure/`).
-   - **Group 2 (pages compared), chosen by the user:** 3.2.3 and 3.2.4
+   - **Group 2 (pages compared), chosen by the user: done** (all four
+     built; see State). Earlier notes: 3.2.3 and 3.2.4
      built (`pageFactsInPage`, `comparePages` in `raise.js`; the run's
      pages in `shared.raisePages`); next, their real-page runs (one spec
      per site, so only pages meant to share navigation are compared), then

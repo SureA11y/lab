@@ -1384,3 +1384,27 @@ Real pages: one run per site, so that only pages meant to share their
 navigation are compared (`examples/specs/ai-raise-pages-*.spec.json`: the
 W3C demo's before pages and its after pages apart, the WAI tutorials, the
 APG examples, gov.wales, europa.eu).
+
+**Group 2 done (2026-11-29): 2.4.5 multiple ways and 3.2.6 consistent help
+added.** 2.4.5 is per page: the lab counts the ways a page offers to reach
+the site's other pages (a navigation, or a menu made of a plain list of
+links; a search; a site map; an index; breadcrumbs; a table of contents)
+and asks only when it finds fewer than two. 3.2.6 compares help mechanisms
+(help, FAQ, support, contact, chat, phone and e-mail links) with an earlier
+page's: one that changed region, or fell out of the longest common order,
+is a place (comparing positions one by one flagged every item after one
+that moved; fixed before the demo). The demo: the first compared page has
+only its navigation (2.4.5, raised), the second gains a search; the Help
+link moves from header to footer (3.2.6, raised). **186 of 186.**
+
+**On real pages** (one run per site): 3.2.3, 3.2.4 and 3.2.6 found **no
+place** on the W3C demo's before or after pages, the WAI tutorials, the APG
+examples or europa.eu: these sites keep their navigation, names and help in
+place. 2.4.5 was asked on the W3C demo's 8 pages: its site, CityLights,
+offers a menu of its four pages and nothing else (the "Search" and "WAI Site
+Map" links belong to the W3C wrapper, another site). Whether one menu to
+every page of a four-page set is enough is a judgement WCAG's Understanding
+does not settle; left unlabelled. The finder now also counts a menu made of
+a plain list of links. Group 2 has no real place labelled yet: it needs a
+site whose pages differ (a redesign in progress, sections built by
+different teams), which the allowed hosts do not have.
