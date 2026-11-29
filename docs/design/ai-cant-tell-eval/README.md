@@ -1542,3 +1542,10 @@ answer to the overlap quoted both texts joined, which no text holds: the
 question now asks for one of them. **218 of 218** (with the page's title
 and header questions).
 
+**1.4.1 on real pages** (`ai-raise-colour.spec.json`, the 210 pages of the
+earlier raise runs; `raise-colour/`): one place, GOV.UK's mushroom list
+(green safe, red deadly, a legend and nothing else), labelled fail before
+answering; answered fail, quoting "Amanita": **1 raised, real**. The finder
+is narrow: colour shown by a border or a background (GOV.UK's "errors
+identified by colour only") is not picked.
+
