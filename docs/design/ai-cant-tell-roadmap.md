@@ -263,6 +263,8 @@ hosts only; demo 8 of 8; real test-site forms 8 of 8 agree, 2 raised),
 1.4.4 and 1.4.12 with the narrow walk zoomed or spaced (demo 4 of 4; no
 real place on 210 pages).
 
+**Phase 2 summed up for review:** [ai-cant-tell-phase2-summary.md](ai-cant-tell-phase2-summary.md).
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with
