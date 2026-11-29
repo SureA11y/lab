@@ -143,6 +143,23 @@ async function waitForDownload(dir, before, timeout = 60000) {
     throw new Error('No download');
 }
 
+/**
+ * The app asks a report's name in a dialog of its own (report-name-dialog.js)
+ * before it downloads it: give it the name, and download. Nothing to do when
+ * it asks with the browser's prompt instead (the dialog handler above).
+ */
+async function answerReportName(page, reportName) {
+    const dialog = await page.waitForSelector('dialog.report-name-dialog[open]', { timeout: 5000 }).catch(() => null);
+    if (!dialog) return;
+    await page.evaluate((name) => {
+        const d = document.querySelector('dialog.report-name-dialog[open]');
+        const input = d.querySelector('input[type="text"]');
+        input.value = name || '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        d.querySelector('button[type="submit"]').click();
+    }, reportName);
+}
+
 /** Downloads the open report as one HTML file, into `name` in the gallery. */
 async function downloadSingleHtml(page, downloads, name, reportName) {
     page.reportName = reportName;
@@ -157,6 +174,7 @@ async function downloadSingleHtml(page, downloads, name, reportName) {
         if (!item) throw new Error('No single file download');
         item.click();
     });
+    await answerReportName(page, reportName);
     const file = await waitForDownload(downloads, before);
     fs.copyFileSync(file, path.join(GALLERY, name));
 }
