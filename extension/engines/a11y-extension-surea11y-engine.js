@@ -62,6 +62,17 @@
     // in `tags` (an `includeTags` given here joins them), and an empty list or
     // an unset option is left out. Core warns about a key it doesn't read,
     // once per scan.
+    // An empty tag list selects nothing, so core runs as if there were none,
+    // but warns about it in the page's own console: it is left out instead.
+    function withoutEmptyTags(runOnly) {
+        if (!runOnly || typeof runOnly !== 'object') return runOnly;
+        if (Array.isArray(runOnly.tags) && !runOnly.tags.length) {
+            const { tags, ...rest } = runOnly;
+            return rest;
+        }
+        return runOnly;
+    }
+
     function normalizeRunOnlyInput(runOnly) {
         if (!runOnly || typeof runOnly !== 'object') return null;
 
@@ -414,9 +425,9 @@
                 contextSelector: ctxSelector,
                 excludeSelectors,
                 engineOptions,
-                runOnly: effectiveRunOnly,
+                runOnly: withoutEmptyTags(effectiveRunOnly),
                 profileFallbackTags,
-                listFallbackRunOnly,
+                listFallbackRunOnly: withoutEmptyTags(listFallbackRunOnly),
                 pageReadyTimeoutMs: Number.isFinite(opts.pageReadyTimeoutMs) && opts.pageReadyTimeoutMs >= 0
                     ? opts.pageReadyTimeoutMs
                     : DEFAULT_PAGE_READY_TIMEOUT_MS
