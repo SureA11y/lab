@@ -47,7 +47,7 @@ left out.
 | `open` | `true` (with `focus`): after the walk, also **presses** each control that says it opens something on the page (a menu, a disclosure, a lightbox), to see whether the keyboard can use and close what opens. `"buttons"`: plain buttons too (most dialogs open from one), except those whose name says they act. It operates the page, within limits. See [Opening menus and dialogs](#opening-menus-and-dialogs-open-true). | off |
 | `openControls` | The most controls pressed (up to 50). | `10` |
 | `forms` | `true`: on a test system the server lists (`A11Y_AI_FORM_HOSTS`), the pass may **use the page's forms**: today, it tries a paste into a sign-in field with a paste handler, and puts the field back. Anywhere else nothing is tried and the question is answered from the handler's markup. See [Forms](#forms-forms-true). | off |
-| `raise` | Phase 2: success criteria no rule settles. `["3.1.2"]` (or `"reading"` for the first group: built so far, 3.1.2) has the lab pick the places a criterion could be failed and ask the AI about each; what it flags is shown apart, **raised by the AI, not confirmed**, and counts towards nothing until you confirm it. See [Raised by the AI](#raised-by-the-ai-raise). | off |
+| `raise` | Phase 2: success criteria no rule settles. A list (`["3.1.2", "1.4.1"]`) or a group (`"reading"`, `"pages"`, `"measure"`, `"seeing"`, `"aaa-reading"`) has the lab pick the places a criterion could be failed and ask the AI about each; what it flags is shown apart, **raised by the AI, not confirmed**, and counts towards nothing until you confirm it. See [Raised by the AI](#raised-by-the-ai-raise). | off |
 | `pictures` | `true`: the questions that use one (the image and text alternative questions, `image-of-text`, a control named by its tooltip) also send the **picture of the element**, so the model sees it. Sent only where the server allows it (`A11Y_AI_PICTURES`); a picture showing a value typed in a field is never sent. See [Pictures](#pictures-pictures-true). | off |
 | `answer` | No effect: it names the kind of result answered, `"cantTell"`, the only kind there is. | |
 
@@ -66,6 +66,8 @@ Examples:
 | Dialogs opened from plain buttons too | `{ "focus": true, "open": "buttons" }` |
 | Paste tried in sign-in fields, on a test system | `{ "forms": true }` (with `A11Y_AI_FORM_HOSTS` on the server) |
 | Text in another language without `lang` raised for review (3.1.2) | `{ "raise": ["3.1.2"] }` |
+| Every reading criterion raised for review | `{ "raise": "reading" }` |
+| Use of colour, images of text and reflow, with pictures | `{ "raise": "seeing", "pictures": true }` |
 | The model sees the images it is asked about | `{ "pictures": true }` (with `A11Y_AI_PICTURES` on the server) |
 | With your lessons | `{ "lessons": "C:/audits/acme/ai-lessons.json" }` |
 
@@ -300,14 +302,20 @@ never sent to the model (only whether a field holds a value).
 ## Raised by the AI (`raise`)
 
 Phase 2 of the AI support: the AI looks for problems where no rule looks,
-one success criterion at a time. Built so far: **3.1.2 language of parts**
-**3.3.2 format instructions** (fields that expect a format, a date's order
-or a number of digits, with none stated: the lab picks text-like fields with
-a pattern, a phone or date type or name, or digits with a short length, and
-never sends their value), and **1.3.3 sensory characteristics** (instructions that point at something
-only by its colour, shape, size, position or sound: "click the green
-button"; for 1.3.3 the lab picks English sentences that ask the user to act
-or look and point by such words, with the controls near them).
+one success criterion at a time. A lab-side finder (or a walk that acts on
+the page) picks the places a criterion could be failed; the AI is asked
+about each; what it flags is shown apart until a person confirms it. Built:
+
+| Group (`raise` shortcut) | Criteria | How the places are found |
+|---|---|---|
+| Reading (`"reading"`) | 3.1.2 language of parts, 1.3.3 sensory characteristics, 3.3.2 format instructions, 1.3.1 structure shown only visually | the page's text and markup |
+| Pages compared (`"pages"`) | 3.2.3 consistent navigation, 3.2.4 consistent identification, 3.2.6 consistent help, 2.4.5 multiple ways | the run's pages compared (up to the last 30) |
+| New measurements (`"measure"`) | 1.4.13 content on hover or focus, 3.2.1 on focus, 3.2.2 on input, 2.2.2 moving content | walks: hover, Tab, change inputs, watch |
+| Seeing the page (`"seeing"`) | 1.4.1 use of colour, 1.4.5 images of text, 1.4.10 reflow (its visual side) | the page as drawn, asked with a picture where pictures are allowed |
+| AAA reading (`"aaa-reading"`) | 3.1.4 abbreviations, 3.1.3 unusual words, 2.4.10 section headings, 3.1.5 reading level, 3.1.6 pronunciation | the page's text (scan at AAA) |
+
+Each criterion is described below. The steps are the same for all; the
+first group's 3.1.2 is the example:
 
 1. **The lab picks the places** (no model): for 3.1.2, text whose script or
    common words do not fit the language of its part of the page (its own
@@ -322,10 +330,14 @@ or look and point by such words, with the controls near them).
    questions): is this a passage in another language, not a name, a term or
    a borrowed word? When it says yes, it must quote the words.
 3. **The lab checks the quote** is in that element; one that is not is
-   dropped (counted in the step's summary as `quoteNotFound`).
+   dropped (counted in the step's summary as `quoteNotFound`). A quote that
+   ends in "…" (copied from shortened evidence) is matched without it; words
+   read from a picture (1.4.5) cannot be matched, so there a fail counts
+   only when the picture was sent.
 4. **What it flags is shown apart:** **Review AI answers** has a section
-   "Raised by the AI, not confirmed", each item with the words, why, the
-   element's picture and where it is. **Confirm** makes it a fail of its
+   "Raised by the AI, not confirmed", each item with its criterion, the
+   words, why, the element's picture, what the lab found (the finder's or
+   the walk's facts) and where it is. **Confirm** makes it a fail of its
    criterion, found by you and marked as raised by the AI (it then shows in
    the Conformance view with your reason, as other confirmed fails);
    **Dismiss** drops it.

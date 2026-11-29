@@ -189,6 +189,8 @@ test('a report with an item the AI raised offers the review, shows it apart, and
     await page.waitForSelector('#ai-review-dialog .air-card--raised');
     assert.match(await page.$eval('#air-raised-title', (el) => el.textContent), /Raised by the AI, not confirmed \(1\)/);
     assert.match(await page.$eval('.air-card--raised', (el) => el.textContent), /Nous livrons partout en France/);
+    assert.match(await page.$eval('.air-card--raised h3', (el) => el.textContent), /^WCAG 3\.1\.2 Language of parts$/);
+    assert.match(await page.$eval('.air-card--raised', (el) => el.textContent), /What the lab found.*lang declared/s);
     await page.click('.air-raised-radio[value="fail"]');
     await page.waitForFunction(() => /Raised by the AI:\s*1, 1 confirmed, 0 dismissed, 0 to decide/.test(document.querySelector('[data-air-status]').textContent));
     assert.match(await page.$eval('.air-card--raised .air-pill', (el) => el.textContent), /confirmed/);

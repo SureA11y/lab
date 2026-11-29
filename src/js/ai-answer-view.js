@@ -444,6 +444,26 @@ export function collectAiCases(payload) {
  * key): "fail" confirms it (a fail found by a person, raised by the AI),
  * "pass" dismisses it.
  */
+/** The names of the criteria phase 2 raises, for the review's cards. */
+export const RAISED_TITLES = Object.freeze({
+    '1.3.1': 'Info and relationships', '1.3.3': 'Sensory characteristics', '1.4.1': 'Use of colour', '1.4.5': 'Images of text', '1.4.10': 'Reflow',
+    '1.4.13': 'Content on hover or focus', '2.2.2': 'Pause, stop, hide', '2.4.5': 'Multiple ways', '2.4.10': 'Section headings', '3.1.2': 'Language of parts',
+    '3.1.3': 'Unusual words', '3.1.4': 'Abbreviations', '3.1.5': 'Reading level', '3.1.6': 'Pronunciation', '3.2.1': 'On focus', '3.2.2': 'On input',
+    '3.2.3': 'Consistent navigation', '3.2.4': 'Consistent identification', '3.2.6': 'Consistent help', '3.3.2': 'Labels or instructions',
+});
+
+/**
+ * What the finder or the walk recorded about a raised place, as rows of
+ * [name, value] for a person to read (values shortened, nested ones as
+ * text).
+ */
+export function raisedFactRows(facts) {
+    if (!facts || typeof facts !== 'object') return [];
+    const words = (k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    const show = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)).slice(0, 300);
+    return Object.entries(facts).filter(([, v]) => v != null && v !== '' && !(Array.isArray(v) && !v.length)).slice(0, 12).map(([k, v]) => [words(k), show(v)]);
+}
+
 export function collectRaised(payload) {
     const byKey = new Map();
     for (const scan of Array.isArray(payload && payload.scans) ? payload.scans : []) {

@@ -73,7 +73,7 @@ spec: see below. **2.4.10 is built**
 (`readingLevelInPage`, Flesch-Kincaid grade 12 or more; demo 2 of 2,
 `ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**). **3.1.6 is built** (`pronunciationInPage`,
 heteronyms from a list; demo 2 of 2, `ai/pronunciation.html`; demo **242 of
-242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four **done** (`ai-raise-aaa-reading.spec.json`: 18 places, 9 labelled, all agree; 9 judgement). **The AAA reading group is done.** **The user chose polish next (2026-11-29):** colour by border or background (1.4.1) **done** (form fields and list backgrounds; demo **246 of 246**); Shoelace's slotted tooltips (1.4.13) **done** for the mechanism (children of tooltip components; a browser test), though Shoelace's docs page lays a link over its examples; reading level's captions (3.1.5) **done** (figures and examples left out; four of five tutorials below grade 12 now); next tidying the review section and the docs.
+242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four **done** (`ai-raise-aaa-reading.spec.json`: 18 places, 9 labelled, all agree; 9 judgement). **The AAA reading group is done.** **The user chose polish next (2026-11-29):** colour by border or background (1.4.1) **done** (form fields and list backgrounds; demo **246 of 246**); Shoelace's slotted tooltips (1.4.13) **done** for the mechanism (children of tooltip components; a browser test), though Shoelace's docs page lays a link over its examples; reading level's captions (3.1.5) **done** (figures and examples left out; four of five tutorials below grade 12 now); the review section and the docs tidied **done** (raised cards show the criterion's name and "What the lab found"; the user guide's overview of every group). **Polish is done.** Next: report to the user and ask what comes next (the rest of group 3: 3.3.1 and 3.3.3 by submitting forms on test hosts, 1.4.4 and 1.4.12 beyond the rules; or a summary of phase 2 for review).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
@@ -95,9 +95,8 @@ the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
 person confirms (decision 3: nothing to build). Demo **246 of 246** (blind); **phase 2 started** (3.1.2, see below);
-prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
-the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
-`app-boot` 18) pass.
+prompt version `registry-21`. The full suite (`node --test`, 4530 pass) and
+the browser tests (`ai-answer.browserspec.js` 33, `app-boot` 18) pass.
 
 **Parked by the user (2026-11-28): the engine's tree lane (decision 4).**
 The engine's repository is `SureA11y/core` (attach it with `add_repo` when

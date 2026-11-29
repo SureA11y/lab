@@ -6,7 +6,7 @@
 // in the report (payload.aiReview), as everywhere.
 
 import {
-    agreementOf, aiAnalysisHtml, aiBadgeHtml, answerFieldsetHtml, applyAiReview, buildLessons, collectAiCases, collectRaised, coverageHtml, keyFactRows, outboxOf, proofHtml, resolveSummary, resolvedOf,
+    agreementOf, aiAnalysisHtml, aiBadgeHtml, answerFieldsetHtml, applyAiReview, buildLessons, collectAiCases, collectRaised, coverageHtml, RAISED_TITLES, raisedFactRows, keyFactRows, outboxOf, proofHtml, resolveSummary, resolvedOf,
 } from './ai-answer-view.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
@@ -59,13 +59,14 @@ function raisedCardHtml(item, review) {
     const decided = r.verdict === 'fail' ? 'confirmed' : (r.verdict === 'pass' ? 'dismissed' : '');
     const name = 'air-raised-' + item.key.replace(/[^a-z0-9]/gi, '-');
     return '<article class="air-card air-card--raised" id="' + idOf(item.key) + '" data-ai-key="' + esc(item.key) + '">' +
-        '<header><h3>WCAG ' + esc(item.sc) + ': ' + esc(item.check) + '</h3><p class="air-meta"><span class="air-pill air-pill--fail">raised by the AI, ' + (decided || 'not confirmed') + '</span>' +
+        '<header><h3>WCAG ' + esc(item.sc) + (RAISED_TITLES[item.sc] ? ' ' + esc(RAISED_TITLES[item.sc]) : '') + '</h3><p class="air-meta"><span class="air-pill air-pill--fail">raised by the AI, ' + (decided || 'not confirmed') + '</span>' +
         '<span>' + esc(item.url) + '</span></p></header>' +
         '<p class="air-issue"><strong>The AI quotes:</strong> “' + esc(item.quote) + '”</p>' +
         '<p><strong>Why:</strong> ' + esc(item.why) + (item.confidence != null ? ' <span class="air-hint">(confidence ' + esc(item.confidence) + (item.model ? ', ' + esc(item.model) : '') + ')</span>' : '') + '</p>' +
         '<div class="air-grid"><section class="air-box"><h4>Proof and where to look</h4>' + (proofHtml(item.evidence, helpers) || '') +
         (item.url ? '<ul class="air-links"><li><a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.url) + '</a></li></ul>' : '') +
         (item.selector ? '<p>Selector: <code>' + esc(item.selector) + '</code> <button type="button" class="copy-selector-btn" data-selector="' + esc(item.selector) + '">Copy selector</button></p>' : '') +
+        (raisedFactRows(item.facts).length ? '<details><summary>What the lab found</summary><dl class="air-facts">' + raisedFactRows(item.facts).map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></details>' : '') +
         '<details><summary>Element HTML</summary><pre class="air-pre">' + esc(item.html) + '</pre></details></section>' +
         '<div class="air-side"><fieldset class="ai-review"><legend>Your decision</legend>' +
         '<label><input type="radio" class="air-raised-radio" name="' + esc(name) + '" value="fail" data-ai-key="' + esc(item.key) + '"' + (r.verdict === 'fail' ? ' checked' : '') + '> Confirm: it fails WCAG ' + esc(item.sc) + '</label>' +
