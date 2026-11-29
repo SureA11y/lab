@@ -67,7 +67,26 @@ describe('extension surea11y adapter: how to check', () => {
         assert.ok(occ.howToCheck.steps.length >= 2);
         const en = JSON.parse(fs.readFileSync(path.join(VENDOR, 'review', 'en.json'), 'utf8'));
         assert.ok(Object.values(en).includes(occ.howToCheck.steps[0]), 'the steps are core\'s English ones');
-        assert.deepEqual(fs.readdirSync(path.join(VENDOR, 'review')), ['en.json'], 'only the English dictionary ships');
+        assert.deepEqual(fs.readdirSync(path.join(VENDOR, 'review')).sort(), ['de.json', 'en.json', 'es.json', 'fr.json', 'ja.json'], 'a dictionary for each results language');
+    });
+
+    test('a scan in another language gets its steps in that language, English under them', async () => {
+        const {execInTab} = pageWith(PAGE);
+        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, engineOptions: {locale: 'en'}, runOnly: {includeRuleIds: ['heading-order']}}, {execInTab});
+        // As core reports a scan in Spanish (engine.locale).
+        const inSpanish = {
+            ...native,
+            engine: {...native.engine, locale: {requested: 'es', resolved: 'es'}},
+            checksResults: native.checksResults.map((c) => ({...c, engineOptions: {...(c.engineOptions || {}), locale: 'es'}}))
+        };
+        const asked = [];
+        const withSteps = await SUREA11Y.addHowToCheck(inSpanish, {fetchJson: fetchFromDisk(asked)});
+        // Spanish is fetched; English too, unless an earlier scan has it already.
+        assert.ok(asked.includes('engines/vendor/review/es.json'));
+        assert.ok(asked.every((f) => ['engines/vendor/review/en.json', 'engines/vendor/review/es.json'].includes(f)));
+        const [occ] = headingOccurrences(SUREA11Y.canonicalize(withSteps, {engine: {id: '@surea11y', name: 'surea11y', version: null}}));
+        const es = JSON.parse(fs.readFileSync(path.join(VENDOR, 'review', 'es.json'), 'utf8'));
+        assert.ok(Object.values(es).includes(occ.howToCheck.steps[0]), 'the steps are core\'s Spanish ones');
     });
 
     test('each dictionary is fetched once, and without the browser entry the result is left as it was', async () => {

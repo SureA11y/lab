@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "surea11y manual runner",
+  "name": "surea11y – Accessibility Checker",
   "version": "0.1.0",
 
   "description": "Check a page for accessibility problems against WCAG 2.2 and EN 301 549, see each finding with the element it is on, and keep the pages you scan as a session.",
@@ -28,7 +28,7 @@
     "<all_urls>"
   ],
   "browser_action": {
-    "default_title": "surea11y manual runner",
+    "default_title": "surea11y – Accessibility Checker",
     "default_popup": "popup.html"
   },
   "background": {

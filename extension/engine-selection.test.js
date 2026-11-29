@@ -31,15 +31,35 @@ describe('engine registry', () => {
         assert.deepEqual(REGISTRY.listEngines().map((e) => e.id), ['@surea11y']);
     });
 
-    test('the panel offers no choice of engine or language: it scans with surea11y, in English', () => {
+    test('the panel offers no choice of engine: it scans with surea11y, in the results language chosen', () => {
         const fs = require('node:fs');
         const path = require('node:path');
         const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
-        assert.doesNotMatch(html, /id="engineSelect"|id="resultsLanguage"/);
+        assert.doesNotMatch(html, /id="engineSelect"/);
         const main = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
         assert.match(main, /const DEFAULT_EXTENSION_ENGINE_ID = '@surea11y';/);
-        assert.match(main, /engineOptions: \{ locale: RESULTS_LANGUAGE \}/);
-        assert.match(main, /const RESULTS_LANGUAGE = 'en';/);
+        assert.match(main, /engineOptions: \{ locale: resultsLanguage \}/);
+        assert.match(main, /let resultsLanguage = 'en';/);
+    });
+
+    test('each results language offered has its message file and review dictionary, English built in', () => {
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const html = fs.readFileSync(path.join(__dirname, 'ui.html'), 'utf8');
+        const select = html.match(/<select id="resultsLanguage">([^]*?)<\/select>/);
+        assert.ok(select, 'Settings offers a results language');
+        const offered = [...select[1].matchAll(/value="([a-z]+)"/g)].map((m) => m[1]);
+        assert.deepEqual(offered, ['en', 'de', 'es', 'fr', 'ja']);
+        const vendor = path.join(__dirname, 'engines', 'vendor');
+        for (const lang of offered) {
+            assert.ok(fs.existsSync(path.join(vendor, 'review', lang + '.json')), 'review/' + lang + '.json');
+            if (lang === 'en') continue;
+            const file = fs.readFileSync(path.join(vendor, 'i18n', lang + '.js'), 'utf8');
+            assert.match(file, new RegExp('registerMessages\\(a,o\\)|registerMessages\\('), lang + '.js registers its messages');
+        }
+        const engine = fs.readFileSync(path.join(__dirname, 'engines', 'a11y-extension-surea11y-engine.js'), 'utf8');
+        assert.match(engine, /const LANGUAGE_PACKS = \['de', 'es', 'fr', 'ja'\];/);
+        assert.match(engine, /const REVIEW_LOCALES = \['en', 'de', 'es', 'fr', 'ja'\];/);
     });
 
     test('an absent or blank id resolves surea11y', () => {

@@ -211,6 +211,52 @@
         }
     }
 
+    // The languages besides English that findings can be written in: core's
+    // own message files (@surea11y/core's surea11y.i18n.<lang>.js), copied to
+    // engines/vendor/i18n by build:extension-shared, each loaded in the page
+    // only when a scan asks for its language. The engine bundle itself keeps
+    // English alone, to stay under the stores' size limit for a script.
+    const LANGUAGE_PACKS = ['de', 'es', 'fr', 'ja'];
+
+    function languagePackOf(locale) {
+        const base = String(locale || '').trim().toLowerCase().split('-')[0];
+        return LANGUAGE_PACKS.includes(base) ? base : null;
+    }
+
+    // The language's messages, registered in the page: core's message file
+    // registers them with a11ycore.registerMessages, which the extension's
+    // bundle leaves to this, keeping them where the scan passes them to core
+    // as its own messages (engineOptions.messages). False when they could not
+    // be loaded: the scan is then in English, and says so (engine.locale).
+    async function ensureLanguage(tabId, locale, helpers = {}) {
+        const lang = languagePackOf(locale);
+        if (!lang) return false;
+        const { execInTab, injectFile } = helpers;
+        if (typeof execInTab !== 'function' || typeof injectFile !== 'function') return false;
+        const [present] = await execInTab(tabId, {
+            func: (l) => {
+                const g = globalThis;
+                if (!g.a11ycore) g.a11ycore = {};
+                if (typeof g.a11ycore.registerMessages !== 'function') {
+                    g.a11ycore.registerMessages = function (loc, messages) {
+                        if (!g.A11Y_LABS_MESSAGES) g.A11Y_LABS_MESSAGES = {};
+                        g.A11Y_LABS_MESSAGES[String(loc)] = messages;
+                    };
+                }
+                return !!(g.A11Y_LABS_MESSAGES && g.A11Y_LABS_MESSAGES[l]);
+            },
+            args: [lang]
+        }).catch(() => [false]);
+        if (present) return true;
+        try {
+            await injectFile(tabId, `engines/vendor/i18n/${lang}.js`);
+            return true;
+        } catch (e) {
+            console.warn('[surea11y adapter] language file not loaded', lang, e);
+            return false;
+        }
+    }
+
     async function runInTab(tabId, options = {}, helpers = {}) {
         const execInTab = helpers && helpers.execInTab;
         if (typeof execInTab !== 'function') {
@@ -300,6 +346,8 @@
         const packNames = normalizeStringList(opts.packs);
         if (packNames.length) engineOptions.packs = packNames;
 
+        await ensureLanguage(tabId, engineOptions.locale, helpers);
+
         const [result] = await execInTab(tabId, {
             func: async (payload) => {
                 function normalizeStringListLocal(input) {
@@ -333,6 +381,11 @@
                 } else {
                     cfg.locale = String(cfg.locale).trim();
                 }
+                // A language's messages, from its file (ensureLanguage), as
+                // the caller's own: core layers them over English.
+                const langBase = cfg.locale.toLowerCase().split('-')[0];
+                const loaded = globalThis.A11Y_LABS_MESSAGES && globalThis.A11Y_LABS_MESSAGES[langBase];
+                if (loaded && !cfg.messages) cfg.messages = { [langBase]: loaded };
                 // The results table names EN 301 549 clauses next to the WCAG
                 // criteria, and core adds them to results only when asked.
                 // Versions of core before the opt-in add them anyway and
@@ -576,8 +629,8 @@
     }
 
     // The review dictionaries the extension ships (engines/vendor/review),
-    // fetched once each, by locale: English, the language it scans in.
-    const REVIEW_LOCALES = ['en'];
+    // fetched once each, by locale: English, and the language it scans in.
+    const REVIEW_LOCALES = ['en', 'de', 'es', 'fr', 'ja'];
     const reviewDictionaries = new Map();
 
     function defaultFetchJson(file) {
