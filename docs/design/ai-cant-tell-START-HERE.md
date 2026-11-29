@@ -20,10 +20,10 @@ Read, in this order:
    customer's site (what leaves the lab, agents, how to set it up well).
 7. `ai-cant-tell-spike.md`: the earliest results.
 
-## State (2026-11-28)
+## State (2026-11-29)
 
-Everything is committed and pushed (last code change: `1522737`, the 3.1.2
-finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
+Everything is committed and pushed (last code change: `d206793`, 1.3.3's
+finder and question). **Phase 2 has started:** 3.1.2 is built and
 measured on 171 real pages (4 raised, all real), and the review's new
 section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
 places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
@@ -136,7 +136,11 @@ it):
    `raise: [criteria]` (or `"reading"`), a confirmed item becomes a fail of
    its criterion with its source marked, trust at 30 labelled raised items
    and 90% real per criterion, order 3.1.2, 1.3.3, 3.3.2, 1.3.1. **3.1.2
-   language of parts is built** (eval README, "Phase 2 begins"): demo 6 of
+   language of parts is built**, then **1.3.3 sensory characteristics**
+   (eval README, "Phase 2: 1.3.3"; demo 6 of 6; on the 171 real pages 11
+   places, all labelled pass, 10 agree, the AI raised UW's CAPTCHA
+   instruction, a judgement for a person; the sites hold no real 1.3.3
+   failure). 3.1.2 in detail (eval README, "Phase 2 begins"): demo 6 of
    6. **On real pages** (eval README, "3.1.2 on real pages";
    `ai-raise-language.spec.json`, 171 pages, folder `raise-language/`): the
    finder was fixed in three rounds (page-level language problems left to
@@ -183,15 +187,32 @@ towards nothing until a person confirms; the AI only flags, never passes).
      button" (ask the user for hosts). UW's CAPTCHA instruction ("the two
      words you see below"), raised by the AI, labelled pass for 1.3.3
      (1.1.1's problem): a judgement for a person.
-   - **Then 3.3.2, 1.3.1**, in the user's order, each the same way:
-     a finder in `raise.js` (`FINDERS`, read only, bounded), an entry in
-     `RAISE` (question, evidence, howToCheck), `GROUP_READING` extended, a
-     demo page with planted problems and clean twins (expected `fail` =
-     raised, `pass` = not), unit and browser tests, real pages, the user
-     guide's "Raised by the AI". Candidate finders are in the roadmap's
-     table (1.3.3: instructions with shape, colour, position or sound
-     words; 3.3.2: fields with a format and no hint; 1.3.1: text that looks
-     like a list, table or heading and is not marked up as one).
+   - **Next: 3.3.2 format instructions, then 1.3.1**, in the user's
+     order, each as 1.3.3 went (it is the closest model: `raise.js`,
+     `sensoryCharacteristicsInPage`, the `1.3.3` entry of `RAISE`,
+     `examples/demo-site/ai/sensory.html`, `ai-raise-sensory.spec.json`,
+     the browser test "the sensory-characteristics finder…"):
+     1. a finder in `raise.js` (read only, bounded, `FINDERS`), facts that
+        let the AI judge (for 3.3.2: the field's label, hint and
+        description texts, its `type`, `pattern`, `inputmode`,
+        `autocomplete`, `maxlength`, placeholder; never its value), an
+        entry in `RAISE` (question, evidence, howToCheck; a fail quotes
+        words, so for a field with no text to quote, quote its label),
+        `GROUP_READING` extended, `raise.test.js` updated;
+     2. a demo page with planted problems and clean twins (3.3.2: a date
+        field with no format hint and its twin with "For example, 27 3
+        2007"; a phone field with a `pattern` and no hint), a step in
+        `ai-answers.spec.json` (raise the call budget if needed), cases in
+        `expected.json` (`fail` = raised), a browser test of the finder;
+     3. the demo preview, blind answers for new prompts only (reuse by
+        prompt), `answer-offline.js apply`, `ai-demo-score.js`;
+     4. real pages: a spec like `ai-raise-sensory.spec.json` with the
+        criterion, labels before answers, blind answers, a run folder like
+        `raise-sensory/`, the eval README, the user guide's "Raised by the
+        AI", here. GOV.UK's Design System (allowed host) has many form
+        examples with hints, good for 3.3.2's clean cases.
+     1.3.1 (structure shown only visually) overlaps `p-as-heading` and may
+     want pictures; read the roadmap's table first.
 2. **Real sites for phase 1's new families, on hosts the user must allow**:
    the allowed hosts (www.w3.org, projects.accesscomputing.uw.edu,
    alphagov.github.io, design-system.service.gov.uk) have no `aria-invalid`
