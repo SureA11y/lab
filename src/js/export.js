@@ -1017,7 +1017,7 @@ export function createCompareReportBtn({accessibleName = 'Compare this report wi
     compareReportBtn.type = 'button';
     compareReportBtn.textContent = 'Compare';
     compareReportBtn.setAttribute('aria-label', accessibleName);
-    compareReportBtn.classList.add('secondary-button');
+    compareReportBtn.classList.add('secondary-button', 'compare-report-btn');
 
     return compareReportBtn;
 }
@@ -1031,7 +1031,7 @@ export function createClearReportBtn({label = 'Close report'} = {}) {
 
     clearReportBtn.type = 'button';
     clearReportBtn.textContent = label;
-    clearReportBtn.classList.add('secondary-button');
+    clearReportBtn.classList.add('secondary-button', 'close-report-btn');
 
     return clearReportBtn;
 }

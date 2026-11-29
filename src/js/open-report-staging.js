@@ -4,7 +4,7 @@
 // out of a11y-ui.js; what it shares with the rest of the app it reaches
 // through `app`.
 
-import {escapeAttr, escapeHtml} from './a11y-ui.utils.js';
+import {escapeAttr, escapeHtml, svgIcon} from './a11y-ui.utils.js';
 import {plainReportFileProblem} from './report-file-problem.js';
 import {afterPaint} from './busy.js';
 import {buildGlobalSummary, hashHex16, pickMetricDefsFromStaged, sortByOrderKey, validateReportOrThrow} from './report-data.js';
@@ -322,7 +322,7 @@ export function createOpenReportStaging(app) {
                             data-report-file-key="${escapeAttr(item.key)}"
                             aria-label="Move ${escapeAttr(item.name)} up"
                             ${item === stagedReportFiles[0] ? 'disabled aria-disabled="true"' : ''}>
-                        ▲
+                        ${svgIcon('chevronUp').outerHTML}
                     </button>
 
                     <button type="button"
@@ -331,7 +331,7 @@ export function createOpenReportStaging(app) {
                             data-report-file-key="${escapeAttr(item.key)}"
                             aria-label="Move ${escapeAttr(item.name)} down"
                             ${item === stagedReportFiles[stagedReportFiles.length - 1] ? 'disabled aria-disabled="true"' : ''}>
-                        ▼
+                        ${svgIcon('chevronDown').outerHTML}
                     </button>
 
                     <button type="button"
