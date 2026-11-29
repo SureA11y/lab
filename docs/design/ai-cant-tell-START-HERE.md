@@ -64,8 +64,11 @@ done": 3.1.4, 3.1.3, 2.4.9, 2.4.10, 3.1.5, 3.1.6, each a finder and a
 demo page, then the 210 real pages, labelled before answers). **3.1.4 is
 built** (`abbreviationsInPage`, `GROUP_AAA_READING`, `"aaa-reading"`; demo
 3 of 3, `ai/abbreviations.html`; demo **223 of 223**). Next: 3.1.4 on the
-real pages (`ai-raise-abbreviations.spec.json`, profile `wcag22-aaa`), then
-3.1.3 unusual words.
+real pages (`ai-raise-abbreviations.spec.json`, profile `wcag22-aaa`).
+**3.1.3 is built** (`unusualWordsInPage`: a list of idioms and figurative
+jargon; demo 3 of 3, `ai/unusual.html`; demo **228 of 228**); its real-page
+spec is `ai-raise-unusual.spec.json`. Then 2.4.10 section headings, 2.4.9
+(beyond the engine's questions), 3.1.5 reading level, 3.1.6 pronunciation.
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
@@ -86,7 +89,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **223 of 223** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **228 of 228** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

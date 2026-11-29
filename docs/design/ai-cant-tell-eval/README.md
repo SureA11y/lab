@@ -1585,3 +1585,12 @@ demo (`ai/abbreviations.html`): "PDQ" for a card machine, never expanded
 in a titled `<abbr>` and RHS after its words are not picked. Labelled first,
 answered blind: **223 of 223**.
 
+**3.1.3 unusual words** (`raise: ["3.1.3"]`): a list of idioms and
+figurative jargon, figurative senses only for words that are also plain
+("key priorities", not "your key"), with no definition beside them. The
+demo (`ai/unusual.html`): "touch base" unexplained (raise), "low-hanging
+fruit" meant literally (not), "Under the Weather" as a range's name (not).
+Labelled first, answered blind: **228 of 228**. On five real pages tried
+by hand (WAI, GOV.UK, UW, the W3C demo, europa.eu) the finder picked
+nothing.
+

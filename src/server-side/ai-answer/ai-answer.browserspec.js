@@ -387,6 +387,19 @@ test('the abbreviations finder picks capitals the page expands nowhere, not expa
     await page.close();
 });
 
+test('the unusual-words finder picks idioms and figurative jargon with no definition, not plain senses or defined ones', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><body><main>
+        <p id="b">We will touch base with you next week.</p>
+        <p id="d">Red tape means the rules and forms that slow things down.</p>
+        <p id="e">Our key priorities this year.</p>
+        <p id="f">Keep your key in a safe place. Drive slowly near the school.</p></main></body></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '3.1.3');
+    assert.deepEqual(found.map((f) => f.selector + ' ' + f.facts.phrase), ['#b touch base', '#e key priorities']);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

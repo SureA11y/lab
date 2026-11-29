@@ -20,7 +20,7 @@ const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
 const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
-const GROUP_AAA_READING = ['3.1.4'];
+const GROUP_AAA_READING = ['3.1.4', '3.1.3'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -205,6 +205,19 @@ const RAISE = Object.freeze({
             steps: ['Watch the page without touching it: what moves, scrolls or updates by itself?', 'For each, find a control that pauses, stops or hides it.'],
             passWhen: 'Moving or updating content can be paused, stopped or hidden, stops within five seconds, or is essential.',
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
+        },
+    }),
+    '3.1.3': Object.freeze({
+        check: 'raise-unusual-words',
+        sc: '3.1.3',
+        title: 'Unusual words',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.1.3 (AAA): this text uses a phrase that is often an idiom or figurative jargon (`reported.phrase`; `reported.uses`: other sentences with it), and the lab found no definition beside it (no `<dfn>`, no \"means\" or \"is when\" after it, no glossary link in its sentence). Is the phrase used in an unusual or restricted way (an idiom whose meaning cannot be worked out from its words, a metaphor used as jargon) with no way on the page to find what it means? Answer \"fail\" when it is so used and nothing explains it; then copy the phrase, exactly as on the page, in \"quote\". Answer \"pass\" when the words are meant literally here (\"the fruit on the low branches\"), or the sentence or the page explains it, or it is a name (a title, a product). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Read the phrase in its sentence: is it meant literally, or as an idiom or jargon?', 'Look for what it means: beside it, in a glossary, in a definition list.'],
+            passWhen: 'Idioms and jargon are explained, or the words are meant literally.',
+            failWhen: 'An idiom or jargon is used with no way to find its meaning (WCAG 3.1.3, G101, G55, G112, H40, H54).',
         },
     }),
     '3.1.4': Object.freeze({
@@ -947,7 +960,43 @@ function abbreviationsInPage(max) {
     return out;
 }
 
-const FINDERS = { '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 3.1.3: idioms and figurative jargon from a list, with no definition by
+// them. Runs in the page. (Technical jargon needs a dictionary: not here.)
+function unusualWordsInPage(max) {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const lang = String(document.documentElement.getAttribute('lang') || 'en').toLowerCase();
+    if (!lang.startsWith('en') || !document.body) return [];
+    const PHRASES = ['piece of cake', 'under the weather', 'bite the bullet', 'kick the bucket', 'break a leg', 'ballpark figure', 'in a nutshell', 'hit the ground running', 'low-hanging fruit', 'touch base', 'circle back', 'move the needle', 'think outside the box', 'on the same page', 'in the loop', 'out of the loop', 'level playing field', 'raise the bar', 'the elephant in the room', 'cut corners', 'cost an arm and a leg', 'once in a blue moon', 'pull your leg', 'spill the beans', 'let the cat out of the bag', 'hit the nail on the head', 'barking up the wrong tree', 'beat around the bush', 'by the skin of', 'call it a day', 'get the ball rolling', 'go the extra mile', 'jump on the bandwagon', 'keep an eye on', 'on the ball', 'up in the air', 'back to square one', 'back to the drawing board', 'a drop in the ocean', 'the last straw', 'rule of thumb', 'red tape', 'red herring', 'silver bullet', 'deep dive', 'drill down', 'boil the ocean', 'move the goalposts', 'push the envelope', 'game changer', 'win-win', 'quick win', 'heavy lifting', 'bandwidth', 'going forward', 'leverage', 'synergy', 'paradigm shift', 'blue-sky thinking', 'run it up the flagpole', 'ducks in a row', 'joined-up', 'ring-fenced', 'ring fencing', 'tackle', 'dialogue', 'drive', 'empower', 'foster', 'streamline', 'robust', 'deliver', 'key'];
+    // The figurative ones that are also plain words are asked about only in
+    // the sense the guides warn of ("key" as an adjective before a noun,
+    // "drive" as a verb of change, "deliver" with an abstract object).
+    const SENSE = { key: /\bkey\s+(issue|issues|priority|priorities|stakeholder|stakeholders|driver|drivers|outcome|outcomes|area|areas|theme|themes|objective|objectives|message|messages|player|players)\b/i, drive: /\bdriv(e|es|ing)\s+(change|growth|improvement|improvements|innovation|forward|efficiency|value|performance)\b/i, deliver: /\bdeliver(s|ed|ing)?\s+(on|value|outcomes|improvements|change|services|results|benefits)\b/i, tackle: /\btackl(e|es|ed|ing)\s+(the\s+)?(issue|issues|problem|problems|barriers|inequality|challenges)\b/i, dialogue: /\b(enter|open|have)\s+(a|into|in)?\s*dialogue\b/i, foster: /\bfoster(s|ed|ing)?\s+(a|an)?\s*(culture|environment|collaboration|innovation|relationships)\b/i, leverage: /\bleverag(e|es|ed|ing)\b/i, bandwidth: /\b(the|no|have|has)\s+bandwidth\s+(to|for)\b/i, robust: /\brobust\s+(approach|process|framework|evidence|plan|system)\b/i, empower: /\bempower/i, streamline: /\bstreamlin/i };
+    const out = []; const seen = new Set();
+    const blocks = [...document.body.querySelectorAll('p, li, td, dd, blockquote, figcaption, h1, h2, h3, h4, h5, h6')].filter((el) => { if (el.closest('nav, footer, script, style, code, pre, [aria-hidden="true"]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const text = String(document.body.innerText || '');
+    for (const el of blocks) {
+        if (out.length >= max) break;
+        const t = clip(el.innerText, 2000);
+        if (!t || [...el.children].some((c) => blocks.includes(c))) continue;
+        for (const p of PHRASES) {
+            if (seen.has(p)) continue;
+            const m = SENSE[p] ? SENSE[p].exec(t) : new RegExp('\\b' + p.replace(/[-]/g, '[- ]') + '\\b', 'i').exec(t);
+            if (!m) continue;
+            // Defined beside it: a dfn, "means", "is when", a glossary link.
+            const after = t.slice(m.index, m.index + m[0].length + 40).toLowerCase();
+            if (el.querySelector('dfn') || /\b(means|meaning|is when|refers to|that is,)\b/.test(after) || [...el.querySelectorAll('a')].some((a) => /glossary|definition/i.test(a.innerText + ' ' + a.getAttribute('href')))) continue;
+            seen.add(p);
+            const phrase = m[0];
+            const uses = [...new Set((text.match(new RegExp('[^.!?\\n]{0,80}' + phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^.!?\\n]{0,80}', 'gi')) || []).map((u) => clip(u, 160)))].slice(0, 3);
+            out.push({ selector: selectorOf(el), html: el.outerHTML.slice(0, 1000), text: t.slice(0, 1000), facts: { phrase, uses } });
+            if (out.length >= max) break;
+        }
+    }
+    return out;
+}
+
+const FINDERS = { '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -979,4 +1028,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

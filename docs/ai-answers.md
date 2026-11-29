@@ -411,6 +411,15 @@ capitals, Roman numerals, codes (CNS-0540615) and names with a dot
 reader needs expanded (not a brand used as a name, a word, a unit or a
 code) and whether the page says what it stands for some other way,
 quoting the abbreviation.
+**3.1.3 unusual words:** the finder picks, in English pages, phrases from a
+list of common idioms ("piece of cake", "touch base") and of figurative
+jargon that plain-English guides warn of ("low-hanging fruit", "going
+forward"; "key", "drive" or "deliver" only in their figurative uses, such
+as "key priorities", "drive growth"), when no definition is beside them (a
+`dfn`, "means" or "is when" after them, a glossary link). The AI judges
+whether the phrase is used as an idiom or jargon with nothing to explain
+it, or meant literally, or a name. Technical jargon needs a dictionary and
+is not picked.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

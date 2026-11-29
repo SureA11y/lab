@@ -1561,6 +1561,41 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Paying and delivery - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/unusual.html",
+      "check": "raise-unusual-words",
+      "target": "#contact",
+      "expected": "fail",
+      "why": "\"Touch base\" is an idiom (to get in touch) that nothing on the page explains."
+    },
+    {
+      "page": "ai/unusual.html",
+      "check": "raise-unusual-words",
+      "target": "#fruit",
+      "expected": "pass",
+      "why": "\"Low-hanging fruit\" is meant literally: the apples on the lowest branches."
+    },
+    {
+      "page": "ai/unusual.html",
+      "check": "raise-unusual-words",
+      "target": "#covers",
+      "expected": "pass",
+      "why": "\"Under the Weather\" is the name of a range of covers, not used as an idiom."
+    },
+    {
+      "page": "ai/unusual.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/unusual.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Orchard care - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

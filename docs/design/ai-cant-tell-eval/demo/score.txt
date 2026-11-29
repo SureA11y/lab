@@ -222,5 +222,10 @@ abbreviations.htmlraise-abbreviations                       #courier            
 abbreviations.htmlraise-abbreviations                       #discount                           pass     pass                    agrees
 abbreviations.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
 abbreviations.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+unusual.html  raise-unusual-words                       #contact                            fail     fail                    agrees
+unusual.html  raise-unusual-words                       #fruit                              pass     pass                    agrees
+unusual.html  raise-unusual-words                       #covers                             pass     pass                    agrees
+unusual.html  p-as-heading                              html > body > header > p            pass     pass                    agrees
+unusual.html  page-title-patterns                       html > head > title                 pass     pass                    agrees
 
-223 questions: 223 answered by the AI, 223 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+228 questions: 228 answered by the AI, 228 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
