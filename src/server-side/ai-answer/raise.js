@@ -20,7 +20,7 @@ const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
 const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
-const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10'];
+const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10', '3.1.5'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -205,6 +205,19 @@ const RAISE = Object.freeze({
             steps: ['Watch the page without touching it: what moves, scrolls or updates by itself?', 'For each, find a control that pauses, stops or hides it.'],
             passWhen: 'Moving or updating content can be paused, stopped or hidden, stops within five seconds, or is essential.',
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
+        },
+    }),
+    '3.1.5': Object.freeze({
+        check: 'raise-reading-level',
+        sc: '3.1.5',
+        title: 'Reading level',
+        tier: 0,
+        evidence: ['element', 'reported'],
+        question: "WCAG 3.1.5 (AAA): the lab measured this page's main text as hard to read (`reported.grade`: its Flesch-Kincaid grade, school years of reading; lower secondary education ends near grade 9; `reported.words`, `reported.sentences`, `reported.wordsPerSentence`, `reported.longWords`: the share of words of three syllables or more; `reported.hardest`: its longest sentences; `reported.simpler`: links on the page that may lead to a summary or a simpler version). A formula over-counts names, titles and technical terms that a reader of the subject knows. Does the text need reading ability beyond lower secondary education (after leaving out proper names and titles), with no supplemental content (a summary, illustrations, a simpler version) to help? Answer \"fail\" when it does and nothing simpler is given; then copy one of `reported.hardest`, exactly, in \"quote\". Answer \"pass\" when the text reads at lower secondary level once names and titles are left out, or a summary, a simpler version or illustrations that explain it are given. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Read the main text, leaving out names and titles: would someone with lower secondary education understand it?', 'Look for a summary, a simpler version, or illustrations that explain it.'],
+            passWhen: 'The text reads at lower secondary level, or supplemental content or a simpler version is available.',
+            failWhen: 'The text needs more advanced reading with nothing simpler offered (WCAG 3.1.5, G86, G103, G79, G153, G160).',
         },
     }),
     '2.4.10': Object.freeze({
@@ -1044,7 +1057,31 @@ function sectionHeadingsInPage(max) {
     return out;
 }
 
-const FINDERS = { '2.4.10': sectionHeadingsInPage, '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 3.1.5: the main text's reading grade (Flesch-Kincaid), English only.
+// Runs in the page. One place: the main content.
+function readingLevelInPage() {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const lang = String(document.documentElement.getAttribute('lang') || 'en').toLowerCase();
+    if (!lang.startsWith('en') || !document.body) return [];
+    const root = document.querySelector('main, [role=main]') || document.body;
+    // Running text only: paragraphs, items and quotes, not navigation,
+    // code, forms or tables.
+    const blocks = [...root.querySelectorAll('p, li, blockquote, dd')].filter((el) => { if (el.closest('nav, header, footer, aside, form, table, pre, code, [aria-hidden="true"]') || el.parentElement.closest('p, li, blockquote, dd')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const text = blocks.map((el) => clip(el.innerText, 5000)).filter((t) => t.split(' ').length >= 6).join(' ');
+    const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).map((t) => t.trim()).filter((t) => t.split(' ').length >= 3);
+    const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-z'-]/g, '')).filter((w) => /[a-z]/i.test(w));
+    if (words.length < 100 || sentences.length < 3) return [];
+    const syllables = (w) => { const v = w.toLowerCase().replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '').match(/[aeiouy]{1,2}/g); return Math.max(1, v ? v.length : 1); };
+    const syl = words.reduce((n, w) => n + syllables(w), 0);
+    const grade = 0.39 * (words.length / sentences.length) + 11.8 * (syl / words.length) - 15.59;
+    if (grade < 12) return [];
+    const simpler = [...document.querySelectorAll('a[href]')].map((a) => clip(a.innerText, 80)).filter((t) => /\b(summary|easy read|plain (english|language)|simple|simpler|in brief|at a glance|overview|key points)\b/i.test(t)).slice(0, 5);
+    const hardest = [...sentences].sort((a, b) => b.split(' ').length - a.split(' ').length).slice(0, 3).map((t) => clip(t, 400));
+    return [{ selector: selectorOf(root), html: root.outerHTML.slice(0, 400), text: text.slice(0, 20000), facts: { grade: Math.round(grade * 10) / 10, words: words.length, sentences: sentences.length, wordsPerSentence: Math.round(words.length / sentences.length * 10) / 10, longWords: Math.round(words.filter((w) => syllables(w) >= 3).length / words.length * 100) + '%', hardest, simpler } }];
+}
+
+const FINDERS = { '3.1.5': readingLevelInPage, '2.4.10': sectionHeadingsInPage, '3.1.3': unusualWordsInPage, '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -1069,11 +1106,12 @@ function statusOf(ai, text, entry = null) {
     if (!ai || ai.provenance !== 'ai-supported') return 'unresolved';
     if (ai.verdict === 'pass') return 'not-raised';
     if (ai.verdict !== 'fail') return 'unresolved';
-    const q = squash(ai.quote);
+    // (A quote copied from evidence that was shortened ends with an ellipsis.)
+    const q = squash(ai.quote).replace(/\s*(…|\.\.\.)$/, '');
     // Words read from a picture are not in the page's text: a fail counts
     // only when the picture was sent, with the words it shows.
     if (entry && entry.quoteFromPicture) return ai.pictureSent && q.length >= 2 ? 'raised' : 'unresolved';
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { readingLevelInPage, sectionHeadingsInPage, unusualWordsInPage, abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

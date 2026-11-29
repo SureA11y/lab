@@ -1601,3 +1601,12 @@ keeping seeds under one heading (raise), a shop's story told in order
 by hand (GOV.UK's lists of short items, the W3C demo's banner were picked
 at first); on seven real pages it then picked nothing.
 
+**3.1.5 reading level** (`raise: ["3.1.5"]`): one place per page, the main
+text, when its Flesch-Kincaid grade is 12 or more. The demo: conditions in
+dense legal language (`ai/level-hard.html`, raise) and the same with an
+"In short" summary first (`ai/level-summary.html`, not). **238 of 238.**
+The blind answer quoted a long sentence the evidence had shortened, ending
+in "…": the quote check now ignores a trailing ellipsis (for every raised
+question). Tried by hand, WAI's technical tutorials measure 12 to 14 and
+would be asked about: a judgement the AI has to make.
+

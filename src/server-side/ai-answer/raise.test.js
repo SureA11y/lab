@@ -21,6 +21,7 @@ test('raised only for a sure fail whose quote is in the text', () => {
     const text = 'Our motto: la vie est belle, every day.';
     assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', quote: 'La vie  est belle' }, text), 'raised');
     assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', quote: 'carpe diem' }, text), 'quote-not-found');
+    assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail', quote: 'Our motto: la vie…' }, text), 'raised', 'a shortened quote');
     assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'fail' }, text), 'quote-not-found');
     assert.equal(statusOf({ provenance: 'ai-supported', verdict: 'pass' }, text), 'not-raised');
     assert.equal(statusOf({ provenance: 'unresolved', verdict: 'fail', quote: 'la vie' }, text), 'unresolved');

@@ -231,5 +231,11 @@ sections.html raise-section-headings                    #help                   
 sections.html raise-section-headings                    #story                              pass     pass                    agrees
 sections.html p-as-heading                              html > body > header > p            pass     pass                    agrees
 sections.html page-title-patterns                       html > head > title                 pass     pass                    agrees
+level-hard.htmlraise-reading-level                       body > main                         fail     fail                    agrees
+level-summary.htmlraise-reading-level                       body > main                         pass     pass                    agrees
+level-hard.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+level-hard.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+level-summary.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+level-summary.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 
-232 questions: 232 answered by the AI, 232 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+238 questions: 238 answered by the AI, 238 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

@@ -426,6 +426,14 @@ or 400 words; a list counts as one block; navigation, header, footer,
 asides, forms and tables left out). The AI judges whether the run changes
 topic with no heading to name the new ones, quoting where a section starts,
 or is one continuous piece.
+**3.1.5 reading level:** the finder measures the main content's running
+text (English pages, 100 words or more) with the Flesch-Kincaid grade, and
+picks the page when it is 12 or more (lower secondary education ends near
+9: the margin is for names and terms a formula over-counts), with its
+longest sentences and the links that may lead to a summary or a simpler
+version. The AI judges whether the text needs more than lower secondary
+reading once names and titles are left out, and whether something simpler
+is offered.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

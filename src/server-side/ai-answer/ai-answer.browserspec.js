@@ -412,6 +412,20 @@ test('the section-headings finder picks long runs of text with no heading, a lis
     await page.close();
 });
 
+test('the reading-level finder measures the main text and picks it only when hard to read', async () => {
+    const page = await browser.newPage();
+    const hard = '<p>Notwithstanding any provision to the contrary contained herein, the purchaser acknowledges that horticultural specimens constitute perishable consignments whose viability is contingent upon environmental circumstances subsequent to delivery.</p>'.repeat(5);
+    const easy = '<p>We send your plants in a box. They come the next day. Water them when they come. Keep them in the light and they will grow well.</p>'.repeat(6);
+    const { findCandidates } = require('./raise');
+    await page.setContent(`<html lang="en"><body><main>${hard}</main></body></html>`);
+    const found = await findCandidates(page, '3.1.5');
+    assert.equal(found.length, 1);
+    assert.ok(found[0].facts.grade >= 12);
+    await page.setContent(`<html lang="en"><body><main>${easy}</main></body></html>`);
+    assert.deepEqual(await findCandidates(page, '3.1.5'), []);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

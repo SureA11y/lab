@@ -1624,6 +1624,48 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Help and our story - Demo Shop\" says what the page holds and names the site."
+    },
+    {
+      "page": "ai/level-hard.html",
+      "check": "raise-reading-level",
+      "target": "body > main",
+      "expected": "fail",
+      "why": "Conditions written in dense legal language, far beyond lower secondary reading, with no summary or simpler version."
+    },
+    {
+      "page": "ai/level-summary.html",
+      "check": "raise-reading-level",
+      "target": "body > main",
+      "expected": "pass",
+      "why": "The same dense conditions, but an \"In short\" summary in plain words comes first: supplemental content is given."
+    },
+    {
+      "page": "ai/level-hard.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/level-hard.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Conditions of sale - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/level-summary.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/level-summary.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Returns conditions - Demo Shop\" says what the page is and names the site."
     }
   ]
 }
