@@ -121,7 +121,9 @@ async function contextWalk(page, options = {}) {
                     if (out.length >= max) break;
                     if (el.disabled || !shown(el) && !(el.labels && el.labels[0] && shown(el.labels[0]))) continue;
                     if (el.tagName === 'SELECT' && el.options.length < 2) continue;
-                    const label = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.name || '';
+                    // Its label, else what names it: aria-label, a title, a select's
+                    // chosen option (an unlabelled menu shows it), its name.
+                    const label = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.getAttribute('title') || (el.tagName === 'SELECT' && el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '') || el.name || '';
                     out.push({ selector: selectorOf(el), name: String(label).replace(/\s+/g, ' ').trim().slice(0, 80), kind: el.tagName.toLowerCase() + (el.getAttribute('type') ? '[type=' + el.getAttribute('type') + ']' : '') });
                 }
                 return out;

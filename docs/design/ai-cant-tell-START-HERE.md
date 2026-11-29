@@ -37,8 +37,11 @@ demo **190 of 190**); on real pages 25 tooltips (Able Player, europa.eu)
 all passed the walk's measurements, none raised; Shoelace's slotted
 shadow-DOM tooltips are not seen (a known gap). **3.2.1 and 3.2.2 are
 built** with a context walk (`context-walk.js`; demo 4 of 4; demo **197 of
-197**); their real-page run is next (GOV.UK's audit has a "form control that
-changes context without warning" page), then 2.2.2 moving content.
+197**). Group 3 on real pages (eval README, "Group 3 on real pages";
+`raise-measure/`): the hover walk's false places fixed (a scroll-shown
+"back to top", a rotating slide, hidden text), then 3 raised, all real
+(GOV.UK's tooltip, its language menu, the W3C demo's quick menu). Next:
+2.2.2 moving content, then ask the user for the next group.
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):

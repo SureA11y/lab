@@ -1472,3 +1472,21 @@ away (raise), a language menu that loads a page on change with no warning
 (raise), a country menu that does the same and says so before (not), a
 field that shows a hint on focus (not picked: no change of context).
 **197 of 197.**
+
+**Group 3 on real pages** (`examples/specs/ai-raise-measure.spec.json`,
+the 171 pages plus Able Player and europa.eu; [raise-measure/](raise-measure/)).
+12 places at first. Five 1.4.13 places were not content on hover: a "Back
+to top" link the WAI and APG pages show after scrolling (the walk scrolled
+to each control as it hovered), a rotating carousel's slide, and text
+hidden for screen readers (1 by 1 pixel). Fixed: the walk scrolls to the
+control first, notes what shows twice with a pause between (what changes by
+itself is absorbed), and leaves out what is smaller than 4 pixels; checked
+on those pages (none left) and on the demo (unchanged). The W3C demo's
+"before" menu ("QUICKMENU ---->", no label) was raised with a quote of its
+option, which the place's text did not hold (an unlabelled select had no
+name); its chosen option now names it. What is left, each labelled fail
+before the answers: GOV.UK's "?" tooltip (not dismissable, not hoverable;
+it covers nothing, which excuses only the first), GOV.UK's language menu
+that changes page with no warning, and the W3C "before" demo's quick menu
+(the same on its four pages, counted once). **3 raised, all 3 real.** No
+3.2.1 place on these sites.

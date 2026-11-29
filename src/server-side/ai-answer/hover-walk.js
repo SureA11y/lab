@@ -56,14 +56,16 @@ async function triggersOf(page, max) {
 }
 
 // Marks what is shown now, so what appears after can be told apart.
-const markShown = (page) => page.evaluate((key) => {
+const markShown = (page, add = false) => page.evaluate((key, add) => {
     const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
     // Every element, open shadow roots included (a web component draws its
     // tooltip inside one).
     const deepAll = () => { const out = []; const walk = (root) => { for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) walk(el.shadowRoot); } }; walk(document.body || document.documentElement); return out; };
     window[key] = window[key] || {};
-    window[key].before = new WeakSet(deepAll().filter(shown));
-}, KEY);
+    const now = deepAll().filter(shown);
+    if (add && window[key].before) for (const el of now) window[key].before.add(el);
+    else window[key].before = new WeakSet(now);
+}, KEY, add);
 
 // What appeared since markShown: the outermost newly shown elements with text
 // or an image, other than the trigger itself (a tooltip inside it counts:
@@ -76,7 +78,8 @@ const appeared = (page, triggerSel) => page.evaluate((key, sel) => {
     const deepAll = () => { const out = []; const walk = (root) => { for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) walk(el.shadowRoot); } }; walk(document.body || document.documentElement); return out; };
     const st = window[key] || {};
     const trigger = document.querySelector(sel);
-    const fresh = deepAll().filter((el) => shown(el) && !(st.before && st.before.has(el)) && el !== trigger && !el.contains(trigger) && (String(el.innerText || '').trim() || el.querySelector('img, svg')));
+    // (Not what is too small to see: text hidden for screen readers.)
+    const fresh = deepAll().filter((el) => shown(el) && el.getBoundingClientRect().width >= 4 && el.getBoundingClientRect().height >= 4 && !(st.before && st.before.has(el)) && el !== trigger && !el.contains(trigger) && (String(el.innerText || '').trim() || el.querySelector('img, svg')));
     const top = fresh.filter((el) => !fresh.some((o) => o !== el && o.contains(el))).slice(0, 3);
     st.content = top;
     return top.map((el) => {
@@ -120,8 +123,14 @@ async function hoverWalk(page, options = {}) {
         try {
             await page.mouse.move(0, 0);
             await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+            // Scroll to it first, and note what shows after a pause: what a
+            // scroll shows (a "back to top" link) or what changes by itself
+            // (a rotating slide) is then not taken for content on hover.
+            await page.evaluate((sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ block: 'center' }); }, t.selector);
             await wait(opt.settleMs);
             await markShown(page);
+            await wait(opt.settleMs);
+            await markShown(page, true);
             let how = 'hover';
             await page.hover(t.selector);
             await wait(opt.settleMs);
