@@ -73,7 +73,7 @@ spec: see below. **2.4.10 is built**
 (`readingLevelInPage`, Flesch-Kincaid grade 12 or more; demo 2 of 2,
 `ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**). **3.1.6 is built** (`pronunciationInPage`,
 heteronyms from a list; demo 2 of 2, `ai/pronunciation.html`; demo **242 of
-242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four next (`ai-raise-aaa-reading.spec.json`, a second run after fixing the reading level's sentences and code in section headings), labelled before answers.
+242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: 3.1.4 **done** (`ai-raise-abbreviations.spec.json`: 79 of 80 agree, 62 raised, all real; eval README); the other four **done** (`ai-raise-aaa-reading.spec.json`: 18 places, 9 labelled, all agree; 9 judgement). **The AAA reading group is done.** Next: report to the user and ask for the next group (the rest of group 3: 3.3.1 and 3.3.3 by submitting forms on test hosts, 1.4.4 and 1.4.12 beyond the rules; or polish: colour by border or background, Shoelace's slotted tooltips, reading level's captions).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):

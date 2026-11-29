@@ -254,6 +254,10 @@ group 1 was (a finder picks places from the text, the AI judges each):
 page), then 3.1.3 unusual words, 2.4.9 link purpose from the link alone,
 2.4.10 section headings, 3.1.5 reading level, 3.1.6 pronunciation.
 
+**AAA reading done (2026-11-29):** 3.1.4 (79 of 80 real places agree, 62
+raised, all real), 3.1.3, 2.4.10, 3.1.5, 3.1.6 (18 real places, the 9
+labelled all agree); 2.4.9 left to the engine's own questions.
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with

@@ -1632,3 +1632,18 @@ WAI-AGE a titled `<acronym>` starting "Web Accessibility Initiative", so
 the AI was right and the labels were corrected; the finder now counts the
 parts of a titled abbreviation as expanded, and no longer picks them.
 
+**3.1.3, 2.4.10, 3.1.5, 3.1.6 on real pages** (`ai-raise-aaa-reading.spec.json`,
+the 210 pages at AAA; `raise-aaa-reading/`). The first run measured list
+items and breadcrumbs without full stops as one long sentence, and counted
+code blocks as running text: fixed. The second: 18 places (14 reading
+level, 2 section headings, 1 unusual words, no pronunciation). 9 labelled
+before answering, all agree: the W3C demo's footer boilerplate (graded high
+for its project names) pass, its joke terms and conditions fail (raised),
+APG's one-topic "slide rotation" section pass, "on the same page" meant
+literally pass. 9 left as judgement: WAI's and APG's technical tutorials
+(grade 12 to 14; answered unsure, so not raised: some have an Overview box,
+and the AI notes the hardest "sentences" still join example captions),
+GOV.UK's dense paragraph on heading levels (raised, confidence 0.6), UW's
+page whose text is half Spanish under an English `lang` (pass).
+**The AAA reading group is done (2026-11-29).**
+
