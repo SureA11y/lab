@@ -59,8 +59,9 @@ all real; JPEG photos picked for their alt alone no longer asked); then
 1.4.10 on real pages **done** (`ai-raise-reflow.spec.json`: 82 false
 overlaps fixed by comparing line boxes and what is drawn; then no place on
 the 210 pages; recall on real pages unmeasured). **Group 4 is done.**
-Next: report to the user and ask for the next group (the AAA reading
-criteria, or polish).
+**The user chose the AAA reading criteria next** (roadmap, "Group 4
+done": 3.1.4, 3.1.3, 2.4.9, 2.4.10, 3.1.5, 3.1.6, each a finder and a
+demo page, then the 210 real pages, labelled before answers).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):

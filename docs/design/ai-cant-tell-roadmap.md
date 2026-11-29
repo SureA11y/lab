@@ -248,7 +248,11 @@ then the visual side of reflow.
 **Group 4 done (2026-11-29):** 1.4.1 (1 real place, raised and real),
 1.4.5 (61 of 61 labelled real places agree, 22 raised), 1.4.10's visual
 side (a narrow walk; no real place after its false overlaps were fixed).
-Next: the user's choice (the AAA reading criteria, or polish).
+**The user chose the AAA reading criteria next (2026-11-29)**, built as
+group 1 was (a finder picks places from the text, the AI judges each):
+3.1.4 abbreviations first (letters in capitals with no expansion on the
+page), then 3.1.3 unusual words, 2.4.9 link purpose from the link alone,
+2.4.10 section headings, 3.1.5 reading level, 3.1.6 pronunciation.
 
 ## Decisions (made by the user on 2026-11-27)
 
