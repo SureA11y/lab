@@ -2517,3 +2517,44 @@ body.popup .scan-shortcut { display: none; }
 /* The card whose elements the page shows. */
 .issues-table tbody tr[data-targets]:hover { border-color: color-mix(in srgb, var(--bar) 55%, var(--card-border)); }
 .locate-selector-btn.is-ok { color: var(--ok); }
+
+/* ---- Export menu ---------------------------------------------------------- */
+.menu-wrap { position: relative; display: inline-flex; }
+.btn .menu-caret { width: 14px; height: 14px; margin-left: -2px; transition: transform var(--duration-fast) var(--ease-standard); }
+.btn[aria-expanded="true"] .menu-caret { transform: rotate(180deg); }
+.menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    min-width: 280px;
+    margin: 0;
+    padding: var(--space-1);
+    list-style: none;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--elev-2);
+    animation: pop var(--duration-fast) var(--ease-standard);
+    transform-origin: top left;
+}
+.menu[hidden] { display: none; }
+.menu [role="menuitem"] {
+    display: grid;
+    gap: 1px;
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-ctl);
+    background: none;
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+.menu [role="menuitem"]:hover, .menu [role="menuitem"]:focus { background: var(--surface-hover); }
+.menu [role="menuitem"]:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.menu-title { font-weight: 600; font-size: var(--fs-sm); }
+.menu-ext { margin-left: 4px; font: 500 var(--fs-xxs) var(--font-mono); color: var(--text-soft); }
+.menu-desc { font-size: var(--fs-xs); color: var(--text-soft); }
+@media (forced-colors: active) { .menu { border: 1px solid CanvasText; } }
