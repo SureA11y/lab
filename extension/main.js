@@ -270,6 +270,7 @@ function initUi() {
     const targetUrlEl = document.getElementById('targetUrl');
     const targetFaviconEl = document.getElementById('targetFavicon');
     let targetTabId = null;
+    let targetPageUrl = '';
     async function refreshTargetPage() {
         try {
             const t = await getTargetTab();
@@ -285,6 +286,7 @@ function initUi() {
             }
             let host = '';
             try { const u = new URL(tab.url); host = u.host + (u.pathname !== '/' ? u.pathname : ''); } catch { host = tab.url || ''; }
+            targetPageUrl = tab.url || '';
             if (targetTitleEl) targetTitleEl.textContent = tab.title || host || 'This page';
             if (targetUrlEl) { targetUrlEl.textContent = host; targetUrlEl.title = tab.url || ''; }
             if (targetFaviconEl) {
@@ -1567,6 +1569,126 @@ function initUi() {
             }
         }
     }
+
+    // A finding's elements, highlighted in the page (page-highlight.js):
+    // while its card is hovered or focused, and, after Locate or Show on
+    // page, scrolled to and kept until another is shown. Only in the page
+    // the finding was found on: a finding of another page is not looked for.
+    const HIGHLIGHT = globalThis.A11Y_PAGE_HIGHLIGHT;
+    let highlightKey = '';
+    let highlightPinned = false;
+    let highlightTimer = 0;
+    let pinnedRow = null;
+    const withoutHash = (u) => String(u || '').split('#')[0];
+    function onScannedPage(url) {
+        return !url || !targetPageUrl || withoutHash(url) === withoutHash(targetPageUrl);
+    }
+    async function runInPage(call, message) {
+        const tab = await getTargetTab();
+        if (!tab || !tab.id) return;
+        // Where this page cannot inject (the DevTools panel), the background
+        // does, from the data alone.
+        const canInject = (api.scripting && typeof api.scripting.executeScript === 'function')
+            || (api.tabs && typeof api.tabs.executeScript === 'function');
+        if (!canInject) {
+            await runtimeSendMessage({ type: 'A11Y_PAGE_HIGHLIGHT', tabId: tab.id, ...message });
+            return;
+        }
+        await execInTab(tab.id, { ...call, allFrames: false });
+    }
+    function showHighlight({ targets, label, tone, pageUrl, scroll }) {
+        if (!HIGHLIGHT || !targets || !targets.length) return false;
+        if (!onScannedPage(pageUrl)) {
+            if (scroll) setStatus('This finding is on another page. Open that page to show it.', 'info');
+            return false;
+        }
+        const key = JSON.stringify(targets) + (scroll ? '#scroll' + Date.now() : '');
+        if (key === highlightKey) return true;
+        highlightKey = key;
+        highlightPinned = !!scroll;
+        runInPage(HIGHLIGHT.show(targets, { label, tone, scroll }), { targets, options: { label, tone, scroll } }).catch(() => {});
+        return true;
+    }
+    function clearHighlight({ force = false } = {}) {
+        clearTimeout(highlightTimer);
+        if (!highlightKey || (highlightPinned && !force)) return;
+        highlightKey = '';
+        highlightPinned = false;
+        if (HIGHLIGHT) runInPage(HIGHLIGHT.clear(), { clear: true }).catch(() => {});
+    }
+    function rowHighlight(tr, scroll) {
+        let targets = [];
+        try { targets = JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { targets = []; }
+        return showHighlight({
+            targets,
+            label: tr.getAttribute('data-label') || '',
+            tone: tr.getAttribute('data-tone') || 'fail',
+            pageUrl: tr.getAttribute('data-page-url') || '',
+            scroll
+        });
+    }
+    function hoverRow(tr) {
+        clearTimeout(highlightTimer);
+        highlightTimer = setTimeout(() => {
+            // A kept highlight gives way to another finding, not to its own.
+            if (tr) {
+                if (highlightPinned && tr === pinnedRow) return;
+                highlightPinned = false;
+                rowHighlight(tr, false);
+            } else clearHighlight();
+        }, 70);
+    }
+    out?.addEventListener('pointerover', (e) => {
+        if (e.target.closest('dialog')) return;
+        const tr = e.target.closest('tr[data-targets]');
+        if (tr) hoverRow(tr);
+    });
+    out?.addEventListener('pointerout', (e) => {
+        const from = e.target.closest('tr[data-targets]');
+        const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('tr[data-targets]') : null;
+        if (from && from !== to && !e.target.closest('dialog')) hoverRow(to);
+    });
+    out?.addEventListener('focusin', (e) => {
+        if (e.target.closest('dialog')) return;
+        const tr = e.target.closest('tr[data-targets]');
+        if (tr) hoverRow(tr);
+    });
+    out?.addEventListener('click', (e) => {
+        const locate = e.target.closest('.locate-btn');
+        if (locate || e.target.closest('.locate-selector-btn')) clearTimeout(highlightTimer);
+        if (locate) {
+            const tr = locate.closest('tr[data-targets]');
+            if (tr && rowHighlight(tr, true)) { pinnedRow = tr; flashLocate(locate, 'Shown'); }
+            return;
+        }
+        const one = e.target.closest('.locate-selector-btn');
+        if (one) {
+            let hosts = [];
+            try { hosts = JSON.parse(one.getAttribute('data-shadow-hosts') || '[]'); } catch { hosts = []; }
+            const shown = showHighlight({
+                targets: [{ s: one.getAttribute('data-selector') || '', h: hosts }],
+                label: '',
+                tone: one.getAttribute('data-tone') || 'fail',
+                pageUrl: one.getAttribute('data-page-url') || '',
+                scroll: true
+            });
+            if (shown) flashLocate(one, 'Shown');
+        }
+    });
+    function flashLocate(btn, text) {
+        btn.classList.add('is-ok');
+        const label = btn.querySelector('span') || btn;
+        const was = label.dataset.was || label.textContent;
+        label.dataset.was = was;
+        label.textContent = text;
+        setTimeout(() => { label.textContent = was; btn.classList.remove('is-ok'); }, 1200);
+    }
+    // Escape takes a kept highlight away; leaving the popup or panel too.
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && highlightKey && !document.querySelector('dialog[open]')) clearHighlight({ force: true });
+    });
+    window.addEventListener('pagehide', () => clearHighlight({ force: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearHighlight({ force: true }); });
 
     // Enter in the label field scans, as a form's submit would.
     labelInput?.addEventListener('keydown', (e) => {

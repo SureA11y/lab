@@ -12,7 +12,8 @@ if (typeof importScripts === 'function') {
         'engines/vendor/surea11y-screenshots.min.js',
         'element-screenshots.js',
         'engines/a11y-extension-surea11y-engine.js',
-        'a11y-extension-engine.js'
+        'a11y-extension-engine.js',
+        'page-highlight.js'
     );
 }
 
@@ -946,7 +947,7 @@ async function broadcastRunShortcutToExtensionUis(tabId) {
 api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
         try {
-            if (!msg || (msg.type !== 'RUN_A11Y_ENGINE' && msg.type !== 'POST_TO_UI_TAB' && msg.type !== 'A11Y_EXEC_IN_TAB' && msg.type !== 'A11Y_PICKER_RESULT' && msg.type !== 'A11Y_FOCUS_TAB' && msg.type !== 'PING')) {
+            if (!msg || (msg.type !== 'RUN_A11Y_ENGINE' && msg.type !== 'POST_TO_UI_TAB' && msg.type !== 'A11Y_EXEC_IN_TAB' && msg.type !== 'A11Y_PICKER_RESULT' && msg.type !== 'A11Y_FOCUS_TAB' && msg.type !== 'A11Y_PAGE_HIGHLIGHT' && msg.type !== 'PING')) {
                 sendResponse({ ok: false, error: 'Unsupported message' });
                 return;
             }
@@ -977,6 +978,26 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
                 sendResponse({ ok: true });
                 return true;
+            }
+
+            // A finding's elements highlighted in a tab, for a UI that cannot
+            // inject itself (the DevTools panel): data only, never code, run
+            // through page-highlight.js's own function.
+            if (msg.type === 'A11Y_PAGE_HIGHLIGHT') {
+                const tabId = Number(msg.tabId);
+                const HL = globalThis.A11Y_PAGE_HIGHLIGHT;
+                if (!Number.isFinite(tabId) || !HL) {
+                    sendResponse({ ok: false, error: 'Missing tabId' });
+                    return;
+                }
+                const call = msg.clear ? HL.clear() : HL.show(Array.isArray(msg.targets) ? msg.targets : [], msg.options || {});
+                if (api.scripting && typeof api.scripting.executeScript === 'function') {
+                    await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });
+                } else {
+                    await injectInTab(tabId, { code: call.code });
+                }
+                sendResponse({ ok: true });
+                return;
             }
 
             // DevTools/popup helper: inject code/files into a tab via background
