@@ -225,6 +225,82 @@ function initUi() {
     wireDisclosure(document.getElementById('profileToggle'), document.getElementById('profileContent'));
     wireDisclosure(document.getElementById('advancedToggle'), document.getElementById('advancedContent'));
 
+    // The views (Results, Session, Settings) as tabs, by the APG tabs
+    // pattern: one tab in the tab order, arrows, Home and End move between
+    // them, and choosing one shows its panel.
+    const tabs = Array.from(document.querySelectorAll('.tabs [role="tab"]'));
+    function selectTab(name, { focusTab = false, focusPanel = false } = {}) {
+        for (const tab of tabs) {
+            const on = tab.dataset.tab === name;
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+            tab.tabIndex = on ? 0 : -1;
+            const panel = document.getElementById(tab.getAttribute('aria-controls'));
+            if (panel) panel.hidden = !on;
+            if (on && focusTab) try { tab.focus(); } catch {}
+            if (on && focusPanel && panel) try { panel.focus(); } catch {}
+        }
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+        tab.addEventListener('keydown', (e) => {
+            const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            selectTab(tabs[(to + tabs.length) % tabs.length].dataset.tab, { focusTab: true });
+        });
+    });
+
+    // What the scan checks against, beside the Scan button: it opens the
+    // settings where that is chosen.
+    document.getElementById('profileChip')?.addEventListener('click', () => {
+        selectTab('settings');
+        const first = document.querySelector('#profile input:checked') || document.querySelector('#profile input');
+        try { first?.focus(); } catch {}
+    });
+
+    // On a Mac the shortcut is Command, not Ctrl.
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')) {
+        const firstKey = document.querySelector('.scan-shortcut kbd');
+        if (firstKey) firstKey.textContent = '⌘';
+    }
+
+    // The page a scan will check: its icon, title and address, refreshed
+    // when it navigates.
+    const targetTitleEl = document.getElementById('targetTitle');
+    const targetUrlEl = document.getElementById('targetUrl');
+    const targetFaviconEl = document.getElementById('targetFavicon');
+    let targetTabId = null;
+    async function refreshTargetPage() {
+        try {
+            const t = await getTargetTab();
+            targetTabId = t.id;
+            let tab = t;
+            if ((!tab.url || !tab.title) && api.tabs && typeof api.tabs.get === 'function') {
+                tab = await new Promise((resolve) => {
+                    try {
+                        const r = api.tabs.get(t.id, (x) => resolve(x || t));
+                        if (r && typeof r.then === 'function') r.then(resolve, () => resolve(t));
+                    } catch { resolve(t); }
+                });
+            }
+            let host = '';
+            try { const u = new URL(tab.url); host = u.host + (u.pathname !== '/' ? u.pathname : ''); } catch { host = tab.url || ''; }
+            if (targetTitleEl) targetTitleEl.textContent = tab.title || host || 'This page';
+            if (targetUrlEl) { targetUrlEl.textContent = host; targetUrlEl.title = tab.url || ''; }
+            if (targetFaviconEl) {
+                const icon = tab.favIconUrl && /^(https?:|data:)/.test(tab.favIconUrl) ? tab.favIconUrl : '';
+                targetFaviconEl.hidden = !icon;
+                if (icon) targetFaviconEl.src = icon; else targetFaviconEl.removeAttribute('src');
+            }
+        } catch {}
+    }
+    refreshTargetPage();
+    try {
+        api.tabs?.onUpdated?.addListener((id, change) => {
+            if (id === targetTabId && (change.title || change.url || change.favIconUrl || change.status === 'complete')) refreshTargetPage();
+        });
+    } catch {}
+
     // How many advanced options are set (selectors to exclude, to scan
     // within, best-practice rules, custom CSS), as a badge on their toggle,
     // so a scan changed by one is seen with the section folded. Part of the
@@ -388,9 +464,7 @@ function initUi() {
                     ? viewportRatio.toFixed(3)
                     : '';
 
-            metaText =
-                (mode ? `mode: ${mode}` : 'screenshot') +
-                (ratio ? `, ratio: ${ratio}` : '');
+            metaText = /fullpage/i.test(mode) ? 'Full page' : 'Visible area';
 
             shotMeta.textContent = metaText;
         }
@@ -451,7 +525,7 @@ function initUi() {
             ? viewportRatio.toFixed(3)
             : '';
 
-        return (mode ? `mode: ${mode}` : 'screenshot') + (ratio ? `, ratio: ${ratio}` : '');
+        return /fullpage/i.test(mode) ? 'Full page' : 'Visible area';
     }
 
     function makeScreenshotButton({ boxEl, imgEl, metaText, titleText }) {
@@ -884,9 +958,10 @@ function initUi() {
                     }
                 }
 
+                if (runBtn.disabled) return;
                 runScanFromUi().catch((e) => {
-                    out.textContent = String(e && e.stack ? e.stack : e);
-                    setStatus('Failed');
+                    setBusy(false);
+                    showError(e);
                 });
             } catch (e) {
                 console.warn('[A11Y] failed to handle shortcut run message', e);
@@ -951,8 +1026,61 @@ function initUi() {
         if (newSessionBtn) newSessionBtn.disabled = !has;
     }
 
-    function setStatus(msg) {
+    // The status line, and what it says in colour and icon too: busy (a
+    // scan running), ok, error, or plain.
+    function setStatus(msg, state) {
         statusEl.textContent = msg || '';
+        const statusBar = document.getElementById('statusBar');
+        if (statusBar) statusBar.dataset.state = msg ? (state || 'info') : 'idle';
+    }
+
+    function setBusy(busy) {
+        runBtn.disabled = !!busy;
+        runBtn.classList.toggle('is-busy', !!busy);
+        runBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+        document.getElementById('panel-results')?.classList.toggle('is-scanning', !!busy);
+        const text = runBtn.querySelector('.btn-scan-text');
+        if (text) text.textContent = busy ? 'Scanning…' : 'Scan page';
+    }
+
+    // Results shows its empty state until there is something to show.
+    const resultsEmpty = document.getElementById('resultsEmpty');
+    function syncResultsEmpty() {
+        const has = !!(out && (out.childElementCount || out.textContent.trim()));
+        if (resultsEmpty) resultsEmpty.hidden = has;
+        if (out) out.hidden = !has;
+    }
+    if (out && typeof MutationObserver === 'function') {
+        new MutationObserver(syncResultsEmpty).observe(out, { childList: true, characterData: true, subtree: false });
+    }
+    syncResultsEmpty();
+
+    // A failure, said plainly, with the technical detail folded under it.
+    function showError(e) {
+        const detail = String(e && e.stack ? e.stack : e);
+        const firstLine = String(e && e.message ? e.message : detail).split('\n')[0];
+        out.textContent = '';
+        out.classList.add('out-as-html');
+        const box = document.createElement('div');
+        box.className = 'error-box';
+        const title = document.createElement('p');
+        title.className = 'error-box-title';
+        title.textContent = 'The scan could not finish';
+        const msg = document.createElement('p');
+        msg.className = 'error-box-text';
+        msg.textContent = /Cannot access|chrome:\/\/|cannot be scripted|extensions gallery|about:/i.test(detail)
+            ? 'The browser does not let extensions read this page (a browser or store page). Open a website and scan again.'
+            : firstLine;
+        const more = document.createElement('details');
+        const sum = document.createElement('summary');
+        sum.textContent = 'Technical details';
+        const pre = document.createElement('pre');
+        pre.textContent = detail;
+        more.append(sum, pre);
+        box.append(title, msg, more);
+        out.appendChild(box);
+        setStatus('The scan failed.', 'error');
+        selectTab('results');
     }
 
     // The extension scans with surea11y, in English: the panel offers no
@@ -1202,10 +1330,13 @@ function initUi() {
         // "Don't check WCAG" and no standard: nothing to check against, and
         // the scan would check WCAG 2.2 AA after all.
         if (!selectedProfiles().length) {
-            setStatus('Choose a WCAG level or a standard to check against.');
+            setStatus('Choose a WCAG level or a standard to check against.', 'error');
+            selectTab('settings');
             return;
         }
-        setStatus('Running accessibility scan...');
+        setStatus('Scanning the page…', 'busy');
+        setBusy(true);
+        selectTab('results');
 
         let didAutoInjectCustomCss = false;
         let tabForCleanup = null;
@@ -1418,17 +1549,13 @@ function initUi() {
             clearScreenshotDialogItems();
             ISSUES_TABLE.renderInto(out, scanObj, { enableDialogs: true });
 
-            const footer = document.createElement('div');
-            footer.className = 'muted muted-footnote';
-            footer.textContent =
-                `Screenshot captured: ${res.screenshot ? 'yes' : 'no'}, viewportRatio: ${res.viewportRatio ?? '(none)'}`;
-            out.appendChild(footer);
-
-            setStatus(`Done. This session has ${count} ${count === 1 ? 'scan' : 'scans'}.`);
+            const fails = failingCountOf(scanObj);
+            setStatus(`Scan done: ${fails ? `${fails} ${fails === 1 ? 'failure' : 'failures'}` : 'no failures'}. This session has ${count} ${count === 1 ? 'scan' : 'scans'}.`, fails ? 'info' : 'ok');
         } catch (e) {
-            out.textContent = String(e && e.stack ? e.stack : e);
-            setStatus('Failed');
+            showError(e);
         } finally {
+            setBusy(false);
+            refreshTargetPage();
             if (didAutoInjectCustomCss && tabForCleanup && tabForCleanup.id) {
                 try {
                     await removeCustomCss(tabForCleanup.id);
@@ -1441,10 +1568,18 @@ function initUi() {
         }
     }
 
+    // Enter in the label field scans, as a form's submit would.
+    labelInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && !runBtn.disabled) {
+            e.preventDefault();
+            runBtn.click();
+        }
+    });
+
     runBtn.addEventListener('click', () => {
         runScanFromUi().catch((e) => {
-            out.textContent = String(e && e.stack ? e.stack : e);
-            setStatus('Failed');
+            setBusy(false);
+            showError(e);
         });
     });
 
@@ -1511,7 +1646,7 @@ function initUi() {
 
             // Optional header line per scan
             const header = document.createElement('div');
-            header.className = 'muted muted-block';
+            header.className = 'scan-heading';
 
             const label = scan.label ? String(scan.label) : '';
             const url = scan.url ? String(scan.url) : '';
@@ -1519,12 +1654,17 @@ function initUi() {
             // Every profile it checked against: "WCAG 2.2 AA + WAI-ARIA 1.2".
             const targetLabel = String(globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel(scan) || '');
 
-            header.textContent =
-                `Scan ${i + 1}/${scans.length}`
-                + (label ? `, ${label}` : '')
-                + (targetLabel ? `, ${targetLabel}` : '')
-                + (scanId ? `, id: ${scanId}` : '')
-                + (url ? `, ${url}` : '');
+            const num = document.createElement('span');
+            num.className = 'scan-heading-num';
+            num.textContent = `${i + 1}/${scans.length}`;
+            const name = document.createElement('span');
+            name.className = 'scan-heading-name';
+            name.textContent = label || url || `Scan ${i + 1}`;
+            const meta = document.createElement('span');
+            meta.className = 'scan-heading-meta';
+            meta.textContent = [label ? url : '', targetLabel].filter(Boolean).join(' · ');
+            if (scanId) header.dataset.scanId = scanId;
+            header.append(num, name, meta);
 
             out.appendChild(header);
 
@@ -1558,9 +1698,7 @@ function initUi() {
                     box.style.setProperty('--shot-ratio', `${ratio} / 1`);
                 }
 
-                const metaText =
-                    (shot && shot.mode ? `mode: ${String(shot.mode)}` : 'screenshot') +
-                    (ratio ? `, ratio: ${ratio.toFixed(3)}` : '');
+                const metaText = /fullpage/i.test(String(shot && shot.mode || '')) ? 'Full page' : 'Visible area';
 
                 const clickableBox = makeScreenshotButton({
                     boxEl: box,
@@ -1573,10 +1711,7 @@ function initUi() {
 
                 const cap = document.createElement('figcaption');
                 cap.className = 'shotMeta';
-                const mode = shot && shot.mode ? String(shot.mode) : '';
-                cap.textContent =
-                    (mode ? `mode: ${mode}` : 'screenshot')
-                    + (ratio ? `, ratio: ${ratio.toFixed(3)}` : '');
+                cap.textContent = metaText;
 
                 fig.appendChild(cap);
 
@@ -1631,8 +1766,12 @@ function initUi() {
         meta.className = 'session-item-meta';
         const fails = failingCountOf(scan);
         const time = new Date(record.addedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        meta.textContent = [scan && scan.label && scan.url ? scan.url : '', `${fails} failing`, time].filter(Boolean).join(' · ');
+        meta.textContent = [scan && scan.label && scan.url ? scan.url : '', time].filter(Boolean).join(' · ');
         text.append(name, meta);
+
+        const badge = document.createElement('span');
+        badge.className = 'session-item-badge' + (fails ? ' is-fail' : ' is-ok');
+        badge.textContent = fails ? `${fails} ${fails === 1 ? 'failure' : 'failures'}` : 'No failures';
 
         const actions = document.createElement('span');
         actions.className = 'session-item-actions';
@@ -1640,17 +1779,17 @@ function initUi() {
         show.type = 'button';
         show.className = 'btn btn-small';
         show.dataset.action = 'show';
-        show.textContent = 'Show';
-        show.setAttribute('aria-label', `Show ${title}`);
+        show.textContent = 'View';
+        show.setAttribute('aria-label', `View ${title}`);
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'btn btn-small';
+        remove.className = 'btn btn-small btn-ghost';
         remove.dataset.action = 'remove';
         remove.textContent = 'Remove';
         remove.setAttribute('aria-label', `Remove ${title}`);
         actions.append(show, remove);
 
-        li.append(text, actions);
+        li.append(badge, text, actions);
         return li;
     }
 
@@ -1658,7 +1797,10 @@ function initUi() {
     async function renderSessionList() {
         const records = await scanSession.list();
         const n = records.length;
-        if (sessionCountEl) sessionCountEl.textContent = n ? `(${n} ${n === 1 ? 'scan' : 'scans'})` : '';
+        if (sessionCountEl) {
+            sessionCountEl.textContent = n ? String(n) : '';
+            sessionCountEl.hidden = !n;
+        }
         if (sessionEmptyEl) sessionEmptyEl.hidden = n > 0;
         if (sessionListEl) {
             sessionListEl.hidden = !n;
@@ -1680,6 +1822,7 @@ function initUi() {
         if (btn.dataset.action === 'show') {
             renderScansView([record.scan], [record.scanId]);
             setStatus(`Showing ${scanTitleOf(record.scan)}.`);
+            selectTab('results');
             return;
         }
         // Removed: focus goes to the scan after it, else before it, else the
@@ -1713,6 +1856,7 @@ function initUi() {
         if (!records.length) return;
         renderScansView(records.map((r) => r.scan), records.map((r) => r.scanId));
         setStatus(`Showing all ${records.length} scans.`);
+        selectTab('results');
     });
 
     downloadBtn.addEventListener('click', async () => {
@@ -1720,7 +1864,7 @@ function initUi() {
         if (!records.length) return;
         downloadJson(sessionFileName(), buildSessionPayload(records.map((r) => r.scan)));
         await scanSession.markShared();
-        setStatus(`Downloaded the session: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}. Open the file in the lab's Open report.`);
+        setStatus(`Downloaded the session: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}. Open the file in the lab's Open report.`, 'ok');
     });
 
     // Whether the lab answers: it serves the page the session opens in.
@@ -1736,10 +1880,10 @@ function initUi() {
     openInLabBtn?.addEventListener('click', async () => {
         const records = await scanSession.list();
         if (!records.length) return;
-        setStatus('Opening in the lab...');
+        setStatus('Opening in the lab…', 'busy');
         try {
             if (!(await labIsRunning())) {
-                setStatus(`The lab is not running at ${SERVER_BASE}. Start it and try again, or download the session and open the file in the lab later.`);
+                setStatus(`The lab is not running at ${SERVER_BASE}. Start it and try again, or download the session and open the file in the lab later.`, 'error');
                 return;
             }
             const res = await runtimeSendMessage({
@@ -1749,9 +1893,9 @@ function initUi() {
             });
             if (!res || !res.ok) throw new Error(res && res.error ? res.error : 'the lab did not take it');
             await scanSession.markShared();
-            setStatus(`Opened in the lab: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}, ready in its Open report tab.`);
+            setStatus(`Opened in the lab: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}, ready in its Open report tab.`, 'ok');
         } catch (e) {
-            setStatus(`Could not open it in the lab (${String(e && e.message ? e.message : e)}). Download the session instead.`);
+            setStatus(`Could not open it in the lab (${String(e && e.message ? e.message : e)}). Download the session instead.`, 'error');
         }
     });
 

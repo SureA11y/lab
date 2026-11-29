@@ -126,6 +126,15 @@
         return '<span class="result-glyph result-glyph--' + g.cls + sm + '" aria-hidden="true">' + g.glyph + '</span>';
     }
 
+    // A finding's impact as a pill: the word, in the impact's colour, never
+    // the colour alone. Unknown impacts get no pill.
+    const IMPACT_LABELS = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor', info: 'Info' };
+    function impactPillHtml(impact) {
+        const key = String(impact || '').toLowerCase();
+        if (!IMPACT_LABELS[key]) return '';
+        return '<span class="impact-pill impact-pill--' + key + '">' + IMPACT_LABELS[key] + '</span>';
+    }
+
     function getFindings(scan) {
         return Array.isArray(scan?.canonical?.findings) ? scan.canonical.findings : [];
     }
@@ -407,7 +416,8 @@
 
     function buildHelpLinkHtml(issue) {
         return issue?.helpUrl
-            ? '<a href="' + escapeAttr(issue.helpUrl) + '" target="_blank" rel="noreferrer">details</a>'
+            ? '<a class="issue-learn" href="' + escapeAttr(issue.helpUrl) + '" target="_blank" rel="noreferrer">Learn more' +
+              '<span class="visually-hidden"> about ' + escapeHtml(issue.id || 'this rule') + ' (opens in a new tab)</span></a>'
             : '';
     }
 
@@ -913,8 +923,9 @@
         const closeAriaLabel = 'Close review guidance for ' + ruleLabel;
 
         return (
-            '<div class="instances-meta">' + escapeHtml(shortLabel) + '</div>' +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">details</button>' +
+            impactPillHtml(impact) +
+            '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>' +
+            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">Details</button>' +
             '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
             '<div class="src-dialog-header">' +
             '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
@@ -951,9 +962,12 @@
 
         const instanceLabel = type === 'fail' ? 'occurrence' : 'instance';
 
+        const countHtml = impactPillHtml(impact) +
+            '<span class="instances-meta">' + nodeCount + ' ' + (nodeCount === 1 ? 'element' : 'elements') + '</span>';
+
         // Minimal mode: just show the count, no dialogs
         if (!enableDialogs) {
-            return '<span class="instances-meta">' + nodeCount + ' ' + impact + '</span>';
+            return countHtml;
         }
 
         // Dialog mode (matches your app behavior closely)
@@ -966,8 +980,8 @@
         const closeAriaLabel = 'Close details for ' + ruleLabel;
 
         return (
-            '<div class="instances-meta">' + nodeCount + ' ' + impact + '</div>' +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">details</button>' +
+            countHtml +
+            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">Details</button>' +
             '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
             '<div class="src-dialog-header">' +
             '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
@@ -1008,18 +1022,22 @@
             reviewHints: issue.reviewHints
         });
 
-        // The roles keep the cells a table to a screen reader when a narrow
-        // panel lays the rows out as cards (see .issues-table in ui.css).
+        // The roles keep the cells a table to a screen reader while the rows
+        // are laid out as cards (see .issues-table in ui.css).
         return (
             '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '">' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
-            '<td role="cell" class="issue-status ' + escapeAttr(impactClass) + '">' + instancesCell + '</td>' +
-            '<td role="cell">' +
-            // The groups are a block of their own, so no line break after them.
+            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + instancesCell + '</td>' +
+            '<td role="cell" class="issue-main">' +
+            '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
+            // The groups are a block of their own.
             groupedTagsHtml +
-            withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) +
-            (issue.id ? '<br />Rule: ' + escapeHtml(issue.id) : '') +
-            (helpLink ? ' (' + helpLink + ')' : '') +
+            (issue.id || helpLink
+                ? '<p class="issue-rule">' +
+                  (issue.id ? '<span>Rule: <code>' + escapeHtml(issue.id) + '</code></span>' : '') +
+                  (helpLink ? ' ' + helpLink : '') +
+                  '</p>'
+                : '') +
             '</td>' +
             '</tr>'
         );
@@ -1036,8 +1054,8 @@
             '</colgroup>' +
             '<thead role="rowgroup"><tr role="row">' +
             '<th role="columnheader" scope="col" class="issue-status">Status</th>' +
-            '<th role="columnheader" scope="col" class="issue-status">Issues</th>' +
-            '<th role="columnheader" scope="col">Description</th>' +
+            '<th role="columnheader" scope="col" class="issue-status">Elements</th>' +
+            '<th role="columnheader" scope="col">Finding</th>' +
             '</tr></thead>' +
             '<tbody role="rowgroup">' + (bodyHtml || '') + '</tbody>' +
             '</table>' +
@@ -1048,7 +1066,9 @@
     function buildIssuesTableHtml({ fail, cantTell }, { index, label }, options) {
         const hasAny = (fail && fail.length) || (cantTell && cantTell.length);
         if (!hasAny) {
-            return '<div class="no-results">No accessibility violations detected for the selected filters or rules.</div>';
+            return '<div class="no-results">' + resultGlyphHtml('pass') +
+                '<div><p class="no-results-title">No failures and nothing to review</p>' +
+                '<p class="no-results-text">Automated checks cover only part of WCAG: check the rest of this page by hand.</p></div></div>';
         }
 
         const enableDialogs = !!options?.enableDialogs;
@@ -1069,36 +1089,118 @@
         });
     }
 
-    // Summary line shown above each results table: fail / can't tell / pass counts,
-    // mirroring the app's per-scan `.stream-counts` header. Counts come straight from
-    // canonical.findings (same source the app uses), falling back to any summary counts
-    // carried on the scan when canonical is absent.
-    function buildScanSummaryLineHtml(scan) {
-        const findings = Array.isArray(scan?.canonical?.findings) ? scan.canonical.findings : [];
-
-        const failCanonical = findings.length ? findings.filter(f => f?.outcome === 'fail').length : null;
-        const cantTellCanonical = findings.length ? findings.filter(f => f?.outcome === 'cantTell').length : null;
-        const passCanonical = findings.length ? findings.filter(f => f?.outcome === 'pass').length : null;
-
+    // The scan at a glance, above its findings: what it checked against,
+    // the three counts as tiles, the failures by impact as a bar, and a
+    // filter for the findings below. As the summary line, counts come from
+    // canonical.findings, else from the scan's own summary.
+    let overviewCount = 0;
+    function scanCounts(scan) {
+        const findings = getFindings(scan);
         const s = scan?.summary || {};
-        const fail = (failCanonical !== null) ? failCanonical : (s.failCount ?? 0);
-        const cantTell = (cantTellCanonical !== null) ? cantTellCanonical : (s.reviewCount ?? 0);
-        const pass = (passCanonical !== null) ? passCanonical : (s.passesCount ?? 0);
+        const count = (o, fallback) => (findings.length ? findings.filter((f) => f?.outcome === o).length : (fallback ?? 0));
+        return {
+            fail: count('fail', s.failCount),
+            cantTell: count('cantTell', s.reviewCount),
+            pass: count('pass', s.passesCount)
+        };
+    }
 
-        const bits = [];
-        // Every profile it checked against: "WCAG 2.2 AA + WAI-ARIA 1.2".
-        const profilesLabel = globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel(scan);
-        if (profilesLabel) bits.push(String(profilesLabel));
-        if (scan?.context) bits.push('Context: ' + scan.context);
-        const prefix = bits.length ? (escapeHtml(bits.join(' · ')) + ': ') : '';
-
+    // The share of checked criteria that passed, as a ring: a fact about
+    // this scan, not a score, and never a claim that the page conforms.
+    function ringHtml({ fail, cantTell, pass }) {
+        const total = fail + cantTell + pass;
+        if (!total) return '';
+        const r = 26, c = 2 * Math.PI * r;
+        const seg = (n) => (n / total) * c;
+        const arc = (cls, len, offset) => len > 0
+            ? '<circle class="ring-arc ring-arc--' + cls + '" cx="32" cy="32" r="' + r + '" stroke-dasharray="' +
+              len.toFixed(2) + ' ' + (c - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>'
+            : '';
+        const pPass = seg(pass), pReview = seg(cantTell), pFail = seg(fail);
         return (
-            '<div class="stream-counts">' + prefix +
-            '<span class="stream-fail">' + resultGlyphHtml('fail', 'sm') + ' ' + (fail || 0) + ' fail</span>, ' +
-            '<span class="stream-cantTell">' + resultGlyphHtml('cantTell', 'sm') + ' ' + (cantTell || 0) + ' can\'t tell</span>, ' +
-            '<span class="stream-pass">' + resultGlyphHtml('pass', 'sm') + ' ' + (pass || 0) + ' pass</span>' +
+            '<div class="ring" role="img" aria-label="' + pass + ' of ' + total + ' checked criteria passed">' +
+            '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+            '<circle class="ring-track" cx="32" cy="32" r="' + r + '"/>' +
+            '<g transform="rotate(-90 32 32)">' +
+            arc('pass', pPass, 0) + arc('cantTell', pReview, pPass) + arc('fail', pFail, pPass + pReview) +
+            '</g></svg>' +
+            '<span class="ring-text" aria-hidden="true"><span class="ring-value">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
+            '<span class="ring-label">passed</span></span>' +
             '</div>'
         );
+    }
+
+    function buildScanOverviewHtml(scan, { fail, cantTell }) {
+        const counts = scanCounts(scan);
+        overviewCount += 1;
+        const id = 'ov' + overviewCount;
+        const profilesLabel = globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel(scan);
+        const tile = (key, n, label, glyph) =>
+            '<div class="stat-tile stat-tile--' + key + (n ? '' : ' is-zero') + '">' +
+            '<span class="stat-tile-head">' + resultGlyphHtml(glyph, 'sm') + '<span class="stat-tile-label">' + label + '</span></span>' +
+            '<span class="stat-tile-value">' + n + '</span>' +
+            '</div>';
+
+        // Failures by impact: each impact's share of the failing findings.
+        const byImpact = new Map();
+        for (const r of fail || []) {
+            const k = IMPACT_LABELS[r?.impact] ? r.impact : 'other';
+            byImpact.set(k, (byImpact.get(k) || 0) + 1);
+        }
+        const totalFail = (fail || []).length;
+        const order = ['critical', 'serious', 'moderate', 'minor', 'info', 'other'];
+        const severityHtml = totalFail
+            ? '<div class="severity">' +
+              '<div class="severity-bar" aria-hidden="true">' +
+              order.filter((k) => byImpact.get(k)).map((k) =>
+                  '<span class="severity-seg severity-seg--' + k + '" style="flex-grow:' + byImpact.get(k) + '"></span>').join('') +
+              '</div>' +
+              '<ul class="severity-legend" aria-label="Failures by impact">' +
+              order.filter((k) => byImpact.get(k)).map((k) =>
+                  '<li><span class="severity-dot severity-seg--' + k + '" aria-hidden="true"></span>' +
+                  byImpact.get(k) + ' ' + escapeHtml((IMPACT_LABELS[k] || 'Other').toLowerCase()) + '</li>').join('') +
+              '</ul></div>'
+            : '';
+
+        const nFail = (fail || []).length;
+        const nReview = (cantTell || []).length;
+        const filterHtml = (nFail && nReview)
+            ? '<div class="results-filter" role="group" aria-label="Show findings">' +
+              '<button type="button" class="seg" data-filter="all" aria-pressed="true">All <span class="seg-count">' + (nFail + nReview) + '</span></button>' +
+              '<button type="button" class="seg" data-filter="fail" aria-pressed="false">Failures <span class="seg-count">' + nFail + '</span></button>' +
+              '<button type="button" class="seg" data-filter="cantTell" aria-pressed="false">Needs review <span class="seg-count">' + nReview + '</span></button>' +
+              '</div>'
+            : '';
+
+        return (
+            '<section class="scan-overview" aria-labelledby="' + id + '-title">' +
+            '<div class="scan-overview-head">' +
+            '<h2 class="scan-overview-title" id="' + id + '-title">Summary</h2>' +
+            (profilesLabel ? '<span class="scan-overview-profile">' + escapeHtml(String(profilesLabel)) + '</span>' : '') +
+            (scan?.context ? '<span class="scan-overview-profile">Within ' + escapeHtml(scan.context) + '</span>' : '') +
+            '</div>' +
+            '<div class="overview-grid">' + ringHtml(counts) +
+            '<div class="stat-tiles">' +
+            tile('fail', counts.fail, 'Failures', 'fail') +
+            tile('cantTell', counts.cantTell, 'Needs review', 'cantTell') +
+            tile('pass', counts.pass, 'Passed', 'pass') +
+            '</div></div>' +
+            severityHtml +
+            '</section>' +
+            filterHtml
+        );
+    }
+
+    function applyResultsFilter(btn) {
+        const group = btn.closest('.results-filter');
+        if (!group) return;
+        const value = btn.getAttribute('data-filter') || 'all';
+        group.querySelectorAll('button[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        // The table it filters is the next one after it.
+        let el = group.nextElementSibling;
+        while (el && !el.classList.contains('table-container') && !el.querySelector?.('.table-container')) el = el.nextElementSibling;
+        const container = el && (el.classList.contains('table-container') ? el : el.querySelector('.table-container'));
+        if (container) container.setAttribute('data-filter', value);
     }
 
     // Notes on what a scan could not see on the page (a hook the page's own
@@ -1202,7 +1304,7 @@
         const hasRequirements = getFindings(scan).length > 0;
 
         outEl.innerHTML =
-            buildScanSummaryLineHtml(scan) +
+            buildScanOverviewHtml(scan, { fail, cantTell }) +
             buildScanNoticesHtml(scan) +
             (hasRequirements || !bestPractices
                 ? buildIssuesTableHtml(
@@ -1236,6 +1338,12 @@
                             }
                             dlg.querySelector('.src-dialog-body')?.scrollTo({ top: 0 });
                         }
+                        return;
+                    }
+
+                    const filterBtn = event.target.closest('.results-filter button[data-filter]');
+                    if (filterBtn) {
+                        applyResultsFilter(filterBtn);
                         return;
                     }
 
