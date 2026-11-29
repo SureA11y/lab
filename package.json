@@ -25,6 +25,7 @@
     "build:action-docs": "node src/js/generate-action-docs.cjs.js",
     "build:showcase": "node src/scripts/showcase.js",
     "visual:diff": "node src/scripts/visual-diff.js",
+    "i18n:check": "node src/scripts/i18n-check.js",
     "dev:server": "nodemon server.js",
     "start:server": "node server.js",
     "dev": "node src/scripts/launch.js dev",
