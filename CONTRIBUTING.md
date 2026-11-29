@@ -48,6 +48,20 @@ A change comes with tests for what it changes, and the whole suite passes.
 For a change to the app, check it in a browser too: the tests do not see
 layout, focus or what a screen reader announces.
 
+For a change to how the app looks, or to its CSS, see what it changed:
+
+```bash
+npm run visual:diff          # the working tree against HEAD
+npm run visual:diff -- main  # against another branch or commit
+```
+
+It captures every view and dialog of the app (light, dark, phone width,
+forced colours) and the exported report, at both versions, on this machine,
+and lists the views that differ; `dist/visual-diff/index.html` shows each one
+before, after, and where it changed. A refactor should change nothing; a
+design change, only the views it meant to. `--fail` exits 1 when anything
+differs. It takes a few minutes.
+
 ## How the code is organised
 
 | Folder | What lives there | Loads as |
