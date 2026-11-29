@@ -392,7 +392,10 @@ function visualStructureInPage(max) {
         const cells = rows.map((r) => [...r.children].filter(shown));
         const n = cells[0].length;
         if (n < 2 || n > 8 || !cells.every((c) => c.length === n)) continue;
-        if (cells.some((c) => c.some((x) => x.querySelector('p, h1, h2, h3, h4, h5, h6, img, input, button') || String(x.innerText).length > 80))) continue;
+        // A cell that is or holds a control, an image or a block of text: a
+        // form's rows (a radio and its label), cards or panels, not a table.
+        const CONTROL = 'input, select, textarea, button, label, img, p, h1, h2, h3, h4, h5, h6';
+        if (el.closest('fieldset') || cells.some((c) => c.some((x) => x.matches(CONTROL) || x.querySelector(CONTROL) || String(x.innerText).length > 80))) continue;
         const lefts = (c) => c.map((x) => Math.round(x.getBoundingClientRect().left));
         const first = lefts(cells[0]);
         if (!cells.every((c) => lefts(c).every((l, i) => Math.abs(l - first[i]) <= 3))) continue;

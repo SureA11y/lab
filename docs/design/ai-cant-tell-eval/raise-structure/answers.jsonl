@@ -1,0 +1,1 @@
+{"id":"q151","verdict":"fail","confidence":0.95,"rationale":"Four fruit items each start with a star and are separated only by <br> inside <main>, with no ul/ol/li or list role, so screen readers are not told it is a list or how many items it has.","quote":"* apple"}

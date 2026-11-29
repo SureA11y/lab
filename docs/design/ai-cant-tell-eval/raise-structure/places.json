@@ -1,0 +1,238 @@
+[
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/lists-list-not-marked-up-as-a-list.html",
+  "selector": "body > main",
+  "status": "raised",
+  "facts": {
+   "kind": "text-list",
+   "items": [
+    "* apple",
+    "* orange",
+    "* banana",
+    "* pear"
+   ],
+   "markup": "main > br > br > br"
+  },
+  "droppedByFix": false
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/error-message/legend/index.html",
+  "selector": "body > div > fieldset > div:nth-of-type(2)",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "British"
+    ],
+    [
+     "",
+     "Irish"
+    ],
+    [
+     "",
+     "Citizen of another country"
+    ]
+   ],
+   "rowCount": 3,
+   "columns": 2,
+   "markup": "div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/radios/error/index.html",
+  "selector": "body > div > fieldset > div",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "England"
+    ],
+    [
+     "",
+     "Scotland"
+    ],
+    [
+     "",
+     "Wales"
+    ],
+    [
+     "",
+     "Northern Ireland"
+    ]
+   ],
+   "rowCount": 4,
+   "columns": 2,
+   "markup": "div > div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/checkboxes/default/index.html",
+  "selector": "body > div > fieldset > div:nth-of-type(2)",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "Waste from animal carcasses"
+    ],
+    [
+     "",
+     "Waste from mines or quarries"
+    ],
+    [
+     "",
+     "Farm or agricultural waste"
+    ]
+   ],
+   "rowCount": 3,
+   "columns": 2,
+   "markup": "div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/checkboxes/small/index.html",
+  "selector": "body > div > fieldset > div",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "HM Revenue and Customs (HMRC)"
+    ],
+    [
+     "",
+     "Employment Tribunal"
+    ],
+    [
+     "",
+     "Ministry of Defence"
+    ],
+    [
+     "",
+     "Department for Transport"
+    ]
+   ],
+   "rowCount": 4,
+   "columns": 2,
+   "markup": "div > div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/checkboxes/without-heading/index.html",
+  "selector": "body > div > fieldset > div:nth-of-type(2)",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "Waste from animal carcasses"
+    ],
+    [
+     "",
+     "Waste from mines or quarries"
+    ],
+    [
+     "",
+     "Farm or agricultural waste"
+    ]
+   ],
+   "rowCount": 3,
+   "columns": 2,
+   "markup": "div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/radios/default/index.html",
+  "selector": "body > div > fieldset > div",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "England"
+    ],
+    [
+     "",
+     "Scotland"
+    ],
+    [
+     "",
+     "Wales"
+    ],
+    [
+     "",
+     "Northern Ireland"
+    ]
+   ],
+   "rowCount": 4,
+   "columns": 2,
+   "markup": "div > div > div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/radios/small/index.html",
+  "selector": "body > div > fieldset > div",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "Monthly"
+    ],
+    [
+     "",
+     "Yearly"
+    ]
+   ],
+   "rowCount": 2,
+   "columns": 2,
+   "markup": "div > div > div"
+  },
+  "droppedByFix": true
+ },
+ {
+  "page": "https://design-system.service.gov.uk/components/radios/without-heading/index.html",
+  "selector": "body > div > fieldset > div",
+  "status": "unresolved",
+  "facts": {
+   "kind": "grid",
+   "rows": [
+    [
+     "",
+     "England"
+    ],
+    [
+     "",
+     "Scotland"
+    ],
+    [
+     "",
+     "Wales"
+    ],
+    [
+     "",
+     "Northern Ireland"
+    ]
+   ],
+   "rowCount": 4,
+   "columns": 2,
+   "markup": "div > div > div > div > div"
+  },
+  "droppedByFix": true
+ }
+]

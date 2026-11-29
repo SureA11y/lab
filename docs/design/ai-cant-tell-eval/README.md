@@ -1316,3 +1316,42 @@ pictures; [new-hosts/](new-hosts/).
   (raised items now left out of it: they have their own rule).
 - gov.wales and europa.eu gave no 3.1.2 raise: their language changes are
   marked.
+
+## Phase 2: 1.3.1 structure shown only visually; the first group done (2026-11-29)
+
+The fourth criterion (`raise: ["1.3.1"]`; `"reading"` now holds the whole
+first group: 3.1.2, 1.3.3, 3.3.2, 1.3.1). The finder
+(`visualStructureInPage`) picks lists made of text (lines split by `<br>`,
+or sibling paragraphs, two or more starting with a bullet, dash, star,
+number or emoji) and grids of boxes laid out like a table (two or more rows
+of the same number of short cells whose left edges line up), none marked up
+as a list or table, outside navigation, headers, footers and forms.
+
+**The demo** gains a visual-structure page: steps as numbered paragraphs, a
+"•" list in `<br>` lines, a price grid of boxes (raise), and a dialogue of
+dash-led lines (not; a first twin, a grid of product cards, was dropped as
+ambiguous: six products in boxes can be read as a list). All 4 as
+expected; the demo is **177 of 177**.
+
+**Real pages** (`examples/specs/ai-raise-structure.spec.json`, the 210
+pages; [raise-structure/](raise-structure/)): 9 places. 8 were the GOV.UK
+Design System's radio and checkbox groups, read as grids (each row an input
+and its label: the finder checked inside each cell, not the cell itself).
+Fixed (a cell that is or holds a control, or a grid in a fieldset, is not a
+table), checked on those pages (none picked now) and GOV.UK's list page
+(still picked); the fix drops only those 8, so the run was not repeated.
+The one left, GOV.UK's "list not marked up as a list" ("* apple" lines
+split by `<br>`), labelled fail: **raised, real**, quoted. GOV.UK's table
+pages are tables, which phase 1's checks cover.
+
+**The first group, together** (labels by the assistant, before the answers):
+
+| Criterion | Demo | Real places | Raised and real | Raised, not real | Real, not raised | Open |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1.2 language of parts | 6 of 6 | 39 + 4 (new hosts) | 4 | 0 | 0 | 0 |
+| 1.3.3 sensory characteristics | 6 of 6 | 11 + 1 | 0 | 1 (UW's CAPTCHA, a judgement) | 0 | 0 |
+| 3.3.2 format instructions | 4 of 4 | 14 | 4 | 0 | 0 | 1 |
+| 1.3.1 structure shown only visually | 4 of 4 | 1 | 1 | 0 | 0 | 0 |
+
+9 raised on real pages, 8 real; none of the trust counts (30 raised items
+per criterion) is near; problems the finders never pick are not counted.

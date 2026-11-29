@@ -22,8 +22,10 @@ Read, in this order:
 
 ## State (2026-11-29)
 
-Everything is committed and pushed (last code change: `a383671`, 1.3.1's
-finder). **The user allowed five more hosts on 2026-11-29**
+Everything is committed and pushed (last code change: 1.3.1's finder
+fixed on real pages). **Phase 2's first group is done** (3.1.2, 1.3.3,
+3.3.2, 1.3.1; eval README, "the first group done", with a table of all
+four). **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
 21 of 22 labelled media and raised questions agree there; the Mars demo
@@ -35,9 +37,9 @@ section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
 places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
 CAPTCHA instruction). **3.3.2 is built** (demo 4 of 4; real pages: 14
 fields, 4 raised, all real, 9 rightly not, 1 open). **1.3.1 is built**
-(demo 4 of 4; demo 177 of 177); its real-page run
-(`ai-raise-structure.spec.json`, 210 pages) is the next thing to label and
-score.
+(demo 4 of 4; demo 177 of 177; real pages: 9 places, 8 of them radio
+groups read as grids, fixed; the one left, GOV.UK's text list, raised and
+real).
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
@@ -200,44 +202,15 @@ towards nothing until a person confirms; the AI only flags, never passes).
    - **3.3.2: built and measured** (eval README, "Phase 2: 3.3.2";
      `raise-format/`). Its finder never sends a field's value; WAI's
      filled-in expiry field shows the cost (left open).
-   - **Next: 1.3.1 structure shown only visually**, the last of the first
-     group (`GROUP_READING`). Follow 3.3.2, the closest model:
-     `formatInstructionsInPage` and the `3.3.2` entry of `RAISE` in
-     `raise.js`, `examples/demo-site/ai/format.html`,
-     `examples/specs/ai-raise-format.spec.json`, the browser test "the
-     format-instructions finder…", the run folder `raise-format/`. Steps:
-     1. **Read first:** the roadmap's table row for 1.3.1, and what phase 1
-        already asks: `p-as-heading` (a bold paragraph as a heading) and
-        `table-fake-caption`/`td-has-header` (tables without headers) are
-        engine checks the AI already answers; 1.3.1's finder must not ask
-        the same places again (skip elements the scan already reported for
-        those checks, or leave headings out and start with lists and
-        tables).
-     2. **The finder** (read only, bounded): lists made of text ("•", "-",
-        "1." or emoji at the start of consecutive paragraphs or `<br>`
-        lines, not in a `<ul>`/`<ol>`); grids of `<div>`s laid out like a
-        table (rows of the same number of cells, aligned), not a `<table>`
-        or `role=table`/`grid`; maybe blocks of bold or large text over a
-        section, not headings, only where `p-as-heading` did not fire.
-        Facts: the text lines, what makes it look structured (markers, the
-        cells' positions), and how it is marked up (tags, roles). The
-        question quotes the first item or row.
-     3. **A demo page** with planted problems and clean twins (a "•" list
-        in paragraphs and the same as a `<ul>`; a div grid of prices and
-        the same as a `<table>`), expected answers, a browser test of the
-        finder, the demo preview, blind answers for new prompts only,
-        `ai-demo-score.js` (the demo is 171 of 171 now).
-     4. **Real pages:** a spec like `ai-raise-format.spec.json` with
-        `"raise": ["1.3.1"]`; label every place before reading answers;
-        blind answers; a run folder `raise-structure/`; the eval README,
-        the user guide's "Raised by the AI", here. GOV.UK's audit has
-        pages on lists and tables made of plain boxes, good real fails.
-     Expect the first real run to pick too much or too little, as each
-     finder so far did; each fix with a browser test case.
-   - **After the first group:** report to the user (what each of the four
-     criteria raised, real and not), and ask before the next group
-     (roadmap: 2.4.10 and 3.1.3 to 3.1.5 with an AAA profile; or pages
-     compared within a run, group 2).
+   - **1.3.1: built and measured** (eval README; `raise-structure/`).
+   - **The first group is done: report to the user and ask before the next
+     group** (the eval README's table of the four criteria). The roadmap's
+     next candidates: 2.4.10 section headings and 3.1.3 to 3.1.5 (unusual
+     words, abbreviations, reading level) with an AAA profile; or group 2,
+     pages compared within a run (3.2.3 consistent navigation, 3.2.4
+     consistent identification, 3.2.6 consistent help, 2.4.5 multiple
+     ways). Without the user's answer, go on with polish (item 4) and more
+     raised items for trust on the allowed hosts.
 2. **Real sites for phase 1's new families, on hosts the user must allow**:
    the allowed hosts (www.w3.org, projects.accesscomputing.uw.edu,
    alphagov.github.io, design-system.service.gov.uk) have no `aria-invalid`

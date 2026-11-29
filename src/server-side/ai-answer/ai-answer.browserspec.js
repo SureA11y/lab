@@ -236,7 +236,8 @@ test('the visual-structure finder picks lists made of text and grids of boxes, n
         <nav><p>• Home</p><p>• Shop</p></nav>
         <p>- A sentence that starts with a dash, alone.</p>
         <div class="g" id="grid"><div><div>Tray</div><div>Price</div></div><div><div>Small</div><div>4 €</div></div></div>
-        <table><tr><td>a</td><td>b</td></tr></table></main></html>`);
+        <table><tr><td>a</td><td>b</td></tr></table>
+        <div class="g" id="radios"><div><input type="radio" id="r1"><label for="r1">England</label></div><div><input type="radio" id="r2"><label for="r2">Wales</label></div></div></main></html>`);
     const { findCandidates } = require('./raise');
     const found = await findCandidates(page, '1.3.1');
     assert.deepEqual(found.map((f) => [f.selector, f.facts.kind]).sort(), [['#br', 'text-list'], ['#grid', 'grid'], ['#ps', 'text-list']]);
