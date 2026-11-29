@@ -2496,3 +2496,24 @@ body.popup .scan-shortcut { display: none; }
     .issues-table tbody tr, .tab-panel, .scan-overview, .session-item, .status-bar { animation: none; }
     .issues-table tbody tr:hover, .btn-scan:hover { transform: none; }
 }
+
+/* ---- Locate: a finding's elements on the page --------------------------- */
+.issue-actions { display: inline-flex; gap: var(--space-1); }
+.issues-table .locate-btn {
+    gap: 4px;
+    min-height: 28px;
+    padding: 0 var(--space-2);
+    border-color: transparent;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: var(--fs-xs);
+}
+.issues-table .locate-btn svg { width: 14px; height: 14px; }
+.issues-table .locate-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+.issues-table .locate-btn.is-ok { color: var(--ok); }
+.issue-side { flex-wrap: wrap; }
+/* The card whose elements the page shows. */
+.issues-table tbody tr[data-targets]:hover { border-color: color-mix(in srgb, var(--bar) 55%, var(--card-border)); }
+.locate-selector-btn.is-ok { color: var(--ok); }

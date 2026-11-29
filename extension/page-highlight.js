@@ -1,0 +1,161 @@
+'use strict';
+
+/**
+ * Highlights a finding's elements in the page scanned: an outline over each
+ * one, a label on the first, kept in place as the page scrolls. The overlay
+ * lives in a shadow root of its own, so the page's styles cannot reach it,
+ * takes no pointer events, and is removed when the highlight is cleared.
+ *
+ * It runs in the page through the extension's execInTab (main.js): as a
+ * function where the browser injects one (Chrome's MV3 refuses code given
+ * as a string), as code elsewhere, so the popup and the DevTools panel
+ * alike can show it.
+ *
+ *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.show(targets, { label, tone, scroll }))
+ *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.clear())
+ *
+ * A target is { s: selector, h: [shadow host selectors, outermost first] }.
+ */
+(function () {
+    const OVERLAY_ID = '__surea11y_highlight__';
+    const MAX_TARGETS = 50;
+
+    // Runs in the page. Kept free of anything outside its arguments.
+    function pageHighlight(overlayId, targets, opts) {
+        var host = document.getElementById(overlayId);
+        if (host && typeof host.__surea11yStop === 'function') host.__surea11yStop();
+        if (opts.clear) {
+            if (host) host.remove();
+            return 0;
+        }
+        if (!host) {
+            host = document.createElement('div');
+            host.id = overlayId;
+            host.setAttribute('aria-hidden', 'true');
+            host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
+            (document.body || document.documentElement).appendChild(host);
+            host.attachShadow({ mode: 'open' });
+        }
+        var root = host.shadowRoot;
+        root.innerHTML =
+            '<style>' +
+            ':host{all:initial}' +
+            '.box{position:fixed;box-sizing:border-box;border:2px solid var(--c);border-radius:4px;' +
+            'background:color-mix(in srgb,var(--c) 14%,transparent);' +
+            'box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent),0 8px 24px rgba(0,0,0,.18);' +
+            'transition:left .12s,top .12s,width .12s,height .12s;}' +
+            '.fail{--c:#d6336c}.cantTell{--c:#c58a00}.pass{--c:#0b6e4c}' +
+            '.tag{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;max-width:320px;padding:3px 8px;' +
+            'border-radius:6px;background:var(--c);color:#fff;font:600 12px/1.3 system-ui,sans-serif;' +
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
+            '.tag.below{bottom:auto;top:100%;margin:4px 0 0}' +
+            '.pulse{animation:pulse 1s ease-out 2}' +
+            '@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}' +
+            '100%{box-shadow:0 0 0 18px transparent}}' +
+            '@media (prefers-reduced-motion:reduce){.box{transition:none}.pulse{animation:none}}' +
+            '@media (forced-colors:active){.box{border-color:Highlight;background:transparent}.tag{background:Highlight;color:HighlightText}}' +
+            '</style>';
+
+        function find(t) {
+            var scope = document;
+            var hosts = Array.isArray(t.h) ? t.h : [];
+            for (var i = 0; i < hosts.length; i++) {
+                var h = null;
+                try { h = scope.querySelector(hosts[i]); } catch (e) { h = null; }
+                if (!h || !h.shadowRoot) return null;
+                scope = h.shadowRoot;
+            }
+            try { return scope.querySelector(t.s); } catch (e) { return null; }
+        }
+
+        var els = [];
+        (targets || []).forEach(function (t) {
+            var el = t && t.s ? find(t) : null;
+            if (el && els.indexOf(el) < 0) els.push(el);
+        });
+
+        var tone = /^(fail|cantTell|pass)$/.test(opts.tone) ? opts.tone : 'fail';
+        var boxes = els.map(function (el, i) {
+            var b = document.createElement('div');
+            b.className = 'box ' + tone + (opts.scroll ? ' pulse' : '');
+            if (i === 0 && opts.label) {
+                var tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = opts.label + (els.length > 1 ? '  ·  ' + els.length + ' elements' : '');
+                b.appendChild(tag);
+            }
+            root.appendChild(b);
+            return b;
+        });
+
+        function place() {
+            els.forEach(function (el, i) {
+                var r = el.getBoundingClientRect();
+                var b = boxes[i];
+                var hidden = r.width === 0 && r.height === 0;
+                b.style.display = hidden ? 'none' : 'block';
+                b.style.left = (r.left - 3) + 'px';
+                b.style.top = (r.top - 3) + 'px';
+                b.style.width = (r.width + 6) + 'px';
+                b.style.height = (r.height + 6) + 'px';
+                var tag = b.firstElementChild;
+                if (tag) tag.classList.toggle('below', r.top < 28);
+            });
+        }
+        var frame = 0;
+        function onMove() {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(place);
+        }
+        place();
+        window.addEventListener('scroll', onMove, true);
+        window.addEventListener('resize', onMove);
+        host.__surea11yStop = function () {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', onMove, true);
+            window.removeEventListener('resize', onMove);
+        };
+
+        if (opts.scroll && els[0]) {
+            var smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            els[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+        }
+        return els.length;
+    }
+
+    function call(targets, opts) {
+        return '(' + pageHighlight.toString() + ')(' +
+            JSON.stringify(OVERLAY_ID) + ',' +
+            JSON.stringify(targets) + ',' +
+            JSON.stringify(opts) + ');';
+    }
+
+    /** The targets of a finding's occurrences, as the page can find them. */
+    function targetsOf(nodes) {
+        const out = [];
+        for (const n of Array.isArray(nodes) ? nodes : []) {
+            const s = Array.isArray(n?.target) ? n.target.map(String).filter(Boolean).join(', ') : '';
+            if (!s) continue;
+            out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [] });
+            if (out.length >= MAX_TARGETS) break;
+        }
+        return out;
+    }
+
+    // What execInTab runs: the function and its arguments where the browser
+    // can inject a function (MV3 scripting), the same call as code elsewhere.
+    function invocation(targets, opts) {
+        return { func: pageHighlight, args: [OVERLAY_ID, targets, opts], code: call(targets, opts) };
+    }
+
+    function show(targets, { label = '', tone = 'fail', scroll = false } = {}) {
+        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS);
+        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll });
+    }
+
+    function clear() {
+        return invocation([], { clear: true });
+    }
+
+    globalThis.A11Y_PAGE_HIGHLIGHT = { show, clear, targetsOf, pageHighlight, OVERLAY_ID };
+})();

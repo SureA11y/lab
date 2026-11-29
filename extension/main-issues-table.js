@@ -824,6 +824,13 @@
                     '<div class="node-selector-row">' +
                     '<code class="node-selector">' + escapeHtml(selector) + '</code>' +
                     '<span class="node-selector-actions">' +
+                    '<button type="button" class="locate-selector-btn" data-selector="' + escapeAttr(selector) + '"' +
+                    ' data-tone="' + escapeAttr(type || 'fail') + '"' +
+                    (Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
+                        ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
+                        : '') +
+                    (n.urls && n.urls[0] ? ' data-page-url="' + escapeAttr(n.urls[0]) + '"' : '') +
+                    '>Show on page</button>' +
                     '<button type="button" class="copy-selector-btn" data-selector="' + escapeAttr(selector) + '">Copy selector</button>' +
                     (canInspectElements()
                         ? '<button type="button" class="inspect-selector-btn" data-selector="' + escapeAttr(selector) + '"' +
@@ -1022,12 +1029,30 @@
             reviewHints: issue.reviewHints
         });
 
+        // Its elements, for the page to highlight (page-highlight.js), with
+        // the page they are on, so a finding of another page is not looked
+        // for in this one.
+        const targets = globalThis.A11Y_PAGE_HIGHLIGHT ? globalThis.A11Y_PAGE_HIGHLIGHT.targetsOf(nodes) : [];
+        const pageUrl = (nodes.find((n) => Array.isArray(n.urls) && n.urls[0]) || {}).urls?.[0] || '';
+        const highlightAttrs = targets.length
+            ? ' data-targets="' + escapeAttr(JSON.stringify(targets)) + '"' +
+              ' data-tone="' + escapeAttr(type || 'fail') + '"' +
+              ' data-label="' + escapeAttr(issue.help || issue.id || '') + '"' +
+              (pageUrl ? ' data-page-url="' + escapeAttr(pageUrl) + '"' : '')
+            : '';
+        const locateBtn = targets.length && enableDialogs
+            ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr('Show on the page: ' + (issue.help || issue.id || 'this finding')) + '">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
+              '<span>Locate</span></button>'
+            : '';
+
         // The roles keep the cells a table to a screen reader while the rows
         // are laid out as cards (see .issues-table in ui.css).
         return (
-            '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '">' +
+            '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '"' + highlightAttrs + '>' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
-            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + instancesCell + '</td>' +
+            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + instancesCell +
+            (locateBtn ? '<span class="issue-actions">' + locateBtn + '</span>' : '') + '</td>' +
             '<td role="cell" class="issue-main">' +
             '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
             // The groups are a block of their own.
