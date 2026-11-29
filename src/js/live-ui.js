@@ -225,9 +225,9 @@ export function createLiveUi(app) {
 
     function initTheme() {
         const stored = localStorage.getItem(THEME_KEY);
-        // Default to Light on a fresh view (nothing stored); an explicit
+        // Follow the system on a fresh view (nothing stored); an explicit
         // Auto/Light/Dark choice the user made previously always wins.
-        let current = (stored === 'auto' || stored === 'light' || stored === 'dark') ? stored : 'light';
+        let current = (stored === 'auto' || stored === 'light' || stored === 'dark') ? stored : 'auto';
 
         const btn = document.querySelector('[data-theme-toggle]');
         applyTheme(current, btn);

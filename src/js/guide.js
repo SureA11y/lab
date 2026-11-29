@@ -324,7 +324,7 @@ function initTheme() {
     const ORDER = ['auto', 'light', 'dark'];
     const LABELS = { auto: 'Auto', light: 'Light', dark: 'Dark' };
     const btn = document.querySelector('[data-theme-toggle]');
-    let current = 'light';
+    let current = 'auto';
     try {
         const stored = localStorage.getItem(KEY);
         if (ORDER.includes(stored)) current = stored;
