@@ -111,10 +111,26 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
                 Open in the lab
             </button>
-            <button id="download" type="button" class="btn" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-                Download
-            </button>
+            <!-- Export: the lab's own file (JSON, which the lab opens again),
+                 a spreadsheet, or a report that opens in any browser. -->
+            <div class="menu-wrap">
+                <button id="download" type="button" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+                    Export
+                    <svg class="menu-caret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
+                </button>
+                <ul id="exportMenu" class="menu" role="menu" aria-labelledby="download" hidden>
+                    <li role="none"><button type="button" role="menuitem" data-export="json" tabindex="-1">
+                        <span class="menu-title">Lab session <span class="menu-ext">.json</span></span>
+                        <span class="menu-desc">Open it in the lab’s Open report, compare it later</span></button></li>
+                    <li role="none"><button type="button" role="menuitem" data-export="html" tabindex="-1">
+                        <span class="menu-title">Report <span class="menu-ext">.html</span></span>
+                        <span class="menu-desc">One file to share, opens in any browser</span></button></li>
+                    <li role="none"><button type="button" role="menuitem" data-export="csv" tabindex="-1">
+                        <span class="menu-title">Spreadsheet <span class="menu-ext">.csv</span></span>
+                        <span class="menu-desc">One row per element, for a tracker or Excel</span></button></li>
+                </ul>
+            </div>
             <button id="newSession" type="button" class="btn btn-danger" disabled>New session</button>
         </div>
 

@@ -1981,12 +1981,90 @@ function initUi() {
         selectTab('results');
     });
 
-    downloadBtn.addEventListener('click', async () => {
+    // Export, as a menu button (the APG menu button pattern): Enter, Space
+    // or the arrows open it, the arrows, Home and End move in it, Escape or
+    // Tab closes it.
+    const exportMenu = document.getElementById('exportMenu');
+    const exportItems = () => Array.from(exportMenu ? exportMenu.querySelectorAll('[role="menuitem"]') : []);
+    function openExportMenu(focusIndex = 0) {
+        if (!exportMenu) return;
+        exportMenu.hidden = false;
+        downloadBtn.setAttribute('aria-expanded', 'true');
+        const items = exportItems();
+        try { items[(focusIndex + items.length) % items.length]?.focus(); } catch {}
+    }
+    function closeExportMenu({ focusButton = false } = {}) {
+        if (!exportMenu || exportMenu.hidden) return;
+        exportMenu.hidden = true;
+        downloadBtn.setAttribute('aria-expanded', 'false');
+        if (focusButton) try { downloadBtn.focus(); } catch {}
+    }
+    downloadBtn.addEventListener('click', () => {
+        if (exportMenu && !exportMenu.hidden) closeExportMenu();
+        else openExportMenu(0);
+    });
+    downloadBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); openExportMenu(0); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); openExportMenu(-1); }
+    });
+    exportMenu?.addEventListener('keydown', (e) => {
+        const items = exportItems();
+        const i = items.indexOf(document.activeElement);
+        const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+        if (to !== undefined) {
+            e.preventDefault();
+            items[(to + items.length) % items.length]?.focus();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeExportMenu({ focusButton: true });
+        } else if (e.key === 'Tab') {
+            closeExportMenu();
+        }
+    });
+    document.addEventListener('click', (e) => {
+        if (exportMenu && !exportMenu.hidden && !e.target.closest('.menu-wrap')) closeExportMenu();
+    });
+
+    function downloadText(filename, text, type) {
+        const blob = new Blob([text], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    exportMenu?.addEventListener('click', async (e) => {
+        const item = e.target.closest('[data-export]');
+        if (!item) return;
+        closeExportMenu({ focusButton: true });
         const records = await scanSession.list();
         if (!records.length) return;
-        downloadJson(sessionFileName(), buildSessionPayload(records.map((r) => r.scan)));
-        await scanSession.markShared();
-        setStatus(`Downloaded the session: ${records.length} ${records.length === 1 ? 'scan' : 'scans'}. Open the file in the lab's Open report.`, 'ok');
+        const payload = buildSessionPayload(records.map((r) => r.scan));
+        const n = `${records.length} ${records.length === 1 ? 'scan' : 'scans'}`;
+        const base = sessionFileName().replace(/\.json$/, '');
+        const EXPORT = globalThis.A11Y_SESSION_EXPORT;
+        try {
+            if (item.dataset.export === 'json') {
+                downloadJson(sessionFileName(), payload);
+                // Only the lab's own file can be opened again: it keeps the session.
+                await scanSession.markShared();
+                setStatus(`Exported the session: ${n}. Open the file in the lab's Open report.`, 'ok');
+            } else if (item.dataset.export === 'csv' && EXPORT) {
+                downloadText(`${base}.csv`, EXPORT.toCsv(payload), 'text/csv;charset=utf-8');
+                setStatus(`Exported a spreadsheet of ${n}: one row per element.`, 'ok');
+            } else if (item.dataset.export === 'html' && EXPORT) {
+                downloadText(`${base}.html`, EXPORT.toHtml(payload), 'text/html;charset=utf-8');
+                setStatus(`Exported a report of ${n}, one file that opens in any browser.`, 'ok');
+            }
+        } catch (err) {
+            setStatus(`Could not export it (${String(err && err.message ? err.message : err)}).`, 'error');
+        }
     });
 
     // Whether the lab answers: it serves the page the session opens in.
@@ -2044,7 +2122,7 @@ function initUi() {
             try { runBtn.focus(); } catch {}
             return;
         }
-        newSessionConfirmText.textContent = `${unshared} ${unshared === 1 ? 'scan has' : 'scans have'} not been opened in the lab or downloaded. A new session discards ${unshared === 1 ? 'it' : 'them'}.`;
+        newSessionConfirmText.textContent = `${unshared} ${unshared === 1 ? 'scan has' : 'scans have'} not been opened in the lab or exported as a lab session. A new session discards ${unshared === 1 ? 'it' : 'them'}.`;
         newSessionConfirm.hidden = false;
         try { newSessionConfirmText.focus(); } catch {}
     });
