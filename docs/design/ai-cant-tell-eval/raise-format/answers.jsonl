@@ -1,0 +1,14 @@
+{"id": "q27", "verdict": "fail", "confidence": 0.7, "rationale": "The date of birth is split into three unlabeled text boxes and nothing states which is day, month or year or how many digits each takes.", "quote": "Your child's date of birth"}
+{"id": "q36", "verdict": "pass", "confidence": 0.6, "rationale": "A driving licence number is copied as printed on the photocard, and the label's hint tells where to find it; no hidden format must be guessed."}
+{"id": "q71", "verdict": "pass", "confidence": 0.85, "rationale": "The hint in its row gives an example of the format: 'For example, JH 21 90 0A.'"}
+{"id": "q80", "verdict": "pass", "confidence": 0.8, "rationale": "The date is split into fields labelled Day, Month and Year, so the order and parts are stated."}
+{"id": "q117", "verdict": "fail", "confidence": 0.7, "rationale": "A single free-text date of birth field with no hint about date order or separators, and the form reports errors on it.", "quote": "Date of birth"}
+{"id": "q119", "verdict": "pass", "confidence": 0.6, "rationale": "A passport number is copied as printed on the passport; the user does not need a separately stated format."}
+{"id": "q120", "verdict": "fail", "confidence": 0.65, "rationale": "A single free-text expiry date field with no stated format (date order, separators) and the form marks it as an error.", "quote": "Date of expiry"}
+{"id": "q122", "verdict": "fail", "confidence": 0.7, "rationale": "A single free-text date of birth field with no stated date format, and it is flagged with errors.", "quote": "Claimant's date of birth"}
+{"id": "q229", "verdict": "fail", "confidence": 0.55, "rationale": "The expiry date field has no format hint; its description span is empty and the shown value is a typed entry, not an instruction.", "quote": "Expiry date:"}
+{"id": "q323", "verdict": "pass", "confidence": 0.9, "rationale": "The format MM/YYYY is shown next to the field and included in its accessible name."}
+{"id": "q339", "verdict": "pass", "confidence": 0.65, "rationale": "A ZIP code is a value users know and enter in its usual form; no special format beyond the familiar one is needed."}
+{"id": "q340", "verdict": "pass", "confidence": 0.65, "rationale": "A ZIP code is a value users know and enter in its usual form; no special format beyond the familiar one is needed."}
+{"id": "q341", "verdict": "pass", "confidence": 0.65, "rationale": "A ZIP code is a value users know and enter in its usual form; no special format beyond the familiar one is needed."}
+{"id": "q342", "verdict": "pass", "confidence": 0.65, "rationale": "A ZIP code is a value users know and enter in its usual form; no special format beyond the familiar one is needed."}

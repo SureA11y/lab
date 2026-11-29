@@ -22,18 +22,20 @@ Read, in this order:
 
 ## State (2026-11-29)
 
-Everything is committed and pushed (last code change: `d206793`, 1.3.3's
-finder and question). **Phase 2 has started:** 3.1.2 is built and
+Everything is committed and pushed (last code change: the 3.3.2 finder as
+fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
 measured on 171 real pages (4 raised, all real), and the review's new
 section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
 places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
-CAPTCHA instruction). Next is 3.3.2 (see "Where to pick up").
+CAPTCHA instruction). **3.3.2 is built** (demo 4 of 4; real pages: 14
+fields, 4 raised, all real, 9 rightly not, 1 open). Next is 1.3.1 (see
+"Where to pick up").
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **165 of 165** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **171 of 171** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.
@@ -187,8 +189,11 @@ towards nothing until a person confirms; the AI only flags, never passes).
      button" (ask the user for hosts). UW's CAPTCHA instruction ("the two
      words you see below"), raised by the AI, labelled pass for 1.3.3
      (1.1.1's problem): a judgement for a person.
-   - **Next: 3.3.2 format instructions, then 1.3.1**, in the user's
-     order, each as 1.3.3 went (it is the closest model: `raise.js`,
+   - **3.3.2: built and measured** (eval README, "Phase 2: 3.3.2";
+     `raise-format/`). Its finder never sends a field's value; WAI's
+     filled-in expiry field shows the cost (left open).
+   - **Next: 1.3.1 structure shown only visually**, as 1.3.3 and 3.3.2
+     went (it is the closest model: `raise.js`,
      `sensoryCharacteristicsInPage`, the `1.3.3` entry of `RAISE`,
      `examples/demo-site/ai/sensory.html`, `ai-raise-sensory.spec.json`,
      the browser test "the sensory-characteristics finder…"):

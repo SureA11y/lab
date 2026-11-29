@@ -60,7 +60,7 @@ const RAISE = Object.freeze({
         title: 'Labels or instructions: input format',
         tier: 0,
         evidence: ['element', 'context', 'reported'],
-        question: "WCAG 3.3.2 (A): this field looks as if it expects its input in a set format (`reported.why`: what suggests it: a `pattern`, a date, phone, card or code named in its label, name or autocomplete, digits only with a short maxlength). Does the user need to know a format to fill it in, and is that format given? `reported.label`, `reported.describedBy`, `reported.placeholder` and `reported.rowText` are the texts a user meets with it (its row or group); `reported.pattern`, `type`, `inputmode`, `maxlength` what it accepts. Answer \"fail\" when the field expects a format the user cannot guess from its label (a date's order, a fixed number of digits, a pattern) and no text near it states it; then quote the field's label in \"quote\". Answer \"pass\" when the format is stated (in its label, a hint, its group's text, or only in the placeholder: say so in the rationale), or the field takes any reasonable input. \"unsure\" when you cannot tell whether a format is required.",
+        question: "WCAG 3.3.2 (A): this field looks as if it expects its input in a set format (`reported.why`: what suggests it: a `pattern`, `type=tel`, a date, phone, card or code named in its label or autocomplete, digits only with a short maxlength). Does the user need to know a format to fill it in, and is that format given? `reported.label`, `reported.describedBy`, `reported.placeholder` and `reported.rowText` are the texts a user meets with it (its row or group); `reported.pattern`, `type`, `inputmode`, `maxlength` what it accepts. Answer \"fail\" when the field expects a format the user cannot guess from its label (a date's order, a fixed number of digits, a pattern) and no text near it states it; then quote the field's label in \"quote\". Answer \"pass\" when the format is stated (in its label, a hint, its group's text, or only in the placeholder: say so in the rationale), or the field takes any reasonable input. \"unsure\" when you cannot tell whether a format is required.",
         howToCheck: {
             steps: [
                 'Find what the field accepts: a pattern, a date, a number of digits.',
@@ -300,13 +300,17 @@ function formatInstructionsInPage(max) {
         if (type === 'tel') why.push('type tel');
         if (/bday|cc-|tel|postal-code/.test(autocomplete)) why.push('autocomplete ' + autocomplete);
         if ((inputmode === 'numeric' || type === 'number') && maxLength && maxLength <= 12) why.push('digits, maxlength ' + maxLength);
-        if (FORMAT_WORDS.test(label + ' ' + (el.name || '') + ' ' + (el.id || ''))) why.push('named like a formatted value');
+        // Its label (not its id or name, which say more about the page's code)
+        // names a formatted value, and is not about a name ("Name on passport").
+        if (FORMAT_WORDS.test(label) && !/\bnames?\b/i.test(label)) why.push('its label names a formatted value');
         if (!why.length) continue;
         // A format already shown in its label or description: nothing to ask.
         if (SHOWN_FORMAT.test(label) || SHOWN_FORMAT.test(describedBy)) continue;
         // Its group (a fieldset, a form group) holds a hint given once for its
         // fields; else its row.
-        const row = el.closest('fieldset, .govuk-form-group, .form-group') || el.closest('li, p, div') || el.parentElement;
+        // (A fieldset first: a date's Day, Month and Year are each a small
+        // form group inside one, whose hint is the fieldset's.)
+        const row = el.closest('fieldset') || el.closest('.govuk-form-group, .form-group') || el.closest('li, p, div') || el.parentElement;
         found.push({
             el,
             text: clip([label, describedBy, row ? row.innerText : ''].join(' '), 1000),

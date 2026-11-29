@@ -301,7 +301,10 @@ never sent to the model (only whether a field holds a value).
 
 Phase 2 of the AI support: the AI looks for problems where no rule looks,
 one success criterion at a time. Built so far: **3.1.2 language of parts**
-and **1.3.3 sensory characteristics** (instructions that point at something
+**3.3.2 format instructions** (fields that expect a format, a date's order
+or a number of digits, with none stated: the lab picks text-like fields with
+a pattern, a phone or date type or name, or digits with a short length, and
+never sends their value), and **1.3.3 sensory characteristics** (instructions that point at something
 only by its colour, shape, size, position or sound: "click the green
 button"; for 1.3.3 the lab picks English sentences that ask the user to act
 or look and point by such words, with the controls near them).

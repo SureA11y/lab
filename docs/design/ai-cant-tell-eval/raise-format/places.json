@@ -1,0 +1,282 @@
+[
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-labels-missing-when-they-would-look-clumsy-for-some-form-controls.html",
+  "selector": "#missing-labels-day",
+  "status": "raised",
+  "quote": "Your child's date of birth",
+  "facts": {
+   "label": "Your child's date of birth",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/keyboard-access-tooltips-dont-receive-keyboard-focus.html",
+  "selector": "#drivers-licence-no",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "Your driving licence number ?",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Your driving licence number ?",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-field-hint-not-associated-with-input.html",
+  "selector": "#ni-number",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "National Insurance number",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "National Insurance number It'll be on your last payslip. For example, JH 21 90 0A.",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-two-unique-labels-but-identical-for=-attributes.html",
+  "selector": "#two-labels-day",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "Date of issue",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Day Month Year",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-are-not-identified.html",
+  "selector": "body > main > form > label:nth-of-type(3) > input",
+  "status": "raised",
+  "quote": "Date of birth",
+  "facts": {
+   "label": "Date of birth",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Date of birth",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-identified-by-colour-only.html",
+  "selector": "body > main > form > label:nth-of-type(1) > input",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "Passport number",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Passport number",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-identified-by-colour-only.html",
+  "selector": "body > main > form > label:nth-of-type(3) > input",
+  "status": "raised",
+  "quote": "Date of expiry",
+  "facts": {
+   "label": "Date of expiry",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Date of expiry",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://alphagov.github.io/accessibility-tool-audit/tests/forms-errors-identified-with-a-poor-colour-contrast.html",
+  "selector": "body > main > form > label:nth-of-type(3) > input",
+  "status": "raised",
+  "quote": "Claimant's date of birth",
+  "facts": {
+   "label": "Claimant's date of birth",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Claimant's date of birth",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/notifications/",
+  "selector": "#expire5",
+  "status": "unresolved",
+  "quote": "Expiry date:",
+  "facts": {
+   "label": "Expiry date:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Expiry date:",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/instructions/",
+  "selector": "#expire4",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "Expiration date:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Expiration date: MM/YYYY",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#shipping_zip",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "ZIP code:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Shipping Address: Name: Street: Number: City: ZIP code:",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#billing_zip",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "ZIP code:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "Billing Address: Name: Street: Number: City: ZIP code:",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#aria_shipping_zip",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "ZIP code:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "ZIP code:",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ },
+ {
+  "page": "https://www.w3.org/WAI/tutorials/forms/grouping/",
+  "selector": "#aria_billing_zip",
+  "status": "not-raised",
+  "quote": null,
+  "facts": {
+   "label": "ZIP code:",
+   "describedBy": null,
+   "placeholder": null,
+   "rowText": "ZIP code:",
+   "type": "text",
+   "pattern": null,
+   "inputmode": null,
+   "maxlength": null,
+   "autocomplete": null,
+   "why": [
+    "its label names a formatted value"
+   ]
+  }
+ }
+]

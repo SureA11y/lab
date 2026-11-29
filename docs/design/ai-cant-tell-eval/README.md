@@ -1246,3 +1246,39 @@ the CAPTCHA, 1.1.1). **10 agree; the AI raised the CAPTCHA instruction** at
 real pages 1.3.3 has 1 raised item, not real by the label. The sites have no
 real 1.3.3 failure to find; a site with instructions like "click the green
 button" is needed (ask the user for hosts).
+
+## Phase 2: 3.3.2 format instructions (2026-11-29)
+
+The third criterion (`raise: ["3.3.2"]`; `"reading"` now holds 3.1.2, 1.3.3
+and 3.3.2). The finder (`formatInstructionsInPage`) picks text-like fields
+that expect a format (a `pattern`, `type=tel`, an autocomplete for a date,
+card, phone or postcode, digits with a short maxlength, or a label naming a
+date, phone, postcode, card, code...) whose label or description shows no
+format ("for example", "DD/MM/YYYY", digits); the AI gets the field's
+label, description, placeholder and its group's text (a fieldset first, so
+a date's hint given once is read). **Never the field's value:** a value in
+its markup is blanked; the browser test caught one that went out.
+
+**The demo** gains a format page: a date of birth with a pattern and no
+hint, a phone of 11 digits, a card expiry of 4 digits (raise), a start date
+whose fieldset gives an example (not), and a reference whose label gives
+its format and an e-mail field (not picked). All 4 as expected; the demo is
+**171 of 171**.
+
+**Real pages** (`examples/specs/ai-raise-format.spec.json`: the 171 pages
+and the GOV.UK Design System's 39 form examples; [raise-format/](raise-format/)).
+The first run picked 30 fields, too broadly: words in ids
+("passport-issued-day") and labels about names ("Name on passport") counted,
+and a date's Day, Month and Year boxes read only their own small group, not
+the fieldset's hint. Fixed (the label only, not about a name; the fieldset
+first), then 14 fields, labelled before the answers: 4 fail (GOV.UK's
+date fields with no format: three single "date of birth"/"date of expiry"
+fields and three unlabelled boxes under "Your child's date of birth"), 10
+pass (the NI number with its example in its row, "Day Month Year" boxes,
+WAI's "MM/YYYY" row, four ZIP codes, passport and licence numbers copied as
+printed, and WAI's expiry field filled in with "03.2015", which shows the
+format on screen).
+
+**4 raised, all 4 real; 9 rightly not raised; 1 left open** (WAI's
+filled-in expiry field, fail at 0.55: blanking the value hides the format
+it shows; the price of never sending values, kept). No quote missing.
