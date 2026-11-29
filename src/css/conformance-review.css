@@ -78,3 +78,43 @@
 .acr-suggest:empty { display: none; }
 .acr-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
 .acr-suggest-text { margin: 0; }
+
+/* ---- Conformance review: a form in sections, its criteria as rows ------- */
+#acr-review-dialog { border-radius: 14px; }
+#acr-review-dialog .acr-review-head { padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--card-border); background: var(--card); }
+#acr-review-dialog #acr-review-title { font: 600 var(--fs-xl) var(--font-display); letter-spacing: -.01em; }
+#acr-review-dialog .acr-intro { color: var(--text-muted); font-size: var(--fs-sm); max-width: 90ch; }
+#acr-review-dialog .acr-count {
+    display: inline-flex;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--advisory-soft, var(--accent-soft));
+    color: var(--accent);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+#acr-review-dialog .acr-product {
+    padding: var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+#acr-review-dialog .acr-product > legend { padding: 0 var(--space-2); font: 600 var(--fs-md) var(--font-display); }
+#acr-review-dialog .acr-section {
+    margin-top: var(--space-3);
+    padding-top: 0;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+}
+#acr-review-dialog .acr-section > summary { padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); cursor: pointer; }
+#acr-review-dialog .acr-section > summary:hover { background: var(--surface-hover); }
+#acr-review-dialog .acr-section[open] > summary { border-bottom: 1px solid var(--card-border); border-radius: var(--radius-card) var(--radius-card) 0 0; }
+#acr-review-dialog .acr-section-title { font: 600 var(--fs-md) var(--font-display); }
+#acr-review-dialog .acr-row { transition: background-color var(--duration-fast) var(--ease-standard); }
+#acr-review-dialog .acr-row:hover { background: var(--surface-hover); }
+#acr-review-dialog { background: var(--surface-1); }
+#acr-review-dialog .acr-section > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+#acr-review-dialog .acr-section[open] { padding-bottom: var(--space-3); }
+#acr-review-dialog .acr-row { border-radius: 10px; }

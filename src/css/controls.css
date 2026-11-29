@@ -957,3 +957,33 @@ html.has-mode-bar {
     #config-content { padding: var(--space-3) var(--space-2); }
     #config-content > .config-data { margin-inline: calc(var(--space-2) * -1); padding-inline: var(--space-2); }
 }
+
+/* ---- Icons on the main actions ------------------------------------------
+   Drawn by CSS (a mask in the text's colour), so a button whose label
+   changes (Hide/Show excluded, a busy state) keeps its icon. */
+:is(.results-tools .split-button__action, .config-actions .split-button__action, #save-config-button,
+    .review-conformance-btn, .compare-report-btn, .close-report-btn, #hide-excluded-scans-btn,
+    .scan-include-toggle, .scan-summary-toggle)::before {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    -webkit-mask: var(--btn-icon) center / 16px 16px no-repeat;
+    mask: var(--btn-icon) center / 16px 16px no-repeat;
+}
+.results-tools .split-button__action { --btn-icon: var(--icon-download); }
+.config-actions .split-button__action { --btn-icon: var(--icon-upload); }
+#save-config-button { --btn-icon: var(--icon-export); }
+.review-conformance-btn { --btn-icon: var(--icon-checklist); }
+.compare-report-btn { --btn-icon: var(--icon-compare); }
+.close-report-btn { --btn-icon: var(--icon-close); }
+#hide-excluded-scans-btn { --btn-icon: var(--icon-filter); }
+/* Exclude while included, Include while excluded. */
+:is(.scan-include-toggle, .scan-summary-toggle) { --btn-icon: var(--icon-eyeOff); }
+:is(.scan-include-toggle, .scan-summary-toggle)[aria-pressed="false"] { --btn-icon: var(--icon-eye); }
+@media (forced-colors: active) {
+    :is(.results-tools .split-button__action, .config-actions .split-button__action, #save-config-button,
+        .review-conformance-btn, .compare-report-btn, .close-report-btn, #hide-excluded-scans-btn,
+        .scan-include-toggle, .scan-summary-toggle)::before { forced-color-adjust: none; background: ButtonText; }
+}

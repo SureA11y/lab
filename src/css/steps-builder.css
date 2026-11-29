@@ -1857,3 +1857,79 @@ button.roadmap__row:focus-visible { outline: var(--focus-outline); outline-offse
 .report-roadmap__count { font-weight: 400; font-size: var(--fs-sm); color: var(--text-muted); margin-left: .5rem; }
 .report-roadmap .roadmap { font-size: var(--fs-md); }
 /* report:shared:end */
+
+/* ==========================================================================
+   WORKFLOW STEPS — an icon for the kind of step, a one-line summary when
+   collapsed, and a handle to drag it to another place.
+   ========================================================================== */
+#actionsContainer .line { --step-icon: var(--step-icon-flow); }
+#actionsContainer .line:is([data-action-type="a11yScan"], [data-action-type="mergedScan"]) { --step-icon: var(--step-icon-scan); }
+#actionsContainer .line:is([data-action-type="click"], [data-action-type="clickByText"], [data-action-type="hover"], [data-action-type="hoverByText"], [data-action-type="hoverOut"], [data-action-type="focus"], [data-action-type="focusByText"]) { --step-icon: var(--step-icon-pointer); }
+#actionsContainer .line:is([data-action-type="type"], [data-action-type="setValue"], [data-action-type="setPassword"], [data-action-type="keyboard"], [data-action-type="select"]) { --step-icon: var(--step-icon-keyboard); }
+#actionsContainer .line:is([data-action-type="waitForSelector"], [data-action-type="wait"]) { --step-icon: var(--step-icon-wait); }
+#actionsContainer .line:is([data-action-type="navigate"], [data-action-type="refresh"], [data-action-type="goBack"]) { --step-icon: var(--step-icon-navigate); }
+#actionsContainer .line:is([data-action-type="scroll"], [data-action-type="scrollIntoView"]) { --step-icon: var(--step-icon-scroll); }
+#actionsContainer .line:is([data-action-type="setViewport"], [data-action-type="emulateVisionDeficiency"], [data-action-type="setColorScheme"], [data-action-type="setLanguage"], [data-action-type="injectCss"]) { --step-icon: var(--step-icon-setting); }
+#actionsContainer .line:is([data-action-type="getText"], [data-action-type="getCount"], [data-action-type="setVar"], [data-action-type="clearVar"], [data-action-type="collectOutput"]) { --step-icon: var(--step-icon-data); }
+#actionsContainer .line:is([data-action-type="screenshot"], [data-action-type="evidenceCapture"]) { --step-icon: var(--step-icon-camera); }
+#actionsContainer .line > .line-header .line-title-action-type { display: inline-flex; align-items: center; gap: 6px; }
+#actionsContainer .line > .line-header .line-title-action-type::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    -webkit-mask: var(--step-icon) center / 14px 14px no-repeat;
+    mask: var(--step-icon) center / 14px 14px no-repeat;
+}
+
+/* Collapsed, a step says in one line what it does. */
+.line-summary {
+    display: none;
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin-left: var(--space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 400 var(--fs-xs) var(--font-mono);
+    color: var(--text-soft);
+}
+.line.is-collapsed > .line-header .line-summary:not(:empty) { display: block; }
+
+/* The handle to drag it, and where it would land. */
+/* Out of the header's row, at the card's left edge, so the title keeps its
+   place; the header gives it room. */
+:is(#actions-builder, #custom-step-actions-builder) .line { position: relative; }
+:is(#actions-builder, #custom-step-actions-builder) .line > .line-header { padding-left: 16px; }
+.line-drag-handle {
+    position: absolute;
+    left: 2px;
+    top: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--text-soft);
+    cursor: grab;
+    opacity: .55;
+    transition: opacity var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+.line-drag-handle svg { width: 16px; height: 16px; }
+.line:hover > .line-header > .line-drag-handle { opacity: 1; }
+.line-drag-handle:hover { background: var(--surface-hover); }
+.line-drag-handle:active { cursor: grabbing; }
+.line.is-dragging { opacity: .45; }
+.line.is-drop-before { box-shadow: 0 -3px 0 var(--accent), var(--elev-1); }
+.line.is-drop-after { box-shadow: 0 3px 0 var(--accent), var(--elev-1); }
+@media (hover: none) {
+    .line-drag-handle { display: none; }
+    :is(#actions-builder, #custom-step-actions-builder) .line > .line-header { padding-left: 0; }
+}
+@media (forced-colors: active) {
+    #actionsContainer .line > .line-header .line-title-action-type::before { forced-color-adjust: none; background: CanvasText; }
+    .line.is-drop-before { border-top: 3px solid Highlight; }
+    .line.is-drop-after { border-bottom: 3px solid Highlight; }
+}
