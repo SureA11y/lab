@@ -13,7 +13,8 @@ if (typeof importScripts === 'function') {
         'element-screenshots.js',
         'engines/a11y-extension-surea11y-engine.js',
         'a11y-extension-engine.js',
-        'page-highlight.js'
+        'page-highlight.js',
+        'page-actions.js'
     );
 }
 
@@ -114,74 +115,45 @@ globalThis.__A11Y_EXEC_IN_TAB = execInTab;
 
 
 // --------------------------- Generic injection helper (popup/devtools) ---------------------------
-// Allows extension UIs that cannot access tabs/scripting (e.g. DevTools panel pages) to
-// request background to inject code/files into the target tab.
+// Lets the DevTools panel, which cannot inject anything itself, have the
+// background run a page action by its name (page-actions.js), or the
+// extension's own files, in the tab it inspects. Never code given as a
+// string: a name the actions do not have is refused, so a message can only
+// run these (and only the extension's pages can send one; there is no
+// externally_connectable in the manifests).
 async function injectInTab(tabId, details = {}) {
     const allFrames = !!details.allFrames;
+    const call = details.action ? globalThis.A11Y_PAGE_ACTIONS.pageActionCall(String(details.action), details.args || []) : null;
+    const files = Array.isArray(details.files) && details.files.length
+        ? details.files.map(String)
+        : (details.file ? [String(details.file)] : []);
 
     // MV3 path
     if (api.scripting && typeof api.scripting.executeScript === 'function') {
         const target = { tabId, allFrames };
-        if (Array.isArray(details.files) && details.files.length) {
-            await api.scripting.executeScript({ target, files: details.files });
-            return;
+        if (call) {
+            const res = await api.scripting.executeScript({ target, func: call.func, args: call.args });
+            return res && res[0] ? res[0].result : undefined;
         }
-        if (details.file) {
-            await api.scripting.executeScript({ target, files: [String(details.file)] });
-            return;
-        }
-        if (typeof details.code === 'string') {
-            const code = String(details.code);
-            // This runs arbitrary `code` in the target page's world. Only the
-            // extension's own popup/devtools/background pages can reach this
-            // (no `externally_connectable` in manifest.*.json, so a web page
-            // can't send it a runtime message) - keep it that way, or this
-            // becomes an arbitrary-code-execution bridge into any page.
-            await api.scripting.executeScript({
-                target,
-                func: (src) => { try { (0, eval)(src); } catch (e) { throw e; } },
-                args: [code]
-            });
-            return;
-        }
-        return;
+        if (files.length) await api.scripting.executeScript({ target, files });
+        return undefined;
     }
 
     // MV2 path (Firefox)
     if (api.tabs && typeof api.tabs.executeScript === 'function') {
-        if (Array.isArray(details.files) && details.files.length) {
-            for (const f of details.files) {
-                await new Promise((resolve, reject) => {
-                    api.tabs.executeScript(tabId, { allFrames, file: String(f) }, () => {
-                        const err = api.runtime && api.runtime.lastError;
-                        if (err) reject(new Error(err.message || String(err)));
-                        else resolve();
-                    });
-                });
-            }
-            return;
-        }
-        if (details.file) {
-            await new Promise((resolve, reject) => {
-                api.tabs.executeScript(tabId, { allFrames, file: String(details.file) }, () => {
-                    const err = api.runtime && api.runtime.lastError;
-                    if (err) reject(new Error(err.message || String(err)));
-                    else resolve();
-                });
+        const run = (opts) => new Promise((resolve, reject) => {
+            api.tabs.executeScript(tabId, { allFrames, ...opts }, (res) => {
+                const err = api.runtime && api.runtime.lastError;
+                if (err) reject(new Error(err.message || String(err)));
+                else resolve(res);
             });
-            return;
+        });
+        if (call) {
+            const res = await run({ code: call.code });
+            return Array.isArray(res) ? res[0] : undefined;
         }
-        if (typeof details.code === 'string') {
-            await new Promise((resolve, reject) => {
-                api.tabs.executeScript(tabId, { allFrames, code: String(details.code) }, () => {
-                    const err = api.runtime && api.runtime.lastError;
-                    if (err) reject(new Error(err.message || String(err)));
-                    else resolve();
-                });
-            });
-            return;
-        }
-        return;
+        for (const f of files) await run({ file: f });
+        return undefined;
     }
 
     throw new Error('No injection API available in background');
@@ -996,8 +968,15 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                     : (msg.clear ? HL.clear() : HL.show(targets, msg.options || {}));
                 if (api.scripting && typeof api.scripting.executeScript === 'function') {
                     await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });
-                } else {
-                    await injectInTab(tabId, { code: call.code });
+                } else if (api.tabs && typeof api.tabs.executeScript === 'function') {
+                    // Firefox: the highlight's own function's source, its data as JSON.
+                    await new Promise((resolve, reject) => {
+                        api.tabs.executeScript(tabId, { code: call.code }, () => {
+                            const err = api.runtime && api.runtime.lastError;
+                            if (err) reject(new Error(err.message || String(err)));
+                            else resolve();
+                        });
+                    });
                 }
                 sendResponse({ ok: true });
                 return;
@@ -1010,8 +989,8 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                     sendResponse({ ok: false, error: 'Missing tabId' });
                     return;
                 }
-                await injectInTab(Number(tabId), msg.details || {});
-                sendResponse({ ok: true });
+                const result = await injectInTab(Number(tabId), msg.details || {});
+                sendResponse({ ok: true, result });
                 return;
             }
 

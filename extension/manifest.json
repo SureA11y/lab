@@ -37,6 +37,7 @@
       "engines/a11y-extension-surea11y-engine.js",
       "a11y-extension-engine.js",
       "page-highlight.js",
+      "page-actions.js",
       "background.js"
     ],
     "persistent": false

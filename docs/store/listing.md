@@ -106,8 +106,29 @@ the single purpose, and not used for credit-worthiness or lending.
 
 ## Firefox Add-ons
 
+**Validate before uploading:** `npx web-ext lint --source-dir dist/extension/firefox`
+(Mozilla's own validator, the one AMO runs). It must report no errors. The
+warnings it gives, and what to tell a reviewer who asks:
+
+| Warning | Why it is there |
+|---|---|
+| `debugger.*` is not supported (`fullpage-screenshot.js`) | Chrome's way to picture a whole page. The code checks for the API first and Firefox never reaches it; the Firefox manifest does not ask for the permission. |
+| The Function constructor (`engines/vendor/surea11y.browser.min.js`) | surea11y core turns a custom rule given as text back into a function. The extension gives it no such rule, and core catches a browser that refuses it. |
+| Unsafe assignment to `innerHTML` | The results are built as HTML from the scan's findings, every value escaped first (`escapeHtml`/`escapeAttr` in the same files). |
+| Unexpected global passed as an argument (`workflow-payload-builder.js`) | A shared module's wrapper passing `globalThis` to itself, so it runs in the extension and in Node. |
+
+The extension evaluates no string as code: what it does in a page it does
+with named functions (`page-actions.js`, `page-highlight.js`), injected as
+functions in Chrome and as their own source, with JSON data, in Firefox.
+
+**Size:** AMO's validator reads no script over 5 MB. The engine bundle stays
+under it because the extension leaves out core's message tables for
+languages other than English, which it never uses (`build:extension-shared`);
+a test fails if any script grows past the limit (`store-readiness.test.js`).
+
 - **Add-on ID:** `surea11y-manual-runner@jorge.dev` (in
   `manifest.firefox.json`; it can never change once listed).
 - **License:** PolyForm Strict 1.0.0 is not on AMO's list: choose "Other"
   and link [LICENSE](../../LICENSE).
-- **Data collection:** none.
+- **Data collection:** none, also declared in the manifest
+  (`data_collection_permissions`), as Firefox asks of new add-ons.

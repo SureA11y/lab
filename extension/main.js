@@ -391,39 +391,11 @@ function initUi() {
         if (!rawCSS) return;
 
         const css = forceImportant(rawCSS);
-        // IMPORTANT: Use code-string injection so it also works via the DevTools-panel fallback
-        // (A11Y_EXEC_IN_TAB supports "code", not "func").
-        const code = `
-            (function(){
-                try {
-                    var id = ${JSON.stringify(CUSTOM_CSS_STYLE_ID)};
-                    var css = ${JSON.stringify(css)};
-                    try {
-                        var old = document.getElementById(id);
-                        if (old) old.remove();
-                    } catch {}
-                    var style = document.createElement('style');
-                    style.id = id;
-                    style.textContent = css;
-                    (document.head || document.documentElement).appendChild(style);
-                } catch {}
-            })();
-        `;
-
-        await execInTab(tabId, { code, allFrames: false });
+        await execInTab(tabId, { ...pageAction('injectCss', [CUSTOM_CSS_STYLE_ID, css]), allFrames: false });
     }
 
     async function removeCustomCss(tabId) {
-        const code = `
-            (function(){
-                try {
-                    var id = ${JSON.stringify(CUSTOM_CSS_STYLE_ID)};
-                    var el = document.getElementById(id);
-                    if (el) el.remove();
-                } catch {}
-            })();
-        `;
-        await execInTab(tabId, { code, allFrames: false });
+        await execInTab(tabId, { ...pageAction('removeCss', [CUSTOM_CSS_STYLE_ID]), allFrames: false });
     }
 
     function clearScreenshotUi() {
@@ -588,28 +560,7 @@ function initUi() {
 
     async function detectCustomCssInjected(tabId) {
         try {
-            const code = `
-            (function(){
-                try { return !!document.getElementById(${JSON.stringify(CUSTOM_CSS_STYLE_ID)}); }
-                catch { return false; }
-            })();
-        `;
-            let found = false;
-            if (api.scripting && typeof api.scripting.executeScript === 'function') {
-                const injected = await api.scripting.executeScript({
-                    target: { tabId },
-                    func: (src) => { try { return (0, eval)(src); } catch { return false; } },
-                    args: [code]
-                });
-                found = !!(injected && injected[0] && injected[0].result);
-            } else {
-                // MV2
-                const arr = await new Promise((resolve) => {
-                    api.tabs.executeScript(tabId, { code }, (res) => resolve(res || []));
-                });
-                found = !!(arr && arr[0]);
-            }
-            return found;
+            return !!(await execInTab(tabId, { ...pageAction('hasCss', [CUSTOM_CSS_STYLE_ID]), allFrames: false, wantResult: true }));
         } catch {
             return false;
         }
@@ -745,69 +696,71 @@ function initUi() {
     // do not execute (innerHTML). We therefore wire the picker buttons here, in main.js,
     // so it works reliably in both the popup and the DevTools panel.
 
+    /**
+     * Runs something in the page scanned: a function (with its arguments),
+     * a page action by name (page-actions.js), or files. Returns the result
+     * of a function or an action when asked (wantResult). Never a string to
+     * evaluate: Chrome's Manifest V3 refuses that in an injected script.
+     */
     async function execInTab(tabId, details) {
+        const allFrames = !!details.allFrames;
         // MV3 path (Chrome/Edge, Firefox MV3)
         if (api.scripting && typeof api.scripting.executeScript === 'function') {
-            const target = { tabId, allFrames: !!details.allFrames };
+            const target = { tabId, allFrames };
             if (details.func) {
-                await api.scripting.executeScript({ target, func: details.func, args: details.args || [] });
-                return;
+                const res = await api.scripting.executeScript({ target, func: details.func, args: details.args || [] });
+                return details.wantResult ? (res && res[0] ? res[0].result : undefined) : undefined;
             }
             if (details.files && details.files.length) {
                 await api.scripting.executeScript({ target, files: details.files });
-                return;
             }
-            if (typeof details.code === 'string') {
-                const code = String(details.code);
-                await api.scripting.executeScript({
-                    target,
-                    func: (src) => { try { (0, eval)(src); } catch {} },
-                    args: [code]
-                });
-                return;
-            }
-            return;
+            return undefined;
         }
 
-        // MV2 path (Firefox, and some Chrome extension pages)
+        // MV2 path (Firefox): its source, called with its arguments as data.
         if (api.tabs && typeof api.tabs.executeScript === 'function') {
-            await new Promise((resolve, reject) => {
+            const files = details.files && details.files.length ? details.files : (details.file ? [details.file] : []);
+            const run = (opts) => new Promise((resolve, reject) => {
                 try {
-                    api.tabs.executeScript(tabId, {
-                        allFrames: !!details.allFrames,
-                        code: details.code,
-                        file: details.file
-                    }, () => {
+                    api.tabs.executeScript(tabId, { allFrames, ...opts }, (res) => {
                         const err = api.runtime && api.runtime.lastError;
                         if (err) reject(new Error(err.message || String(err)));
-                        else resolve();
+                        else resolve(res);
                     });
                 } catch (e) {
                     reject(e);
                 }
             });
-            return;
+            if (typeof details.code === 'string') {
+                const res = await run({ code: details.code });
+                return details.wantResult ? (Array.isArray(res) ? res[0] : undefined) : undefined;
+            }
+            for (const f of files) await run({ file: String(f) });
+            return undefined;
         }
 
-        // DevTools panel / restricted extension context fallback:
-        // ask background.js to inject for us (background has tabs/scripting permissions).
+        // DevTools panel: it can inject nothing itself, so it asks the
+        // background, by the action's name (or the files), never with code.
         if (api.runtime && typeof api.runtime.sendMessage === 'function') {
-            const payload = {
+            const res = await runtimeSendMessage({
                 type: 'A11Y_EXEC_IN_TAB',
                 tabId,
                 details: {
-                    allFrames: !!details.allFrames,
-                    code: (typeof details.code === 'string') ? String(details.code) : undefined,
+                    allFrames,
+                    action: details.action || undefined,
+                    args: details.action ? (details.args || []) : undefined,
                     file: details.file ? String(details.file) : undefined,
                     files: Array.isArray(details.files) ? details.files.map(String) : undefined
                 }
-            };
-            await runtimeSendMessage(payload);
-            return;
+            });
+            return details.wantResult && res ? res.result : undefined;
         }
 
         throw new Error('No available injection mechanism in this extension context.');
     }
+
+    // A page action by name, ready for execInTab on any path.
+    const pageAction = (name, args) => globalThis.A11Y_PAGE_ACTIONS.pageActionCall(name, args);
 
     async function startPicker(targetKey, selectorType) {
         const tab = await getTargetTab();
@@ -824,21 +777,9 @@ function initUi() {
             clipboardPrefix: ''
         };
 
-        // Store in page-global for css-selector.js to read.
-        if (api.scripting && typeof api.scripting.executeScript === 'function') {
-            await execInTab(tab.id, {
-                func: (p) => { globalThis.paramFromSaveContentExtPicker = p; },
-                args: [payload],
-                allFrames: false
-            });
-            await execInTab(tab.id, { files: ['css-selector.js'], allFrames: false });
-        } else {
-            await execInTab(tab.id, {
-                code: `window.paramFromSaveContentExtPicker = ${JSON.stringify(payload)};`,
-                allFrames: false
-            });
-            await execInTab(tab.id, { file: 'css-selector.js', allFrames: false });
-        }
+        // Its parameters, for css-selector.js to read, then the picker.
+        await execInTab(tab.id, { ...pageAction('setPickerParam', [payload]), allFrames: false });
+        await execInTab(tab.id, { files: ['css-selector.js'], file: 'css-selector.js', allFrames: false });
     }
 
     function applyPickedValueToUi(rawTarget, pickedValue, selectorType) {
@@ -971,26 +912,10 @@ function initUi() {
         });
     }
 
-    function pickerCommandCode(cmd) {
-        // cmd is a small string like "move:up" or "confirm" or "cancel"
-        return `
-    (function(){
-      try {
-        var p = globalThis.__A11Y_CSS_SELECTOR_PICKER__;
-        if (!p || p.destroyed) return;
-        var cmd = ${JSON.stringify(cmd)};
-        if (cmd === 'confirm' && typeof p.confirm === 'function') return p.confirm();
-        if (cmd === 'cancel' && typeof p.cancel === 'function') return p.cancel();
-        if (cmd.startsWith('move:') && typeof p.move === 'function') return p.move(cmd.slice(5));
-      } catch {}
-    })();
-  `;
-    }
-
     async function sendPickerCommand(cmd) {
         const tab = await getTargetTab();
         if (!tab || !tab.id) return;
-        await execInTab(tab.id, { code: pickerCommandCode(cmd), allFrames: false });
+        await execInTab(tab.id, { ...pageAction('pickerCommand', [cmd]), allFrames: false });
     }
 
     // Capture keys in the panel, because focus stays here.
