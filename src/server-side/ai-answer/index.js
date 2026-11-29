@@ -413,7 +413,7 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                     else if (!preview && Date.now() >= deadline) ai = { ...base, provenance: 'unresolved', reason: 'budget-time' };
                     else {
                         shared.calls++;
-                        const asked = await askOne({ model, entry, finding: { wcag: { sc: [sc] } }, occurrence, evidence, pageInfo, mask, preview, minConfidence: opt.minConfidence, deadline, base, outbox });
+                        const asked = await askOne({ model, entry, finding: { wcag: { sc: [sc] } }, occurrence, evidence, pageInfo, mask, preview, pictures, minConfidence: opt.minConfidence, deadline, base, outbox });
                         if (asked.previewed) summary.previewed++; else summary.calls++;
                         summary.raised.asked++;
                         ai = asked.ai;

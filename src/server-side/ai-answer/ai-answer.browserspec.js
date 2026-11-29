@@ -323,6 +323,21 @@ test('the watch finds what a script moves or updates, with the controls inside i
     await page.close();
 });
 
+test('the use-of-colour finder picks items told apart by text colour alone, with the page\'s sentences about colours', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>x</title><style>.g{color:#1b7a2b}.r{color:#c0161e}.b{color:#c0161e;font-weight:bold}</style><main>
+        <p>Green: in stock. Red: sold out.</p>
+        <ul id="a"><li class="g">Tray</li><li class="r">Trowel</li></ul>
+        <ul id="b"><li class="b">Bold red</li><li>Plain</li></ul>
+        <ul id="c"><li>One</li><li>Two</li></ul>
+        <nav><ul><li class="g">Home</li><li class="r">Shop</li></ul></nav></main></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '1.4.1');
+    assert.deepEqual(found.map((f) => f.selector), ['#a'], 'not one also bold, not plain items, not navigation');
+    assert.deepEqual(found[0].facts.legend, ['Green: in stock. Red: sold out.']);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

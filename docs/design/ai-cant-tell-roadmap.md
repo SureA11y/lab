@@ -239,6 +239,12 @@ whether the pointer can move onto it, whether it stays; put back and
 checked as the walks are), then 3.2.1 and 3.2.2 change of context on focus
 or input, then 2.2.2 moving content beyond the rules.
 
+**Group 3 done (2026-11-29);** the user chose **group 4 next** (seeing the
+page, with pictures where allowed): 1.4.1 use of colour first (colour
+coding among sibling items with no other cue, with the page's sentences
+that explain colours), then 1.4.5 images of text beyond the rule's cases,
+then the visual side of reflow.
+
 ## Decisions (made by the user on 2026-11-27)
 
 The eight questions this plan left open, answered by the user, each with

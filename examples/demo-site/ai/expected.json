@@ -1407,6 +1407,34 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Offers - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/colour.html",
+      "check": "raise-use-of-colour",
+      "target": "#tools",
+      "expected": "fail",
+      "why": "Which tools are sold out is shown only by red text (the legend explains the colours, but nothing but colour marks each item)."
+    },
+    {
+      "page": "ai/colour.html",
+      "check": "raise-use-of-colour",
+      "target": "#pots",
+      "expected": "pass",
+      "why": "The sold-out pot is red and also says \"(sold out)\": the colour is not the only means."
+    },
+    {
+      "page": "ai/colour.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/colour.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Stock - Demo Shop\" says what the page is (the shop's stock) and names the site."
     }
   ]
 }

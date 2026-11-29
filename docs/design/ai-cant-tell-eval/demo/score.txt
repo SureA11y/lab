@@ -200,6 +200,9 @@ moving.html   raise-moving-content                      #promo                  
 moving.html   raise-moving-content                      #news                               pass     pass                    agrees
 moving.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
 moving.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
+colour.html   raise-use-of-colour                       #tools                              fail     fail                    agrees
+colour.html   raise-use-of-colour                       #pots                               pass     pass                    agrees
+colour.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
+colour.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
 
-201 questions: 201 answered by the AI, 201 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
-
+205 questions: 205 answered by the AI, 205 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

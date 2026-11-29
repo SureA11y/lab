@@ -43,9 +43,14 @@ built** with a context walk (`context-walk.js`; demo 4 of 4; demo **197 of
 (GOV.UK's tooltip, its language menu, the W3C demo's quick menu). **2.2.2
 is built** with a watch (`watch.js`; demo 2 of 2; demo **201 of 201**; one
 real place, the WAI carousel, rightly not raised). **Group 3 is done.**
-Next: ask the user for the next group (the roadmap's last: seeing the page,
-1.4.1 use of colour, 1.4.5 beyond the rule, reflow's visual side; or the AAA
-reading criteria; or polish).
+**The user chose group 4, seeing the page** (1.4.1 use of colour, 1.4.5
+images of text beyond the rule, reflow's visual side). **1.4.1 is built**
+(`useOfColourInPage` in `raise.js`, `"seeing"`, asked with a picture; demo
+2 of 2, `ai/colour.html`; demo **205 of 205**). Next: 1.4.1 on real pages
+(GOV.UK's "colour alone" page is picked; its "errors identified by colour
+only" uses a border colour, not picked: a gap), labelled before answers;
+then 1.4.5, then reflow's visual side; then report to the user and ask for
+the next group (the AAA reading criteria, or polish).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
@@ -66,7 +71,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **201 of 201** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **205 of 205** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

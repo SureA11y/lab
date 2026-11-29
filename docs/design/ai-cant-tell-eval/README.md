@@ -1510,3 +1510,16 @@ not rotate during the watch (their rotation pauses while focus is in them).
 **Group 3 done (2026-11-29):** 1.4.13, 3.2.1, 3.2.2, 2.2.2, each with a
 measurement that acts on the page or watches it; on real pages 3 raised
 (all real) and 1 rightly not.
+
+## Phase 2, group 4: seeing the page; 1.4.1 use of colour (2026-11-29)
+
+**1.4.1 use of colour** (`raise: ["1.4.1"]`, `"seeing"`, asked with a
+picture): the finder picks items in one list or block whose text colour
+differs from the container's (a difference above 90) and from each other,
+the same weight, style, decoration and size, outside links, buttons,
+navigation, header and footer, with the page's sentences of three or more
+words that name colours as a legend. The demo (`ai/colour.html`): tools
+marked sold out only in red, with a legend (raise), pots whose red item
+also says "(sold out)" (not). Labelled first, answered blind with the
+pictures: **205 of 205** (with the page's own title and header questions).
+

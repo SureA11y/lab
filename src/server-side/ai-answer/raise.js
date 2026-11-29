@@ -17,6 +17,8 @@
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
+/** Group 4: criteria judged by seeing the page (pictures where allowed). */
+const GROUP_SEEING = ['1.4.1'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -203,19 +205,35 @@ const RAISE = Object.freeze({
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
         },
     }),
+    '1.4.1': Object.freeze({
+        check: 'raise-use-of-colour',
+        sc: '1.4.1',
+        title: 'Use of colour',
+        tier: 0,
+        picture: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.1 (A): items here differ in text colour from each other and from the text around them, with no other difference the lab could see (`reported.items`: each item's text and colour; `reported.baseColour`: the surrounding text's; same weight, style and underline), and `reported.legend` holds sentences on the page that speak of colours (\"green: in stock\"). A picture of the place may be attached. Is colour the only way these items show a difference that matters (a status, which are required, errors, a selection, a category)? Answer \"fail\" when the colour carries information that nothing else gives (no text, symbol, icon, pattern or position saying the same); then quote one such item's text in \"quote\". Answer \"pass\" when the difference is also given another way (a word such as \"sold out\", a symbol, an icon), or the colour is decoration, emphasis whose meaning the text already says, or a link (links are asked about elsewhere). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Find what the colour difference means, using any legend.', 'Check whether the same thing is said another way: text, a symbol, an icon, a pattern.'],
+            passWhen: 'Information given by colour is also given another way, or the colour carries none.',
+            failWhen: 'Colour is the only visual means of conveying information (WCAG 1.4.1, F73, F81).',
+        },
+    }),
 });
 
 /** The criteria a step's `raise` asks for, built ones only, in order. */
 function raiseCriteriaOf(value) {
     if (!value) return [];
-    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : value === 'measure' ? GROUP_MEASURE : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
+    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : value === 'measure' ? GROUP_MEASURE : value === 'seeing' ? GROUP_SEEING : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
     return [...new Set(list.map((s) => s.trim()).filter((s) => Object.prototype.hasOwnProperty.call(RAISE, s)))];
 }
 
 /** The registry-like entry the shared ask step takes. */
 function entryOf(sc) {
     const r = RAISE[sc];
-    return r ? { check: r.check, tier: 0, question: r.question, evidence: r.evidence, raise: true } : null;
+    // `picture`: the place's picture goes with the question where the step and
+    // the server allow pictures (group 4, seeing the page).
+    return r ? { check: r.check, tier: 0, question: r.question, evidence: r.evidence, raise: true, ...(r.picture ? { picture: true } : {}) } : null;
 }
 
 // The places in the page, read only. Runs in the page: no outside references.
@@ -733,7 +751,34 @@ function watchPlaces(watch, max = MAX_CANDIDATES) {
     }));
 }
 
-const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 1.4.1: sibling items told apart by text colour alone. Runs in the page.
+function useOfColourInPage(max) {
+    const clip = (t, n = 80) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const rgb = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const far = (a, b) => { const x = rgb(a); const y = rgb(b); return x.length === 3 && y.length === 3 && Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) > 90; };
+    const look = (cs) => [cs.fontWeight, cs.fontStyle, cs.textDecorationLine, cs.fontSize].join('|');
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    const legend = [...document.querySelectorAll('p, li, dt, dd, caption, figcaption, small, span')].map((e) => clip(e.innerText, 160)).filter((t) => t.split(' ').length >= 3 && /\b(red|green|blue|orange|yellow|grey|gray|purple|colou?r(ed|s)?|highlighted)\b/i.test(t)).slice(0, 6);
+    const found = [];
+    // A container whose items (list items, cells, short spans) differ in
+    // colour from each other or from the base text, and in nothing else.
+    for (const box of document.querySelectorAll('ul, ol, table, tbody, tr, p, div, dl, section')) {
+        if (found.length >= max) break;
+        if (box.closest('nav, header, footer, [aria-hidden="true"]') || !shown(box) || found.some((f) => f.el.contains(box) || box.contains(f.el))) continue;
+        const base = getComputedStyle(box);
+        const items = [...box.querySelectorAll(':scope > li, :scope > td, :scope > dd, :scope > span, :scope > strong, :scope > em, :scope > b, :scope > li > span, :scope > tr > td')]
+            .filter((el) => shown(el) && !el.closest('a, button') && !el.querySelector('a, button, img, svg') && clip(el.innerText).length > 0 && clip(el.innerText).length <= 80);
+        if (items.length < 2) continue;
+        const coloured = items.filter((el) => { const cs = getComputedStyle(el); return far(cs.color, base.color) && look(cs) === look(base); });
+        const colours = new Set(coloured.map((el) => getComputedStyle(el).color));
+        if (!coloured.length || (colours.size < 2 && coloured.length === items.length)) continue;
+        found.push({ el: box, items: items.slice(0, 8).map((el) => ({ text: clip(el.innerText, 60), colour: getComputedStyle(el).color })), base: base.color });
+    }
+    return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: clip(f.el.innerText, 1000), facts: { items: f.items, baseColour: f.base, legend } }));
+}
+
+const FINDERS = { '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -762,4 +807,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { GROUP_SEEING, useOfColourInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

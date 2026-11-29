@@ -362,14 +362,27 @@ select, checkbox and radio button as a user would and sees the same, and
 puts its value back. Every request that could change data is stopped, as in
 the open walk. The AI judges whether what happened is a change of context,
 and for 3.2.2 whether the user was told before.
+**2.2.2 moving content a script drives:** a *watch* looks at the page three
+times over six seconds, nothing touched, and groups what changed by itself
+with the pause, stop and hide controls around it.
+
+**Seeing the page** (`"raise": "seeing"`, or `["1.4.1"]`): places where
+what the page shows matters, asked with a picture when pictures are on
+(`"pictures": true` and the server's `A11Y_AI_PICTURES`). **1.4.1 use of
+colour:** the finder picks items in one list or block whose text colour
+differs from each other and from the text around them, with nothing else
+different (the same weight, style, underline and size; not links, buttons,
+navigation, header or footer), with the page's sentences that speak of
+colours ("Green: in stock"). The AI judges whether the colour is the only
+way a difference that matters is shown, quoting one such item; a word such
+as "(sold out)" beside it, a symbol or an icon is another way. Colour shown
+otherwise (a border, a background, an icon's colour) is not picked yet.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the
 report (`canonical.aiRaised`, with its status: `raised`, `not-raised`,
 `unresolved`, `quote-not-found`), so the evaluation can count what was
-missed. The next criteria, in the order agreed: 1.3.3 sensory
-characteristics, 3.3.2 format instructions, 1.3.1 structure shown only
-visually.
+missed.
 
 ## Preview: see what would leave
 
