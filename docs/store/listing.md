@@ -23,8 +23,7 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 
 ## The listing
 
-**Name** (the manifests say "surea11y manual runner"; a store name says what
-it does, so consider): surea11y – Accessibility Checker
+**Name** (as in the manifests): surea11y – Accessibility Checker
 
 **Summary** (132 characters at most):
 
@@ -59,6 +58,9 @@ it does, so consider): surea11y – Accessibility Checker
 > • Scan a whole journey: each page or state joins the session.
 > • Export it as an HTML report anyone can open, a spreadsheet with one row
 >   per element, or a file for the surea11y lab, which compares runs over time.
+> • Findings in English, German, Spanish, French or Japanese.
+> • Move through the findings from the keyboard: J and K, L to show one on
+>   the page, P to keep it highlighted.
 > • Scan part of a page, leave parts out, or apply CSS while scanning.
 >
 > PRIVATE BY DESIGN
@@ -78,8 +80,10 @@ it does, so consider): surea11y – Accessibility Checker
 
 **Support:** https://github.com/SureA11y/lab/issues
 
-**Privacy policy:** [privacy.md](privacy.md), published at a public address
-(for example the repository's page for it).
+**Privacy policy:** [privacy.md](privacy.md). The repository is public, so
+once this file is on `main` its address is
+https://github.com/SureA11y/lab/blob/main/docs/store/privacy.md
+(GitHub shows it formatted, which the stores accept).
 
 ## Chrome Web Store: privacy practices
 
@@ -122,9 +126,11 @@ with named functions (`page-actions.js`, `page-highlight.js`), injected as
 functions in Chrome and as their own source, with JSON data, in Firefox.
 
 **Size:** AMO's validator reads no script over 5 MB. The engine bundle stays
-under it because the extension leaves out core's message tables for
-languages other than English, which it never uses (`build:extension-shared`);
-a test fails if any script grows past the limit (`store-readiness.test.js`).
+under it because it keeps English alone: the other languages findings can be
+written in are core's own message files (`engines/vendor/i18n/*.js`, from
+`@surea11y/core`), each loaded in the page only when a scan asks for it
+(`build:extension-shared`). A test fails if any script grows past the limit
+(`store-readiness.test.js`).
 
 - **Add-on ID:** `surea11y-manual-runner@jorge.dev` (in
   `manifest.firefox.json`; it can never change once listed).
