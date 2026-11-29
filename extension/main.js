@@ -1549,6 +1549,7 @@ function initUi() {
             out.textContent = '';
             shownScanIds = [scanObj.scanId];
             clearScreenshotDialogItems();
+            resetPinned();
             ISSUES_TABLE.renderInto(out, scanObj, { enableDialogs: true });
 
             const fails = failingCountOf(scanObj);
@@ -1675,6 +1676,87 @@ function initUi() {
             if (shown) flashLocate(one, 'Shown');
         }
     });
+    // Kept highlights: the findings pinned, each with its elements, tone
+    // and label, shown together on a layer of their own under the hover.
+    const pinned = new Map();
+    const rowKey = (tr) => (tr.getAttribute('data-label') || '') + '|' + (tr.getAttribute('data-targets') || '');
+    function syncPinned() {
+        const targets = [];
+        for (const p of pinned.values()) for (const t of p.targets) targets.push({ ...t, tone: p.tone, label: p.label });
+        if (HIGHLIGHT) {
+            runInPage(targets.length ? HIGHLIGHT.showPinned(targets) : HIGHLIGHT.clearPinned(),
+                { layer: 'pinned', targets, clear: !targets.length }).catch(() => {});
+        }
+        syncSwitches();
+    }
+    // Every card of a kept finding shows it pressed, and the switch says
+    // whether all of the findings shown are kept.
+    function syncSwitches() {
+        out?.querySelectorAll('tr[data-targets]').forEach((tr) => {
+            tr.querySelector('.pin-btn')?.setAttribute('aria-pressed', pinned.has(rowKey(tr)) ? 'true' : 'false');
+            tr.classList.toggle('is-pinned', pinned.has(rowKey(tr)));
+        });
+        out?.querySelectorAll('.hl-all').forEach((sw) => {
+            const rows = rowsForSwitch(sw);
+            sw.setAttribute('aria-checked', rows.length && rows.every((tr) => pinned.has(rowKey(tr))) ? 'true' : 'false');
+        });
+    }
+    function pinRow(tr, on) {
+        const key = rowKey(tr);
+        if (!on) { pinned.delete(key); return true; }
+        if (!onScannedPage(tr.getAttribute('data-page-url'))) return false;
+        let targets = [];
+        try { targets = JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { targets = []; }
+        pinned.set(key, { targets, tone: tr.getAttribute('data-tone') || 'fail', label: tr.getAttribute('data-label') || '' });
+        return true;
+    }
+    // The cards a switch acts on: those of its scan shown by its filter.
+    function rowsForSwitch(sw) {
+        let el = sw.closest('.results-toolbar')?.nextElementSibling;
+        while (el && !el.classList.contains('table-container')) el = el.nextElementSibling;
+        if (!el) return [];
+        return Array.from(el.querySelectorAll('tr[data-targets]')).filter((tr) => tr.offsetParent !== null);
+    }
+    out?.addEventListener('click', (e) => {
+        const pin = e.target.closest('.pin-btn');
+        if (pin) {
+            const tr = pin.closest('tr[data-targets]');
+            if (!tr) return;
+            const on = pin.getAttribute('aria-pressed') !== 'true';
+            if (!pinRow(tr, on)) {
+                setStatus('This finding is on another page. Open that page to highlight it.', 'info');
+                return;
+            }
+            syncPinned();
+            setStatus(on ? `Kept highlighted: ${tr.getAttribute('data-label') || 'this finding'}.` : 'No longer kept highlighted.', 'info');
+            return;
+        }
+        // The filter changes which cards the switch acts on.
+        if (e.target.closest('.results-filter button[data-filter]')) { setTimeout(syncSwitches, 0); return; }
+        const sw = e.target.closest('.hl-all');
+        if (sw) {
+            const on = sw.getAttribute('aria-checked') !== 'true';
+            const rows = rowsForSwitch(sw);
+            let skipped = 0;
+            rows.forEach((tr) => { if (!pinRow(tr, on)) skipped += 1; });
+            syncPinned();
+            setStatus(on
+                ? `Highlighting ${rows.length - skipped} ${rows.length - skipped === 1 ? 'finding' : 'findings'} on the page${skipped ? ` (${skipped} on another page)` : ''}. They stay until you turn this off.`
+                : 'Highlights removed from the page.', 'info');
+        }
+    });
+    out?.addEventListener('a11y-inspected', () => {
+        setStatus('Selected in the Elements panel. Its Accessibility tab, beside Styles, shows the name and role the browser exposes.', 'info');
+    });
+    // A new result: its cards start unpinned, and so does the page.
+    function resetPinned() {
+        if (!pinned.size) return;
+        pinned.clear();
+        syncPinned();
+    }
+    // Opened again: the page shows no highlight this popup did not make.
+    if (HIGHLIGHT) runInPage(HIGHLIGHT.clearPinned(), { layer: 'pinned', clear: true }).catch(() => {});
+
     function flashLocate(btn, text) {
         btn.classList.add('is-ok');
         const label = btn.querySelector('span') || btn;
@@ -1754,6 +1836,7 @@ function initUi() {
     // scan with its page's picture and its findings.
     function renderScansView(given, shownIds) {
         shownScanIds = Array.isArray(shownIds) ? shownIds : [];
+        resetPinned();
         const payload = buildSessionPayload(given);
         const scans = Array.isArray(payload.scans) ? payload.scans : given;
         out.textContent = '';
@@ -1959,6 +2042,7 @@ function initUi() {
             if (remaining.length) renderScansView(remaining.map((r) => r.scan), rest);
             else {
                 shownScanIds = [];
+                resetPinned();
                 out.textContent = '';
                 clearScreenshotUi();
                 clearScreenshotDialogItems();
@@ -2106,6 +2190,7 @@ function initUi() {
     }
 
     async function startNewSession(note) {
+        resetPinned();
         await scanSession.clear();
         hideNewSessionConfirm();
         out.textContent = '';

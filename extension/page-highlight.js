@@ -14,10 +14,14 @@
  *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.show(targets, { label, tone, scroll }))
  *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.clear())
  *
- * A target is { s: selector, h: [shadow host selectors, outermost first] }.
+ * A target is { s: selector, h: [shadow host selectors, outermost first] },
+ * and may carry its own tone and label (several findings kept at once).
  */
 (function () {
+    // Two layers: what is hovered or located, and what is kept highlighted
+    // (pinned), so a hover comes and goes over the kept ones.
     const OVERLAY_ID = '__surea11y_highlight__';
+    const PINNED_ID = '__surea11y_highlight_pinned__';
     const MAX_TARGETS = 50;
 
     // Runs in the page. Kept free of anything outside its arguments.
@@ -49,6 +53,9 @@
             'border-radius:6px;background:var(--c);color:#fff;font:600 12px/1.3 system-ui,sans-serif;' +
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
             '.tag.below{bottom:auto;top:100%;margin:4px 0 0}' +
+            '.pinned{border-style:solid;border-width:2px;background:color-mix(in srgb,var(--c) 8%,transparent);' +
+            'box-shadow:0 0 0 1px color-mix(in srgb,#fff 70%,transparent)}' +
+            '.pinned .tag{opacity:.92;font-weight:600}' +
             '.pulse{animation:pulse 1s ease-out 2}' +
             '@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}' +
             '100%{box-shadow:0 0 0 18px transparent}}' +
@@ -68,20 +75,45 @@
             try { return scope.querySelector(t.s); } catch (e) { return null; }
         }
 
+        // One box per element: the findings on it named together, its tone
+        // the strongest of theirs (a failure over a question).
         var els = [];
+        var meta = [];
+        var RANK = { fail: 0, cantTell: 1, pass: 2 };
+        var toneOf = function (t) {
+            var tone = t.tone || opts.tone;
+            return /^(fail|cantTell|pass)$/.test(tone) ? tone : 'fail';
+        };
         (targets || []).forEach(function (t) {
             var el = t && t.s ? find(t) : null;
-            if (el && els.indexOf(el) < 0) els.push(el);
+            if (!el) return;
+            var i = els.indexOf(el);
+            var label = t.label || opts.label || '';
+            if (i < 0) {
+                els.push(el);
+                meta.push({ tone: toneOf(t), labels: label ? [label] : [] });
+            } else {
+                if (RANK[toneOf(t)] < RANK[meta[i].tone]) meta[i].tone = toneOf(t);
+                if (label && meta[i].labels.indexOf(label) < 0) meta[i].labels.push(label);
+            }
         });
-
-        var tone = /^(fail|cantTell|pass)$/.test(opts.tone) ? opts.tone : 'fail';
+        // How many elements each finding has, for "· 3 elements" on its first.
+        var countOf = {};
+        meta.forEach(function (m) { m.labels.forEach(function (l) { countOf[l] = (countOf[l] || 0) + 1; }); });
+        var labelled = {};
         var boxes = els.map(function (el, i) {
+            var m = meta[i];
             var b = document.createElement('div');
-            b.className = 'box ' + tone + (opts.scroll ? ' pulse' : '');
-            if (i === 0 && opts.label) {
+            b.className = 'box ' + m.tone + (opts.pinned ? ' pinned' : '') + (opts.scroll ? ' pulse' : '');
+            var fresh = m.labels.filter(function (l) { return !labelled[l]; });
+            if (fresh.length) {
+                fresh.forEach(function (l) { labelled[l] = true; });
                 var tag = document.createElement('span');
                 tag.className = 'tag';
-                tag.textContent = opts.label + (els.length > 1 ? '  ·  ' + els.length + ' elements' : '');
+                var text = fresh[0] + (countOf[fresh[0]] > 1 ? '  ·  ' + countOf[fresh[0]] + ' elements' : '');
+                if (fresh.length > 1) text += '  +' + (fresh.length - 1) + ' more';
+                tag.textContent = text;
+                tag.title = fresh.join('\n');
                 b.appendChild(tag);
             }
             root.appendChild(b);
@@ -148,8 +180,19 @@
         return { func: pageHighlight, args: [OVERLAY_ID, targets, opts], code: call(targets, opts) };
     }
 
+    function invocationIn(id, targets, opts) {
+        return { func: pageHighlight, args: [id, targets, opts], code: callIn(id, targets, opts) };
+    }
+
+    function callIn(id, targets, opts) {
+        return '(' + pageHighlight.toString() + ')(' + JSON.stringify(id) + ',' +
+            JSON.stringify(targets) + ',' + JSON.stringify(opts) + ');';
+    }
+
+    const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined });
+
     function show(targets, { label = '', tone = 'fail', scroll = false } = {}) {
-        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS);
+        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS).map(clip);
         return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll });
     }
 
@@ -157,5 +200,15 @@
         return invocation([], { clear: true });
     }
 
-    globalThis.A11Y_PAGE_HIGHLIGHT = { show, clear, targetsOf, pageHighlight, OVERLAY_ID };
+    /** The kept highlights, all at once: each target with its own tone and label. */
+    function showPinned(targets) {
+        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS * 10).map(clip);
+        return list.length ? invocationIn(PINNED_ID, list, { pinned: true }) : invocationIn(PINNED_ID, [], { clear: true });
+    }
+
+    function clearPinned() {
+        return invocationIn(PINNED_ID, [], { clear: true });
+    }
+
+    globalThis.A11Y_PAGE_HIGHLIGHT = { show, clear, showPinned, clearPinned, targetsOf, pageHighlight, OVERLAY_ID, PINNED_ID };
 })();

@@ -146,7 +146,7 @@
             '<div class="scan-head">' +
             (shot ? '<img class="page-shot" alt="The page when it was scanned" src="' + shot + '">' : '') +
             '<div class="scan-id"><h2 id="scan-' + i + '">' + esc(scanTitle(scan, i)) + '</h2>' +
-            (url ? '<a class="url" href="' + url + '">' + esc(scan.url) + '</a>' : '') +
+            (url && scanTitle(scan, i) !== String(scan.url) ? '<a class="url" href="' + url + '">' + esc(scan.url) + '</a>' : '') +
             (profileOf(scan) ? '<span class="profile">' + esc(profileOf(scan)) + '</span>' : '') +
             '</div></div>' +
             '<div class="tiles">' +

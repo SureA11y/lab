@@ -1040,6 +1040,18 @@
               ' data-label="' + escapeAttr(issue.help || issue.id || '') + '"' +
               (pageUrl ? ' data-page-url="' + escapeAttr(pageUrl) + '"' : '')
             : '';
+        const title = issue.help || issue.id || 'this finding';
+        const pinBtn = targets.length && enableDialogs
+            ? '<button type="button" class="pin-btn" aria-pressed="false" aria-label="' + escapeAttr('Keep highlighted on the page: ' + title) + '" title="Keep highlighted on the page">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>'
+            : '';
+        // In DevTools: select its first element in the Elements panel.
+        const firstTarget = targets[0];
+        const inspectBtn = firstTarget && enableDialogs && canInspectElements()
+            ? '<button type="button" class="inspect-selector-btn inspect-row-btn" data-selector="' + escapeAttr(firstTarget.s) + '"' +
+              (firstTarget.h && firstTarget.h.length ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(firstTarget.h)) + '"' : '') +
+              ' title="Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose">Inspect</button>'
+            : '';
         const locateBtn = targets.length && enableDialogs
             ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr('Show on the page: ' + (issue.help || issue.id || 'this finding')) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
@@ -1052,7 +1064,7 @@
             '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '"' + highlightAttrs + '>' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
             '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + instancesCell +
-            (locateBtn ? '<span class="issue-actions">' + locateBtn + '</span>' : '') + '</td>' +
+            (locateBtn ? '<span class="issue-actions">' + locateBtn + inspectBtn + pinBtn + '</span>' : '') + '</td>' +
             '<td role="cell" class="issue-main">' +
             '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
             // The groups are a block of their own.
@@ -1189,6 +1201,11 @@
 
         const nFail = (fail || []).length;
         const nReview = (cantTell || []).length;
+        const hasTargets = [...(fail || []), ...(cantTell || [])].some((r) => (r.nodes || []).some((n) => Array.isArray(n.target) && n.target.length));
+        const switchHtml = hasTargets && globalThis.A11Y_PAGE_HIGHLIGHT
+            ? '<button type="button" class="hl-all" role="switch" aria-checked="false">' +
+              '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>Highlight all on page</button>'
+            : '';
         const filterHtml = (nFail && nReview)
             ? '<div class="results-filter" role="group" aria-label="Show findings">' +
               '<button type="button" class="seg" data-filter="all" aria-pressed="true">All <span class="seg-count">' + (nFail + nReview) + '</span></button>' +
@@ -1212,7 +1229,7 @@
             '</div></div>' +
             severityHtml +
             '</section>' +
-            filterHtml
+            (filterHtml || switchHtml ? '<div class="results-toolbar">' + filterHtml + switchHtml + '</div>' : '')
         );
     }
 
@@ -1221,8 +1238,8 @@
         if (!group) return;
         const value = btn.getAttribute('data-filter') || 'all';
         group.querySelectorAll('button[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        // The table it filters is the next one after it.
-        let el = group.nextElementSibling;
+        // The table it filters is the next one after its toolbar.
+        let el = (group.closest('.results-toolbar') || group).nextElementSibling;
         while (el && !el.classList.contains('table-container') && !el.querySelector?.('.table-container')) el = el.nextElementSibling;
         const container = el && (el.classList.contains('table-container') ? el : el.querySelector('.table-container'));
         if (container) container.setAttribute('data-filter', value);
@@ -1394,7 +1411,14 @@
                         let hosts = [];
                         try { hosts = JSON.parse(inspectBtn.getAttribute('data-shadow-hosts') || '[]'); } catch { hosts = []; }
                         inspectSelector(inspectBtn.getAttribute('data-selector'), hosts)
-                            .then((ok) => flashButtonResult(inspectBtn, ok, 'Inspecting', 'Not on page'))
+                            .then((ok) => {
+                                flashButtonResult(inspectBtn, ok, 'Inspecting', 'Not on page');
+                                // Said where the panel can say it: the Accessibility
+                                // pane is one no extension can open.
+                                if (ok && typeof CustomEvent === 'function') {
+                                    try { outEl.dispatchEvent(new CustomEvent('a11y-inspected', { bubbles: true })); } catch {}
+                                }
+                            })
                             .catch(() => flashButtonResult(inspectBtn, false, 'Inspecting', 'Not on page'));
                     }
                 });
