@@ -1155,6 +1155,48 @@
       "target": "button[aria-label=\"Orders\"]",
       "expected": "pass",
       "why": "The button shows only a ☰ icon, no words: its name \"Orders\" has no visible text to contain."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "raise-format-instructions",
+      "target": "#dob",
+      "expected": "fail",
+      "why": "A date of birth that must be written DD/MM/YYYY (its pattern), and nothing says so."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "raise-format-instructions",
+      "target": "#start",
+      "expected": "pass",
+      "why": "Its group says \"For example, 27 3 2026\": the format is given where the user meets the field."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "raise-format-instructions",
+      "target": "#phone",
+      "expected": "fail",
+      "why": "A phone number that must be 11 digits with no spaces (its pattern), and nothing says so."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "raise-format-instructions",
+      "target": "#expiry",
+      "expected": "fail",
+      "why": "A card expiry of 4 digits: MMYY or YYMM is not said."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/format.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Your details - Demo Shop\" says what the page is."
     }
   ]
 }

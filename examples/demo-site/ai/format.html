@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your details - Demo Shop</title><link rel="stylesheet" href="../style.css"></head>
+<!-- The AI answers demo, phase 2: 3.3.2 format instructions. Each field has
+     a known answer, in expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Your details</h1>
+  <form action="#" onsubmit="return false">
+    <p><label for="dob">Date of birth</label> <input id="dob" name="dob" pattern="\d{2}/\d{2}/\d{4}"></p>
+    <fieldset><legend>Delivery start date</legend><p>For example, 27 3 2026</p>
+      <p><label for="start">Start date</label> <input id="start" name="start-date"></p></fieldset>
+    <p><label for="phone">Phone</label> <input id="phone" type="tel" pattern="[0-9]{11}"></p>
+    <p><label for="expiry">Card expiry</label> <input id="expiry" inputmode="numeric" maxlength="4"></p>
+    <p><label for="ref">Order reference, for example 12345678</label> <input id="ref" pattern="\d{8}"></p>
+    <p><label for="mail">Email address</label> <input id="mail" type="email"></p>
+    <p><button type="submit">Save</button></p>
+  </form>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+</body>
+</html>

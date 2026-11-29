@@ -16,7 +16,7 @@
 // not hold: dropped, counted).
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
-const GROUP_READING = ['3.1.2', '1.3.3'];
+const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2'];
 /** The most places asked about per criterion and page. */
 const MAX_CANDIDATES = 15;
 
@@ -52,6 +52,22 @@ const RAISE = Object.freeze({
             ],
             passWhen: 'Every instruction also names what it refers to, or the sensory words identify nothing to use or find.',
             failWhen: 'An instruction identifies what to use or where to look only by a sensory characteristic (WCAG 1.3.3, F14, F26).',
+        },
+    }),
+    '3.3.2': Object.freeze({
+        check: 'raise-format-instructions',
+        sc: '3.3.2',
+        title: 'Labels or instructions: input format',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.3.2 (A): this field looks as if it expects its input in a set format (`reported.why`: what suggests it: a `pattern`, a date, phone, card or code named in its label, name or autocomplete, digits only with a short maxlength). Does the user need to know a format to fill it in, and is that format given? `reported.label`, `reported.describedBy`, `reported.placeholder` and `reported.rowText` are the texts a user meets with it (its row or group); `reported.pattern`, `type`, `inputmode`, `maxlength` what it accepts. Answer \"fail\" when the field expects a format the user cannot guess from its label (a date's order, a fixed number of digits, a pattern) and no text near it states it; then quote the field's label in \"quote\". Answer \"pass\" when the format is stated (in its label, a hint, its group's text, or only in the placeholder: say so in the rationale), or the field takes any reasonable input. \"unsure\" when you cannot tell whether a format is required.",
+        howToCheck: {
+            steps: [
+                'Find what the field accepts: a pattern, a date, a number of digits.',
+                'Read its label, hint and the text around it for that format.',
+            ],
+            passWhen: 'The format is given where the user meets the field, or any reasonable input is accepted.',
+            failWhen: 'The field needs a format the user cannot guess and nothing states it (WCAG 3.3.2, G89, G184).',
         },
     }),
 });
@@ -249,7 +265,61 @@ function sensoryCharacteristicsInPage(max) {
     }));
 }
 
-const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage };
+// 3.3.2: text-like fields that expect a format, without a format shown in
+// their label or description. Runs in the page; reads no value.
+function formatInstructionsInPage(max) {
+    const clip = (t, n = 300) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const selectorOf = (el) => {
+        if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
+        const parts = [];
+        for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
+            if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; }
+            const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : [];
+            parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : ''));
+        }
+        return parts.join(' > ');
+    };
+    const FORMAT_WORDS = /\b(date|dob|birth|expiry|expiration|expires|phone|telephone|mobile|tel|postcode|post code|zip|iban|bic|swift|sort code|account number|card number|cvc|cvv|security code|national insurance|ni number|passport|licence|license|vat|tax|reference|ref|code|pin)\b/i;
+    const SHOWN_FORMAT = /(for example|e\.g\.|\beg\b|format|\bdd\b|\bmm\b|\byy(yy)?\b|\bhh:mm\b|\d{2,}|\bdigits?\b|\bcharacters?\b|letters? and numbers)/i;
+    const byIds = (el, attr) => String(el.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean).map((t) => clip(t.textContent)).join(' ');
+    const found = [];
+    for (const el of document.querySelectorAll('input, textarea')) {
+        if (found.length >= max) break;
+        const type = (el.getAttribute('type') || 'text').toLowerCase();
+        if (!['text', 'tel', 'search', 'number', ''].includes(type) && el.tagName !== 'TEXTAREA') continue;
+        if (el.disabled || el.readOnly || !shown(el) || el.closest('[aria-hidden="true"], [hidden]')) continue;
+        const label = clip((el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || byIds(el, 'aria-labelledby') || el.getAttribute('title') || '');
+        const describedBy = byIds(el, 'aria-describedby');
+        const autocomplete = (el.getAttribute('autocomplete') || '').toLowerCase();
+        const inputmode = (el.getAttribute('inputmode') || '').toLowerCase();
+        const maxLength = el.maxLength > 0 ? el.maxLength : null;
+        const pattern = el.getAttribute('pattern');
+        const why = [];
+        if (pattern) why.push('pattern');
+        if (type === 'tel') why.push('type tel');
+        if (/bday|cc-|tel|postal-code/.test(autocomplete)) why.push('autocomplete ' + autocomplete);
+        if ((inputmode === 'numeric' || type === 'number') && maxLength && maxLength <= 12) why.push('digits, maxlength ' + maxLength);
+        if (FORMAT_WORDS.test(label + ' ' + (el.name || '') + ' ' + (el.id || ''))) why.push('named like a formatted value');
+        if (!why.length) continue;
+        // A format already shown in its label or description: nothing to ask.
+        if (SHOWN_FORMAT.test(label) || SHOWN_FORMAT.test(describedBy)) continue;
+        // Its group (a fieldset, a form group) holds a hint given once for its
+        // fields; else its row.
+        const row = el.closest('fieldset, .govuk-form-group, .form-group') || el.closest('li, p, div') || el.parentElement;
+        found.push({
+            el,
+            text: clip([label, describedBy, row ? row.innerText : ''].join(' '), 1000),
+            facts: { label, describedBy: describedBy || null, placeholder: el.getAttribute('placeholder') || null, rowText: row ? clip(row.innerText, 400) : null, type, pattern, inputmode: inputmode || null, maxlength: maxLength, autocomplete: autocomplete || null, why },
+        });
+    }
+    // The field's markup without any value in it (a value the page filled
+    // in, or one typed).
+    const htmlOf = (el) => { const c = el.cloneNode(false); if (c.hasAttribute('value')) c.setAttribute('value', '…'); return c.outerHTML.slice(0, 1500); };
+    return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: htmlOf(f.el), text: f.text, facts: f.facts }));
+}
+
+const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -278,4 +348,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage };
+module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage };

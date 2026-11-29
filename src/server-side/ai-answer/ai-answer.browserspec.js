@@ -210,6 +210,23 @@ test('the sensory-characteristics finder picks instructions that point by colour
     await page.close();
 });
 
+test('the format-instructions finder picks fields that expect a format with none shown in their label or description', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>Details</title><main><form>
+        <p><label for="dob">Date of birth</label> <input id="dob" pattern="\\d{2}/\\d{2}/\\d{4}"></p>
+        <fieldset><legend>Start</legend><p>For example, 27 3 2026</p><p><label for="start">Start date</label> <input id="start"></p></fieldset>
+        <p><label for="ref">Order reference, for example 12345678</label> <input id="ref" pattern="\\d{8}"></p>
+        <p><label for="addr">Billing address postcode</label> <input id="addr" autocomplete="postal-code" value="SW1A 1AA"></p>
+        <p><label for="mail">Email address</label> <input id="mail" type="email"></p>
+        <p><label for="name">Your name</label> <input id="name"></p></form></main></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '3.3.2');
+    assert.deepEqual(found.map((f) => f.selector), ['#dob', '#start', '#addr']);
+    assert.match(found[1].facts.rowText, /For example, 27 3 2026/, 'the group\'s hint is read');
+    assert.doesNotMatch(JSON.stringify(found), /SW1A/, 'never the value');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');
