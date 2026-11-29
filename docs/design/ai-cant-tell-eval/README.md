@@ -1690,3 +1690,15 @@ Labelled first, answered blind with the pictures: **256 of 256**. The
 messages the demo's script shows stay after the walk, and the pass says the
 page was left changed, as designed.
 
+**1.4.4 resize text, 1.4.12 text spacing** (`raise: ["1.4.4", "1.4.12"]`):
+the narrow walk with `zoom: 2` (the page at half the window's width, as
+200% zoom draws it) and with the spacing as a style. The demo
+(`ai/text-resize.html`): collection details hidden at 200% (raise), a
+price drawn over a description at 200% (raise), an offer hidden but
+repeated (not), a tag in a fixed-height box spilling over the next
+paragraph with the spacing (raise; the engine's own text-spacing check
+asks about the tag too, and both answers agree). The first demo for 1.4.12
+found nothing: the spacing's paragraph margin moved the next paragraph
+clear, and a tag already two lines wide overlapped before; the page uses a
+fixed-height box, the usual failure. **263 of 263.**
+

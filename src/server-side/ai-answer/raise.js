@@ -22,7 +22,7 @@ const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** The AAA reading criteria, built as group 1 (a finder, then the AI). */
 const GROUP_AAA_READING = ['3.1.4', '3.1.3', '2.4.10', '3.1.5', '3.1.6'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
-const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2', '3.3.1', '3.3.3'];
+const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2', '3.3.1', '3.3.3', '1.4.4', '1.4.12'];
 /** Group 2: criteria judged by comparing a run's pages. */
 const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
@@ -270,6 +270,36 @@ const RAISE = Object.freeze({
             steps: ['Find the abbreviation in the text.', 'Look for its expansion: on its first use, in an abbr title, in a glossary the page links to.', 'Leave out names not used for their letters, abbreviations that have become words, units, and codes.'],
             passWhen: 'What each abbreviation stands for can be found on the page, or it needs no expansion.',
             failWhen: 'An abbreviation is used with no way to find its expanded form (WCAG 3.1.4, G102, G97, G55, H28).',
+        },
+    }),
+    '1.4.4': Object.freeze({
+        check: 'raise-resize-text',
+        sc: '1.4.4',
+        title: 'Resize text',
+        tier: 0,
+        acts: 'zoom',
+        picture: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.4 (AA): the lab drew the page as a browser zoomed to 200% draws it (`reported.view`; `reported.width`: the width in CSS pixels then, half the window's) and compared it with the page at 100% (`reported.kind`). `hidden`: this content is shown at 100% but not at 200%, its text is not shown anywhere else then, and no control the lab could see shows it (`reported.texts`; the picture, when attached, shows it at 100%). `overlap`: these two pieces of text (`reported.texts`) are drawn over each other at 200%, apart at 100% (the picture, when attached, shows them at 200%). Answer \"fail\" when content or a function is lost at 200%, or text overlaps so it cannot be read; then copy one of `reported.texts` that is lost or cannot be read, exactly as it is (one only), in \"quote\". Answer \"pass\" when what is hidden is decoration or repeated, or reachable some way the lab may not have seen, or the overlap leaves the text readable. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Zoom the browser to 200%.', 'Look for the content the report names: is it shown, or can it be reached? Can both pieces of overlapping text be read?'],
+            passWhen: 'At 200% nothing is lost and all text can be read.',
+            failWhen: 'At 200% content or a function is lost, or text overlaps other text (WCAG 1.4.4, F69, F80).',
+        },
+    }),
+    '1.4.12': Object.freeze({
+        check: 'raise-text-spacing',
+        sc: '1.4.12',
+        title: 'Text spacing',
+        tier: 0,
+        acts: 'spacing',
+        picture: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.12 (AA): the lab applied the text spacing the criterion names (line height 1.5, space after paragraphs 2, letter spacing 0.12 and word spacing 0.16 times the font size; `reported.view`) and compared the page with it as it was (`reported.kind`). `hidden`: this content is shown before but not with the spacing, and its text is not shown anywhere else then (`reported.texts`). `overlap`: these two pieces of text (`reported.texts`) are drawn over each other with the spacing, apart before (the picture, when attached, shows them with the spacing). Answer \"fail\" when content or a function is lost, or text overlaps so it cannot be read; then copy one of `reported.texts` that is lost or cannot be read, exactly as it is (one only), in \"quote\". Answer \"pass\" when the overlap leaves the text readable, or what is hidden is decoration or repeated. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Apply the text spacing (a text-spacing bookmarklet).', 'Look for the content the report names: is it all there, and can both pieces of overlapping text be read?'],
+            passWhen: 'With the spacing, nothing is lost and all text can be read.',
+            failWhen: 'With the spacing, content or a function is lost, or text overlaps (WCAG 1.4.12, F104).',
         },
     }),
     '3.3.1': Object.freeze({
@@ -899,7 +929,7 @@ function narrowPlaces(walk, max = MAX_CANDIDATES) {
         selector: p.selector,
         html: p.html,
         text: (p.texts || []).join(' | '),
-        facts: { kind: p.kind, texts: p.texts, width: walk.width },
+        facts: { kind: p.kind, texts: p.texts, width: walk.width, ...(walk.view ? { view: walk.view } : {}) },
         ...(p.picture ? { picture: p.picture } : {}),
         ...(p.typed ? { pictureNotSent: 'it shows a value typed in a field' } : {}),
     }));

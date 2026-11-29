@@ -484,6 +484,24 @@ test('the pronunciation finder picks listed heteronyms, not ones with their pron
     await page.close();
 });
 
+test('the narrow walk also serves 200% zoom (half the width) and text spacing (a style, removed after)', async () => {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    await page.setContent(`<html lang="en"><title>x</title><style>@media (max-width:700px){#lost{display:none}} main{font:16px/1.2 monospace}.box{height:1.2em}.tag{width:470px;margin:0}#next{margin-top:0}</style><main>
+        <p id="lost">Collect your order from the nursery with your number.</p>
+        <div class="box"><p class="tag">Free delivery on every seed order over 50 pounds</p></div><p id="next">Orders are packed by hand in our nursery and leave soon.</p></main></html>`);
+    const { narrowWalk, SPACING_CSS } = require('./narrow');
+    const zoom = await narrowWalk(page, { zoom: 2 });
+    assert.equal(zoom.width, 640);
+    assert.deepEqual(zoom.places.map((p) => p.kind + ' ' + p.selector), ['hidden #lost']);
+    const spacing = await narrowWalk(page, { css: SPACING_CSS });
+    assert.equal(spacing.view, 'text spacing applied');
+    assert.deepEqual(spacing.places.map((p) => p.kind + ' ' + p.selector), ['overlap #next']);
+    assert.equal(await page.evaluate(() => !!document.getElementById('__a11yNarrowWalkStyle')), false, 'the style is removed');
+    assert.deepEqual(page.viewport(), { width: 1280, height: 800 });
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

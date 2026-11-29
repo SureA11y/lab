@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seed potatoes offer - Demo Shop</title><link rel="stylesheet" href="../style.css">
+<style>
+  .card { position: relative; border: 1px solid #ccc; padding: 8px; }
+  .card .desc { max-width: 560px; margin: 0; }
+  .card .price { position: absolute; right: 8px; top: 8px; margin: 0; font-weight: bold; }
+  .small-only { display: none; }
+  .tag-box { height: 1.5em; } .tag { width: 430px; margin: 0; } #after-tag { margin-top: 0; }
+  @media (max-width: 700px) { #hours-box { display: none; } #offer { display: none; } .small-only { display: block; } }
+</style></head>
+<!-- The AI answers demo, phase 2 group 3: 1.4.4 resize text (the page at
+     200% zoom) and 1.4.12 text spacing. Each place has a known answer, in
+     expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Seed potatoes offer</h1>
+  <p id="offer">Every seed potato order over 30 pounds comes with a free sack for storing them.</p>
+  <p class="small-only">Orders over 30 pounds come with a free storage sack.</p>
+  <div class="card" id="maris">
+    <p class="desc">Maris Piper: a floury main-crop potato, good for chips and roasting, ready to lift in about twenty weeks.</p>
+    <p class="price">3.49 pounds a kilo</p>
+  </div>
+  <div class="tag-box"><p class="tag" id="tag">Free delivery on every seed order over 50 pounds</p></div>
+  <p id="after-tag">Orders are packed by hand in our nursery and leave within two working days.</p>
+  <aside id="hours-box"><h2>Collecting your order</h2><p>Collect from the nursery Monday to Saturday, 9 to 5, with your order number.</p></aside>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+</body>
+</html>

@@ -1792,6 +1792,55 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Contact us - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "raise-resize-text",
+      "target": "#offer",
+      "expected": "pass",
+      "why": "Hidden at 200%, but a shorter copy says the same offer: nothing is lost."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "raise-resize-text",
+      "target": "#hours-box",
+      "expected": "fail",
+      "why": "How to collect an order is hidden at 200%, said nowhere else, with no way to show it."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "raise-resize-text",
+      "target": "#maris > p:nth-of-type(2)",
+      "expected": "fail",
+      "why": "At 200% the price is drawn over the description's first line."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "raise-text-spacing",
+      "target": "#after-tag",
+      "expected": "fail",
+      "why": "With the spacing, the tag's text wraps out of its fixed-height box and is drawn over the next paragraph."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Seed potatoes offer - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/text-resize.html",
+      "check": "text-spacing-content-loss",
+      "target": "#tag",
+      "expected": "fail",
+      "why": "With the spacing its text wraps out of its fixed-height box and over the next paragraph: it cannot be read there."
     }
   ]
 }

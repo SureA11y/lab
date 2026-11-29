@@ -255,5 +255,12 @@ form-errors.htmlraise-error-identification                #gift-card            
 form-errors.htmlraise-error-suggestion                    #gift-card                          pass     pass                    agrees
 form-errors.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
 form-errors.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+text-resize.htmlraise-resize-text                         #offer                              pass     pass                    agrees
+text-resize.htmlraise-resize-text                         #hours-box                          fail     fail                    agrees
+text-resize.htmlraise-resize-text                         #maris > p:nth-of-type(2)           fail     fail                    agrees
+text-resize.htmlraise-text-spacing                        #after-tag                          fail     fail                    agrees
+text-resize.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+text-resize.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
+text-resize.htmltext-spacing-content-loss                 #tag                                fail     fail                    agrees
 
-256 questions: 256 answered by the AI, 256 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+263 questions: 263 answered by the AI, 263 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

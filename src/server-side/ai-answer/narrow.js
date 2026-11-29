@@ -9,10 +9,18 @@
 //   control that shows it (a menu button);
 // - text over text: two pieces of text drawn over each other at 320 that
 //   were apart at the full width, with a picture of them at 320.
-// Then the window is put back to its size; the pass checks the page is as it
+// The same comparison serves 1.4.4 (`zoom`: the page as 200% zoom draws
+// it) and 1.4.12 (`css`: the text spacing applied).
+// Then the window is put back to its size (the style removed); the pass checks the page is as it
 // was (its fingerprint), as for the other walks.
 
 const DEFAULTS = { width: 320, height: 640, settleMs: 700, max: 8 };
+
+// 1.4.12's text spacing, as the criterion states it (and as the usual
+// bookmarklets apply it): line height 1.5, paragraph spacing 2, letter
+// spacing 0.12 and word spacing 0.16 times the font size.
+const SPACING_CSS = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+const STYLE_ID = '__a11yNarrowWalkStyle';
 const KEY = '__a11yNarrowWalk';
 
 // In the page: the blocks of text shown now, with their boxes. With `mark`,
@@ -108,18 +116,24 @@ async function narrowWalk(page, options = {}) {
     if (!page || typeof page.evaluate !== 'function' || typeof page.setViewport !== 'function' || typeof page.viewport !== 'function') return { ...result, error: 'not-possible' };
     const was = page.viewport();
     if (!was || !was.width) return { ...result, error: 'not-possible' };
-    if (was.width <= opt.width) return { ...result, error: 'already-narrow' };
+    // `zoom`: the page as a browser zoomed to that much draws it (half the
+    // width at 200%); `css`: a style applied at the page's own width.
+    if (opt.zoom) opt.width = Math.round(was.width / opt.zoom);
+    if (!opt.css && was.width <= opt.width) return { ...result, error: 'already-narrow' };
+    result.width = opt.css ? was.width : opt.width;
+    if (opt.css || opt.zoom) result.view = opt.css ? 'text spacing applied' : 'zoomed to ' + Math.round(opt.zoom * 100) + '%';
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const scroll = await page.evaluate(() => [window.scrollX, window.scrollY]).catch(() => [0, 0]);
     try {
         result.tried = await page.evaluate(readBlocks, KEY, true);
-        await page.setViewport({ ...was, width: opt.width, height: opt.height });
+        if (opt.css) await page.evaluate((id, css) => { const st = document.createElement('style'); st.id = id; st.textContent = css; document.head.appendChild(st); }, STYLE_ID, opt.css);
+        else await page.setViewport({ ...was, width: opt.width, height: opt.zoom ? was.height : opt.height });
         await wait(opt.settleMs);
         const found = await page.evaluate(compare, KEY, opt.max);
         for (const f of found) {
             if (f.kind === 'overlap' && typeof page.screenshot === 'function') {
                 const [x, y, w, h] = f.box;
-                const clip = { x: Math.max(0, x - 8), y: Math.max(0, y - 8), width: Math.min(opt.width, w + 16), height: Math.min(600, h + 16), scale: 1 };
+                const clip = { x: Math.max(0, x - 8), y: Math.max(0, y - 8), width: Math.min(result.width, w + 16), height: Math.min(600, h + 16), scale: 1 };
                 try {
                     const data = await page.screenshot({ type: 'jpeg', quality: 60, clip, captureBeyondViewport: true, encoding: 'base64' });
                     if (data) f.picture = 'data:image/jpeg;base64,' + data;
@@ -131,7 +145,8 @@ async function narrowWalk(page, options = {}) {
         result.error = String((e && e.message) || e).slice(0, 200);
     } finally {
         try {
-            await page.setViewport(was);
+            await page.evaluate((id) => { const st = document.getElementById(id); if (st) st.remove(); }, STYLE_ID);
+            if (!opt.css) await page.setViewport(was);
             // Scrolled back, then a pause: what a scroll shows (a "back to
             // top" link) has time to hide again.
             await page.evaluate((key, s) => { delete window[key]; window.scrollTo(s[0], s[1]); }, KEY, scroll);
@@ -141,4 +156,4 @@ async function narrowWalk(page, options = {}) {
     return result;
 }
 
-module.exports = { narrowWalk, DEFAULTS };
+module.exports = { narrowWalk, DEFAULTS, SPACING_CSS };

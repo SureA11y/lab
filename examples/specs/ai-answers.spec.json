@@ -40,6 +40,8 @@
     { "type": "a11yScan", "label": "Raised: moving content", "ai": { "raise": ["2.2.2"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/form-errors.html", "label": "Open the form errors page" },
     { "type": "a11yScan", "label": "Raised: form errors", "ai": { "raise": ["3.3.1", "3.3.3"], "forms": true, "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/text-resize.html", "label": "Open the text resize page" },
+    { "type": "a11yScan", "label": "Raised: resize text and text spacing", "ai": { "raise": ["1.4.4", "1.4.12"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/colour.html", "label": "Open the colour page" },
     { "type": "a11yScan", "label": "Raised: use of colour", "ai": { "raise": ["1.4.1"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/colour-form.html", "label": "Open the colour form page" },

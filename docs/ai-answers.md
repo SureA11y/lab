@@ -310,7 +310,7 @@ about each; what it flags is shown apart until a person confirms it. Built:
 |---|---|---|
 | Reading (`"reading"`) | 3.1.2 language of parts, 1.3.3 sensory characteristics, 3.3.2 format instructions, 1.3.1 structure shown only visually | the page's text and markup |
 | Pages compared (`"pages"`) | 3.2.3 consistent navigation, 3.2.4 consistent identification, 3.2.6 consistent help, 2.4.5 multiple ways | the run's pages compared (up to the last 30) |
-| New measurements (`"measure"`) | 1.4.13 content on hover or focus, 3.2.1 on focus, 3.2.2 on input, 2.2.2 moving content, 3.3.1 error identification, 3.3.3 error suggestion | walks: hover, Tab, change inputs, watch, submit (forms: test hosts only) |
+| New measurements (`"measure"`) | 1.4.13 content on hover or focus, 3.2.1 on focus, 3.2.2 on input, 2.2.2 moving content, 3.3.1 error identification, 3.3.3 error suggestion, 1.4.4 resize text, 1.4.12 text spacing | walks: hover, Tab, change inputs, watch, submit (forms: test hosts only), the page zoomed or spaced |
 | Seeing the page (`"seeing"`) | 1.4.1 use of colour, 1.4.5 images of text, 1.4.10 reflow (its visual side) | the page as drawn, asked with a picture where pictures are allowed |
 | AAA reading (`"aaa-reading"`) | 3.1.4 abbreviations, 3.1.3 unusual words, 2.4.10 section headings, 3.1.5 reading level, 3.1.6 pronunciation | the page's text (scan at AAA) |
 
@@ -472,6 +472,16 @@ the page's script added may stay, and the walk's check says so. The AI
 judges whether each field in error is identified and the error described
 in text (3.3.1), and whether the messages suggest a correction where one is
 known (3.3.3); the browser's own messages count for both.
+
+**1.4.4 resize text** and **1.4.12 text spacing**, beyond the engine's
+own checks (text cut off by its box): the narrow walk of 1.4.10, under
+another change to the page. For 1.4.4, the page is drawn as a browser
+zoomed to 200% draws it (half the window's width); for 1.4.12, the
+criterion's spacing is applied as a style at the page's width (and removed
+after). Each time the lab looks for content lost (shown before, not after,
+not shown elsewhere, not behind a control) and text drawn over text that
+was apart before, with a picture of the overlap. The AI judges whether
+content is lost or text cannot be read.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

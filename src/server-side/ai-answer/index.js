@@ -20,7 +20,7 @@ const { walkFocus, walkFactsFor } = require('./focus-walk');
 const { openWalk } = require('./open-walk');
 const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces, watchPlaces, narrowPlaces, submitPlaces } = require('./raise');
 const { watchPage } = require('./watch');
-const { narrowWalk } = require('./narrow');
+const { narrowWalk, SPACING_CSS } = require('./narrow');
 const { submitWalk } = require('./submit-walk');
 const { hoverWalk } = require('./hover-walk');
 const { contextWalk } = require('./context-walk');
@@ -404,14 +404,14 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                         if (!walked) {
                             const beforeWalk3 = await fingerprint(page);
                             if (!beforeActs) beforeActs = beforeWalk3;
-                            walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : how === 'narrow' ? await narrowWalk(page) : how === 'submit' ? await submitWalk(page) : await contextWalk(page, { mode: how });
+                            walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : how === 'narrow' ? await narrowWalk(page) : how === 'zoom' ? await narrowWalk(page, { zoom: 2 }) : how === 'spacing' ? await narrowWalk(page, { css: SPACING_CSS }) : how === 'submit' ? await submitWalk(page) : await contextWalk(page, { mode: how });
                             walkedBy[how] = walked;
                             const changed = viewChanges(beforeWalk3, await fingerprint(page));
-                            const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'narrow' ? 'narrowWalk' : how === 'submit' ? 'submitWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
+                            const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'narrow' ? 'narrowWalk' : how === 'zoom' ? 'zoomWalk' : how === 'spacing' ? 'spacingWalk' : how === 'submit' ? 'submitWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
                             summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || walked.changed || walked.places || walked.forms || []).length, ...(walked.silent ? { silent: walked.silent } : {}), ...(walked.error ? { error: walked.error } : {}), ...(changed && changed.length ? { leftChanged: changed } : {}) };
                             if (changed && changed.length) log('warning', `The ${how} walk for ${sc} left the page changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
                         }
-                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : how === 'narrow' ? narrowPlaces(walked) : how === 'submit' ? submitPlaces(walked) : contextPlaces(walked);
+                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : ['narrow', 'zoom', 'spacing'].includes(how) ? narrowPlaces(walked) : how === 'submit' ? submitPlaces(walked) : contextPlaces(walked);
                     }
                 } else places = RAISE[sc].pages ? comparePages(sc, facts, earlier) : await findCandidates(page, sc);
                 summary.raised.places += places.length;
