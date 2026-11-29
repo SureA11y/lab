@@ -821,3 +821,16 @@ html.has-mode-bar { scroll-padding-top: calc(72px + var(--space-3)); }
     header.app-bar { border: 1px solid CanvasText; }
     header.app-bar .mode-tab[aria-selected="true"] { outline: 2px solid Highlight; }
 }
+
+/* report:shared:start - at phone width, the result cards take the width */
+@media (max-width: 600px) {
+    main.page .grouped-results > .results-container,
+    main.page .summary,
+    main.page .report-meta { padding-left: var(--space-3); padding-right: var(--space-3); }
+}
+/* report:shared:end */
+
+/* At phone width the page gives its sides to the cards. */
+@media (max-width: 600px) {
+    main.page { padding-left: 0; padding-right: 0; }
+}
