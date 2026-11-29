@@ -196,6 +196,10 @@ context.html  raise-on-input                            #country                
 context.html  p-as-heading                              html > body > header > p            pass     pass                    agrees
 context.html  page-title-patterns                       html > head > title                 pass     pass                    agrees
 context.html  focus-not-removed-by-script               #order                              fail     fail                    agrees
+moving.html   raise-moving-content                      #promo                              fail     fail                    agrees
+moving.html   raise-moving-content                      #news                               pass     pass                    agrees
+moving.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
+moving.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
 
-197 questions: 197 answered by the AI, 197 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+201 questions: 201 answered by the AI, 201 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

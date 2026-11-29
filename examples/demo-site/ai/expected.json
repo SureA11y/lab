@@ -1379,6 +1379,34 @@
       "target": "#order",
       "expected": "fail",
       "why": "Its focus handler moves focus to the Email field: a keyboard user can never type in it."
+    },
+    {
+      "page": "ai/moving.html",
+      "check": "raise-moving-content",
+      "target": "#promo",
+      "expected": "fail",
+      "why": "The promotions change by themselves every 1.5 seconds, beside the other content, with no control to pause or stop them."
+    },
+    {
+      "page": "ai/moving.html",
+      "check": "raise-moving-content",
+      "target": "#news",
+      "expected": "pass",
+      "why": "The news changes by itself, and \"Pause news\" in the same section stops it."
+    },
+    {
+      "page": "ai/moving.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/moving.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Offers - Demo Shop\" says what the page is."
     }
   ]
 }

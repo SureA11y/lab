@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
-const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2'];
+const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
 const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
@@ -187,6 +187,20 @@ const RAISE = Object.freeze({
             steps: ['Change each select, checkbox and radio button.', 'Check nothing loads a page, submits, opens a window or moves focus, unless the user was told before.'],
             passWhen: 'Changing a setting does not change the context, or the user is advised beforehand.',
             failWhen: 'Changing a setting changes the context without warning (WCAG 3.2.2, F36, F37).',
+        },
+    }),
+    '2.2.2': Object.freeze({
+        check: 'raise-moving-content',
+        sc: '2.2.2',
+        title: 'Pause, stop, hide',
+        tier: 0,
+        acts: 'watch',
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 2.2.2 (A): this part of the page changed by itself while the lab watched it for a few seconds, nothing pressed (`reported.what`: text, position or a picture; `reported.seconds`; a script drives it: CSS animations are asked about elsewhere). 2.2.2 asks that moving, scrolling or auto-updating content that starts by itself, lasts more than five seconds and is shown beside other content can be paused, stopped or hidden (or, for updating content, its frequency controlled), unless it is essential. `reported.controls` are controls near it named for pausing, stopping or playing; `reported.pageControls` such controls anywhere on the page. Answer \"fail\" when it is a carousel, ticker or feed that moves or updates by itself with no such control; then quote its text, as on the page, in \"quote\". Answer \"pass\" when a control pauses or stops it, it stops by itself within five seconds, it is essential (a live result shown as it happens) or it is not content beside other content (a loading indicator). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Watch the page without touching it: what moves, scrolls or updates by itself?', 'For each, find a control that pauses, stops or hides it.'],
+            passWhen: 'Moving or updating content can be paused, stopped or hidden, stops within five seconds, or is essential.',
+            failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
         },
     }),
 });
@@ -709,6 +723,16 @@ function contextPlaces(walk, max = MAX_CANDIDATES) {
     }));
 }
 
+/** 2.2.2's places, from the watch: each part of the page that changed by itself. */
+function watchPlaces(watch, max = MAX_CANDIDATES) {
+    return ((watch && watch.changed) || []).slice(0, max).map((c) => ({
+        selector: c.selector,
+        html: c.html,
+        text: c.text,
+        facts: { what: c.what, seconds: watch.seconds, changedCount: c.changedCount, controls: c.controls, pageControls: c.pageControls },
+    }));
+}
+
 const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
@@ -738,4 +762,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_MEASURE, hoverPlaces, contextPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

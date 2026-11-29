@@ -310,6 +310,19 @@ test('the context walk sees a change of context on focus and on input, stops nav
     await page.close();
 });
 
+test('the watch finds what a script moves or updates, with the controls inside it; CSS animations are left out', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>x</title><style>@keyframes s { to { transform: rotate(360deg) } } .spin { display: inline-block; animation: s 2s linear infinite }</style><main>
+        <section id="a" aria-label="Promotions"><p id="t">One</p></section>
+        <section id="b" aria-label="News"><p id="u">First</p><button>Pause news</button></section>
+        <p>Still <span class="spin">*</span></p></main>
+        <script>let i = 0; setInterval(() => { i++; document.getElementById('t').textContent = 'Offer ' + i; document.getElementById('u').textContent = 'News ' + i; }, 200);</script></html>`);
+    const { watchPage } = require('./watch');
+    const w = await watchPage(page, { gapMs: 500 });
+    assert.deepEqual(w.changed.map((c) => [c.selector, c.controls]), [['#a', []], ['#b', ['Pause news']]]);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

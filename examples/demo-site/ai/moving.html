@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offers - Demo Shop</title><link rel="stylesheet" href="../style.css"></head>
+<!-- The AI answers demo, phase 2 group 3: 2.2.2 content that a script moves
+     or updates. Each region has a known answer, in expected.json beside this
+     page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Offers</h1>
+  <section id="promo" aria-label="Promotions"><p id="promo-text">Seed trays, 3 for 2</p></section>
+  <p>All offers end on Sunday.</p>
+  <section id="news" aria-label="Garden news"><p id="news-text">New: heated propagators</p><button type="button" id="pause-news">Pause news</button></section>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+<script>
+  const promos = ['Seed trays, 3 for 2', 'Free gloves with any spade', '20% off watering cans'];
+  let p = 0; setInterval(() => { p = (p + 1) % promos.length; document.getElementById('promo-text').textContent = promos[p]; }, 1500);
+  const news = ['New: heated propagators', 'Workshop on pruning, Saturday', 'Our tomatoes won a prize'];
+  let n = 0; let timer = setInterval(() => { n = (n + 1) % news.length; document.getElementById('news-text').textContent = news[n]; }, 1500);
+  document.getElementById('pause-news').onclick = () => { clearInterval(timer); };
+</script>
+</body>
+</html>
