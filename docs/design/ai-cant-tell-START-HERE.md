@@ -22,8 +22,8 @@ Read, in this order:
 
 ## State (2026-11-29)
 
-Everything is committed and pushed (last code change: the 3.3.2 finder as
-fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
+Everything is committed and pushed (last code change: `60e6299`, the 3.3.2
+finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
 measured on 171 real pages (4 raised, all real), and the review's new
 section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
 places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
@@ -192,32 +192,44 @@ towards nothing until a person confirms; the AI only flags, never passes).
    - **3.3.2: built and measured** (eval README, "Phase 2: 3.3.2";
      `raise-format/`). Its finder never sends a field's value; WAI's
      filled-in expiry field shows the cost (left open).
-   - **Next: 1.3.1 structure shown only visually**, as 1.3.3 and 3.3.2
-     went (it is the closest model: `raise.js`,
-     `sensoryCharacteristicsInPage`, the `1.3.3` entry of `RAISE`,
-     `examples/demo-site/ai/sensory.html`, `ai-raise-sensory.spec.json`,
-     the browser test "the sensory-characteristics finder…"):
-     1. a finder in `raise.js` (read only, bounded, `FINDERS`), facts that
-        let the AI judge (for 3.3.2: the field's label, hint and
-        description texts, its `type`, `pattern`, `inputmode`,
-        `autocomplete`, `maxlength`, placeholder; never its value), an
-        entry in `RAISE` (question, evidence, howToCheck; a fail quotes
-        words, so for a field with no text to quote, quote its label),
-        `GROUP_READING` extended, `raise.test.js` updated;
-     2. a demo page with planted problems and clean twins (3.3.2: a date
-        field with no format hint and its twin with "For example, 27 3
-        2007"; a phone field with a `pattern` and no hint), a step in
-        `ai-answers.spec.json` (raise the call budget if needed), cases in
-        `expected.json` (`fail` = raised), a browser test of the finder;
-     3. the demo preview, blind answers for new prompts only (reuse by
-        prompt), `answer-offline.js apply`, `ai-demo-score.js`;
-     4. real pages: a spec like `ai-raise-sensory.spec.json` with the
-        criterion, labels before answers, blind answers, a run folder like
-        `raise-sensory/`, the eval README, the user guide's "Raised by the
-        AI", here. GOV.UK's Design System (allowed host) has many form
-        examples with hints, good for 3.3.2's clean cases.
-     1.3.1 (structure shown only visually) overlaps `p-as-heading` and may
-     want pictures; read the roadmap's table first.
+   - **Next: 1.3.1 structure shown only visually**, the last of the first
+     group (`GROUP_READING`). Follow 3.3.2, the closest model:
+     `formatInstructionsInPage` and the `3.3.2` entry of `RAISE` in
+     `raise.js`, `examples/demo-site/ai/format.html`,
+     `examples/specs/ai-raise-format.spec.json`, the browser test "the
+     format-instructions finder…", the run folder `raise-format/`. Steps:
+     1. **Read first:** the roadmap's table row for 1.3.1, and what phase 1
+        already asks: `p-as-heading` (a bold paragraph as a heading) and
+        `table-fake-caption`/`td-has-header` (tables without headers) are
+        engine checks the AI already answers; 1.3.1's finder must not ask
+        the same places again (skip elements the scan already reported for
+        those checks, or leave headings out and start with lists and
+        tables).
+     2. **The finder** (read only, bounded): lists made of text ("•", "-",
+        "1." or emoji at the start of consecutive paragraphs or `<br>`
+        lines, not in a `<ul>`/`<ol>`); grids of `<div>`s laid out like a
+        table (rows of the same number of cells, aligned), not a `<table>`
+        or `role=table`/`grid`; maybe blocks of bold or large text over a
+        section, not headings, only where `p-as-heading` did not fire.
+        Facts: the text lines, what makes it look structured (markers, the
+        cells' positions), and how it is marked up (tags, roles). The
+        question quotes the first item or row.
+     3. **A demo page** with planted problems and clean twins (a "•" list
+        in paragraphs and the same as a `<ul>`; a div grid of prices and
+        the same as a `<table>`), expected answers, a browser test of the
+        finder, the demo preview, blind answers for new prompts only,
+        `ai-demo-score.js` (the demo is 171 of 171 now).
+     4. **Real pages:** a spec like `ai-raise-format.spec.json` with
+        `"raise": ["1.3.1"]`; label every place before reading answers;
+        blind answers; a run folder `raise-structure/`; the eval README,
+        the user guide's "Raised by the AI", here. GOV.UK's audit has
+        pages on lists and tables made of plain boxes, good real fails.
+     Expect the first real run to pick too much or too little, as each
+     finder so far did; each fix with a browser test case.
+   - **After the first group:** report to the user (what each of the four
+     criteria raised, real and not), and ask before the next group
+     (roadmap: 2.4.10 and 3.1.3 to 3.1.5 with an AAA profile; or pages
+     compared within a run, group 2).
 2. **Real sites for phase 1's new families, on hosts the user must allow**:
    the allowed hosts (www.w3.org, projects.accesscomputing.uw.edu,
    alphagov.github.io, design-system.service.gov.uk) have no `aria-invalid`
