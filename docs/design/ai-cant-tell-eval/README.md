@@ -1490,3 +1490,23 @@ it covers nothing, which excuses only the first), GOV.UK's language menu
 that changes page with no warning, and the W3C "before" demo's quick menu
 (the same on its four pages, counted once). **3 raised, all 3 real.** No
 3.2.1 place on these sites.
+
+**2.2.2 moving content a script drives** (`raise: ["2.2.2"]`, in
+`"measure"`), with a watch (`watch.js`): the page is looked at three times
+over six seconds, nothing touched; what changed by itself (its own text, a
+picture, a position) is grouped by its carousel or region; CSS animations
+are left to the engine's `moving-content-pausable`; the pause, stop and
+hide controls in its region, or in the section or carousel around it, go
+with it. The demo: a promotions banner rotating with no control (raise),
+news rotating with a "Pause news" button (not). **201 of 201.** On real
+pages (`ai-raise-moving.spec.json`: the APG and WAI carousels, europa.eu,
+GOV.UK's marquee, animated GIF and blink pages): one place, the WAI
+tutorial's carousel, labelled pass (its "Stop Animation" button sits beside
+the slides: the walk first missed it, looking only inside the slides' list;
+fixed); answered pass. GOV.UK's marquee, GIF and blink move without a
+script the watch sees (the browser draws them), and the APG carousels did
+not rotate during the watch (their rotation pauses while focus is in them).
+
+**Group 3 done (2026-11-29):** 1.4.13, 3.2.1, 3.2.2, 2.2.2, each with a
+measurement that acts on the page or watches it; on real pages 3 raised
+(all real) and 1 rightly not.

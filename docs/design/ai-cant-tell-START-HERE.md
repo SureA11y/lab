@@ -40,8 +40,12 @@ built** with a context walk (`context-walk.js`; demo 4 of 4; demo **197 of
 197**). Group 3 on real pages (eval README, "Group 3 on real pages";
 `raise-measure/`): the hover walk's false places fixed (a scroll-shown
 "back to top", a rotating slide, hidden text), then 3 raised, all real
-(GOV.UK's tooltip, its language menu, the W3C demo's quick menu). Next:
-2.2.2 moving content, then ask the user for the next group.
+(GOV.UK's tooltip, its language menu, the W3C demo's quick menu). **2.2.2
+is built** with a watch (`watch.js`; demo 2 of 2; demo **201 of 201**; one
+real place, the WAI carousel, rightly not raised). **Group 3 is done.**
+Next: ask the user for the next group (the roadmap's last: seeing the page,
+1.4.1 use of colour, 1.4.5 beyond the rule, reflow's visual side; or the AAA
+reading criteria; or polish).
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
@@ -62,7 +66,7 @@ roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **197 of 197** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **201 of 201** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.

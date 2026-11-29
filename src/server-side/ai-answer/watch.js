@@ -51,7 +51,9 @@ function changed(key, max) {
         text: clip(b.innerText, 600),
         what: [...new Set(groups.get(b).map((el) => (el.tagName === 'IMG' ? 'a picture' : 'text or position')))],
         changedCount: groups.get(b).length,
-        controls: controls.filter(({ c }) => b.contains(c)).map(({ name }) => name).slice(0, 5),
+        // Its controls: in it, or in the section or carousel around it (a
+        // carousel's buttons sit beside its slides).
+        controls: controls.filter(({ c }) => (b.closest('section, article, [aria-roledescription="carousel" i], [class*=carousel i]') || b).contains(c)).map(({ name }) => name).slice(0, 5),
         pageControls: controls.map(({ name }) => name).slice(0, 8),
     }));
 }

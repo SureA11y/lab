@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schemas/run-spec.v1.schema.json",
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-1-prev-next/",
+  "scenarioName": "AI raised items: 2.2.2 moving content a script drives",
+  "actions": [
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-2-tablist/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://www.w3.org/WAI/tutorials/carousels/working-example/" },
+    { "type": "a11yScan", "label": "www.w3.org/WAI/tutorials/carousels/working-example/", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://european-union.europa.eu/index_en" },
+    { "type": "a11yScan", "label": "european-union.europa.eu/index_en", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-marquee-element-found.html" },
+    { "type": "a11yScan", "label": "alphagov.github.io/accessibility-tool-audit/tests/typography", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://alphagov.github.io/accessibility-tool-audit/tests/images-a-distraction-is-present-an-animated-gif.html" },
+    { "type": "a11yScan", "label": "alphagov.github.io/accessibility-tool-audit/tests/images-a-d", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } },
+    { "type": "navigate", "url": "https://alphagov.github.io/accessibility-tool-audit/tests/typography-blink-element-found.html" },
+    { "type": "a11yScan", "label": "alphagov.github.io/accessibility-tool-audit/tests/typography", "ai": { "raise": [ "2.2.2" ], "budget": { "calls": 100, "seconds": 120 } } }
+  ]
+}

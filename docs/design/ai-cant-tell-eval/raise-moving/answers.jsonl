@@ -1,0 +1,1 @@
+{"id":"q23","verdict":"pass","confidence":0.8,"rationale":"The auto-rotating carousel has a nearby 'Stop Animation' control listed in reported.controls, which lets users stop the movement as 2.2.2 requires."}
