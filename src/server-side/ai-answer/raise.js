@@ -1056,8 +1056,8 @@ function sectionHeadingsInPage(max) {
     const HEAD = 'h1, h2, h3, h4, h5, h6, [role=heading]';
     // The page's blocks of text and its headings, in reading order.
     // (A list counts as one block: its items are alike.)
-    const items = [...root.querySelectorAll(HEAD + ', p, ul, ol, blockquote, dd, pre')]
-        .filter((el) => shown(el) && !el.closest('nav, header, footer, aside, form, table, [aria-hidden="true"]') && (el.matches(HEAD) || (!el.parentElement.closest('p, ul, ol, blockquote, dd') && clip(el.innerText).length >= 40)));
+    const items = [...root.querySelectorAll(HEAD + ', p, ul, ol, blockquote, dd')]
+        .filter((el) => shown(el) && !el.closest('nav, header, footer, aside, form, table, pre, code, [aria-hidden="true"]') && (el.matches(HEAD) || (!el.parentElement.closest('p, ul, ol, blockquote, dd') && clip(el.innerText).length >= 40)));
     const runs = []; let run = []; let before = null;
     const flush = () => { if (run.length) runs.push({ run, before }); run = []; };
     for (const el of items) {
@@ -1091,7 +1091,9 @@ function readingLevelInPage() {
     // Running text only: paragraphs, items and quotes, not navigation,
     // code, forms or tables.
     const blocks = [...root.querySelectorAll('p, li, blockquote, dd')].filter((el) => { if (el.closest('nav, header, footer, aside, form, table, pre, code, [aria-hidden="true"]') || el.parentElement.closest('p, li, blockquote, dd')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
-    const text = blocks.map((el) => clip(el.innerText, 5000)).filter((t) => t.split(' ').length >= 6).join(' ');
+    // Each block ends a sentence (a list item with no full stop is not
+    // joined to the next one into one long sentence).
+    const text = blocks.map((el) => clip(el.innerText, 5000)).filter((t) => t.split(' ').length >= 6).map((t) => (/[.!?:;]["”’)]?$/.test(t) ? t : t + '.')).join(' ');
     const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).map((t) => t.trim()).filter((t) => t.split(' ').length >= 3);
     const words = text.split(/\s+/).map((w) => w.replace(/[^A-Za-z'-]/g, '')).filter((w) => /[a-z]/i.test(w));
     if (words.length < 100 || sentences.length < 3) return [];
