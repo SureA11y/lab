@@ -581,3 +581,188 @@ dialog[open] { animation: dialog-pop var(--duration-base) var(--ease-standard); 
 @media (prefers-reduced-motion: reduce) {
     dialog[open] { animation: none; }
 }
+
+/* report:shared:start - the dialogs in the app's design: element details, all scans; the app and the exported report */
+/* A dialog is a card over the page: its header and footer white, its body
+   the canvas under the cards it holds. `dialog.src-dialog` outranks the
+   report's own copy of the older dialog rules (src/report/report.css). */
+dialog.src-dialog {
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow-overlay);
+}
+dialog.src-dialog .src-dialog-header {
+    align-items: flex-start;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--card-border);
+    background: var(--card);
+}
+dialog.src-dialog .src-dialog-heading .src-dialog-title,
+dialog.src-dialog .src-dialog-header > .src-dialog-title {
+    margin: 0;
+    font: 600 var(--fs-xl)/1.25 var(--font-display);
+    letter-spacing: -.01em;
+    color: var(--text-main);
+}
+dialog.src-dialog .src-dialog-heading .src-dialog-meta { margin-top: var(--space-1); font-size: var(--fs-xs); color: var(--text-soft); }
+dialog.src-dialog .src-dialog-heading .src-dialog-meta code {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-0);
+    font: 500 var(--fs-xxs) var(--font-mono);
+    color: var(--text-muted);
+}
+/* Close, as a quiet pill: the dialog's way out, not its action. */
+dialog.src-dialog .src-dialog-close {
+    flex: none;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+}
+dialog.src-dialog .src-dialog-body { padding: var(--space-4) var(--space-5) var(--space-5); background: var(--surface-0); }
+dialog.src-dialog .src-dialog-footer { padding: var(--space-3) var(--space-5); border-top: 1px solid var(--card-border); background: var(--card); }
+
+/* What every occurrence shares, and each page's group of them. */
+dialog.src-dialog .occurrences-common {
+    margin: 0 0 var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+dialog.src-dialog .occurrences-common__title {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--fs-xxs) var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+}
+dialog.src-dialog .occurrence-group + .occurrence-group { margin-top: var(--space-5); }
+dialog.src-dialog .occurrence-group__head { align-items: center; margin-bottom: var(--space-2); }
+dialog.src-dialog .occurrence-group__title { font: 600 var(--fs-md) var(--font-ui); }
+dialog.src-dialog .occurrence-group__title .node-pages-label { font-weight: 400; color: var(--text-soft); }
+dialog.src-dialog .occurrence-group__count { font-size: var(--fs-xs); color: var(--text-soft); }
+
+/* Each occurrence, a card: its number a quiet label, its markup a code
+   block, then what failed and how to fix it. */
+dialog.src-dialog .example-node {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+dialog.src-dialog .example-node + .example-node { margin-top: var(--space-3); }
+dialog.src-dialog .example-node-header h3 {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--fs-xxs) var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+}
+dialog.src-dialog .example-node-html {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--text-main) 5%, var(--card));
+    font: 400 var(--fs-xs)/1.55 var(--font-mono);
+    color: var(--text-main);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+dialog.src-dialog .example-node-html code { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+dialog.src-dialog .node-selector { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+dialog.src-dialog .node-selector code {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-0);
+    font: 400 var(--fs-xs) var(--font-mono);
+    overflow-wrap: anywhere;
+}
+dialog.src-dialog .copy-selector-btn {
+    min-height: 26px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xxs);
+}
+/* How to fix it: the part most come for. */
+dialog.src-dialog .node-hint {
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--ok);
+    border-radius: 8px;
+    background: var(--ok-soft);
+    color: var(--text-main);
+}
+dialog.src-dialog .node-measured {
+    padding: var(--space-2) var(--space-3);
+    border-radius: 8px;
+    background: var(--surface-0);
+}
+dialog.src-dialog .node-how-to-check details { border-color: var(--card-border); border-radius: 8px; background: var(--card); }
+dialog.src-dialog .node-screenshot-none { color: var(--text-soft); font-size: var(--fs-xs); }
+@media (max-width: 600px) {
+    dialog.src-dialog .src-dialog-header,
+    dialog.src-dialog .src-dialog-body,
+    dialog.src-dialog .src-dialog-footer { padding-left: var(--space-3); padding-right: var(--space-3); }
+}
+@media (forced-colors: active) {
+    dialog.src-dialog, dialog.src-dialog .example-node, dialog.src-dialog .occurrences-common { border: 1px solid CanvasText; }
+    dialog.src-dialog .node-hint { border-left: 3px solid CanvasText; }
+}
+/* report:shared:end */
+
+/* ---- The testing guide's method for a criterion, in the element details:
+   a note of the accent. The app's only: a downloaded report has no link
+   into the guide (guide.browserspec.js). */
+dialog.src-dialog .guide-ref {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--advisory-soft, var(--accent-soft));
+    font-size: var(--fs-sm);
+}
+dialog.src-dialog .guide-ref a { font-weight: 600; }
+
+@media (forced-colors: active) { dialog.src-dialog .guide-ref { border-left: 3px solid CanvasText; } }
+
+/* ---- The app's dialogs that ask something: their one action stands out --- */
+/* The main button of a dialog that asks (Download, Done) is a solid fill of
+   the brand's green; the confirmation of what cannot be undone is the
+   danger colour. `:is(…, #no-such-id)` takes an id's weight, over the app's button
+   rule and its long :not() chain (controls.css), which no class could. */
+:is(.report-name-actions, #no-such-id) > button[type="submit"],
+:is(#run-settings-done, #no-such-id) {
+    border: 0;
+    background: var(--ok);
+    color: var(--ok-contrast);
+    box-shadow: var(--glow-ok, none);
+}
+:is(.report-name-actions, #no-such-id) > button[type="submit"]:hover:not(:disabled),
+:is(#run-settings-done, #no-such-id):hover:not(:disabled) {
+    border: 0;
+    background: color-mix(in srgb, var(--ok) 88%, black);
+}
+:is(.confirm-dialog__actions, #no-such-id) > button:not(.secondary-button) {
+    border: 0;
+    background: var(--danger);
+    color: var(--card);
+}
+:is(.confirm-dialog__actions, #no-such-id) > button:not(.secondary-button):hover:not(:disabled) {
+    border: 0;
+    background: color-mix(in srgb, var(--danger) 86%, black);
+}
+.confirm-dialog { background: var(--card); }
+.report-name-form input[type="text"] { width: 100%; }
+.report-name-actions,
+.confirm-dialog__actions { justify-content: flex-end; }
+@media (forced-colors: active) {
+    :is(.report-name-actions, #no-such-id) > button[type="submit"],
+    :is(#run-settings-done, #no-such-id),
+    :is(.confirm-dialog__actions, #no-such-id) > button:not(.secondary-button) { border: 2px solid ButtonText; }
+}
