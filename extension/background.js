@@ -990,7 +990,10 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                     sendResponse({ ok: false, error: 'Missing tabId' });
                     return;
                 }
-                const call = msg.clear ? HL.clear() : HL.show(Array.isArray(msg.targets) ? msg.targets : [], msg.options || {});
+                const targets = Array.isArray(msg.targets) ? msg.targets : [];
+                const call = msg.layer === 'pinned'
+                    ? HL.showPinned(msg.clear ? [] : targets)
+                    : (msg.clear ? HL.clear() : HL.show(targets, msg.options || {}));
                 if (api.scripting && typeof api.scripting.executeScript === 'function') {
                     await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });
                 } else {
