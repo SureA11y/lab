@@ -67,15 +67,13 @@ built** (`abbreviationsInPage`, `GROUP_AAA_READING`, `"aaa-reading"`; demo
 real pages (`ai-raise-abbreviations.spec.json`, profile `wcag22-aaa`).
 **3.1.3 is built** (`unusualWordsInPage`: a list of idioms and figurative
 jargon; demo 3 of 3, `ai/unusual.html`; demo **228 of 228**); its real-page
-spec is `ai-raise-unusual.spec.json`. **2.4.10 is built**
+spec: see below. **2.4.10 is built**
 (`sectionHeadingsInPage`; demo 2 of 2, `ai/sections.html`; demo **232 of
-232**; spec `ai-raise-sections.spec.json`). **3.1.5 is built**
+232**). **3.1.5 is built**
 (`readingLevelInPage`, Flesch-Kincaid grade 12 or more; demo 2 of 2,
-`ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**; spec
-`ai-raise-level.spec.json`). **3.1.6 is built** (`pronunciationInPage`,
+`ai/level-hard.html`, `ai/level-summary.html`; demo **238 of 238**). **3.1.6 is built** (`pronunciationInPage`,
 heteronyms from a list; demo 2 of 2, `ai/pronunciation.html`; demo **242 of
-242**). Then 2.4.9
-(beyond the engine's questions), 3.1.5 reading level, 3.1.6 pronunciation.
+242**). 2.4.9 is not built as a raise: the engine's own questions ask it at AAA (generic link text, same-named links). The real-page runs: `ai-raise-abbreviations.spec.json` (3.1.4) and `ai-raise-aaa-reading.spec.json` (the other four), labelled before answers.
 code.jquery.com was added to the environment for Able Player. **The user allowed five more hosts on 2026-11-29**
 (dequeuniversity.com, ableplayer.github.io, www.gov.wales,
 european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
