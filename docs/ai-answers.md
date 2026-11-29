@@ -400,6 +400,18 @@ drawn over other text at 320 that was apart at the full width, asked with
 a picture of it at 320. The AI judges whether information or a function is
 lost, or text cannot be read, quoting the text.
 
+**The AAA reading criteria** (`"raise": "aaa-reading"`, or a list): the
+same way as the first group, for a scan at AAA. **3.1.4 abbreviations:**
+the finder picks abbreviations in capitals (two or more capitals, up to
+eight characters) that the page expands nowhere: no `<abbr>` with a title,
+no expansion in brackets beside it or the abbreviation in brackets after
+its words, no words on the page whose initials spell it. Text all in
+capitals, Roman numerals, codes (CNS-0540615) and names with a dot
+(GOV.UK) are left out. The AI judges whether it is an abbreviation a
+reader needs expanded (not a brand used as a name, a word, a unit or a
+code) and whether the page says what it stands for some other way,
+quoting the abbreviation.
+
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the
 report (`canonical.aiRaised`, with its status: `raised`, `not-raised`,

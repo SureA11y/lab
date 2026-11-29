@@ -217,5 +217,10 @@ reflow.html   raise-reflow-visual                       #spring-offer           
 reflow.html   raise-reflow-visual                       #charlotte > p:nth-of-type(2)       fail     fail                    agrees
 reflow.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
 reflow.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
+abbreviations.htmlraise-abbreviations                       #pay-till                           fail     fail                    agrees
+abbreviations.htmlraise-abbreviations                       #courier                            pass     pass                    agrees
+abbreviations.htmlraise-abbreviations                       #discount                           pass     pass                    agrees
+abbreviations.htmlp-as-heading                              html > body > header > p            pass     pass                    agrees
+abbreviations.htmlpage-title-patterns                       html > head > title                 pass     pass                    agrees
 
-218 questions: 218 answered by the AI, 218 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+223 questions: 223 answered by the AI, 223 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.

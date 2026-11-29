@@ -371,6 +371,22 @@ test('the narrow walk sees content lost at 320 pixels and text drawn over text, 
     await page.close();
 });
 
+test('the abbreviations finder picks capitals the page expands nowhere, not expanded, titled, spelled, shouted or coded ones', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><body><main>
+        <p id="a">The World Wide Web Consortium (W3C) writes standards.</p>
+        <p id="b">Send your form to the DVLA by post.</p>
+        <p id="c">Our <abbr title="Value Added Tax">VAT</abbr> rules; VAT is charged.</p>
+        <p id="d">Read the frequently asked questions in our FAQ section.</p>
+        <p id="e">BIG SALE NOW ON TODAY</p>
+        <p id="f">Chapter IV covers grant CNS-0540615 and GOV.UK pages.</p>
+        <p id="h">GDS (Government Digital Service) runs it.</p></main></body></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '3.1.4');
+    assert.deepEqual(found.map((f) => f.selector + ' ' + f.facts.abbr), ['#b DVLA']);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

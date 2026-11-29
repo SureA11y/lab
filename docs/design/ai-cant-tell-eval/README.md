@@ -1575,3 +1575,13 @@ page was left changed; the carousel rotates by itself, the other two did
 not repeat when run alone, before or after the walk was made to wait after
 scrolling back. **Group 4 done (2026-11-29).**
 
+## Phase 2, the AAA reading criteria: 3.1.4 abbreviations (2026-11-29)
+
+**3.1.4 abbreviations** (`raise: ["3.1.4"]`, `"aaa-reading"`): the finder
+picks abbreviations in capitals the page expands nowhere (no titled
+`<abbr>`, no expansion in brackets, no words whose initials spell it). The
+demo (`ai/abbreviations.html`): "PDQ" for a card machine, never expanded
+(raise); DPD, the courier's name (not); SPRING, a discount code (not); VAT
+in a titled `<abbr>` and RHS after its words are not picked. Labelled first,
+answered blind: **223 of 223**.
+

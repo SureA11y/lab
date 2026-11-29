@@ -44,6 +44,8 @@
     { "type": "a11yScan", "label": "Raised: images of text", "ai": { "raise": ["1.4.5"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/reflow.html", "label": "Open the reflow page" },
     { "type": "a11yScan", "label": "Raised: reflow", "ai": { "raise": ["1.4.10"], "pictures": true, "budget": { "calls": 400, "seconds": 120 } } },
+    { "type": "navigate", "url": "http://localhost:8780/ai/abbreviations.html", "label": "Open the abbreviations page" },
+    { "type": "a11yScan", "label": "Raised: abbreviations (AAA)", "profile": "wcag22-aaa", "ai": { "raise": ["3.1.4"], "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/focus.html", "label": "Open the focus page" },
     { "type": "a11yScan", "label": "Focus and keyboard (AAA)", "profile": "wcag22-aaa", "ai": { "focus": true, "budget": { "calls": 400, "seconds": 120 } } },
     { "type": "navigate", "url": "http://localhost:8780/ai/dialog.html", "label": "Open the dialog page" },

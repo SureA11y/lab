@@ -1526,6 +1526,41 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Seed potatoes - Demo Shop\" says what the page is and names the site."
+    },
+    {
+      "page": "ai/abbreviations.html",
+      "check": "raise-abbreviations",
+      "target": "#pay-till",
+      "expected": "fail",
+      "why": "\"PDQ\" (a card machine) is expanded nowhere on the page."
+    },
+    {
+      "page": "ai/abbreviations.html",
+      "check": "raise-abbreviations",
+      "target": "#courier",
+      "expected": "pass",
+      "why": "DPD is the courier's name, not used for its letters; the sentence says it is the courier."
+    },
+    {
+      "page": "ai/abbreviations.html",
+      "check": "raise-abbreviations",
+      "target": "#discount",
+      "expected": "pass",
+      "why": "SPRING is a discount code in capitals, not an abbreviation."
+    },
+    {
+      "page": "ai/abbreviations.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/abbreviations.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Paying and delivery - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

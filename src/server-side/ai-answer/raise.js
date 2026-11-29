@@ -19,6 +19,8 @@
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
 const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
+/** The AAA reading criteria, built as group 1 (a finder, then the AI). */
+const GROUP_AAA_READING = ['3.1.4'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -205,6 +207,19 @@ const RAISE = Object.freeze({
             failWhen: 'Content moves or updates by itself for more than five seconds with no way to pause, stop or hide it (WCAG 2.2.2, F16, F50).',
         },
     }),
+    '3.1.4': Object.freeze({
+        check: 'raise-abbreviations',
+        sc: '3.1.4',
+        title: 'Abbreviations',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.1.4 (AAA): this text uses an abbreviation (`reported.abbr`: letters in capitals; `reported.count`: how often the page uses it; `reported.uses`: other sentences that use it) that the lab found expanded nowhere on the page: no `<abbr>` with a title, no expansion in brackets beside it, no words whose initials spell it. Does the page give a way to find what it stands for (its expansion on first use, a glossary or a link to one, an `<abbr>` title elsewhere)? Answer \"fail\" when it is an abbreviation (an acronym, an initialism, a shortened word) and nothing on the page says what it stands for; then copy the abbreviation, exactly as on the page, in \"quote\". Answer \"pass\" when the page does give its expansion (in words the lab did not match), or it is not an abbreviation a reader would need expanded: a name that is not used for its letters (a brand, a product or model code, a person's initials in a signature), an abbreviation that has become a word (laser, scuba), a unit or symbol (kg, km), a code or identifier (a file name, a postcode), or a word in capitals for emphasis. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Find the abbreviation in the text.', 'Look for its expansion: on its first use, in an abbr title, in a glossary the page links to.', 'Leave out names not used for their letters, abbreviations that have become words, units, and codes.'],
+            passWhen: 'What each abbreviation stands for can be found on the page, or it needs no expansion.',
+            failWhen: 'An abbreviation is used with no way to find its expanded form (WCAG 3.1.4, G102, G97, G55, H28).',
+        },
+    }),
     '1.4.1': Object.freeze({
         check: 'raise-use-of-colour',
         sc: '1.4.1',
@@ -257,7 +272,7 @@ const RAISE = Object.freeze({
 /** The criteria a step's `raise` asks for, built ones only, in order. */
 function raiseCriteriaOf(value) {
     if (!value) return [];
-    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : value === 'measure' ? GROUP_MEASURE : value === 'seeing' ? GROUP_SEEING : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
+    const list = value === 'reading' ? GROUP_READING : value === 'pages' ? GROUP_PAGES : value === 'measure' ? GROUP_MEASURE : value === 'seeing' ? GROUP_SEEING : value === 'aaa-reading' ? GROUP_AAA_READING : (Array.isArray(value) ? value.map(String) : String(value).split(/[\s,]+/));
     return [...new Set(list.map((s) => s.trim()).filter((s) => Object.prototype.hasOwnProperty.call(RAISE, s)))];
 }
 
@@ -876,7 +891,63 @@ function imagesOfTextInPage(max) {
         .map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 800), text: f.facts.alt, facts: f.facts }));
 }
 
-const FINDERS = { '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
+// 3.1.4: abbreviations in capitals that the page expands nowhere. Runs in
+// the page.
+function abbreviationsInPage(max) {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const selectorOf = (el) => { if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id); const parts = []; for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; } const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : []; parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : '')); } return parts.join(' > '); };
+    if (!document.body) return [];
+    const text = String(document.body.innerText || '');
+    const words = text.split(/[^A-Za-z0-9&\u00C0-\u024F]+/).filter(Boolean);
+    const SKIP = new Set(['of', 'and', 'the', 'for', 'on', 'in', 'to', 'a', 'an', '&', 'de', 'la', 'des', 'du', 'y']);
+    // Words whose initials spell it, stop words allowed between.
+    const spelled = (abbr) => {
+        const letters = abbr.replace(/[^A-Za-z]/g, '').toLowerCase();
+        if (letters.length < 2) return false;
+        for (let i = 0; i < words.length; i++) {
+            if (words[i][0].toLowerCase() !== letters[0] || words[i].toUpperCase() === words[i] && words[i].length > 1) continue;
+            let k = 1; let j = i + 1;
+            while (k < letters.length && j < words.length && j - i < letters.length * 2 + 2) {
+                const w = words[j].toLowerCase();
+                if (w[0] === letters[k]) { k++; j++; } else if (SKIP.has(w)) j++; else break;
+            }
+            if (k === letters.length) return true;
+        }
+        return false;
+    };
+    const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const titled = new Set([...document.querySelectorAll('abbr[title], acronym[title]')].map((e) => clip(e.textContent).replace(/s$/, '')));
+    const first = new Map(); const count = new Map();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || el.closest('script, style, noscript, code, pre, kbd, samp, var, abbr[title], acronym[title], [aria-hidden="true"], svg')) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue;
+        const t = n.nodeValue;
+        // Text all in capitals (a shouted heading) is not read for them, nor
+        // codes (CNS-0540615) or names with a dot (GOV.UK).
+        if ((t.match(/\b[A-Z]{2,}\b/g) || []).length >= 3 && t.toUpperCase() === t) continue;
+        for (const m of t.matchAll(/(^|[^A-Za-z0-9.])([A-Z][A-Z0-9&]{1,7})s?(?![A-Za-z0-9]|-\d|\.[A-Za-z])/g)) {
+            const a = m[2];
+            if ((a.match(/[A-Z]/g) || []).length < 2 || /^[IVXLCDM]+$/.test(a) || /^[A-Z]\d|\d{2,}/.test(a)) continue;
+            count.set(a, (count.get(a) || 0) + 1);
+            if (!first.has(a)) first.set(a, el.closest('p, li, td, th, dd, dt, h1, h2, h3, h4, h5, h6, figcaption, caption, label, blockquote, a, button') || el);
+        }
+    }
+    const out = [];
+    for (const [a, el] of first) {
+        if (out.length >= max) break;
+        if (titled.has(a)) continue;
+        if (new RegExp('\\(\\s*' + esc(a) + 's?\\s*\\)').test(text) || new RegExp(esc(a) + 's?\\s*\\((?!\\s*' + esc(a) + ')[^)]{4,80}\\)').test(text)) continue;
+        if (spelled(a)) continue;
+        const uses = [...new Set((text.match(new RegExp('[^.!?\\n]{0,80}\\b' + esc(a) + '\\b[^.!?\\n]{0,80}', 'g')) || []).map((u) => clip(u, 160)))].slice(0, 3);
+        out.push({ selector: selectorOf(el), html: el.outerHTML.slice(0, 1000), text: clip(el.innerText, 1000), facts: { abbr: a, count: count.get(a), uses } });
+    }
+    return out;
+}
+
+const FINDERS = { '3.1.4': abbreviationsInPage, '1.4.5': imagesOfTextInPage, '1.4.1': useOfColourInPage, '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -908,4 +979,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { abbreviationsInPage, GROUP_AAA_READING, narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
