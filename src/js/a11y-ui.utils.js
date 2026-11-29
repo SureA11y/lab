@@ -335,6 +335,8 @@ export function svgIcon(name) {
     const common = {viewBox: "0 0 24 24", width: "18", height: "18", "aria-hidden": "true", focusable: "false"};
 
     const icons = {
+        chevronUp: `<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>`,
+        chevronDown: `<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>`,
         info: `<path d="M12 10v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path> 
                 <circle cx="12" cy="6.5" r="1" fill="currentColor"></circle>`,
         copy: `<rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect>

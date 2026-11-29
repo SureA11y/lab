@@ -6,7 +6,7 @@
 import {occurrencePagesParts} from './occurrence-pages.js';
 import {elementCountText} from './occurrence-elements.js';
 import {generateA11yMetricsContents} from './a11y-metrics-renderer.js';
-import {iconButton, scanTagChipsHtml, untitledLabel} from './a11y-ui.utils.js';
+import {iconButton, scanTagChipsHtml, untitledLabel, svgIcon} from './a11y-ui.utils.js';
 import {buildTagsInputControl} from './tags-input.js';
 import {resultGlyphHtml} from './result-glyph.js';
 import {summarizeTopic, topicBadgeText} from './coverage-topics.js';
@@ -2002,7 +2002,7 @@ export function createRenderer({
         const upBtn = document.createElement('button');
         upBtn.type = 'button';
         upBtn.className = 'secondary-button icon-button scan-move-up';
-        upBtn.textContent = '▲';
+        upBtn.append(svgIcon('chevronUp'));
         upBtn.setAttribute('aria-label', 'Move scan up');
         if (scan?.id) {
             upBtn.dataset.scanAction = 'move-up';
@@ -2020,7 +2020,7 @@ export function createRenderer({
         const downBtn = document.createElement('button');
         downBtn.type = 'button';
         downBtn.className = 'secondary-button icon-button scan-move-down';
-        downBtn.textContent = '▼';
+        downBtn.append(svgIcon('chevronDown'));
         downBtn.setAttribute('aria-label', 'Move scan down');
         if (scan?.id) {
             downBtn.dataset.scanAction = 'move-down';

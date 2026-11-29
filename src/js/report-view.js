@@ -880,7 +880,7 @@ export function createReportView(app) {
         if (globalThis.A11Y_CONFORMANCE_REPORT) {
             const reviewBtn = document.createElement('button');
             reviewBtn.type = 'button';
-            reviewBtn.className = 'secondary-button';
+            reviewBtn.className = 'secondary-button review-conformance-btn';
             reviewBtn.textContent = 'Review conformance';
             reviewBtn.addEventListener('click', async () => {
                 await loadStandards();
