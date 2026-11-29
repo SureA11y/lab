@@ -584,7 +584,7 @@ Items 1 to 3b need the user; the rest can be done without. Item 4 points to
   design-system.service.gov.uk, dequeuniversity.com, ableplayer.github.io,
   www.gov.wales, european-union.europa.eu and shoelace.style (the
   evaluation sites) and api.anthropic.com; other sites are blocked.
-  gov.wales refuses curl's default user agent (use a browser's). A new host is proposed with
+  gov.wales refuses automated browsers (a 403 error page from its content network): it cannot be evaluated, and is out of the specs. A new host is proposed with
   the environment tools (the user approves it) after a request to it was
   blocked; the user must also say to go ahead before fetching from it.
 

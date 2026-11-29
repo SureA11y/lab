@@ -1314,8 +1314,11 @@ pictures; [new-hosts/](new-hosts/).
   script, which the evidence does not show), and Shoelace's spinner.
 - **21 of 22 agree, 1 open (a poster), none wrong.** In the trust table
   (raised items now left out of it: they have their own rule).
-- gov.wales and europa.eu gave no 3.1.2 raise: their language changes are
-  marked.
+- **gov.wales could not be read:** its content network serves automated
+  browsers a "403 ERROR" page, so its three pages were error pages, not the
+  site (found on 2026-11-29 when 2.4.5 asked about them). Taken out of the
+  specs; nothing here is about gov.wales. europa.eu gave no 3.1.2 raise: its
+  language changes are marked.
 
 ## Phase 2: 1.3.1 structure shown only visually; the first group done (2026-11-29)
 
