@@ -1379,11 +1379,19 @@ export function createRenderer({
             // The same severity everywhere: a dot of its colour, then its word.
             '<span class="sev sev--' + escapeAttr(issue.impact || 'unknown') + '">' + escapeHtml(issue.impact || 'unknown') + '</span>' +
             '</td>' +
+            // What it is, then the rule that found it: the title is the card's
+            // heading once the rows are cards (app-shell.css).
             '<td role="cell" data-label="Description">' +
+            '<span class="issue-title">' +
             withLang(escapeHtml(issue.help || issue.description || ''), issue.titleLang || issue.lang) +
+            '</span>' +
             (onPages ? ' <span class="issue-pages">' + escapeHtml(onPages) + '</span>' : '') +
-            (issue.id ? '<br />Rule: ' + escapeHtml(issue.id).replaceAll(',', ', ') : '') +
-            (helpLink ? ' (' + helpLink + ')' : '') +
+            (issue.id || helpLink
+                ? '<br /><span class="issue-rule">' +
+                  (issue.id ? 'Rule: <code>' + escapeHtml(issue.id).replaceAll(',', ', ') + '</code>' : '') +
+                  (helpLink ? ' (' + helpLink + ')' : '') +
+                  '</span>'
+                : '') +
             '</td>' +
             '<td role="cell" data-label="Occurrences">' +
             instancesCell +

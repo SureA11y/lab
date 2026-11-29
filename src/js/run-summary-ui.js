@@ -6,6 +6,7 @@ import {escapeAttr, escapeHtml, svgIcon, untitledLabel} from './a11y-ui.utils.js
 import {failureFreeScansNote, isFailureFreeScan} from './scan-failures.js';
 import {optInRulesLabel} from './report-fields.js';
 import {scanCardThumbnail} from './all-scans-data.js';
+import {overviewHtml} from './report-overview.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
@@ -472,6 +473,8 @@ export function createRunSummaryUi(app) {
                 '<span class="summary-header-text">' + header + '</span>' +
                 '<span class="summary-controls">' + app.buildSummaryControlsHtml() + allScansButtonHtml + '</span>' +
             '</div>' +
+            // The report at a glance: what passed, failed and needs review.
+            overviewHtml(getScansFromPayload(data, {includedOnly: true})) +
             // Under the header: how much of the run repeats a template, and
             // the way into reviewing it (docs/design/scan-grouping-design.md §11.2).
             '<div data-sr-card-slot>' + cardHtml + '</div>' +

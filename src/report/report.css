@@ -3,6 +3,12 @@
    ========================================================================== */
 
 :root {
+    /* Cards and their elevation, as the app's (src/css/app-shell.css). */
+    --card: #ffffff;
+    --card-border: rgba(var(--brand-rgb), .14);
+    --elev-1: 0 1px 2px rgba(16, 32, 24, .06), 0 1px 1px rgba(16, 32, 24, .04);
+    --elev-2: 0 6px 18px -6px rgba(16, 32, 24, .18), 0 2px 4px rgba(16, 32, 24, .06);
+    --radius-card: 12px;
     color-scheme: light;
 
     /* --------------------------------------------------------------------
@@ -184,6 +190,10 @@
    Mirrors the app's src/css/tokens.css.
    -------------------------------------------------------------------- */
 :root[data-theme="dark"] {
+    --card: #181d1a;
+    --card-border: #262d29;
+    --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+    --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
     color-scheme: dark;
     --brand-rgb: 196, 166, 255;
 
@@ -257,6 +267,10 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
+        --card: #181d1a;
+        --card-border: #262d29;
+        --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+        --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
         color-scheme: dark;
         --brand-rgb: 196, 166, 255;
 
@@ -345,7 +359,12 @@ body {
     min-height: 100vh;
     padding: 1.75rem;
 
-    background: var(--bg);
+    /* The app's canvas (src/css/app-shell.css): a tint of the brand's green
+       and violet, under cards. */
+    background:
+        radial-gradient(1100px 520px at 0% -10%, color-mix(in srgb, var(--ok-soft) 85%, transparent), transparent 65%) fixed,
+        radial-gradient(900px 600px at 105% 0%, color-mix(in srgb, var(--advisory-soft, var(--accent-soft)) 70%, transparent), transparent 60%) fixed,
+        var(--bg);
     color: var(--text-main);
     font-family: var(--font-sans);
 }
@@ -358,10 +377,11 @@ header, main, .page {
 .page {
     padding: 1.5rem 1.75rem 2rem;
 
-    background: var(--surface-1);
+    /* The page is the canvas, as in the app: its sections are the cards. */
+    background: transparent;
     border-radius: var(--radius-lg);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-card);
+    border: 1px solid transparent;
+    box-shadow: none;
 }
 
 @media (min-width: 900px) {
