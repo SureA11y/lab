@@ -1327,6 +1327,38 @@ body.queue-mode-active #screenshots-container { display: none; }
     .dsp-sw--other, .dsp-conc-bar--scans i { background: Highlight; forced-color-adjust: none; }
 }
 
+
+/* The comparison in the app's cards (src/css/app-shell.css): a 12px
+   radius, white, a soft elevation; the change filter as a segmented
+   control; the problems as rows that light under the pointer; the tables'
+   headers quiet. The fallbacks keep it as it was where the app's tokens
+   are not loaded. */
+.cmp2 :is(.report-chip, .verdict, .kpi, .panel, .diff-table) {
+    border-radius: var(--radius-card, 12px);
+    border-color: var(--card-border, var(--border-subtle));
+    background-color: var(--card, var(--surface-raised));
+    box-shadow: var(--elev-1, none);
+}
+.cmp2 .kpi { transition: box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.cmp2 .kpi:hover { box-shadow: var(--elev-2, none); transform: translateY(-1px); }
+.cmp2 .segbar {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--card-border, var(--border-subtle));
+    border-radius: 11px;
+    background: var(--surface-sunken);
+}
+.cmp2 .segbar .seg { border-color: transparent; border-radius: 8px; background: transparent; font-weight: 600; }
+.cmp2 .segbar .seg:hover { border-color: transparent; background: var(--surface-hover, var(--surface-raised)); }
+.cmp2 .segbar .seg[aria-selected="true"] { background: var(--card, var(--surface-raised)); box-shadow: var(--elev-1, none), inset 0 0 0 2px var(--accent); }
+.cmp2 .diff-table { overflow: hidden; }
+.cmp2 .diff-summary { transition: background-color var(--duration-fast) var(--ease-standard); }
+.cmp2 .diff-summary:hover { background: var(--surface-hover, var(--surface-sunken)); }
+.cmp2 .rule-cell .wcag { border-radius: 5px; padding: 1px 6px; }
+.cmp2 .doc-table th { letter-spacing: .06em; }
+@media (prefers-reduced-motion: reduce) { .cmp2 .kpi:hover { transform: none; } }
+@media (forced-colors: active) { .cmp2 :is(.report-chip, .verdict, .kpi, .panel, .diff-table) { border: 1px solid CanvasText; } }
 /* compare:end */
 
 /* The queue with nothing in it: what fills it, and the way there. */
