@@ -1197,6 +1197,48 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Your details - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "raise-visual-structure",
+      "target": "#steps",
+      "expected": "fail",
+      "why": "Three numbered steps written as paragraphs: an ordered list a screen reader does not hear as one."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "raise-visual-structure",
+      "target": "#features",
+      "expected": "fail",
+      "why": "Three bulleted features as lines split by <br>: a list shown only by its bullets."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "raise-visual-structure",
+      "target": "#prices",
+      "expected": "fail",
+      "why": "Trays, cells and prices in rows and columns of boxes: a data table with no table markup."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "raise-visual-structure",
+      "target": "#talk",
+      "expected": "pass",
+      "why": "A question and its answer, each line opened by a dash: a conversation, not a list."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/visual.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Seed trays - Demo Shop\" says what the page is."
     }
   ]
 }

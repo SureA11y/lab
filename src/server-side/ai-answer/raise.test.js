@@ -13,8 +13,8 @@ const { answerCantTells } = require('./index');
 test('a step asks for built criteria only; "reading" is the first group', () => {
     assert.deepEqual(raiseCriteriaOf(undefined), []);
     assert.deepEqual(raiseCriteriaOf(['3.1.2', '9.9.9', '3.1.2']), ['3.1.2']);
-    assert.deepEqual(raiseCriteriaOf('reading'), ['3.1.2', '1.3.3', '3.3.2']);
-    assert.deepEqual(raiseCriteriaOf('3.1.2, 1.3.3, 3.3.2, 1.3.1'), ['3.1.2', '1.3.3', '3.3.2']);
+    assert.deepEqual(raiseCriteriaOf('reading'), ['3.1.2', '1.3.3', '3.3.2', '1.3.1']);
+    assert.deepEqual(raiseCriteriaOf('3.1.2, 1.3.3, 3.3.2, 1.3.1, 9.9.9'), ['3.1.2', '1.3.3', '3.3.2', '1.3.1']);
 });
 
 test('raised only for a sure fail whose quote is in the text', () => {

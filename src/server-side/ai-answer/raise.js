@@ -16,7 +16,7 @@
 // not hold: dropped, counted).
 
 /** The first group, in the order the user chose (2026-11-28): built so far. */
-const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2'];
+const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** The most places asked about per criterion and page. */
 const MAX_CANDIDATES = 15;
 
@@ -68,6 +68,22 @@ const RAISE = Object.freeze({
             ],
             passWhen: 'The format is given where the user meets the field, or any reasonable input is accepted.',
             failWhen: 'The field needs a format the user cannot guess and nothing states it (WCAG 3.3.2, G89, G184).',
+        },
+    }),
+    '1.3.1': Object.freeze({
+        check: 'raise-visual-structure',
+        sc: '1.3.1',
+        title: 'Structure shown only visually',
+        tier: 0,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.3.1 (A): is this a list or a table shown only by how it looks, so a screen reader user does not learn it is one (how many items, which cell belongs to which column)? `reported.kind`: `text-list` (lines or paragraphs that start with a bullet, a dash, a star or a number, `reported.items`) or `grid` (boxes laid out in rows and columns, `reported.rows`, the text of each cell); `reported.markup`: the tags and roles it is made of. Answer \"fail\" when it is a list of items, or data in rows and columns whose cells relate to a header or to each other, and its markup does not say so (no `ul`/`ol`/`li`, no `table` or `role=table`/`grid`/`list`); then quote its first item or row, as it appears, in \"quote\". Answer \"pass\" when it is not really a list or table (a sentence starting with a dash, a layout of unrelated cards or panels, a form's rows), or its markup conveys it after all. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: [
+                'Decide whether the content is a list or a table: items of a kind, or data in rows and columns.',
+                'Check its markup: list or table elements, or the matching roles.',
+            ],
+            passWhen: 'Lists and tables are marked up as such, or the content is not one.',
+            failWhen: 'A list or table is shown only by its look (WCAG 1.3.1, F2, F33, F34, H48, H51).',
         },
     }),
 });
@@ -323,7 +339,69 @@ function formatInstructionsInPage(max) {
     return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: htmlOf(f.el), text: f.text, facts: f.facts }));
 }
 
-const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage };
+// 1.3.1: lists made of text (lines or paragraphs that start with a marker)
+// and grids of boxes laid out like a table, neither marked up as one. Runs in
+// the page; reads only.
+function visualStructureInPage(max) {
+    const clip = (t, n = 200) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    const selectorOf = (el) => {
+        if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
+        const parts = [];
+        for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
+            if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; }
+            const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : [];
+            parts.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : ''));
+        }
+        return parts.join(' > ');
+    };
+    const MARKER = /^\s*([\u2022\u00b7\u25aa\u25cf\u25e6\u2023\u2043\u2013\u2014*>+-]|\d{1,2}[.)]|[a-z][.)]|\p{Extended_Pictographic})\s+\S/u;
+    const SKIP = 'script, style, code, pre, nav, header, footer, ul, ol, dl, table, [role=list], [role=table], [role=grid], [role=navigation], [aria-hidden="true"], [hidden], form, select';
+    const markupOf = (el) => [el.tagName.toLowerCase() + (el.getAttribute('role') ? '[role=' + el.getAttribute('role') + ']' : ''), ...[...el.children].slice(0, 4).map((c) => c.tagName.toLowerCase() + (c.getAttribute('role') ? '[role=' + c.getAttribute('role') + ']' : ''))].join(' > ');
+    const found = [];
+    const add = (el, facts, text) => { if (found.length < max && !found.some((f) => f.el.contains(el) || el.contains(f.el))) found.push({ el, facts: { ...facts, markup: markupOf(el) }, text }); };
+    // Lines split by <br> in one element, two or more starting with a marker.
+    for (const el of document.querySelectorAll('p, div, span, td, li, main, section, article')) {
+        if (found.length >= max) break;
+        if (!el.querySelector(':scope > br') || el.closest(SKIP) || !shown(el)) continue;
+        const lines = String(el.innerText || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        const items = lines.filter((l) => MARKER.test(l));
+        if (items.length >= 2 && items.length >= lines.length / 2) add(el, { kind: 'text-list', items: items.slice(0, 6).map((l) => clip(l, 120)) }, lines.join('\n'));
+    }
+    // Consecutive sibling blocks, two or more starting with a marker.
+    for (const parent of document.querySelectorAll('body, main, section, article, div, td')) {
+        if (found.length >= max) break;
+        if (parent.closest(SKIP) || !shown(parent)) continue;
+        let run = [];
+        const flush = () => {
+            if (run.length >= 2) add(run[0].parentElement === parent && run.length === parent.children.length ? parent : run[0], { kind: 'text-list', items: run.slice(0, 6).map((e) => clip(e.innerText, 120)), count: run.length }, run.map((e) => String(e.innerText).trim()).join('\n'));
+            run = [];
+        };
+        for (const c of parent.children) {
+            if (/^(P|DIV)$/.test(c.tagName) && !c.querySelector('br') && MARKER.test(String(c.innerText || '')) && String(c.innerText).length < 400) run.push(c); else flush();
+        }
+        flush();
+    }
+    // Grids: two or more rows of the same number (two or more) of short cells
+    // whose left edges line up, not a table, list or form.
+    for (const el of document.querySelectorAll('div, section')) {
+        if (found.length >= max) break;
+        if (el.closest(SKIP) || !shown(el)) continue;
+        const rows = [...el.children].filter((r) => r.tagName === 'DIV' && shown(r));
+        if (rows.length < 2 || rows.length !== el.children.length) continue;
+        const cells = rows.map((r) => [...r.children].filter(shown));
+        const n = cells[0].length;
+        if (n < 2 || n > 8 || !cells.every((c) => c.length === n)) continue;
+        if (cells.some((c) => c.some((x) => x.querySelector('p, h1, h2, h3, h4, h5, h6, img, input, button') || String(x.innerText).length > 80))) continue;
+        const lefts = (c) => c.map((x) => Math.round(x.getBoundingClientRect().left));
+        const first = lefts(cells[0]);
+        if (!cells.every((c) => lefts(c).every((l, i) => Math.abs(l - first[i]) <= 3))) continue;
+        add(el, { kind: 'grid', rows: cells.slice(0, 5).map((c) => c.map((x) => clip(x.innerText, 60))), rowCount: rows.length, columns: n }, cells.map((c) => c.map((x) => String(x.innerText).trim()).join(' ')).join('\n'));
+    }
+    return found.slice(0, max).map((f) => ({ selector: selectorOf(f.el), html: f.el.outerHTML.slice(0, 1500), text: f.text.slice(0, 1000), facts: f.facts }));
+}
+
+const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
 async function findCandidates(page, sc, max = MAX_CANDIDATES) {
@@ -352,4 +430,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage };
+module.exports = { RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage };

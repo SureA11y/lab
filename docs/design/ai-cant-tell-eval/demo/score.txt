@@ -170,6 +170,12 @@ format.html   raise-format-instructions                 #phone                  
 format.html   raise-format-instructions                 #expiry                             fail     fail                    agrees
 format.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
 format.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
+visual.html   raise-visual-structure                    #steps                              fail     fail                    agrees
+visual.html   raise-visual-structure                    #features                           fail     fail                    agrees
+visual.html   raise-visual-structure                    #prices                             fail     fail                    agrees
+visual.html   raise-visual-structure                    #talk                               pass     pass                    agrees
+visual.html   p-as-heading                              html > body > header > p            pass     pass                    agrees
+visual.html   page-title-patterns                       html > head > title                 pass     pass                    agrees
 
-171 questions: 171 answered by the AI, 171 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+177 questions: 177 answered by the AI, 177 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

@@ -227,6 +227,23 @@ test('the format-instructions finder picks fields that expect a format with none
     await page.close();
 });
 
+test('the visual-structure finder picks lists made of text and grids of boxes, not real lists, tables or navigation', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>x</title><style>.g > div { display: flex } .g > div > div { width: 100px }</style><main>
+        <p id="br">* apple<br>* orange<br>* pear</p>
+        <div id="ps"><p>1. Fill the tray.</p><p>2. Sow the seeds.</p></div>
+        <ul><li>- real</li><li>- list</li></ul>
+        <nav><p>• Home</p><p>• Shop</p></nav>
+        <p>- A sentence that starts with a dash, alone.</p>
+        <div class="g" id="grid"><div><div>Tray</div><div>Price</div></div><div><div>Small</div><div>4 €</div></div></div>
+        <table><tr><td>a</td><td>b</td></tr></table></main></html>`);
+    const { findCandidates } = require('./raise');
+    const found = await findCandidates(page, '1.3.1');
+    assert.deepEqual(found.map((f) => [f.selector, f.facts.kind]).sort(), [['#br', 'text-list'], ['#grid', 'grid'], ['#ps', 'text-list']]);
+    assert.deepEqual(found.find((f) => f.selector === '#grid').facts.rows, [['Tray', 'Price'], ['Small', '4 €']]);
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');
