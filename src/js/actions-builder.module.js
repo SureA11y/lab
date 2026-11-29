@@ -304,6 +304,7 @@ export function createActionsBuilder ({
         get listedDefs() { return listedDefs; },
         get makeLine() { return stepLine.makeLine; },
         get moveLine() { return moveLine; },
+        get moveLineBy() { return moveLineBy; },
         get populateLineFromObject() { return stepValues.populateLineFromObject; },
         get pushHistory() { return pushHistory; },
         get randomId() { return randomId; },
@@ -1131,6 +1132,8 @@ export function createActionsBuilder ({
         if(collapsed || !t) return;
 
         lineEl.classList.add("is-collapsed");
+        // Its one-line summary, from its values as they are now.
+        if (typeof lineEl._refreshSummary === "function") lineEl._refreshSummary();
 
         const oldSvg = t.querySelector("svg");
         if (oldSvg) oldSvg.remove();
@@ -1489,6 +1492,28 @@ export function createActionsBuilder ({
         if (direction < 0) container.insertBefore(line, sib);
         else container.insertBefore(sib, line);
         if (focusBtn && typeof focusBtn.focus === "function") focusBtn.focus();
+        refreshReorderButtons(container);
+        pushHistory("move");
+    }
+
+    /**
+     * Moves a step by several places at once (a drag), as that many single
+     * moves would, with one entry in the history: one Undo puts it back.
+     */
+    function moveLineBy(container, line, steps) {
+        const n = Math.trunc(Number(steps) || 0);
+        if (!n || !container || !line) return;
+        const dir = n < 0 ? -1 : 1;
+        for (let i = 0; i < Math.abs(n); i++) {
+            if (container === actionsEl && rootStepper) {
+                rootMoveLine(line, dir, null);
+                continue;
+            }
+            const sib = dir < 0 ? line.previousElementSibling : line.nextElementSibling;
+            if (!sib || !sib.classList.contains("line")) break;
+            if (dir < 0) container.insertBefore(line, sib);
+            else container.insertBefore(sib, line);
+        }
         refreshReorderButtons(container);
         pushHistory("move");
     }
