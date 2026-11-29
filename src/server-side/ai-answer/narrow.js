@@ -24,7 +24,7 @@ function readBlocks(key, mark) {
     const st = window[key] || (window[key] = {});
     if (mark) {
         st.blocks = [...document.querySelectorAll(SEL)].filter((el) => shown(el) && clip(el.innerText).length >= 3 && !el.closest('[aria-hidden="true"]'))
-            .slice(0, 1500).map((el) => { const r = el.getBoundingClientRect(); return { el, text: clip(el.innerText), box: [r.left + scrollX, r.top + scrollY, r.width, r.height] }; });
+            .slice(0, 1500).map((el) => { const r = el.getBoundingClientRect(); return { el, text: clip(el.innerText), box: [r.left + scrollX, r.top + scrollY, r.width, r.height], lines: [...el.getClientRects()].slice(0, 20).map((q) => [q.left + scrollX, q.top + scrollY, q.width, q.height]) }; });
     }
     return st.blocks ? st.blocks.length : 0;
 }
@@ -65,16 +65,26 @@ function compare(key, max) {
     const leaves = blocks.filter((b) => shown(b.el) && !blocks.some((o) => o !== b && b.el.contains(o.el) && shown(o.el)));
     const area = (r) => Math.max(0, r[2]) * Math.max(0, r[3]);
     const inter = (a, b) => { const x = Math.max(a[0], b[0]); const y = Math.max(a[1], b[1]); const w = Math.min(a[0] + a[2], b[0] + b[2]) - x; const h = Math.min(a[1] + a[3], b[1] + b[3]) - y; return w > 0 && h > 0 ? [x, y, w, h] : null; };
-    const now = leaves.slice(0, 600).map((b) => { const r = b.el.getBoundingClientRect(); return { ...b, at: [r.left + scrollX, r.top + scrollY, r.width, r.height] }; });
+    // Compared line box by line box: a link that wraps has a box around both
+    // its lines that covers its neighbours, though nothing is drawn over.
+    const linesOf = (el) => [...el.getClientRects()].slice(0, 20).map((q) => [q.left + scrollX, q.top + scrollY, q.width, q.height]);
+    const meet = (as, bs) => { let best = null; for (const p of as) for (const q of bs) { const x = inter(p, q); if (x && area(x) >= 40 && area(x) >= 0.25 * Math.min(area(p), area(q)) && (!best || area(x) > area(best))) best = x; } return best; };
+    const now = leaves.slice(0, 600).map((b) => { const r = b.el.getBoundingClientRect(); return { ...b, at: [r.left + scrollX, r.top + scrollY, r.width, r.height], atLines: linesOf(b.el) }; });
     const seen = new Set();
     for (let i = 0; i < now.length && out.length < max; i++) {
         for (let j = i + 1; j < now.length && out.length < max; j++) {
             const a = now[i]; const b = now[j];
             if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-            const x = inter(a.at, b.at);
-            if (!x || area(x) < 0.25 * Math.min(area(a.at), area(b.at)) || area(x) < 40) continue;
-            const before = inter(a.box, b.box);
-            if (before && area(before) >= 0.1 * Math.min(area(a.box), area(b.box))) continue;
+            if (!inter(a.at, b.at)) continue;
+            const x = meet(a.atLines, b.atLines);
+            if (!x) continue;
+            if (meet(a.lines || [a.box], b.lines || [b.box])) continue;
+            // Drawn there: what the page shows at the middle of the overlap is
+            // one of the two (not something clipped away or covered by both).
+            const cx = x[0] + x[2] / 2; const cy = x[1] + x[3] / 2;
+            window.scrollTo(0, Math.max(0, cy - innerHeight / 2));
+            const hit = document.elementFromPoint(cx - scrollX, cy - scrollY);
+            if (!hit || !(a.el.contains(hit) || b.el.contains(hit))) continue;
             const k = a.text + '|' + b.text;
             if (seen.has(k)) continue;
             seen.add(k);
