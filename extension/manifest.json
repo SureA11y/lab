@@ -3,6 +3,8 @@
   "name": "surea11y manual runner",
   "version": "0.1.0",
 
+  "description": "Check a page for accessibility problems against WCAG 2.2 and EN 301 549, see each finding with the element it is on, and keep the pages you scan as a session.",
+
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

@@ -1,166 +1,228 @@
 <div class="a11y-ui">
-    <!-- A session is the pages scanned since it started, kept by the
-         extension (scan-session.js): scan them, then open them all in the
-         lab or download them. Only opening in the lab needs it running. -->
-    <div class="topbar">
-        <button id="run" type="button" class="btn btn-primary">Scan this page</button>
-        <button id="openInLab" type="button" class="btn" disabled>Open in the lab</button>
-        <button id="download" type="button" class="btn" disabled>Download</button>
-        <button id="newSession" type="button" class="btn btn-danger" disabled>New session</button>
-    </div>
-
-    <!-- Asked before a new session discards scans not yet opened in the lab
-         or downloaded. -->
-    <div id="newSessionConfirm" class="session-confirm" role="group" aria-labelledby="newSessionConfirmText" hidden>
-        <p id="newSessionConfirmText" class="session-confirm-text" tabindex="-1"></p>
-        <div class="session-confirm-actions">
-            <button id="newSessionDiscard" type="button" class="btn btn-danger">Discard them and start a new session</button>
-            <button id="newSessionKeep" type="button" class="btn">Keep this session</button>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="grid2">
-            <div class="field">
-                <label class="label" for="label">Scan label (optional)</label>
-                <input id="label" type="text" placeholder="Example: Homepage, Login, Checkout action 2" />
+    <!-- The scan bar: the page a scan checks, what it checks it against, and
+         the one primary action. A session is the pages scanned since it
+         started, kept by the extension (scan-session.js): scan them, then
+         open them all in the lab or download them (the Session tab). -->
+    <section class="scan-bar" aria-label="Scan">
+        <div class="scan-target">
+            <img id="targetFavicon" class="scan-target-icon" alt="" width="16" height="16" hidden />
+            <div class="scan-target-text">
+                <span id="targetTitle" class="scan-target-title">This page</span>
+                <span id="targetUrl" class="scan-target-url"></span>
             </div>
-
-            <button data-selector="label" data-selector-type="getText" class="pickerBtn btn" type="button">picker</button>
         </div>
 
-        <div class="advanced">
-            <button type="button"
-                    id="advancedToggle"
-                    class="legend-toggle"
-                    aria-expanded="false"
-                    aria-controls="advancedContent">
-                <span class="legend-toggle-label">Advanced options</span>
-                <span class="legend-toggle-badge" id="advancedBadge" hidden></span>
+        <div class="scan-row">
+            <div class="field scan-label-field">
+                <label class="visually-hidden" for="label">Scan label (optional)</label>
+                <div class="input-with-action">
+                    <input id="label" type="text" placeholder="Label this scan (optional), e.g. Checkout, step 2" />
+                    <button data-selector="label" data-selector-type="getText" class="pickerBtn btn btn-icon" type="button"
+                            aria-label="Pick the label from the page" title="Pick the label from the page">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" class="fill"/></svg>
+                    </button>
+                </div>
+            </div>
+            <button id="run" type="button" class="btn btn-primary btn-scan">
+                <svg class="btn-scan-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                <span class="btn-scan-spinner" aria-hidden="true"></span>
+                <span class="btn-scan-text">Scan page</span>
             </button>
+        </div>
 
-            <div id="advancedContent" class="advanced-content disclosure-content" role="region" aria-label="Advanced options" hidden>
+        <div class="scan-meta">
+            <button type="button" id="profileChip" class="profile-chip" aria-describedby="profileChipHint">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+                <span class="visually-hidden">Checks against: </span><span id="profileToggleValue">WCAG 2.2 AA</span>
+            </button>
+            <span id="profileChipHint" class="visually-hidden">Change it in Settings</span>
+            <span class="scan-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd></span>
+        </div>
+
+        <div id="statusBar" class="status-bar" data-state="idle">
+            <span id="status" class="status" role="status" aria-live="polite"></span>
+        </div>
+    </section>
+
+    <!-- Results, the session and the settings, one at a time: a popup has
+         little height, and each is a task of its own. -->
+    <div class="tabs" role="tablist" aria-label="Views">
+        <button type="button" role="tab" id="tab-results" class="tab" aria-selected="true" aria-controls="panel-results" data-tab="results">
+            Results
+        </button>
+        <button type="button" role="tab" id="tab-session" class="tab" aria-selected="false" aria-controls="panel-session" data-tab="session" tabindex="-1">
+            Session <span id="sessionCount" class="tab-count" hidden></span>
+        </button>
+        <button type="button" role="tab" id="tab-settings" class="tab" aria-selected="false" aria-controls="panel-settings" data-tab="settings" tabindex="-1">
+            Settings <span class="tab-count tab-count-accent" id="advancedBadge" hidden></span>
+        </button>
+    </div>
+
+    <!-- Results: the scan shown, its overview, picture and findings. -->
+    <section id="panel-results" class="tab-panel" role="tabpanel" aria-labelledby="tab-results" tabindex="-1">
+        <div id="resultsEmpty" class="empty-state">
+            <svg class="empty-state-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                <rect x="6" y="10" width="44" height="34" rx="4" class="art-frame"/>
+                <path d="M6 18h44" class="art-line"/>
+                <circle cx="11" cy="14" r="1.4" class="art-dot"/><circle cx="16" cy="14" r="1.4" class="art-dot"/>
+                <rect x="12" y="24" width="20" height="3" rx="1.5" class="art-bar"/>
+                <rect x="12" y="31" width="28" height="3" rx="1.5" class="art-bar"/>
+                <circle cx="42" cy="40" r="11" class="art-lens"/>
+                <path d="M50 48l8 8" class="art-handle"/>
+                <path d="M37.5 40l3 3 6-6" class="art-check"/>
+            </svg>
+            <h2 class="empty-state-title">Check this page for accessibility problems</h2>
+            <p class="empty-state-text">Scan as many pages, or states of a page, as you like. Each scan joins this session, ready to open in the lab or download.</p>
+        </div>
+
+        <!-- While a scan runs: the shape of the results to come. -->
+        <div class="skeleton" aria-hidden="true">
+            <div class="skeleton-card skeleton-overview">
+                <span class="sk sk-ring"></span>
+                <span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span>
+            </div>
+            <div class="skeleton-card"><span class="sk sk-dot"></span><span class="sk sk-line w60"></span><span class="sk sk-line w35"></span></div>
+            <div class="skeleton-card"><span class="sk sk-dot"></span><span class="sk sk-line w45"></span><span class="sk sk-line w30"></span></div>
+            <div class="skeleton-card"><span class="sk sk-dot"></span><span class="sk sk-line w55"></span><span class="sk sk-line w40"></span></div>
+        </div>
+
+        <div class="resultsRow">
+            <figure id="shotWrap" class="shotWrap" hidden>
+                <div id="shotBox" class="shotBox">
+                    <img id="shotImg" class="shotImg" alt="Screenshot captured after the scan" />
+                </div>
+                <figcaption id="shotMeta" class="shotMeta"></figcaption>
+            </figure>
+
+            <pre id="out" class="out" data-scroll-name="Scan results"></pre>
+        </div>
+    </section>
+
+    <!-- The session's scans: each to show again or remove, and what to do
+         with all of them. -->
+    <section id="panel-session" class="tab-panel session" role="tabpanel" aria-labelledby="tab-session" tabindex="-1" hidden>
+        <div class="session-head">
+            <h2 id="sessionTitle" class="session-title" tabindex="-1">This session</h2>
+            <button id="sessionShowAll" type="button" class="btn btn-small" hidden>Show all results</button>
+        </div>
+
+        <div class="session-actions">
+            <button id="openInLab" type="button" class="btn btn-secondary" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+                Open in the lab
+            </button>
+            <button id="download" type="button" class="btn" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+                Download
+            </button>
+            <button id="newSession" type="button" class="btn btn-danger" disabled>New session</button>
+        </div>
+
+        <!-- Asked before a new session discards scans not yet opened in the lab
+             or downloaded. -->
+        <div id="newSessionConfirm" class="session-confirm" role="group" aria-labelledby="newSessionConfirmText" hidden>
+            <p id="newSessionConfirmText" class="session-confirm-text" tabindex="-1"></p>
+            <div class="session-confirm-actions">
+                <button id="newSessionDiscard" type="button" class="btn btn-danger-solid">Discard them and start a new session</button>
+                <button id="newSessionKeep" type="button" class="btn">Keep this session</button>
+            </div>
+        </div>
+
+        <p id="sessionEmpty" class="session-empty">No pages scanned yet. Each scan you make is kept here until you start a new session.</p>
+        <ol id="sessionList" class="session-list" hidden></ol>
+    </section>
+
+    <!-- What a scan checks against and how: kept between scans. -->
+    <section id="panel-settings" class="tab-panel settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="-1" hidden>
+        <div id="advancedContent" class="settings-content">
             <!-- What the scan checks against: one WCAG level (or none), and any
                  standards, as the lab's scan step offers them. The standards
-                 of the packs the extension was built with are added at start.
-                 Inside Advanced options, folded as they are: its toggle says what
-                 the scan checks ("WCAG 2.2 AA") once those are opened. -->
-            <div class="profiles-disclosure">
-                <button type="button"
-                        id="profileToggle"
-                        class="legend-toggle"
-                        aria-expanded="false"
-                        aria-controls="profileContent">
-                    <span class="legend-toggle-label">Profile</span>
-                    <span class="legend-toggle-value" id="profileToggleValue"></span>
-                </button>
-                <div id="profileContent" class="disclosure-content" hidden>
-                    <fieldset class="field profiles" id="profile">
-                        <legend class="visually-hidden">Profile</legend>
-                        <div class="profiles-groups">
-                            <fieldset class="profiles-group">
-                                <legend>WCAG 2.2</legend>
-                                <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-a"> Level A</label>
-                                <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aa" checked> Level AA</label>
-                                <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aaa"> Level AAA</label>
-                                <label class="profiles-option"><input type="radio" name="profileWcag" value=""> Don’t check WCAG</label>
-                            </fieldset>
-                            <fieldset class="profiles-group" id="profileStandards">
-                                <legend>Standards</legend>
-                                <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v4.1.1"> EN 301 549 V4.1.1</label>
-                                <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v3.2.1"> EN 301 549 V3.2.1</label>
-                            </fieldset>
+                 of the packs the extension was built with are added at start. -->
+            <section class="settings-group" aria-labelledby="settingsProfileTitle">
+                <h2 id="settingsProfileTitle" class="settings-group-title">Check against</h2>
+                <fieldset class="field profiles" id="profile">
+                    <legend class="visually-hidden">Check against</legend>
+                    <div class="profiles-groups">
+                        <fieldset class="profiles-group">
+                            <legend>WCAG 2.2</legend>
+                            <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-a"> Level A</label>
+                            <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aa" checked> Level AA</label>
+                            <label class="profiles-option"><input type="radio" name="profileWcag" value="wcag22-aaa"> Level AAA</label>
+                            <label class="profiles-option"><input type="radio" name="profileWcag" value=""> Don’t check WCAG</label>
+                        </fieldset>
+                        <fieldset class="profiles-group" id="profileStandards">
+                            <legend>Standards</legend>
+                            <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v4.1.1"> EN 301 549 V4.1.1</label>
+                            <label class="profiles-option"><input type="checkbox" name="profileStandard" value="en301549-v3.2.1"> EN 301 549 V3.2.1</label>
+                        </fieldset>
+                    </div>
+                    <p class="profiles-note" id="profileOverlap" hidden></p>
+                    <p class="profiles-summary" id="profileSummary" aria-live="polite"></p>
+                </fieldset>
+                <div class="field field-checkbox">
+                    <input id="includeBestPractice" type="checkbox" />
+                    <label class="label-inline" for="includeBestPractice">Include best-practice rules <span class="field-hint">Advice beyond the standards, listed apart from the requirements.</span></label>
+                </div>
+            </section>
+
+            <section class="settings-group" aria-labelledby="settingsScopeTitle">
+                <h2 id="settingsScopeTitle" class="settings-group-title">Part of the page</h2>
+                <div class="field">
+                    <label class="label" for="context">Scan only within <span class="field-hint">CSS selectors, comma-separated</span></label>
+                    <div class="row-input-button">
+                        <input id="context" type="text" placeholder="e.g. main, #app, .checkout"/>
+                        <div class="row-input-button">
+                            <button data-selector="contentSelector" class="pickerBtn btn" type="button">Pick</button>
+                            <button data-selector="contentSelector" class="clearBtn btn btn-ghost" type="button">Clear</button>
                         </div>
-                        <p class="profiles-note" id="profileOverlap" hidden></p>
-                        <p class="profiles-summary" id="profileSummary" aria-live="polite"></p>
-                    </fieldset>
-                </div>
-            </div>
-
-            <div class="field">
-                <label class="label" for="exclude">Exclude selectors (optional, comma-separated)</label>
-                <div class="row-input-button">
-                    <input id="exclude" type="text"
-                           placeholder="Example: header, .cookie-banner, [data-testid=&quot;ads&quot;]"/>
-                    <div class="row-input-button">
-                        <button data-selector="exclude" class="pickerBtn btn" type="button">picker</button>
-                        <button data-selector="exclude" class="clearBtn btn" type="button">reset</button>
                     </div>
                 </div>
-            </div>
 
-            <div class="field">
-                <label class="label" for="context">Context selectors (optional, comma-separated)</label>
-                <div class="row-input-button">
-                    <input id="context" type="text" placeholder="Example: main, #app, .checkout"/>
+                <div class="field">
+                    <label class="label" for="exclude">Leave out <span class="field-hint">CSS selectors, comma-separated</span></label>
                     <div class="row-input-button">
-                        <button data-selector="contentSelector" class="pickerBtn btn" type="button">picker</button>
-                        <button data-selector="contentSelector" class="clearBtn btn" type="button">reset</button>
+                        <input id="exclude" type="text"
+                               placeholder="e.g. header, .cookie-banner, [data-testid=&quot;ads&quot;]"/>
+                        <div class="row-input-button">
+                            <button data-selector="exclude" class="pickerBtn btn" type="button">Pick</button>
+                            <button data-selector="exclude" class="clearBtn btn btn-ghost" type="button">Clear</button>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div class="field field-checkbox">
-                <input id="includeBestPractice" type="checkbox" />
-                <label class="label" for="includeBestPractice">Include best-practice rules</label>
-            </div>
+            </section>
 
             <!-- Pictures of the elements a scan flags, as the lab's scan step
                  takes them (element-screenshots.js): which outcomes, and how
                  many at most in a scan. -->
-            <div class="element-shots">
-                <div class="field">
-                    <label class="label" for="elementShots">Pictures of flagged elements</label>
-                    <select id="elementShots">
-                        <option value="fail" selected>Failures</option>
-                        <option value="failCantTell">Failures and can’t tell</option>
-                        <option value="off">None</option>
-                    </select>
-                </div>
-                <div class="field field-compact">
-                    <label class="label" for="elementShotsMax">At most, a scan</label>
-                    <input id="elementShotsMax" type="number" min="1" step="1" value="50" inputmode="numeric" />
-                </div>
-            </div>
-
-            <div class="field">
-                <label class="label" for="custom-css">Custom CSS (applied automatically when scanning)</label>
-                <div class="row-input-button">
-                    <textarea id="custom-css" placeholder="Example: .btn-primary { color: #000 !important; }"></textarea>
-                    <div>
-                        <button id="customCssAdd" type="button" class="btn" disabled>Preview on page</button>
-                        <button id="customCssRemove" type="button" class="btn" disabled>Remove preview</button>
+            <section class="settings-group" aria-labelledby="settingsShotsTitle">
+                <h2 id="settingsShotsTitle" class="settings-group-title">Pictures of flagged elements</h2>
+                <div class="element-shots">
+                    <div class="field">
+                        <label class="label" for="elementShots">Take them for</label>
+                        <select id="elementShots">
+                            <option value="fail" selected>Failures</option>
+                            <option value="failCantTell">Failures and can’t tell</option>
+                            <option value="off">None</option>
+                        </select>
+                    </div>
+                    <div class="field field-compact">
+                        <label class="label" for="elementShotsMax">At most, a scan</label>
+                        <input id="elementShotsMax" type="number" min="1" step="1" value="50" inputmode="numeric" />
                     </div>
                 </div>
-            </div>
-            </div>
+            </section>
+
+            <section class="settings-group" aria-labelledby="settingsCssTitle">
+                <h2 id="settingsCssTitle" class="settings-group-title">Custom CSS</h2>
+                <div class="field">
+                    <label class="label" for="custom-css">Applied to the page while it is scanned</label>
+                    <textarea id="custom-css" placeholder="e.g. .btn-primary { color: #000 !important; }"></textarea>
+                    <div class="button-row">
+                        <button id="customCssAdd" type="button" class="btn" disabled>Preview on page</button>
+                        <button id="customCssRemove" type="button" class="btn btn-ghost" disabled>Remove preview</button>
+                    </div>
+                </div>
+            </section>
         </div>
-
-        <div class="footer">
-            <span id="status" class="status" aria-live="polite"></span>
-        </div>
-    </div>
-
-    <div class="resultsRow">
-        <figure id="shotWrap" class="shotWrap" hidden>
-            <div id="shotBox" class="shotBox">
-                <img id="shotImg" class="shotImg" alt="Screenshot captured after the scan" />
-            </div>
-            <figcaption id="shotMeta" class="shotMeta"></figcaption>
-        </figure>
-
-        <pre id="out" class="out" data-scroll-name="Scan output"></pre>
-    </div>
-
-    <!-- The session's scans: each to show again or remove. Under the results,
-         so the newest scan's picture and findings come first however many
-         scans there are. -->
-    <section class="session" aria-labelledby="sessionTitle">
-        <div class="session-head">
-            <h2 id="sessionTitle" class="session-title">This session <span id="sessionCount" class="session-count"></span></h2>
-            <button id="sessionShowAll" type="button" class="btn btn-small" hidden>Show all</button>
-        </div>
-        <p id="sessionEmpty" class="session-empty">No pages scanned yet. Scan a page to start a session.</p>
-        <ol id="sessionList" class="session-list" hidden></ol>
     </section>
 </div>
