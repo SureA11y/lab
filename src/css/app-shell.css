@@ -455,3 +455,243 @@ main.page .queue-empty {
 }
 main.page .queue-empty { padding: var(--space-5) var(--space-6); }
 main.page .queue-empty__title { font: 600 var(--fs-lg) var(--font-display); }
+
+/* report:shared:start - the report's analysis, its groups and its all-scans view, in the app's cards */
+
+/* What a scan's results suggest: an alert card, its title a heading, not a
+   grey label on a tint. */
+main.page .a11y-banner {
+    position: relative;
+    margin: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 3px);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: inset 3px 0 0 var(--banner-bar, var(--border-strong)), var(--elev-1);
+}
+main.page .a11y-banner-bad { --banner-bar: var(--danger); background: linear-gradient(90deg, var(--danger-soft), transparent 70%), var(--card); }
+main.page .a11y-banner-unknown { --banner-bar: var(--na, var(--border-strong)); }
+main.page .a11y-banner-title {
+    display: block;
+    padding: 0;
+    background: none;
+    font: 600 var(--fs-lg) var(--font-display);
+    letter-spacing: -.01em;
+    color: var(--text-main);
+}
+main.page .a11y-banner-subtitle { margin: 2px 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
+main.page .a11y-banner .a11y-bullets { margin: var(--space-2) 0 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* The plain-language explanation: a card, its parts under quiet headings,
+   side by side where there is room. */
+main.page .a11yNarrative {
+    margin: var(--space-3) 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+}
+main.page .a11yNarrative__title { margin: 0 0 var(--space-1); font: 600 var(--fs-lg) var(--font-display); letter-spacing: -.01em; }
+main.page .a11yNarrative__lead { margin: 0 0 var(--space-3); color: var(--text-muted); max-width: 80ch; }
+main.page .a11yNarrative__h {
+    margin: var(--space-4) 0 var(--space-1);
+    font: 600 var(--fs-xxs) var(--font-ui);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text-soft);
+}
+main.page .a11yNarrative__list { margin: 0; padding-left: 1.1rem; color: var(--text-main); }
+main.page .a11yNarrative__list li { margin: 2px 0; }
+main.page .a11yNarrative__list li::marker { color: var(--accent); }
+main.page .a11yNarrative__notes { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--card-border); color: var(--text-soft); font-size: var(--fs-xs); }
+
+/* The scores: a card each, its band said by a bar along the top and the
+   word under the number, not by a border all round. */
+main.page .a11y-scoregrid { gap: var(--space-3); }
+main.page .a11y-chip {
+    padding: var(--space-4);
+    border: 1px solid var(--card-border);
+    border-top: 3px solid var(--band, var(--border-strong));
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+main.page .a11y-band-bad { --band: var(--danger); border-color: var(--card-border); border-top-color: var(--danger); }
+main.page .a11y-band-warn { --band: var(--warn); border-color: var(--card-border); border-top-color: var(--warn); }
+main.page .a11y-band-good, main.page .a11y-band-ok { --band: var(--ok); border-color: var(--card-border); border-top-color: var(--ok); }
+main.page .scoreGauge { gap: var(--space-2); }
+main.page .scoreGauge__name { font: 600 var(--fs-xxs) var(--font-ui); letter-spacing: .08em; color: var(--text-soft); }
+main.page .scoreGauge__visual { padding: 0 var(--space-2); }
+main.page .scoreGauge__value { font-weight: 700; font-size: 2rem; letter-spacing: -.03em; }
+/* The band's word as a pill in its colour (the script sets the colour). */
+main.page .scoreGauge__readout--rating .scoreGauge__status {
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+    font-size: var(--fs-xs);
+}
+main.page .scoreGauge__help {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--card-border);
+    font-size: var(--fs-xs);
+    line-height: 1.55;
+    color: var(--text-muted);
+    text-align: left;
+}
+main.page .a11y-score-caveat { color: var(--text-soft); font-size: var(--fs-xs); }
+main.page .a11y-review-signals {
+    margin: var(--space-3) 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: 10px;
+    background: var(--warn-soft);
+    font-size: var(--fs-sm);
+}
+main.page .a11y-review-signals-list { margin: var(--space-1) 0 0; padding-left: 1.1rem; }
+
+/* The analysis's details: tables that read as data, not as shouting. */
+main.page .a11y-details > summary { padding: var(--space-3) var(--space-4); font-weight: 600; cursor: pointer; border-radius: var(--radius-card); }
+main.page .a11y-details > summary:hover { background: var(--surface-hover); }
+main.page .a11y-details[open] > summary { border-bottom: 1px solid var(--card-border); border-radius: var(--radius-card) var(--radius-card) 0 0; margin-bottom: var(--space-3); }
+main.page .a11y-details > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+main.page .a11y-details > :last-child { margin-bottom: var(--space-4); }
+main.page .a11y-cov-table { font-size: var(--fs-sm); }
+main.page .a11y-cov-table thead th {
+    font: 600 var(--fs-xxs) var(--font-ui);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+    background: transparent;
+    border-bottom: 1px solid var(--card-border);
+}
+main.page .a11y-cov-table tbody th[scope="row"] {
+    font: 500 var(--fs-xs) var(--font-mono);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-main);
+    background: transparent;
+}
+main.page .a11y-cov-table tbody tr:nth-child(even) > * { background: color-mix(in srgb, var(--surface-0) 55%, transparent); }
+main.page .a11y-cov-table tbody tr:hover > * { background: var(--surface-hover); }
+main.page .a11y-cov-gauges > * { border-radius: var(--radius-card); border-color: var(--card-border); background: var(--card); }
+
+/* The page's own measures (structure, controls): a tile each, the number
+   large and its name above it. */
+main.page .a11y-grid3 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); }
+main.page .a11y-row {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: var(--space-3);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    background: var(--surface-0);
+}
+main.page .a11y-row-value { font: 700 1.35rem/1.1 var(--font-display); letter-spacing: -.02em; color: var(--text-main); }
+main.page .a11y-row-label { font-size: var(--fs-xs); }
+main.page .a11y-kpi { border-color: var(--card-border); border-radius: 10px; background: var(--surface-0); }
+
+/* A group of findings (by WCAG principle, level, or a custom grouping):
+   its name a heading with a rule to its end. */
+main.page .issues-group-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-2);
+    font: 600 var(--fs-lg) var(--font-display);
+    letter-spacing: -.01em;
+}
+main.page .issues-group-title::after { content: ""; flex: 1; height: 1px; background: var(--card-border); }
+
+/* Every scan at once: a grid of cards that lift under the pointer. */
+.all-scans-dialog .all-scans-grid { gap: var(--space-3); padding: var(--space-4); background: var(--surface-0); }
+.all-scans-dialog .all-scans-card {
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+    transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.all-scans-dialog .all-scans-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+.all-scans-dialog .all-scans-card .screenshot-btn img { border-radius: 8px; }
+.all-scans-dialog .all-scans-dialog-head { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--card-border); background: var(--card); }
+.all-scans-dialog .all-scans-dialog-title { font: 600 var(--fs-lg) var(--font-display); }
+@media (prefers-reduced-motion: reduce) { .all-scans-dialog .all-scans-card:hover { transform: none; } }
+@media (forced-colors: active) {
+    main.page .a11y-banner, main.page .a11yNarrative, main.page .a11y-chip, .all-scans-dialog .all-scans-card { border: 1px solid CanvasText; }
+}
+/* report:shared:end */
+
+/* ---- Conformance review: a form in sections, its criteria as rows ------- */
+#acr-review-dialog { border-radius: 14px; }
+#acr-review-dialog .acr-review-head { padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--card-border); background: var(--card); }
+#acr-review-dialog #acr-review-title { font: 600 var(--fs-xl) var(--font-display); letter-spacing: -.01em; }
+#acr-review-dialog .acr-intro { color: var(--text-muted); font-size: var(--fs-sm); max-width: 90ch; }
+#acr-review-dialog .acr-count {
+    display: inline-flex;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--advisory-soft, var(--accent-soft));
+    color: var(--accent);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+#acr-review-dialog .acr-product {
+    padding: var(--space-4);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--elev-1);
+}
+#acr-review-dialog .acr-product > legend { padding: 0 var(--space-2); font: 600 var(--fs-md) var(--font-display); }
+#acr-review-dialog .acr-section {
+    margin-top: var(--space-3);
+    padding-top: 0;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+}
+#acr-review-dialog .acr-section > summary { padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); cursor: pointer; }
+#acr-review-dialog .acr-section > summary:hover { background: var(--surface-hover); }
+#acr-review-dialog .acr-section[open] > summary { border-bottom: 1px solid var(--card-border); border-radius: var(--radius-card) var(--radius-card) 0 0; }
+#acr-review-dialog .acr-section-title { font: 600 var(--fs-md) var(--font-display); }
+#acr-review-dialog .acr-row { transition: background-color var(--duration-fast) var(--ease-standard); }
+#acr-review-dialog .acr-row:hover { background: var(--surface-hover); }
+#acr-review-dialog { background: var(--surface-1); }
+#acr-review-dialog .acr-section > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+#acr-review-dialog .acr-section[open] { padding-bottom: var(--space-3); }
+#acr-review-dialog .acr-row { border-radius: 10px; }
+
+/* report:shared:start - the scans' numbered rail, inside each scan's card */
+main.page :is(#results, #results-container) .scan-results-wrapper {
+    margin: 0 0 var(--space-4);
+    padding: var(--space-3) var(--space-5) var(--space-5) calc(var(--space-5) + 40px);
+}
+main.page :is(#results, #results-container) .scan-results-wrapper:has(~ .scan-results-wrapper) {
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--card-border);
+}
+/* The number at the card's top, and its line down the card, not across the
+   gap to the next one. */
+main.page :is(#results, #results-container) .scan-header > h3::before {
+    left: var(--space-5);
+    top: calc(var(--space-3) + 15px);
+    background: var(--card);
+}
+main.page :is(#results, #results-container) .scan-results-wrapper::after,
+main.page :is(#results, #results-container) .scan-results-wrapper:not(:has(~ .scan-results-wrapper))::after {
+    left: calc(var(--space-5) + 13px);
+    top: calc(var(--space-3) + 50px);
+    bottom: var(--space-5);
+    opacity: .6;
+}
+/* Narrow: the number goes inline before the name (results.css), so the
+   card keeps only its own padding. */
+@media (max-width: 700px) {
+    main.page :is(#results, #results-container) .scan-results-wrapper { padding: var(--space-3) var(--space-4) var(--space-4); }
+}
+/* report:shared:end */

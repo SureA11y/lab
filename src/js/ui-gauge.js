@@ -164,11 +164,14 @@ export function buildScoreGauge({
     svg.style.width = '100%';
     svg.style.height = 'auto';
 
-    svg.appendChild(svgEl('path', { d: path, fill: 'none', stroke: 'var(--border-soft)', 'stroke-width': thickness, 'stroke-linecap': 'butt' }));
-    svg.appendChild(svgEl('path', {
-        d: path, fill: 'none', stroke: 'var(--ok)', 'stroke-width': thickness, 'stroke-linecap': 'butt',
-        'stroke-dasharray': `${(sweep * pct) / 100} ${sweep}`
-    }));
+    svg.appendChild(svgEl('path', { class: 'scoreGauge__track', d: path, fill: 'none', stroke: 'var(--border-soft)', 'stroke-width': thickness, 'stroke-linecap': 'round' }));
+    // Rounded ends; nothing drawn at 0, where a round cap would still show a dot.
+    if (pct > 0) {
+        svg.appendChild(svgEl('path', {
+            class: 'scoreGauge__arc', d: path, fill: 'none', stroke: 'var(--ok)', 'stroke-width': thickness, 'stroke-linecap': 'round',
+            'stroke-dasharray': `${(sweep * pct) / 100} ${sweep * 2}`
+        }));
+    }
     visual.appendChild(svg);
 
     const readout = document.createElement('div');
@@ -313,20 +316,28 @@ export function buildRatingGauge({
     svg.style.width = '100%';
     svg.style.height = 'auto';
 
-    svg.appendChild(svgEl('path', { d: path, fill: 'none', stroke: 'var(--border-soft)', 'stroke-width': thickness, 'stroke-linecap': 'butt' }));
-
     const defs = svgEl('defs');
     svg.appendChild(defs);
 
+    // The bands as segments with a small gap between them; the band the
+    // value is in at full strength, the others faded back, so where the
+    // value sits reads at a glance. The band's word says it too.
+    const GAP = bandCount > 1 ? 3 : 0;
     bands.forEach((band, i) => {
         const from = ((band.from - min) / span) * 100;
         const to = ((band.to - min) / span) * 100;
-        const dash = `${(sweep * (to - from)) / 100} ${sweep}`;
-        const offset = -(sweep * from) / 100;
+        const lead = i > 0 ? GAP / 2 : 0;
+        const trail = i < bandCount - 1 ? GAP / 2 : 0;
+        const segLen = Math.max(0, (sweep * (to - from)) / 100 - lead - trail);
+        const dash = `${segLen} ${sweep * 2}`;
+        const offset = -((sweep * from) / 100 + lead);
+        const isCurrent = band === current;
+        const opacity = isCurrent ? 1 : 0.3;
 
         svg.appendChild(svgEl('path', {
+            class: 'scoreGauge__band' + (isCurrent ? ' is-current' : ''),
             d: path, fill: 'none', stroke: band.color, 'stroke-width': thickness, 'stroke-linecap': 'butt',
-            'stroke-dasharray': dash, 'stroke-dashoffset': offset
+            'stroke-dasharray': dash, 'stroke-dashoffset': offset, opacity
         }));
 
         // Colorblind-safe redundancy: a diagonal-stripe overlay, alternating
@@ -341,16 +352,21 @@ export function buildRatingGauge({
 
         svg.appendChild(svgEl('path', {
             d: path, fill: 'none', stroke: `url(#${patternId})`, 'stroke-width': thickness, 'stroke-linecap': 'butt',
-            'stroke-dasharray': dash, 'stroke-dashoffset': offset
+            'stroke-dasharray': dash, 'stroke-dashoffset': offset, opacity
         }));
     });
 
-    // Needle
+    // Where the value sits: a marker on the arc, ringed in its band's colour.
     const angle = Math.PI * (1 - pct / 100);
-    const nx = c + (r - thickness * 0.9) * Math.cos(angle);
-    const ny = c - (r - thickness * 0.9) * Math.sin(angle);
-    svg.appendChild(svgEl('line', { x1: c, y1: c, x2: nx, y2: ny, stroke: 'var(--text-main)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
-    svg.appendChild(svgEl('circle', { cx: c, cy: c, r: 4, fill: 'var(--text-main)' }));
+    const mx = c + r * Math.cos(angle);
+    const my = c - r * Math.sin(angle);
+    svg.appendChild(svgEl('circle', {
+        class: 'scoreGauge__marker', cx: mx, cy: my, r: thickness * 0.78,
+        fill: 'var(--card, var(--surface-1))', stroke: current.color, 'stroke-width': 3
+    }));
+    svg.appendChild(svgEl('circle', { cx: mx, cy: my, r: thickness * 0.3, fill: current.color }));
+    // The marker overhangs the arc's ends at the extremes of the scale.
+    svg.style.overflow = 'visible';
 
     visual.appendChild(svg);
 
