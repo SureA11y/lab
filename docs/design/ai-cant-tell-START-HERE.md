@@ -22,20 +22,28 @@ Read, in this order:
 
 ## State (2026-11-29)
 
-Everything is committed and pushed (last code change: `60e6299`, the 3.3.2
-finder as fixed on real pages). **Phase 2 has started:** 3.1.2 is built and
+Everything is committed and pushed (last code change: `a383671`, 1.3.1's
+finder). **The user allowed five more hosts on 2026-11-29**
+(dequeuniversity.com, ableplayer.github.io, www.gov.wales,
+european-union.europa.eu, shoelace.style; eval README, "The new hosts"):
+21 of 22 labelled media and raised questions agree there; the Mars demo
+cannot be scanned (it replaces a built-in the engine relies on); Shoelace
+gives no name-check result. **The user asked (2026-11-29) to go on
+iteration after iteration without waiting**, updating this page each time. **Phase 2 has started:** 3.1.2 is built and
 measured on 171 real pages (4 raised, all real), and the review's new
 section has a browser test. **1.3.3 is built** (demo 6 of 6; real pages: 11
 places, 10 agree, 1 raised that the label calls not real, a judgement: UW's
 CAPTCHA instruction). **3.3.2 is built** (demo 4 of 4; real pages: 14
-fields, 4 raised, all real, 9 rightly not, 1 open). Next is 1.3.1 (see
-"Where to pick up").
+fields, 4 raised, all real, 9 rightly not, 1 open). **1.3.1 is built**
+(demo 4 of 4; demo 177 of 177); its real-page run
+(`ai-raise-structure.spec.json`, 210 pages) is the next thing to label and
+score.
 **Phase 1 of the
 roadmap is complete except for the engine's part:** the AI answers **76 of
 the 132 checks** that can end in "can't tell". What is left is 23 `tree`
 checks, which belong in the engine (decision 4; parked: none came up on real
 pages, see below), and 32 `code` checks, which a
-person confirms (decision 3: nothing to build). Demo **171 of 171** (blind); **phase 2 started** (3.1.2, see below);
+person confirms (decision 3: nothing to build). Demo **177 of 177** (blind); **phase 2 started** (3.1.2, see below);
 prompt version `registry-21`. The full suite (`node --test`, 4509 pass) and
 the browser tests (`ai-answer.browserspec.js` 16, `focus-walk` 18,
 `app-boot` 18) pass.
@@ -586,9 +594,11 @@ Items 1 to 3b need the user; the rest can be done without. Item 4 points to
 - The background servers of a cloud session (demo site on 8780, lab on 3000)
   may be stopped between turns: start them in the same command that uses them.
 - In a cloud session, the user's "lab" environment allows www.w3.org,
-  projects.accesscomputing.uw.edu, alphagov.github.io and
-  design-system.service.gov.uk (the evaluation sites) and
-  api.anthropic.com; other sites are blocked. A new host is proposed with
+  projects.accesscomputing.uw.edu, alphagov.github.io,
+  design-system.service.gov.uk, dequeuniversity.com, ableplayer.github.io,
+  www.gov.wales, european-union.europa.eu and shoelace.style (the
+  evaluation sites) and api.anthropic.com; other sites are blocked.
+  gov.wales refuses curl's default user agent (use a browser's). A new host is proposed with
   the environment tools (the user approves it) after a request to it was
   blocked; the user must also say to go ahead before fetching from it.
 
