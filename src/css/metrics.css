@@ -991,10 +991,83 @@ main.page .issues-group-title::after { content: ""; flex: 1; height: 1px; backgr
 }
 .all-scans-dialog .all-scans-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
 .all-scans-dialog .all-scans-card .screenshot-btn img { border-radius: 8px; }
-.all-scans-dialog .all-scans-dialog-head { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--card-border); background: var(--card); }
-.all-scans-dialog .all-scans-dialog-title { font: 600 var(--fs-lg) var(--font-display); }
+.all-scans-dialog .all-scans-dialog-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--card-border); background: var(--card); }
+.all-scans-dialog .all-scans-dialog-title { font: 600 var(--fs-xl) var(--font-display); letter-spacing: -.01em; }
 @media (prefers-reduced-motion: reduce) { .all-scans-dialog .all-scans-card:hover { transform: none; } }
 @media (forced-colors: active) {
     main.page .a11y-banner, main.page .a11yNarrative, main.page .a11y-chip, .all-scans-dialog .all-scans-card { border: 1px solid CanvasText; }
+}
+/* report:shared:end */
+
+/* report:shared:start - the paged picture dialog in the app's design: a header bar, a framed picture */
+/* A screenshot shown large: the dialog a card, its title and place ("Item 1
+   of 4") a header bar across its top rather than a label on the picture,
+   Close a pill, the picture framed, the arrows cards of their own. */
+dialog.paged-dialog {
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    background: var(--card);
+}
+dialog.paged-dialog .axd-shell { padding: 64px 56px 24px; }
+dialog.paged-dialog .axd-header {
+    left: 0;
+    right: 0;
+    top: 0;
+    transform: none;
+    max-width: none;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: 52px;
+    align-items: center;
+    padding: var(--space-2) 72px var(--space-2) var(--space-5);
+    border: 0;
+    border-bottom: 1px solid var(--card-border);
+    border-radius: 0;
+    background: var(--card);
+}
+dialog.paged-dialog .axd-title { font: 600 var(--fs-md) var(--font-ui); }
+dialog.paged-dialog .axd-pos:not(:empty) {
+    margin: 0;
+    padding: 1px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-0);
+    font-size: var(--fs-xxs);
+    font-weight: 600;
+    color: var(--text-muted);
+}
+dialog.paged-dialog .axd-close {
+    /* Over the header bar, which spans the top. */
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    top: 8px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-pill);
+    background: var(--surface-0);
+    color: var(--text-main);
+}
+dialog.paged-dialog .axd-body {
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    background: var(--surface-0);
+}
+dialog.paged-dialog .axd-nav,
+dialog.paged-dialog .axd-nav:active {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    box-shadow: var(--elev-2);
+}
+dialog.paged-dialog .axd-nav--prev { left: 8px; }
+dialog.paged-dialog .axd-nav--next { right: 8px; }
+dialog.paged-dialog .axd-footer { border-top-left-radius: 8px; background: var(--card); }
+@media (forced-colors: active) {
+    dialog.paged-dialog, dialog.paged-dialog .axd-body { border: 1px solid CanvasText; }
+    dialog.paged-dialog .axd-header { border-bottom: 1px solid CanvasText; }
 }
 /* report:shared:end */
