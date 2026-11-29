@@ -259,7 +259,7 @@ main.page .scan-url-link:hover { color: var(--accent); text-decoration: underlin
 
 /* The counts as chips, each in its outcome's tone. */
 main.page .stream-counts { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; padding: 0; border: 0; background: none; }
-main.page .stream-counts > :is(.stream-fail, .stream-cantTell, .stream-pass) {
+main.page .stream-counts > :is(.stream-fail, .stream-cantTell, .stream-pass, .stream-nofail) {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -270,7 +270,8 @@ main.page .stream-counts > :is(.stream-fail, .stream-cantTell, .stream-pass) {
 }
 main.page .stream-counts > .stream-fail { background: var(--danger-soft); }
 main.page .stream-counts > .stream-cantTell { background: var(--warn-soft); }
-main.page .stream-counts > .stream-pass { background: var(--ok-soft); }
+main.page .stream-counts > :is(.stream-pass, .stream-nofail) { background: var(--ok-soft); }
+main.page .stream-counts > .stream-nofail { padding-left: 10px; color: var(--ok); }
 main.page .stream-counts .stream-scope { margin-right: var(--space-1); font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
 
 /* ---- Each finding as a card ---------------------------------------------- */
