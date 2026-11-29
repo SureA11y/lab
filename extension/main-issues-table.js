@@ -1272,8 +1272,50 @@
         const notices = Array.isArray(scan?.canonical?.notices) ? scan.canonical.notices : [];
         return [...new Set(notices
             .filter((n) => SCAN_NOTICES_AFTER.has(n?.code) === after)
-            .map((n) => String(n?.message || '').trim())
+            .map((n) => noticeText(n).trim())
             .filter(Boolean))];
+    }
+
+    // A note in the interface's language, from the values it keeps beside
+    // its English message (params); the message as it is for a note this
+    // has no wording for, or in English.
+    const NOTICE_TEXT = {
+        'context-unmatched': msg('surea11y scanned nothing: the scan scope {scope} matched no element on the page.'),
+        'context-partly-unmatched': msg('Part of the scan scope matched no element, so surea11y did not scan it: {selectors}.'),
+        'page-not-ready': msg('The page was still loading when it was scanned ({pending}, after waiting {ms} ms). Layout and contrast results may differ on a scan taken once it has loaded.'),
+        'frames-not-scanned': msg('This page has {count, plural, one {# frame} other {# frames}} (iframe), which the extension does not scan: their content is not in these results. The lab’s scan step scans them.'),
+        'profiles-unsupported': msg('This surea11y release scans one profile at a time, so it checked the scan’s WCAG target alone, not {names}. Rebuild the extension with a newer one.')
+    };
+    const NOT_RUN_TEXT = {
+        'unknown-profile': msg('This surea11y release has no {label} profile, so the scan did not check against it.'),
+        'pack-skipped': msg('{label}’s pack did not load, so the scan did not check against it.'),
+        'overridden-by-selection': msg('The scan’s own rules or tags chose what ran, so it did not check against {label}.'),
+        other: msg('The scan did not check against {label}.')
+    };
+    function listOf(items) {
+        const i18n = globalThis.A11Y_I18N;
+        try { return new Intl.ListFormat(i18n ? i18n.lang : 'en', { type: 'conjunction' }).format(items); } catch { return items.join(', '); }
+    }
+    function noticeText(n) {
+        const message = String(n?.message || '');
+        const i18n = globalThis.A11Y_I18N;
+        const p = n && n.params;
+        if (!i18n || i18n.lang === 'en' && i18n.locale === 'en' || !p || typeof p !== 'object') return message;
+        if (n.code === 'page-not-ready') {
+            const pending = [];
+            if (p.load) pending.push(t('the page itself'));
+            if (p.fonts) pending.push(t('web fonts'));
+            if (p.images) pending.push(t('{count, plural, one {# image} other {# images}}', { count: p.images }));
+            if (p.domChanging) pending.push(t('changes to the page'));
+            return pending.length ? t(NOTICE_TEXT['page-not-ready'], { pending: listOf(pending), ms: p.waitedMs }) : message;
+        }
+        if (n.code === 'profile-not-run') return t(NOT_RUN_TEXT[p.reason] || NOT_RUN_TEXT.other, { label: p.label });
+        if (n.code === 'profile-unavailable') {
+            return p.packs
+                ? t('{name}’s pack did not load ({packs}), so it checked the standard’s WCAG criteria only: none of the rules or criteria the standard adds were run.', { name: p.name, packs: p.packs })
+                : t('This surea11y release has no {name} profile, so it checked the standard’s WCAG criteria only: none of the rules or criteria the standard adds were run.', { name: p.name });
+        }
+        return NOTICE_TEXT[n.code] ? t(NOTICE_TEXT[n.code], p) : message;
     }
 
     // Notes on how the scan ran (canonical.notices): a scope that matched

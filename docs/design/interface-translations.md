@@ -13,7 +13,10 @@ changing how it works.
 |---|---|
 | The extension's interface: popup, DevTools panel, dialogs, status messages, the labels it draws on the page | **Interface** language (Settings), the browser's own until one is chosen |
 | Findings: rule titles, what failed, how to fix it, how to check it | **Results** language (Settings), the interface's until one is chosen. Core writes them (its message files, `engines/vendor/i18n`) |
-| A session exported as HTML or CSV | English, for now (phase 2: the results language, as a document is for its readers) |
+| A session exported as HTML or CSV | **Results** language: its headings, labels and the CSV's column names, as a document is for its readers |
+| The extension's name and description, in the browser and the stores | The browser's language (`extension/_locales`, the browsers' own i18n) |
+| Notes on how a scan ran ("the page was still loading") | **Interface** language, from the values the note keeps beside its English message |
+| "Where the failures are", in the DevTools panel | **Interface** language |
 | The lab session file (JSON) | Data: nothing to translate |
 | The lab app and its exported report | English (phase 4, a decision of its own) |
 | What the engine measured (`What the engine found:` field names), developer errors under "Technical details" | English: engine data and diagnostics |
@@ -65,7 +68,8 @@ extension passes them in, translated, with the highlight.
   placeholder a translation leaves unresolved, and on a status, label or text
   set from an English literal without `t()`.
 - The key extractor (`src/scripts/i18n-extract.js`) reads the markup as
-  `translateMarkup` does and every `t('…')` and `msg('…')` in the scripts.
+  `translateMarkup` does and every `t('…')`, `tr('…')` and `msg('…')` in the
+  scripts.
   Keys are single-quoted literals, so it can find them: a key built at run
   time is invisible to it, and to translators.
 - **Pseudo-locale `en-XA`**: every string accented and a third longer,
@@ -103,13 +107,28 @@ is at hand.
 
 ## 6. Phases
 
-1. **This change**: the module, the extension's popup and panel, both
-   language settings, the pseudo-locale, the checks.
-2. Exports (the HTML report's and CSV's headings, in the results language),
-   the extension's name and description per store language (`_locales`, the
-   one thing the browsers' own i18n API is for here), translated listings.
-3. The modules shared with the lab (`issue-dispersion-view.js`,
-   `a11y-metric-defs.js`, `scan-notes.js`), which call `t()` when a page
-   translates and leave text as it is otherwise.
+1. **Done**: the module, the extension's popup and panel, both language
+   settings, the pseudo-locale, the checks.
+2. **Done**: exports in the results language (`session-export.js` takes a
+   translator; without one it writes English, as before); the extension's
+   name, description, toolbar title and shortcut description per language
+   (`extension/_locales/<lang>/messages.json`, the manifests'
+   `__MSG_…__`); the listing in each language
+   (`docs/store/listing-translations.md`). The English description was 158
+   characters, over the Chrome Web Store's 132: it is now the listing's
+   summary.
+3. **Done**: the modules shared with the lab.
+   - `issue-dispersion-view.js` writes its words with `tr()`: the page's
+     translator where there is one (the extension), and otherwise its English
+     exactly as before, so the lab, its reports and comparisons are
+     unchanged (checked byte for byte on analyses of every pattern). The
+     single-report section and its interactions are translated; the
+     comparison views are only in the lab and stay English.
+   - `scan-notes.js`, and the notes the extension's engine writes, keep
+     their values (`params`) beside the English message, which the lab reads
+     as before; the extension writes the note from them in the interface's
+     language.
+   - `a11y-metric-defs.js` is not shown by the extension (it describes the
+     metrics the lab computes), so it stays as it is.
 4. The lab app and its exported report: thousands of strings, decided on its
    own.

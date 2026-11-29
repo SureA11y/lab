@@ -1154,6 +1154,7 @@
             notices.push({
                 engineId: ENGINE_ID,
                 code: 'frames-not-scanned',
+                params: { count: n },
                 message: `This page has ${n} frame${n === 1 ? '' : 's'} (iframe), which the extension does not scan: their content is not in these results. The lab's scan step scans them.`
             });
         }
@@ -1162,6 +1163,7 @@
             notices.push({
                 engineId: ENGINE_ID,
                 code: 'profiles-unsupported',
+                params: { names: names.join(' + ') },
                 message: `This surea11y release scans one profile at a time, so it checked the scan's WCAG target alone, not ${names.join(' + ')}. Rebuild the extension with a newer one.`
             });
         }
@@ -1170,6 +1172,7 @@
                 engineId: ENGINE_ID,
                 code: 'profile-not-run',
                 profile: p.id,
+                params: { reason: p.reason || null, label: p.label },
                 message: (NOT_RUN_REASONS[p.reason] || ((label) => `The scan did not check against ${label}.`))(p.label)
             });
         }
@@ -1182,6 +1185,7 @@
             notices.push({
                 engineId: ENGINE_ID,
                 code: 'profile-unavailable',
+                params: { name, packs: skipped.length ? skipped.map((p) => `${p.name}: ${p.reason}`).join('; ') : null },
                 message: (skipped.length
                     ? `${name}'s pack did not load (${skipped.map((p) => `${p.name}: ${p.reason}`).join('; ')}), so it checked the standard's `
                     : `This surea11y release has no ${name} profile, so it checked the standard's `)

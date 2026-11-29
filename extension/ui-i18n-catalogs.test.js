@@ -47,7 +47,10 @@ describe('interface translations', () => {
                 for (const [en, tr] of Object.entries(catalog)) {
                     assert.ok(String(tr).trim(), `empty: ${en}`);
                     for (const count of [0, 1, 2, 5]) {
-                        const out = i18n.t(en, { count, name: 'X', n: 'X', tag: 'img', rule: 'r', impact: 'i', occurrences: 'o', error: 'e', address: 'a', pass: 1, total: 2, agreed: 1, cases: 2, skipped: 1, selector: 's', targets: 't', standards: 's', wcag: 'w', result: 'r', session: 's', counts: 'c' });
+                        // A value for every placeholder the English has, counts as numbers.
+                        const values = Object.fromEntries(placeholdersOf(en).map((name) => [name, 'X']));
+                        for (const name of Object.keys(values)) if (/count|typical|selected/.test(name)) values[name] = count;
+                        const out = i18n.t(en, values);
                         assert.doesNotMatch(out, /\{\w+(,|\})|plural/, `unresolved in ${lang}: ${en} → ${out}`);
                     }
                 }

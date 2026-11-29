@@ -1189,6 +1189,24 @@ function initUi() {
         resultsLanguageChoice = RESULTS_LANGUAGES.includes(results) ? results : '';
         if (resultsLanguageSelect) resultsLanguageSelect.value = resultsLanguageChoice;
     }
+    // A translator in the results language, for what is written for the
+    // reader of the results (the exported report and spreadsheet): the
+    // interface's own when they are the same, else one with that catalog.
+    async function resultsTranslator() {
+        const lang = resultsLanguage();
+        const ui = globalThis.A11Y_I18N;
+        const I18N = globalThis.A11Y_UI_I18N;
+        if (ui && ui.lang === lang && ui.locale !== (I18N && I18N.PSEUDO)) return ui;
+        if (!I18N) return null;
+        let catalog = {};
+        if (lang !== 'en') {
+            try {
+                const res = await fetch(api.runtime.getURL(`locales/${lang}.json`));
+                if (res.ok) catalog = await res.json();
+            } catch {}
+        }
+        return I18N.createI18n({ locale: lang, catalogs: { [lang]: catalog } });
+    }
     uiLanguageSelect?.addEventListener('change', async () => {
         try { await localStore?.set({ uiLanguage: uiLanguageSelect.value }); } catch {}
         // The markup is translated as it loads: load it again.
@@ -2160,10 +2178,10 @@ function initUi() {
                 await scanSession.markShared();
                 setStatus(t('Exported the session: {n}. Open the file in the lab’s Open report.', { n }), 'ok');
             } else if (item.dataset.export === 'csv' && EXPORT) {
-                downloadText(`${base}.csv`, EXPORT.toCsv(payload), 'text/csv;charset=utf-8');
+                downloadText(`${base}.csv`, EXPORT.toCsv(payload, { i18n: await resultsTranslator() }), 'text/csv;charset=utf-8');
                 setStatus(t('Exported a spreadsheet of {n}: one row per element.', { n }), 'ok');
             } else if (item.dataset.export === 'html' && EXPORT) {
-                downloadText(`${base}.html`, EXPORT.toHtml(payload), 'text/html;charset=utf-8');
+                downloadText(`${base}.html`, EXPORT.toHtml(payload, { i18n: await resultsTranslator() }), 'text/html;charset=utf-8');
                 setStatus(t('Exported a report of {n}, one file that opens in any browser.', { n }), 'ok');
             }
         } catch (err) {

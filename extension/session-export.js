@@ -6,15 +6,30 @@
  * its styles and pictures inside it). The lab's own format, JSON, is the
  * session payload itself (main.js), and the only one the lab opens again.
  *
- *   A11Y_SESSION_EXPORT.toCsv(payload)  -> string
- *   A11Y_SESSION_EXPORT.toHtml(payload, { generatedAt }) -> string
+ *   A11Y_SESSION_EXPORT.toCsv(payload, { i18n })  -> string
+ *   A11Y_SESSION_EXPORT.toHtml(payload, { generatedAt, i18n }) -> string
+ *
+ * i18n, a translator from ui-i18n.js, writes the file's own words (its
+ * headings, labels, the CSV's column names) in a language: the results
+ * language, as a report is for whoever reads it. Without one, English.
  *
  * Both read only what a report carries (schemas/report.v4.schema.json):
  * scans, their canonical findings and occurrences.
  */
 (function () {
     const OUTCOMES = ['fail', 'cantTell'];
-    const OUTCOME_LABEL = { fail: 'Failure', cantTell: 'Needs review', pass: 'Pass' };
+    const msg = (key) => key;
+    const OUTCOME_LABEL = { fail: msg('Failure'), cantTell: msg('Needs review'), pass: msg('Pass') };
+    const SEVERITY_LABEL = { critical: msg('Critical'), serious: msg('Serious'), moderate: msg('Moderate'), minor: msg('Minor'), info: msg('Info') };
+    // The words of the file being written: set by toCsv and toHtml from
+    // their i18n option, English without one.
+    let t = (key, values) => String(key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m));
+    function withTranslator(i18n, write) {
+        const before = t;
+        if (i18n && typeof i18n.t === 'function') t = (key, values) => i18n.t(key, values);
+        else if (globalThis.A11Y_UI_I18N && globalThis.A11Y_UI_I18N.fallback) t = (key, values) => globalThis.A11Y_UI_I18N.fallback.t(key, values);
+        try { return write(); } finally { t = before; }
+    }
     const SEVERITY_ORDER = ['critical', 'serious', 'moderate', 'minor', 'info'];
 
     const scansOf = (payload) => (Array.isArray(payload?.scans) ? payload.scans.filter(Boolean) : []);
@@ -22,7 +37,7 @@
     const occurrencesOf = (f) => (Array.isArray(f?.occurrences) ? f.occurrences.filter(Boolean) : []);
     const wcagOf = (f) => (Array.isArray(f?.wcag?.sc) ? f.wcag.sc.map((sc) => (sc && sc.ref) || sc).filter(Boolean).map(String) : []);
     const selectorOf = (o) => (Array.isArray(o?.target) ? o.target.map(String).join(', ') : '');
-    const scanTitle = (scan, i) => String(scan?.label || scan?.pageTitle || scan?.url || `Scan ${i + 1}`);
+    const scanTitle = (scan, i) => String(scan?.label || scan?.pageTitle || scan?.url || t('Scan {n}', { n: i + 1 }));
     const profileOf = (scan) => {
         const label = globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel?.(scan);
         if (label) return String(label);
@@ -37,6 +52,12 @@
     // ---- CSV -------------------------------------------------------------
 
     const CSV_COLUMNS = ['scan', 'page', 'profile', 'outcome', 'severity', 'rule', 'title', 'wcag', 'element', 'html', 'summary', 'howToFix'];
+    // Each column's name in the header row, for the person who opens it.
+    const CSV_HEADINGS = {
+        scan: msg('Scan'), page: msg('Page'), profile: msg('Checked against'), outcome: msg('Outcome'),
+        severity: msg('Impact'), rule: msg('Rule'), title: msg('Title'), wcag: msg('WCAG'), element: msg('Element'),
+        html: msg('HTML'), summary: msg('What is wrong'), howToFix: msg('How to fix')
+    };
 
     // A cell a spreadsheet would read as a formula (=, +, -, @, tab, CR) is
     // kept as text, and quoted when it holds a comma, quote or line break.
@@ -54,8 +75,8 @@
                 const base = {
                     scan: scanTitle(scan, i),
                     profile: profileOf(scan),
-                    outcome: OUTCOME_LABEL[f.outcome] || f.outcome,
-                    severity: f.severity || '',
+                    outcome: OUTCOME_LABEL[f.outcome] ? t(OUTCOME_LABEL[f.outcome]) : f.outcome,
+                    severity: SEVERITY_LABEL[String(f.severity || '').toLowerCase()] ? t(SEVERITY_LABEL[String(f.severity).toLowerCase()]) : (f.severity || ''),
                     rule: f.ruleId || f.id || '',
                     title: f.title || f.help || '',
                     wcag: wcagOf(f).join(' ')
@@ -77,11 +98,13 @@
         return rows;
     }
 
-    function toCsv(payload) {
-        const lines = [CSV_COLUMNS.join(',')];
-        for (const row of csvRows(payload)) lines.push(CSV_COLUMNS.map((c) => csvCell(row[c])).join(','));
-        // A byte-order mark, so a spreadsheet reads it as UTF-8.
-        return '﻿' + lines.join('\r\n') + '\r\n';
+    function toCsv(payload, { i18n } = {}) {
+        return withTranslator(i18n, () => {
+            const lines = [CSV_COLUMNS.map((c) => csvCell(t(CSV_HEADINGS[c]))).join(',')];
+            for (const row of csvRows(payload)) lines.push(CSV_COLUMNS.map((c) => csvCell(row[c])).join(','));
+            // A byte-order mark, so a spreadsheet reads it as UTF-8.
+            return '﻿' + lines.join('\r\n') + '\r\n';
+        });
     }
 
     // ---- HTML ------------------------------------------------------------
@@ -109,27 +132,27 @@
             const shot = safeImg(o.elementScreenshot && o.elementScreenshot.dataUrl);
             return '<li class="occ">' +
                 '<div class="occ-head"><span class="occ-n">' + (i + 1) + '</span>' +
-                (selectorOf(o) ? '<code class="sel">' + esc(selectorOf(o)) + '</code>' : '<span class="muted">No selector</span>') + '</div>' +
+                (selectorOf(o) ? '<code class="sel">' + esc(selectorOf(o)) + '</code>' : '<span class="muted">' + esc(t('No selector')) + '</span>') + '</div>' +
                 (o.html ? '<pre class="snippet">' + esc(String(o.html).replace(/\s+/g, ' ').trim().slice(0, 600)) + '</pre>' : '') +
                 (o.failureSummary || o.summary ? '<p class="summary">' + esc(o.failureSummary || o.summary) + '</p>' : '') +
-                (o.hint ? '<p class="fix"><strong>How to fix:</strong> ' + esc(o.hint) + '</p>' : '') +
-                (shot ? '<img class="el-shot" alt="The element as it looked when scanned" src="' + shot + '">' : '') +
+                (o.hint ? '<p class="fix"><strong>' + esc(t('How to fix:')) + '</strong> ' + esc(o.hint) + '</p>' : '') +
+                (shot ? '<img class="el-shot" alt="' + esc(t('The element as it looked when scanned')) + '" src="' + shot + '">' : '') +
                 '</li>';
         }).join('');
         return '<article class="finding ' + esc(f.outcome) + '">' +
             '<header class="finding-head">' +
             '<span class="glyph ' + esc(f.outcome) + '" aria-hidden="true">' + (GLYPH[f.outcome] || '') + '</span>' +
-            '<h4>' + esc(f.title || f.help || f.ruleId || 'Finding') + '</h4>' +
-            (sev ? '<span class="pill sev-' + esc(sev) + '">' + esc(sev[0].toUpperCase() + sev.slice(1)) + '</span>' : '') +
+            '<h4>' + esc(f.title || f.help || f.ruleId || t('Finding')) + '</h4>' +
+            (sev ? '<span class="pill sev-' + esc(sev) + '">' + esc(SEVERITY_LABEL[sev] ? t(SEVERITY_LABEL[sev]) : sev[0].toUpperCase() + sev.slice(1)) + '</span>' : '') +
             '</header>' +
             '<p class="meta">' +
-            '<span class="visually-hidden">' + esc(OUTCOME_LABEL[f.outcome] || '') + '. </span>' +
+            '<span class="visually-hidden">' + esc(OUTCOME_LABEL[f.outcome] ? t(OUTCOME_LABEL[f.outcome]) : '') + '. </span>' +
             (wcag.length ? '<span>WCAG ' + wcag.map(esc).join(', ') + '</span>' : '') +
-            '<span>Rule <code>' + esc(f.ruleId || f.id || '') + '</code></span>' +
-            (help ? '<a href="' + help + '" target="_blank" rel="noreferrer">Learn more</a>' : '') +
-            '<span>' + occ.length + ' ' + (occ.length === 1 ? 'element' : 'elements') + '</span>' +
+            '<span>' + esc(t('Rule')) + ' <code>' + esc(f.ruleId || f.id || '') + '</code></span>' +
+            (help ? '<a href="' + help + '" target="_blank" rel="noreferrer">' + esc(t('Learn more')) + '</a>' : '') +
+            '<span>' + esc(t('{count, plural, one {# element} other {# elements}}', { count: occ.length })) + '</span>' +
             '</p>' +
-            (occ.length ? '<details><summary>Elements</summary><ol class="occs">' + items + '</ol></details>' : '') +
+            (occ.length ? '<details><summary>' + esc(t('Elements')) + '</summary><ol class="occs">' + items + '</ol></details>' : '') +
             '</article>';
     }
 
@@ -144,19 +167,19 @@
         const url = safeHref(scan.url);
         return '<section class="scan" aria-labelledby="scan-' + i + '">' +
             '<div class="scan-head">' +
-            (shot ? '<img class="page-shot" alt="The page when it was scanned" src="' + shot + '">' : '') +
+            (shot ? '<img class="page-shot" alt="' + esc(t('The page when it was scanned')) + '" src="' + shot + '">' : '') +
             '<div class="scan-id"><h2 id="scan-' + i + '">' + esc(scanTitle(scan, i)) + '</h2>' +
             (url && scanTitle(scan, i) !== String(scan.url) ? '<a class="url" href="' + url + '">' + esc(scan.url) + '</a>' : '') +
             (profileOf(scan) ? '<span class="profile">' + esc(profileOf(scan)) + '</span>' : '') +
             '</div></div>' +
             '<div class="tiles">' +
-            '<div class="tile fail"><span>Failures</span><strong>' + c.fail + '</strong></div>' +
-            '<div class="tile cantTell"><span>Needs review</span><strong>' + c.cantTell + '</strong></div>' +
-            '<div class="tile pass"><span>Passed</span><strong>' + c.pass + '</strong></div>' +
+            '<div class="tile fail"><span>' + esc(t('Failures')) + '</span><strong>' + c.fail + '</strong></div>' +
+            '<div class="tile cantTell"><span>' + esc(t('Needs review')) + '</span><strong>' + c.cantTell + '</strong></div>' +
+            '<div class="tile pass"><span>' + esc(t('Passed')) + '</span><strong>' + c.pass + '</strong></div>' +
             '</div>' +
-            (fails.length ? '<h3>Failures</h3>' + fails.map(findingHtml).join('') : '') +
-            (review.length ? '<h3>Needs review</h3>' + review.map(findingHtml).join('') : '') +
-            (!findings.length ? '<p class="clean">No failures and nothing to review. Automated checks cover only part of WCAG: check the rest by hand.</p>' : '') +
+            (fails.length ? '<h3>' + esc(t('Failures')) + '</h3>' + fails.map(findingHtml).join('') : '') +
+            (review.length ? '<h3>' + esc(t('Needs review')) + '</h3>' + review.map(findingHtml).join('') : '') +
+            (!findings.length ? '<p class="clean">' + esc(t('No failures and nothing to review. Automated checks cover only part of WCAG: check the rest by hand.')) + '</p>' : '') +
             '</section>';
     }
 
@@ -207,23 +230,27 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--ok);outline-offset
 @media print{body{background:#fff}.scan{box-shadow:none;break-inside:avoid-page}details{display:block}}
 `;
 
-    function toHtml(payload, { generatedAt = new Date() } = {}) {
-        const scans = scansOf(payload);
-        const when = generatedAt instanceof Date ? generatedAt : new Date(generatedAt);
-        const total = scans.reduce((n, s) => n + counts(s).fail, 0);
-        return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
-            '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-            '<title>Accessibility report, ' + esc(when.toISOString().slice(0, 10)) + '</title>' +
-            '<style>' + REPORT_CSS + '</style></head><body><main>' +
-            '<div class="top"><span class="brand">sure<b>a11y</b></span>' +
-            '<h1 class="visually-hidden">Accessibility report</h1>' +
-            '<p>' + scans.length + ' ' + (scans.length === 1 ? 'page' : 'pages') + ' scanned · ' +
-            total + ' ' + (total === 1 ? 'failure' : 'failures') + ' · ' + esc(when.toLocaleString()) + '</p></div>' +
-            '<p class="note">Automated checks cover only part of WCAG. A page with no failures here is not a claim that it conforms: ' +
-            'review the findings marked “Needs review”, and check the rest by hand.</p>' +
-            scans.map(scanHtml).join('') +
-            '<footer>Made with the surea11y extension.</footer>' +
-            '</main></body></html>\n';
+    function toHtml(payload, { generatedAt = new Date(), i18n } = {}) {
+        return withTranslator(i18n, () => {
+            const scans = scansOf(payload);
+            const when = generatedAt instanceof Date ? generatedAt : new Date(generatedAt);
+            const total = scans.reduce((n, s) => n + counts(s).fail, 0);
+            const lang = (i18n && i18n.lang) || 'en';
+            let whenText;
+            try { whenText = when.toLocaleString(lang); } catch { whenText = when.toLocaleString(); }
+            return '<!doctype html>\n<html lang="' + esc(lang) + '"><head><meta charset="utf-8">' +
+                '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+                '<title>' + esc(t('Accessibility report, {date}', { date: when.toISOString().slice(0, 10) })) + '</title>' +
+                '<style>' + REPORT_CSS + '</style></head><body><main>' +
+                '<div class="top"><span class="brand" translate="no">sure<b>a11y</b></span>' +
+                '<h1 class="visually-hidden">' + esc(t('Accessibility report')) + '</h1>' +
+                '<p>' + esc(t('{count, plural, one {# page scanned} other {# pages scanned}}', { count: scans.length })) + ' · ' +
+                esc(t('{count, plural, one {# failure} other {# failures}}', { count: total })) + ' · ' + esc(whenText) + '</p></div>' +
+                '<p class="note">' + esc(t('Automated checks cover only part of WCAG. A page with no failures here is not a claim that it conforms: review the findings marked “Needs review”, and check the rest by hand.')) + '</p>' +
+                scans.map(scanHtml).join('') +
+                '<footer>' + esc(t('Made with the surea11y extension.')) + '</footer>' +
+                '</main></body></html>\n';
+        });
     }
 
     const api = { toCsv, toHtml, csvCell, csvRows, CSV_COLUMNS };

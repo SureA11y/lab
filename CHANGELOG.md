@@ -676,7 +676,9 @@ The first public release.
   findings, L shows one on the page and P pins it. The extension speaks
   English, German, Spanish, French or Japanese: its interface follows the
   browser's language, and its findings follow the interface, or each the
-  language chosen in Settings (kept across browser restarts). The session exports as a lab file, a report that opens in any
+  language chosen in Settings (kept across browser restarts). An exported
+  report or spreadsheet is written in the results language, and the
+  extension's name and description show in the browser's. The session exports as a lab file, a report that opens in any
   browser, or a spreadsheet with a row per element. With nothing scanned,
   it says in three steps how it works. `npm run package:extension` makes
   the store packages; `docs/store/` holds the listing, the privacy policy

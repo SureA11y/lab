@@ -13,7 +13,7 @@ const path = require('path');
 
 const EXT = path.join(__dirname, '..', '..', 'extension');
 const MARKUP = ['ui.html', 'popup.html', 'panel.html'];
-const SCRIPTS = ['main.js', 'main-issues-table.js', 'theme-toggle.js', 'screenshot-dialog.js'];
+const SCRIPTS = ['main.js', 'main-issues-table.js', 'theme-toggle.js', 'screenshot-dialog.js', 'session-export.js', 'issue-dispersion-view.js'];
 
 function markupKeys() {
     const { JSDOM } = require('jsdom');
@@ -29,7 +29,7 @@ function markupKeys() {
 }
 
 // The string in t('…') or msg('…'): single-quoted, its escapes read.
-const CALL = /\b(?:t|msg)\(\s*'((?:[^'\\]|\\.)*)'/g;
+const CALL = /\b(?:t|tr|msg)\(\s*'((?:[^'\\]|\\.)*)'/g;
 
 function scriptKeys() {
     const keys = new Set();
@@ -46,12 +46,49 @@ function extractKeys() {
 }
 
 /** The placeholders a message uses, {name} and plural counts, sorted. */
-// A placeholder is {name}, or the {name, plural, …} a count picks forms by;
-// a plural form's own braces (other {…}) are not one.
-const PLACEHOLDER = /(?<!(?:zero|one|two|few|many|other|=\d+)\s*)\{(\w+)(?=\}|\s*,)/g;
-
+// A message's placeholders: each {name}, and the name a {name, plural, …}
+// picks its forms by, with those inside each form; a form's own braces
+// (one {…}) are not one. Read by matching braces, as a plural nests.
 function placeholdersOf(text) {
-    return [...new Set([...String(text).matchAll(PLACEHOLDER)].map((m) => m[1]))].sort();
+    const names = new Set();
+    const str = String(text);
+    function scan(from, to) {
+        let i = from;
+        while (i < to) {
+            const open = str.indexOf('{', i);
+            if (open < 0 || open >= to) return;
+            const close = matching(open);
+            if (close < 0) return;
+            const inner = str.slice(open + 1, close);
+            const plural = /^(\w+)\s*,\s*plural\s*,/.exec(inner);
+            if (plural) {
+                names.add(plural[1]);
+                // Each form: a selector, then its text in braces.
+                let k = open + 1 + plural[0].length;
+                while (k < close) {
+                    const formOpen = str.indexOf('{', k);
+                    if (formOpen < 0 || formOpen >= close) break;
+                    const formClose = matching(formOpen);
+                    if (formClose < 0) break;
+                    scan(formOpen + 1, formClose);
+                    k = formClose + 1;
+                }
+            } else if (/^\w+$/.test(inner)) {
+                names.add(inner);
+            }
+            i = close + 1;
+        }
+    }
+    function matching(open) {
+        let depth = 0;
+        for (let k = open; k < str.length; k++) {
+            if (str[k] === '{') depth++;
+            else if (str[k] === '}' && --depth === 0) return k;
+        }
+        return -1;
+    }
+    scan(0, str.length);
+    return [...names].sort();
 }
 
 module.exports = { EXT, extractKeys, placeholdersOf, LANGUAGES: ['de', 'es', 'fr', 'ja'] };

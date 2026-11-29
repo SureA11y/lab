@@ -23,23 +23,45 @@
 
     const T = core.THRESHOLDS;
 
+    // The words in the language of the page that shows them: where a page
+    // translates (ui-i18n.js sets globalThis.A11Y_I18N, as the extension
+    // does), its language; otherwise English as written here, as in the lab
+    // and its reports. Values by name; counts in ICU plural syntax, English's
+    // forms in the key. msg() marks a word kept in a table.
+    const msg = (key) => key;
+    function tr(key, values) {
+        const i18n = typeof globalThis !== 'undefined' ? globalThis.A11Y_I18N : null;
+        if (i18n && typeof i18n.t === 'function') return i18n.t(key, values);
+        const v = values || {};
+        const own = (k) => Object.prototype.hasOwnProperty.call(v, k);
+        return String(key)
+            .replace(/\{(\w+), *plural, *((?:[=\w]+ *\{(?:[^{}]|\{\w+\})*\} *)+)\}/g, (m, name, body) => {
+                const n = Number(v[name]);
+                const forms = {};
+                for (const f of body.matchAll(/([=\w]+) *\{((?:[^{}]|\{\w+\})*)\}/g)) forms[f[1]] = f[2];
+                const pick = forms['=' + n] !== undefined ? forms['=' + n] : (n === 1 && forms.one !== undefined ? forms.one : forms.other);
+                return pick === undefined ? m : pick.replace(/#/g, String(n));
+            })
+            .replace(/\{(\w+)\}/g, (m, k) => (own(k) ? String(v[k]) : m));
+    }
+
     // ------------------------------------------------------------------
     // Vocabulary
     // ------------------------------------------------------------------
 
     const PATTERN = {
-        widespread: { label: 'Widespread', icon: '\u2261' },
-        concentrated: { label: 'Concentrated', icon: '\u25ce' },
-        scattered: { label: 'Scattered', icon: '\u2234' },
-        mixed: { label: 'Mixed', icon: '\u2261\u25ce' },
-        clean: { label: 'No automatic failures', icon: '\u2713' },
-        few: { label: 'Too few scans', icon: '\u2026' },
+        widespread: { label: msg('Widespread'), icon: '\u2261' },
+        concentrated: { label: msg('Concentrated'), icon: '\u25ce' },
+        scattered: { label: msg('Scattered'), icon: '\u2234' },
+        mixed: { label: msg('Mixed'), icon: '\u2261\u25ce' },
+        clean: { label: msg('No automatic failures'), icon: '\u2713' },
+        few: { label: msg('Too few scans'), icon: '\u2026' },
     };
     const KIND = {
-        component: 'Shared component',
-        template: 'Broken template',
-        page: 'Broken page or state',
-        oneOff: 'One-off',
+        component: msg('Shared component'),
+        template: msg('Broken template'),
+        page: msg('Broken page or state'),
+        oneOff: msg('One-off'),
     };
     const CHANGE = {
         contained: { icon: '\u2193', label: 'Contained' },
@@ -73,7 +95,7 @@
     function codeList(ids) {
         const c = ids.map((x) => `<code>${esc(x)}</code>`);
         if (c.length <= 1) return c.join('');
-        return c.slice(0, -1).join(', ') + ' and ' + c[c.length - 1];
+        return c.slice(0, -1).join(', ') + tr(' and ') + c[c.length - 1];
     }
     function mean(vals) { return vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : 0; }
     function reachRange(rules, pick) {
@@ -82,7 +104,7 @@
         return a === b ? pct(a) : `${pct(a)}\u2013${pct(b)}`;
     }
     function scanRange(h) {
-        return h.fromIndex === h.toIndex ? `scan ${h.fromIndex + 1}` : `scans ${h.fromIndex + 1}\u2013${h.toIndex + 1}`;
+        return h.fromIndex === h.toIndex ? tr('scan {n}', { n: h.fromIndex + 1 }) : tr('scans {from}–{to}', { from: h.fromIndex + 1, to: h.toIndex + 1 });
     }
     function hotspotLabels(h) {
         if (!h.labels.length) return '';
@@ -98,7 +120,7 @@
 
     function badgeHTML(pattern) {
         const p = PATTERN[pattern] || PATTERN.clean;
-        return `<span class="dsp-badge dsp-badge--${esc(pattern)}"><span class="dsp-badge-icon" aria-hidden="true">${p.icon}</span>${esc(p.label)}</span>`;
+        return `<span class="dsp-badge dsp-badge--${esc(pattern)}"><span class="dsp-badge-icon" aria-hidden="true">${p.icon}</span>${esc(tr(p.label))}</span>`;
     }
     function changeHTML(change) {
         const c = CHANGE[change];
@@ -108,7 +130,7 @@
         const nums = numCols || [];
         const th = head.map((h, i) => `<th scope="col"${nums.includes(i) ? ' class="dsp-num"' : ''}>${h}</th>`).join('');
         const body = rows.map((r) => `<tr>${r.map((c, i) => `<td${nums.includes(i) ? ' class="dsp-num"' : ''}>${c}</td>`).join('')}</tr>`).join('');
-        return `<details class="dsp-table"><summary>Show as table</summary><div class="dsp-table-wrap"><table>`
+        return `<details class="dsp-table"><summary>${esc(tr('Show as table'))}</summary><div class="dsp-table-wrap"><table>`
             + `<caption>${caption}</caption><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div></details>`;
     }
 
@@ -123,46 +145,45 @@
         const h = r.hotspots[0];
         switch (r.pattern) {
         case 'few':
-            out.push(`Only ${plural(r.scansAnalyzed, 'scan')} in view, so spread percentages would not mean much. `
-                + `The charts still show which scans fail; the pattern and the percentages need at least ${T.minScans} scans.`);
+            out.push(tr('Only {count, plural, one {# scan} other {# scans}} in view, so spread percentages would not mean much. The charts still show which scans fail; the pattern and the percentages need at least {min} scans.', { count: r.scansAnalyzed, min: T.minScans }));
             break;
         case 'clean':
-            out.push(`None of the ${r.scansAnalyzed} scans has automatic failures.`);
+            out.push(tr('None of the {count} scans has automatic failures.', { count: r.scansAnalyzed }));
             break;
         case 'widespread':
-            out.push(`<strong>The same ${plural(r.rulesFailing, 'rule')} fail almost everywhere:</strong> `
-                + `${codeList(wide.map((x) => x.ruleId))} fail in ${reachRange(wide)} of the ${r.scansAnalyzed} scans, `
-                + `with about ${num1(mean(wide.map((x) => x.intensity)))} elements each time.`);
-            out.push(`A rule that repeats across a whole run usually comes from something every page shares, such as the header, `
-                + `the navigation or the footer. Fixing ${r.rulesFailing === 1 ? 'it' : 'these rules'} once would clear failures from ${plural(r.affectedScans, 'scan')}.`);
+            out.push(tr('<strong>The same {count, plural, one {# rule} other {# rules}} fail almost everywhere:</strong> {rules} fail in {reach} of the {total} scans, with about {elements} elements each time.',
+                { count: r.rulesFailing, rules: codeList(wide.map((x) => x.ruleId)), reach: reachRange(wide), total: r.scansAnalyzed, elements: num1(mean(wide.map((x) => x.intensity))) }));
+            out.push(r.rulesFailing === 1
+                ? tr('A rule that repeats across a whole run usually comes from something every page shares, such as the header, the navigation or the footer. Fixing it once would clear failures from {count, plural, one {# scan} other {# scans}}.', { count: r.affectedScans })
+                : tr('A rule that repeats across a whole run usually comes from something every page shares, such as the header, the navigation or the footer. Fixing these rules once would clear failures from {count, plural, one {# scan} other {# scans}}.', { count: r.affectedScans }));
             break;
         case 'concentrated':
-            out.push(`<strong>All ${plural(r.rulesFailing, 'failing rule')} sit in just ${r.affectedScans} of ${r.scansAnalyzed} scans `
-                + `(${pct(r.affectedRate)})</strong>${h && r.affectedRate <= T.fewAffected ? `, mostly in ${hotspotText(h)}` : ''}. `
-                + (r.affectedRate <= T.fewAffected
-                    ? `The other ${r.scansAnalyzed - r.affectedScans} scans have no automatic failures.`
-                    : `The worst 10% of scans hold ${pct(r.top10Share)} of the failing elements.`));
-            out.push('This points to a problem in a specific flow or page state rather than in a site-wide component. '
-                + 'Start by opening those scans.');
+            {
+                const vals = { count: r.rulesFailing, affected: r.affectedScans, total: r.scansAnalyzed, rate: pct(r.affectedRate), where: h ? hotspotText(h) : '' };
+                const lead = h && r.affectedRate <= T.fewAffected
+                    ? tr('<strong>All {count, plural, one {# failing rule} other {# failing rules}} sit in just {affected} of {total} scans ({rate})</strong>, mostly in {where}.', vals)
+                    : tr('<strong>All {count, plural, one {# failing rule} other {# failing rules}} sit in just {affected} of {total} scans ({rate})</strong>.', vals);
+                out.push(lead + ' ' + (r.affectedRate <= T.fewAffected
+                    ? tr('The other {count} scans have no automatic failures.', { count: r.scansAnalyzed - r.affectedScans })
+                    : tr('The worst 10% of scans hold {share} of the failing elements.', { share: pct(r.top10Share) })));
+            }
+            out.push(tr('This points to a problem in a specific flow or page state rather than in a site-wide component. Start by opening those scans.'));
             break;
         case 'scattered': {
             const maxReach = Math.max(...r.rules.map((x) => x.reach));
-            out.push(`<strong>${r.affectedScans} of ${r.scansAnalyzed} scans fail (${pct(r.affectedRate)}), `
-                + `but no rule reaches more than ${pct(maxReach)} of them.</strong> Each failing scan has its own small set of problems `
-                + `(typically ${plural(r.medianRulesPerAffectedScan, 'rule')}), spread over ${plural(r.rulesFailing, 'different rule')}.`);
-            out.push('There is no single fix here. This usually comes from content and authoring rather than shared code, '
-                + 'and is better handled with guidance and checks for authors than with one patch.');
+            out.push(tr('<strong>{affected} of {total} scans fail ({rate}), but no rule reaches more than {max} of them.</strong> Each failing scan has its own small set of problems (typically {typical, plural, one {# rule} other {# rules}}), spread over {count, plural, one {# different rule} other {# different rules}}.',
+                { affected: r.affectedScans, total: r.scansAnalyzed, rate: pct(r.affectedRate), max: pct(maxReach), typical: r.medianRulesPerAffectedScan, count: r.rulesFailing }));
+            out.push(tr('There is no single fix here. This usually comes from content and authoring rather than shared code, and is better handled with guidance and checks for authors than with one patch.'));
             break;
         }
         case 'mixed': {
             const rest = r.rulesFailing - wide.length;
-            out.push(`<strong>A widespread core plus local problems.</strong> ${codeList(wide.map((x) => x.ruleId))} `
-                + `${wide.length === 1 ? 'fails' : 'fail'} in ${reachRange(wide)} of the ${r.scansAnalyzed} scans, which suggests a shared component. `
-                + `Fixing ${wide.length === 1 ? 'it' : 'those ' + wide.length} alone would leave ${r.cleanIfWidespreadFixed} of ${r.scansAnalyzed} scans clean.`);
+            out.push(tr('<strong>A widespread core plus local problems.</strong> {count, plural, one {{rules} fails in {reach} of the {total} scans, which suggests a shared component. Fixing it alone would leave {clean} of {total} scans clean.} other {{rules} fail in {reach} of the {total} scans, which suggests a shared component. Fixing those # alone would leave {clean} of {total} scans clean.}}',
+                { count: wide.length, rules: codeList(wide.map((x) => x.ruleId)), reach: reachRange(wide), total: r.scansAnalyzed, clean: r.cleanIfWidespreadFixed }));
             if (h) {
-                out.push(`The other ${plural(rest, 'rule')} ${rest === 1 ? 'is' : 'are'} more local: ${pct(h.share)} of their failing elements are in ${hotspotText(h)}.`);
+                out.push(tr('{count, plural, one {The other # rule is more local: {share} of their failing elements are in {where}.} other {The other # rules are more local: {share} of their failing elements are in {where}.}}', { count: rest, share: pct(h.share), where: hotspotText(h) }));
             } else {
-                out.push(`The other ${plural(rest, 'rule')} ${rest === 1 ? 'is' : 'are'} spread thinly, with no single place where ${rest === 1 ? 'it gathers' : 'they gather'}.`);
+                out.push(tr('{count, plural, one {The other # rule is spread thinly, with no single place where it gathers.} other {The other # rules are spread thinly, with no single place where they gather.}}', { count: rest }));
             }
             break;
         }
@@ -171,16 +192,16 @@
         }
         const heavy = r.rules.filter((x) => x.kind === 'template');
         if (r.pattern !== 'few' && heavy.length) {
-            out.push(`${codeList(heavy.map((x) => x.ruleId))} ${heavy.length === 1 ? 'is' : 'are'} both widespread and heavy `
-                + `(${num1(mean(heavy.map((x) => x.intensity)))} elements per scan), more like a template-wide style or markup pattern than a single element.`);
+            out.push(tr('{count, plural, one {{rules} is both widespread and heavy ({elements} elements per scan), more like a template-wide style or markup pattern than a single element.} other {{rules} are both widespread and heavy ({elements} elements per scan), more like a template-wide style or markup pattern than a single element.}}',
+                { count: heavy.length, rules: codeList(heavy.map((x) => x.ruleId)), elements: num1(mean(heavy.map((x) => x.intensity))) }));
         }
         return out;
     }
 
     function reviewNote(r) {
         if (!r.cantTell.rules) return '';
-        return `Also, ${plural(r.cantTell.rules, 'rule')} ${r.cantTell.rules === 1 ? 'needs' : 'need'} manual review in `
-            + `${plural(r.cantTell.scans, 'scan')}. ${r.cantTell.rules === 1 ? 'It is' : 'They are'} not counted here.`;
+        return tr('{count, plural, one {Also, # rule needs manual review in {scans}. It is not counted here.} other {Also, # rules need manual review in {scans}. They are not counted here.}}',
+            { count: r.cantTell.rules, scans: tr('{count, plural, one {# scan} other {# scans}}', { count: r.cantTell.scans }) });
     }
 
     // ------------------------------------------------------------------
@@ -257,11 +278,13 @@
 
     function scanTipText(rows, i, v) {
         const label = rows[i][0];
-        const head = `Scan ${i + 1} of ${rows.length}${label ? ` · ${label}` : ''}`;
+        const head = tr('Scan {n} of {total}', { n: i + 1, total: rows.length }) + (label ? ` · ${label}` : '');
         const c = countRow(rows[i], v);
-        if (!c.rules.length) return `${head}: ${v.sel ? 'none of the selected rules fail' : 'no automatic failures'}`;
-        return `${head}: ${plural(c.rules.length, v.sel ? 'selected rule' : 'failing rule')}${v.sel ? ' failing' : ''} `
-            + `(${c.wide} widespread, ${c.other} other), ${plural(c.wideEl + c.otherEl, 'failing element')}`;
+        if (!c.rules.length) return `${head}: ${v.sel ? tr('none of the selected rules fail') : tr('no automatic failures')}`;
+        const vals = { count: c.rules.length, wide: c.wide, other: c.other, elements: tr('{count, plural, one {# failing element} other {# failing elements}}', { count: c.wideEl + c.otherEl }) };
+        return `${head}: ` + (v.sel
+            ? tr('{count, plural, one {# selected rule} other {# selected rules}} failing ({wide} widespread, {other} other), {elements}', vals)
+            : tr('{count, plural, one {# failing rule} other {# failing rules}} ({wide} widespread, {other} other), {elements}', vals));
     }
 
     /**
@@ -288,7 +311,7 @@
         const hots = shown.map((h, i) => {
             const left = (h.fromIndex / N) * 100, right = ((h.toIndex + 1) / N) * 100;
             const labels = hotspotLabels(h);
-            const text = `Hotspot · ${scanRange(h)}${labels ? ` · ${labels}` : ''}`;
+            const text = tr('Hotspot') + ` · ${scanRange(h)}${labels ? ` · ${labels}` : ''}`;
             const anchor = (left + right) / 2 <= 50
                 ? `left:${left.toFixed(3)}%;max-width:${(100 - left).toFixed(3)}%`
                 : `right:${(100 - right).toFixed(3)}%;max-width:${right.toFixed(3)}%`;
@@ -296,7 +319,7 @@
                 + `<span class="dsp-hot-label" style="${anchor};bottom:${10 + (shown.length - 1 - i) * 16}px" title="${esc(text)}">${esc(text)}</span>`;
         }).join('');
         const first = Math.max(0, r.perScan.findIndex((p) => p.ruleIds.length));
-        const label = o.label || `Scan strip: ${N} scans in report order, ${r.affectedScans} with automatic failures`;
+        const label = o.label || tr('Scan strip: {count} scans in report order, {affected} with automatic failures', { count: N, affected: r.affectedScans });
         const ticks = [0, 0.25, 0.5, 0.75].filter((t) => Math.floor(t * N) < N)
             .map((t) => {
                 const i = Math.floor(t * N);
@@ -315,12 +338,12 @@
     }
 
     function cleanLegendText(v) {
-        return v.sel ? 'None of the selected rules fail here' : 'Scan with no automatic failures';
+        return v.sel ? tr('None of the selected rules fail here') : tr('Scan with no automatic failures');
     }
     function stripLegendHTML() {
         return `<div class="dsp-legend">`
-            + `<span><i class="dsp-sw dsp-sw--wide"></i>Widespread rules (fail in ≥${pct(T.widespread)} of scans)</span>`
-            + `<span><i class="dsp-sw dsp-sw--other"></i>Other rules</span>`
+            + `<span><i class="dsp-sw dsp-sw--wide"></i>${esc(tr('Widespread rules (fail in ≥{share} of scans)', { share: pct(T.widespread) }))}</span>`
+            + `<span><i class="dsp-sw dsp-sw--other"></i>${esc(tr('Other rules'))}</span>`
             + `<span><i class="dsp-sw dsp-sw--clean"></i><span data-dsp-clean>${cleanLegendText(prepView(null))}</span></span>`
             + `</div>`;
     }
@@ -333,11 +356,11 @@
             if (c.rules.length) affected.push({ i, row, c });
         });
         const shown = affected.slice(0, 100);
-        const more = affected.length > shown.length ? ` Showing the first ${shown.length} of ${affected.length}.` : '';
+        const more = affected.length > shown.length ? ' ' + tr('Showing the first {shown} of {count}.', { shown: shown.length, count: affected.length }) : '';
         const rest = rows.length - affected.length;
         const caption = v.sel
-            ? `Scans where the selected rules fail, in report order.${more} They fail in none of the other ${rest} scans.`
-            : `Scans with automatic failures, in report order.${more} The other ${rest} scans have none.`;
+            ? tr('Scans where the selected rules fail, in report order.') + more + ' ' + tr('They fail in none of the other {count} scans.', { count: rest })
+            : tr('Scans with automatic failures, in report order.') + more + ' ' + tr('The other {count} scans have none.', { count: rest });
         const body = shown.map(({ i, row, c }) => [String(i + 1), esc(row[0] || '—'), String(c.wide), String(c.other),
             String(c.wideEl + c.otherEl), esc(c.rules.map((x) => x[0]).join(', '))]);
         return { caption, body };
@@ -350,7 +373,7 @@
     function stripTableHTML(r) {
         const { caption, body } = stripTableParts(stripRows(r), prepView(null));
         return tableHTML(caption,
-            ['Scan', 'Name', 'Widespread rules', 'Other rules', 'Failing elements', 'Rules'],
+            [tr('Scan'), tr('Name'), tr('Widespread rules'), tr('Other rules'), tr('Failing elements'), tr('Rules')].map(esc),
             body, STRIP_TABLE_NUMS)
             .replace('<details class="dsp-table">', '<details class="dsp-table" data-dsp-strip-table>');
     }
@@ -377,21 +400,21 @@
 
     function stripsStatusText(v, ruleCount, top) {
         let s = v.sel
-            ? `Counting ${v.rules.length} of ${plural(ruleCount, 'failing rule')}.`
-            : `Counting all ${plural(ruleCount, 'failing rule')}.`;
-        if (!top.value) return `${s} None of the selected rules fail in these scans.`;
-        const where = `scan ${top.index + 1}${top.name ? ` of ${top.name}` : ''}`;
-        s += v.mode === 'elements'
-            ? ` Tallest column: ${plural(top.value, 'failing element')} (${where}), on a square-root scale.`
-            : ` Tallest column: ${plural(top.value, 'rule')} (${where}).`;
-        if (v.rules.length === 1 && v.mode === 'rules') s += ' Switch the height to failing elements to see how much it fails in each scan.';
+            ? tr('Counting {selected} of {count, plural, one {# failing rule} other {# failing rules}}.', { selected: v.rules.length, count: ruleCount })
+            : tr('Counting all {count, plural, one {# failing rule} other {# failing rules}}.', { count: ruleCount });
+        if (!top.value) return `${s} ` + tr('None of the selected rules fail in these scans.');
+        const where = top.name ? tr('scan {n} of {name}', { n: top.index + 1, name: top.name }) : tr('scan {n}', { n: top.index + 1 });
+        s += ' ' + (v.mode === 'elements'
+            ? tr('Tallest column: {count, plural, one {# failing element} other {# failing elements}} ({where}), on a square-root scale.', { count: top.value, where })
+            : tr('Tallest column: {count, plural, one {# rule} other {# rules}} ({where}).', { count: top.value, where }));
+        if (v.rules.length === 1 && v.mode === 'rules') s += ' ' + tr('Switch the height to failing elements to see how much it fails in each scan.');
         return s;
     }
 
     function heightHelpText(v) {
         return v.mode === 'elements'
-            ? 'Height is the number of failing elements in that scan, on a square-root scale.'
-            : 'Height is the number of failing rules in that scan.';
+            ? tr('Height is the number of failing elements in that scan, on a square-root scale.')
+            : tr('Height is the number of failing rules in that scan.');
     }
 
     let stripsSeq = 0;
@@ -411,27 +434,27 @@
         const top = tallestColumn(results.map((r, i) => ({ rows: stripRows(r), name: names[i] || '' })), v);
         const opt = (x) => `<label class="dsp-opt" data-dsp-rule="${esc(x.ruleId)}"><input type="checkbox" value="${esc(x.ruleId)}">`
             + `<code>${esc(x.ruleId)}</code><span class="dsp-opt-meta">`
-            + `${multi ? `${x.reports} of ${results.length} reports · up to ` : ''}${pct(x.reach)} of scans</span></label>`;
+            + esc(multi ? tr('{reports} of {count} reports · up to {share} of scans', { reports: x.reports, count: results.length, share: pct(x.reach) }) : tr('{share} of scans', { share: pct(x.reach) })) + '</span></label>';
         const wide = rules.filter((x) => x.wide), other = rules.filter((x) => !x.wide);
         const set = (legend, list) => (list.length ? `<fieldset><legend>${legend}</legend>${list.map(opt).join('')}</fieldset>` : '');
         return `<div class="dsp-strips" data-dsp-strips="${esc(id)}" data-dsp-view="${esc(JSON.stringify(DEFAULT_VIEW))}">`
             + `<div class="dsp-tools">`
-            + `<fieldset class="dsp-seg"><legend>Column height</legend>`
-            + `<label><input type="radio" name="${esc(id)}-height" value="rules" checked>Failing rules</label>`
-            + `<label><input type="radio" name="${esc(id)}-height" value="elements">Failing elements</label>`
+            + `<fieldset class="dsp-seg"><legend>${esc(tr('Column height'))}</legend>`
+            + `<label><input type="radio" name="${esc(id)}-height" value="rules" checked>${esc(tr('Failing rules'))}</label>`
+            + `<label><input type="radio" name="${esc(id)}-height" value="elements">${esc(tr('Failing elements'))}</label>`
             + `</fieldset>`
             + `<div class="dsp-filter">`
             + `<button type="button" class="dsp-filter-btn" aria-expanded="false" aria-controls="${esc(id)}-rules" data-dsp-filter-toggle>`
-            + `Filter rules<span class="dsp-filter-n" hidden></span><span class="dsp-filter-caret" aria-hidden="true">▾</span></button>`
-            + `<div class="dsp-filter-panel" id="${esc(id)}-rules" role="group" aria-label="Rules the strips count" hidden>`
-            + `<input type="search" class="dsp-filter-find" placeholder="Find a rule" aria-label="Find a rule" autocomplete="off" data-dsp-find>`
-            + `<div class="dsp-filter-list">${set(multi ? 'Widespread in a report' : 'Widespread', wide)}${set('Other rules', other)}`
-            + `<p class="dsp-help" data-dsp-nomatch hidden>No rule matches.</p></div>`
-            + `<div class="dsp-filter-foot"><span data-dsp-filter-count>None selected: every rule counts</span>`
-            + `<span><button type="button" class="dsp-link" data-dsp-clear>Clear</button>`
-            + `<button type="button" class="dsp-link" data-dsp-filter-done>Done</button></span></div>`
+            + `${esc(tr('Filter rules'))}<span class="dsp-filter-n" hidden></span><span class="dsp-filter-caret" aria-hidden="true">▾</span></button>`
+            + `<div class="dsp-filter-panel" id="${esc(id)}-rules" role="group" aria-label="${esc(tr('Rules the strips count'))}" hidden>`
+            + `<input type="search" class="dsp-filter-find" placeholder="${esc(tr('Find a rule'))}" aria-label="${esc(tr('Find a rule'))}" autocomplete="off" data-dsp-find>`
+            + `<div class="dsp-filter-list">${set(esc(multi ? tr('Widespread in a report') : tr('Widespread')), wide)}${set(esc(tr('Other rules')), other)}`
+            + `<p class="dsp-help" data-dsp-nomatch hidden>${esc(tr('No rule matches.'))}</p></div>`
+            + `<div class="dsp-filter-foot"><span data-dsp-filter-count>${esc(tr('None selected: every rule counts'))}</span>`
+            + `<span><button type="button" class="dsp-link" data-dsp-clear>${esc(tr('Clear'))}</button>`
+            + `<button type="button" class="dsp-link" data-dsp-filter-done>${esc(tr('Done'))}</button></span></div>`
             + `</div></div></div>`
-            + `<div class="dsp-chips" role="group" aria-label="Rules counted" data-dsp-chips hidden></div>`
+            + `<div class="dsp-chips" role="group" aria-label="${esc(tr('Rules counted'))}" data-dsp-chips hidden></div>`
             + `<p class="dsp-strips-status" role="status" data-dsp-status>${esc(stripsStatusText(v, rules.length, top))}</p>`
             + inner
             + `</div>`;
@@ -479,12 +502,12 @@
                 + `<text class="dsp-qs" x="${pick.x}" y="${pick.y + 13}" text-anchor="${pick.anchor}">${t2}</text>`;
         };
         const midX = sx(T.widespread), midY = sy(T.heavy);
-        g += q(m.l, midX, m.t, midY, KIND.page, 'few scans, many elements');
-        g += q(midX, W - m.r, m.t, midY, KIND.template, 'most scans, many elements');
-        g += q(m.l, midX, midY, H - m.b, KIND.oneOff, 'few scans, few elements');
-        g += q(midX, W - m.r, midY, H - m.b, KIND.component, 'most scans, few elements');
-        g += `<text class="dsp-ttl" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">Reach: share of scans where the rule fails \u2192</text>`;
-        g += `<text class="dsp-ttl" transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Elements per failing scan \u2192</text>`;
+        g += q(m.l, midX, m.t, midY, esc(tr(KIND.page)), esc(tr('few scans, many elements')));
+        g += q(midX, W - m.r, m.t, midY, esc(tr(KIND.template)), esc(tr('most scans, many elements')));
+        g += q(m.l, midX, midY, H - m.b, esc(tr(KIND.oneOff)), esc(tr('few scans, few elements')));
+        g += q(midX, W - m.r, midY, H - m.b, esc(tr(KIND.component)), esc(tr('most scans, few elements')));
+        g += `<text class="dsp-ttl" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(tr('Reach: share of scans where the rule fails'))} \u2192</text>`;
+        g += `<text class="dsp-ttl" transform="translate(13 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(tr('Elements per failing scan'))} \u2192</text>`;
         return { W, H, m, sx, sy, g, qboxes };
     }
 
@@ -542,8 +565,8 @@
 
     function ruleTip(rule, total, extra) {
         return `<b>${esc(rule.ruleId)}</b> \u00b7 ${esc(rule.severity)}<br>${esc(rule.title)}`
-            + `<span class="dsp-tip-meta">Fails in ${rule.scans} of ${total} scans (${pct(rule.reach)}) \u00b7 `
-            + `${num1(rule.intensity)} elements per failing scan \u00b7 ${esc(KIND[rule.kind])}</span>${extra || ''}`;
+            + `<span class="dsp-tip-meta">${esc(tr('Fails in {scans} of {total} scans ({reach})', { scans: rule.scans, total, reach: pct(rule.reach) }))} \u00b7 `
+            + `${esc(tr('{elements} elements per failing scan', { elements: num1(rule.intensity) }))} \u00b7 ${esc(KIND[rule.kind] ? tr(KIND[rule.kind]) : '')}</span>${extra || ''}`;
     }
     function yMaxFor(rules) {
         return Math.max(8, Math.ceil(Math.max(0, ...rules.map((x) => x.intensity)) + 1));
@@ -561,24 +584,24 @@
             .slice(0, labelLimit(pts.length))
             .map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.rule.ruleId }));
         const labels = placeLabels(labelled, f, dotBoxes(pts));
-        const aria = `Rule map: ${plural(r.rulesFailing, 'failing rule')} placed by reach and by elements per failing scan. The table that follows lists them.`;
+        const aria = tr('Rule map: {count, plural, one {# failing rule} other {# failing rules}} placed by reach and by elements per failing scan. The table that follows lists them.', { count: r.rulesFailing });
         return `<div class="dsp-map"><svg viewBox="0 0 ${f.W} ${f.H}" role="img" aria-label="${esc(aria)}" focusable="false">`
             + `${f.g}${dots}${labels}</svg></div>`;
     }
 
     function ruleMapLegendHTML() {
         return `<div class="dsp-legend">`
-            + `<span><i class="dsp-sw dsp-sw--wide"></i>Widespread (\u2265${pct(T.widespread)} of scans)</span>`
-            + `<span><i class="dsp-sw dsp-sw--other"></i>Partial or local</span>`
-            + `<span>Dot size: minor \u2192 critical</span>`
+            + `<span><i class="dsp-sw dsp-sw--wide"></i>${esc(tr('Widespread (≥{share} of scans)', { share: pct(T.widespread) }))}</span>`
+            + `<span><i class="dsp-sw dsp-sw--other"></i>${esc(tr('Partial or local'))}</span>`
+            + `<span>${esc(tr('Dot size: minor → critical'))}</span>`
             + `</div>`;
     }
 
     function ruleTableHTML(r) {
-        return tableHTML('Failing rules by reach',
-            ['Rule', 'Severity', 'Scans', 'Reach', 'Elements per failing scan', 'Kind'],
+        return tableHTML(esc(tr('Failing rules by reach')),
+            [tr('Rule'), tr('Severity'), tr('Scans'), tr('Reach'), tr('Elements per failing scan'), tr('Kind')].map(esc),
             r.rules.map((x) => [`<code>${esc(x.ruleId)}</code>`, esc(x.severity), String(x.scans), pct(x.reach),
-                num1(x.intensity), esc(KIND[x.kind])]),
+                num1(x.intensity), esc(KIND[x.kind] ? tr(KIND[x.kind]) : '')]),
             [2, 3, 4]);
     }
 
@@ -589,15 +612,15 @@
     function kpisHTML(r) {
         if (!r.enoughData) {
             return `<div class="dsp-kpis">`
-                + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.affectedScans} / ${r.scansAnalyzed}</div><div class="dsp-kpi-l">scans with automatic failures</div></div>`
-                + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.rulesFailing}</div><div class="dsp-kpi-l">failing rules</div></div>`
+                + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.affectedScans} / ${r.scansAnalyzed}</div><div class="dsp-kpi-l">${esc(tr('scans with automatic failures'))}</div></div>`
+                + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.rulesFailing}</div><div class="dsp-kpi-l">${esc(tr('failing rules'))}</div></div>`
                 + `</div>`;
         }
         return `<div class="dsp-kpis">`
-            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.affectedRate)}</div><div class="dsp-kpi-l">of scans have automatic failures</div><div class="dsp-kpi-s">${r.affectedScans} of ${r.scansAnalyzed}</div></div>`
-            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.footprint)}</div><div class="dsp-kpi-l">footprint: how much of the run each failing rule covers, on average</div><div class="dsp-kpi-s">100% = every rule in every scan</div></div>`
-            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.top10Share)}</div><div class="dsp-kpi-l">of failing elements are in the worst 10% of scans</div><div class="dsp-kpi-s">about 10% when evenly spread</div></div>`
-            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.bands.widespread} \u00b7 ${r.bands.partial} \u00b7 ${r.bands.local}</div><div class="dsp-kpi-l">rules that are widespread \u00b7 partial \u00b7 local</div><div class="dsp-kpi-s">\u2265${pct(T.widespread)} \u00b7 ${pct(T.partial)}\u2013${pct(T.widespread)} \u00b7 &lt;${pct(T.partial)} of scans</div></div>`
+            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.affectedRate)}</div><div class="dsp-kpi-l">${esc(tr('of scans have automatic failures'))}</div><div class="dsp-kpi-s">${esc(tr('{affected} of {total}', { affected: r.affectedScans, total: r.scansAnalyzed }))}</div></div>`
+            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.footprint)}</div><div class="dsp-kpi-l">${esc(tr('footprint: how much of the run each failing rule covers, on average'))}</div><div class="dsp-kpi-s">${esc(tr('100% = every rule in every scan'))}</div></div>`
+            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${pct(r.top10Share)}</div><div class="dsp-kpi-l">${esc(tr('of failing elements are in the worst 10% of scans'))}</div><div class="dsp-kpi-s">${esc(tr('about 10% when evenly spread'))}</div></div>`
+            + `<div class="dsp-kpi"><div class="dsp-kpi-v">${r.bands.widespread} \u00b7 ${r.bands.partial} \u00b7 ${r.bands.local}</div><div class="dsp-kpi-l">${esc(tr('rules that are widespread · partial · local'))}</div><div class="dsp-kpi-s">${esc(tr('≥{wide} · {partial}–{wide} · <{partial} of scans', { wide: pct(T.widespread), partial: pct(T.partial) }))}</div></div>`
             + `</div>`;
     }
 
@@ -605,14 +628,14 @@
         if (!r.enoughData || !r.totalElements) return '';
         const s = r.scansFor80Share;
         const head = s >= 0.5
-            ? `Evenly spread: it takes ${pct(s)} of the scans to hold 80% of the failing elements.`
+            ? tr('Evenly spread: it takes {share} of the scans to hold 80% of the failing elements.', { share: pct(s) })
             : (s < 0.2
-                ? `Just ${pct(s)} of the scans hold 80% of the failing elements.`
-                : `${pct(s)} of the scans hold 80% of the failing elements.`);
+                ? tr('Just {share} of the scans hold 80% of the failing elements.', { share: pct(s) })
+                : tr('{share} of the scans hold 80% of the failing elements.', { share: pct(s) }));
         return `<div class="dsp-conc">`
-            + `<p class="dsp-conc-head">${head}</p>`
-            + `<div class="dsp-conc-row"><span>Scans</span><span class="dsp-conc-bar dsp-conc-bar--scans"><i style="width:${(s * 100).toFixed(2)}%"></i></span><span class="dsp-num">${pct(s)}</span></div>`
-            + `<div class="dsp-conc-row"><span>Failing elements</span><span class="dsp-conc-bar dsp-conc-bar--elements"><i style="width:80%"></i></span><span class="dsp-num">80%</span></div>`
+            + `<p class="dsp-conc-head">${esc(head)}</p>`
+            + `<div class="dsp-conc-row"><span>${esc(tr('Scans'))}</span><span class="dsp-conc-bar dsp-conc-bar--scans"><i style="width:${(s * 100).toFixed(2)}%"></i></span><span class="dsp-num">${pct(s)}</span></div>`
+            + `<div class="dsp-conc-row"><span>${esc(tr('Failing elements'))}</span><span class="dsp-conc-bar dsp-conc-bar--elements"><i style="width:80%"></i></span><span class="dsp-num">80%</span></div>`
             + `</div>`;
     }
 
@@ -627,32 +650,31 @@
         const paras = explainParagraphs(r).map((p) => `<p>${p}</p>`).join('');
         const note = reviewNote(r);
         const head = `<div class="dsp-verdict">`
-            + `<div class="dsp-verdict-badge">${badgeHTML(r.pattern)}<span class="dsp-verdict-meta">${plural(r.scansAnalyzed, 'scan')} in view</span></div>`
+            + `<div class="dsp-verdict-badge">${badgeHTML(r.pattern)}<span class="dsp-verdict-meta">${esc(tr('{count, plural, one {# scan} other {# scans}} in view', { count: r.scansAnalyzed }))}</span></div>`
             + `<div class="dsp-explain">${paras}${note ? `<p class="dsp-note">${note}</p>` : ''}</div>`
             + `</div>`;
         let body = head;
         if (r.scansAnalyzed && r.pattern !== 'clean') {
             body += kpisHTML(r) + concentrationHTML(r);
             body += `<div class="dsp-block">`
-                + `<h4 class="dsp-h" id="${id}-strip">Scan strip</h4>`
-                + `<p class="dsp-help">One column per scan, in the order of the scans in this report. <span data-dsp-height-help>${heightHelpText(prepView(null))}</span> `
-                + `Use the arrow keys to read each scan${o.linkScans ? ', and Enter to open it' : ''}.</p>`
+                + `<h4 class="dsp-h" id="${id}-strip">${esc(tr('Scan strip'))}</h4>`
+                + `<p class="dsp-help">${esc(tr('One column per scan, in the order of the scans in this report.'))} <span data-dsp-height-help>${esc(heightHelpText(prepView(null)))}</span> `
+                + `${esc(o.linkScans ? tr('Use the arrow keys to read each scan, and Enter to open it.') : tr('Use the arrow keys to read each scan.'))}</p>`
                 + stripsGroupHTML([r], [''], stripLegendHTML()
                     + stripHTML(r, { linkScans: !!o.linkScans })
                     + stripTableHTML(r), { id: `${id}-strips` })
                 + `</div>`;
             body += `<div class="dsp-block">`
-                + `<h4 class="dsp-h" id="${id}-map">Rule map</h4>`
-                + `<p class="dsp-help">Each failing rule, placed by how many scans it reaches and how many elements it hits in each. `
-                + `Each corner suggests a different fix: a shared component (fix once), a broken template, one broken page or state, or one-offs.</p>`
+                + `<h4 class="dsp-h" id="${id}-map">${esc(tr('Rule map'))}</h4>`
+                + `<p class="dsp-help">${esc(tr('Each failing rule, placed by how many scans it reaches and how many elements it hits in each. Each corner suggests a different fix: a shared component (fix once), a broken template, one broken page or state, or one-offs.'))}</p>`
                 + ruleMapLegendHTML()
                 + ruleMapHTML(r)
-                + (r.rulesFailing > 10 ? `<p class="dsp-help">Only the ${labelLimit(r.rulesFailing)} most prominent rules are labelled. Hover a dot, or open the table, for the rest.</p>` : '')
+                + (r.rulesFailing > 10 ? `<p class="dsp-help">${esc(tr('Only the {count} most prominent rules are labelled. Hover a dot, or open the table, for the rest.', { count: labelLimit(r.rulesFailing) }))}</p>` : '')
                 + ruleTableHTML(r)
                 + `</div>`;
         }
         return `<details class="a11y-details dsp"${o.open === false ? '' : ' open'} data-dsp-section="${esc(id)}">`
-            + `<summary>Where the failures are</summary>${body}</details>`;
+            + `<summary>${esc(tr('Where the failures are'))}</summary>${body}</details>`;
     }
 
     // ------------------------------------------------------------------
@@ -976,13 +998,15 @@
     }
     function rowHTML(rows, i, link, v) {
         const label = rows[i][0];
-        const head = `<b>Scan ${i + 1}</b>${label ? ` · ${esc(label)}` : ''}`;
+        const head = `<b>${esc(tr('Scan {n}', { n: i + 1 }))}</b>${label ? ` · ${esc(label)}` : ''}`;
         const c = countRow(rows[i], v);
-        if (!c.rules.length) return `${head}<br>${v.sel ? 'None of the selected rules fail here' : 'No automatic failures'}`;
-        return `${head}<br>${plural(c.rules.length, v.sel ? 'selected rule' : 'failing rule')}${v.sel ? ' failing' : ''}: `
-            + `${c.wide} widespread, ${c.other} other<br>${plural(c.wideEl + c.otherEl, 'failing element')}`
+        if (!c.rules.length) return `${head}<br>${esc(v.sel ? tr('None of the selected rules fail here') : tr('No automatic failures'))}`;
+        return `${head}<br>${esc(v.sel
+            ? tr('{count, plural, one {# selected rule} other {# selected rules}} failing', { count: c.rules.length })
+            : tr('{count, plural, one {# failing rule} other {# failing rules}}', { count: c.rules.length }))}: `
+            + `${esc(tr('{wide} widespread, {other} other', { wide: c.wide, other: c.other }))}<br>${esc(tr('{count, plural, one {# failing element} other {# failing elements}}', { count: c.wideEl + c.otherEl }))}`
             + `<span class="dsp-tip-meta">${esc(c.rules.map(([id, el]) => `${id} (${el})`).join(', '))}</span>`
-            + (link ? '<span class="dsp-tip-meta">Click to open the scan</span>' : '');
+            + (link ? '<span class="dsp-tip-meta">' + esc(tr('Click to open the scan')) + '</span>' : '');
     }
     function setIndex(el, i) {
         const st = stripData(el);
@@ -1039,16 +1063,16 @@
         const badge = group.querySelector('.dsp-filter-n');
         if (badge) { badge.textContent = n ? String(n) : ''; badge.hidden = !n; }
         if (btn) {
-            if (n) btn.setAttribute('aria-label', `Filter rules, ${n} selected`);
+            if (n) btn.setAttribute('aria-label', tr('Filter rules, {count} selected', { count: n }));
             else btn.removeAttribute('aria-label');
         }
         const count = group.querySelector('[data-dsp-filter-count]');
-        if (count) count.textContent = n ? `${n} selected` : 'None selected: every rule counts';
+        if (count) count.textContent = n ? tr('{count} selected', { count: n }) : tr('None selected: every rule counts');
         const chips = group.querySelector('[data-dsp-chips]');
         if (chips) {
-            chips.innerHTML = n ? v.rules.map((id) => `<button type="button" class="dsp-chip" data-dsp-unselect="${esc(id)}" aria-label="Stop counting only ${esc(id)}">`
+            chips.innerHTML = n ? v.rules.map((id) => `<button type="button" class="dsp-chip" data-dsp-unselect="${esc(id)}" aria-label="${esc(tr('Stop counting only {rule}', { rule: id }))}">`
                 + `${esc(id)}<span aria-hidden="true">×</span></button>`).join('')
-                + '<button type="button" class="dsp-link" data-dsp-clear>Clear all</button>' : '';
+                + '<button type="button" class="dsp-link" data-dsp-clear>' + esc(tr('Clear all')) + '</button>' : '';
             chips.hidden = !n;
         }
         const status = group.querySelector('[data-dsp-status]');

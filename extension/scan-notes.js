@@ -87,6 +87,8 @@
             return [{
                 engineId,
                 code: 'context-unmatched',
+                // Its values, for a reader that writes the note in another language.
+                params: { scope: JSON.stringify(contextSelector || unmatched.join(', ')) },
                 message: 'surea11y scanned nothing: the scan scope ' + JSON.stringify(contextSelector || unmatched.join(', '))
                     + ' matched no element on the page.'
             }];
@@ -95,6 +97,7 @@
             return [{
                 engineId,
                 code: 'context-partly-unmatched',
+                params: { selectors: unmatched.map((sel) => JSON.stringify(sel)).join(', ') },
                 message: 'Part of the scan scope matched no element, so surea11y did not scan it: '
                     + unmatched.map((sel) => JSON.stringify(sel)).join(', ') + '.'
             }];
@@ -119,6 +122,7 @@
         return {
             engineId: null,
             code: 'page-not-ready',
+            params: { load: !!p.load, fonts: !!p.fonts, images: Number(p.images) || 0, domChanging: !!p.domChanging, waitedMs: Math.round(readiness.waitedMs || 0) },
             message: `The page was still loading when it was scanned (${list}, after waiting ${Math.round(readiness.waitedMs || 0)} ms). `
                 + 'Layout and contrast results may differ on a scan taken once it has loaded.'
         };
