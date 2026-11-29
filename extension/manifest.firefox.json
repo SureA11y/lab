@@ -14,7 +14,10 @@
 
   "browser_specific_settings": {
     "gecko": {
-      "id": "surea11y-manual-runner@jorge.dev"
+      "id": "surea11y-manual-runner@jorge.dev",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   },
 
@@ -37,6 +40,7 @@
       "engines/a11y-extension-surea11y-engine.js",
       "a11y-extension-engine.js",
       "page-highlight.js",
+      "page-actions.js",
       "background.js"
     ],
     "persistent": false

@@ -130,6 +130,67 @@ function copyDirRecursive(src, dest) {
     console.log(`✔ Copied dir: ${path.relative(PROJECT_ROOT, src)} -> ${path.relative(PROJECT_ROOT, dest)}`);
 }
 
+/**
+ * The extension reports in English only (main.js: RESULTS_LANGUAGE), so it
+ * leaves out core's built-in message tables for the other languages: they
+ * were 2.5 MB of a bundle Firefox's add-on store refuses to read past 5 MB.
+ * Core tells a table it was built without from a language it does not know
+ * (its knownLocales), and shows such a language in English, so nothing else
+ * changes. Every "i18n" object of core.js keeps its "en" entry; a core whose
+ * layout this no longer recognises stops the build rather than shipping
+ * tables half removed.
+ */
+const KEEP_LOCALES = new Set(['en']);
+function stripLocaleTables(source) {
+    let removed = 0;
+    let objects = 0;
+    let out = '';
+    let at = 0;
+    const head = /^(\s*)"i18n": \{\n/gm;
+    let m;
+    while ((m = head.exec(source))) {
+        objects += 1;
+        const entryIndent = m[1] + '  ';
+        const bodyStart = m.index + m[0].length;
+        const close = source.indexOf('\n' + m[1] + '}', bodyStart);
+        if (close < 0) throw new Error('core.js: an "i18n" object has no end where it was expected; update stripLocaleTables');
+        const body = source.slice(bodyStart, close);
+        const entry = new RegExp('^' + entryIndent + '"([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)": \\{\\n', 'gm');
+        const kept = [];
+        const seen = [];
+        let e;
+        while ((e = entry.exec(body))) {
+            const end = body.indexOf('\n' + entryIndent + '}', e.index);
+            if (end < 0) throw new Error(`core.js: the "${e[1]}" message table has no end; update stripLocaleTables`);
+            seen.push(e[1]);
+            const text = body.slice(e.index, end + 1 + entryIndent.length + 1);
+            if (KEEP_LOCALES.has(e[1])) kept.push(text);
+            else removed += 1;
+            entry.lastIndex = end;
+        }
+        head.lastIndex = close;
+        // A rule's own "i18n" (its message keys) holds no tables: left as it is.
+        if (!seen.length) { objects -= 1; continue; }
+        if (!seen.includes('en')) throw new Error('core.js: a set of message tables without "en"; update stripLocaleTables');
+        out += source.slice(at, bodyStart) + kept.join(',\n') + '\n';
+        at = close;
+        head.lastIndex = close;
+    }
+    if (!objects) throw new Error('core.js: no built-in message tables found; update stripLocaleTables');
+    return { code: out + source.slice(at), removed, objects };
+}
+
+const stripLocalesPlugin = {
+    name: 'core-english-only',
+    setup(build) {
+        build.onLoad({ filter: /[\\/]@surea11y[\\/]core[\\/]src[\\/]core\.js$/ }, (args) => {
+            const { code, removed, objects } = stripLocaleTables(fs.readFileSync(args.path, 'utf8'));
+            console.log(`  core.js: left out ${removed} message tables other than English, in ${objects} catalogs`);
+            return { contents: code, loader: 'js' };
+        });
+    }
+};
+
 function buildRequireEntrySource(relImport, wrapperSource) {
     return `'use strict';\nconst api = require(${JSON.stringify(relImport)});\n\n${wrapperSource}`;
 }
@@ -195,7 +256,8 @@ async function buildBrowserBundle({
                                       entrySourcefile,
                                       wrapperSource,
                                       missingSourceLabel,
-                                      bundleLabel
+                                      bundleLabel,
+                                      plugins = []
                                   }) {
     if (!fs.existsSync(src)) {
         throw new Error(`${missingSourceLabel || 'Source'} file does not exist: ${src}`);
@@ -214,6 +276,7 @@ async function buildBrowserBundle({
         target: ['firefox115', 'chrome115'],
         write: false,
         logLevel: 'silent',
+        plugins,
         stdin: {
             resolveDir: PROJECT_ROOT,
             sourcefile: entrySourcefile || 'browser-entry.js',
@@ -362,7 +425,8 @@ function writePacks() {
             entrySourcefile: 'surea11y-browser-entry.js',
             wrapperSource: A11Y_LABS_WRAPPER_SOURCE,
             missingSourceLabel: 'surea11y source',
-            bundleLabel: 'surea11y browser'
+            bundleLabel: 'surea11y browser',
+            plugins: [stripLocalesPlugin]
         });
 
         await buildBrowserBundle({
