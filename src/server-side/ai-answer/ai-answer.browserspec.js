@@ -256,6 +256,7 @@ test('a page\'s facts for group 2: its navigation\'s links in order, and its hea
     const f = await readPageFacts(page);
     assert.deepEqual(f.navs.map((n) => [n.label, n.links.map((l) => l.name)]), [['Main', ['Home', 'Tips']]]);
     assert.deepEqual(f.components.map((c) => [c.name, c.kind]), [['Shop home', 'image link'], ['Delivery', 'text link'], ['Home', 'text link'], ['Tips', 'text link'], ['Contact us', 'text link']]);
+    assert.deepEqual(f.help.map((h) => [h.kind, h.name, h.region]), [['contact', 'Contact us', 'footer']]);
     await page.close();
 });
 

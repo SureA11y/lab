@@ -1295,6 +1295,13 @@
       "target": "main",
       "expected": "fail",
       "why": "Only the main navigation leads to the shop's other pages: no search, no site map, no index."
+    },
+    {
+      "page": "ai/consistent-b.html",
+      "check": "raise-consistent-help",
+      "target": "#help",
+      "expected": "fail",
+      "why": "The Help link is in the header on the page before and in the footer here: the same help in a different place."
     }
   ]
 }

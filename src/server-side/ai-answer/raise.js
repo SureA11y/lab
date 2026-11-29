@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 2: criteria judged by comparing a run's pages. */
-const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5'];
+const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
 const MAX_PAGES_KEPT = 30;
 /** The most places asked about per criterion and page. */
@@ -129,6 +129,20 @@ const RAISE = Object.freeze({
             steps: ['List the ways this page offers to reach other pages: navigation, search, site map, index, related links.', 'Check whether the page is a step in a process.'],
             passWhen: 'Two or more ways are offered, or the page is a step in, or the result of, a process.',
             failWhen: 'Only one way, or none, is offered to locate pages in the set (WCAG 2.4.5, G125, G64, G63, G161).',
+        },
+    }),
+    '3.2.6': Object.freeze({
+        check: 'raise-consistent-help',
+        sc: '3.2.6',
+        title: 'Consistent help',
+        tier: 0,
+        pages: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.2.6 (A): a help mechanism (a link to help, contact details, a phone number, an e-mail address, a chat) is on this page and on another page of the same run (`reported.otherPage`), and it is not in the same place relative to the page's other content: `reported.here` and `reported.there` give, on each page, the help mechanisms the two share, in order, with the region each is in (header, navigation, main, aside, footer). Is the help mechanism in a different relative order across these pages? Answer \"fail\" when the same help is found in a different region or a different order among the page's regions and help, where a user who relies on finding it in the same place would not; then quote its name on this page in \"quote\". Answer \"pass\" when it is the same help in the same relative place (a link moved within the same footer list), or the two are not the same mechanism, or the difference is one the user caused. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Find the help mechanisms repeated on several pages.', 'Check each is in the same order relative to the other content on each page.'],
+            passWhen: 'Repeated help is in the same relative order on each page.',
+            failWhen: 'Help repeated on several pages is in a different relative order (WCAG 3.2.6).',
         },
     }),
 });
@@ -488,7 +502,28 @@ function pageFactsInPage() {
         components.push({ selector: selectorOf(a), href, name, kind: kindOf(a), html: a.outerHTML.slice(0, 800) });
         if (components.length >= 120) break;
     }
-    return { url: location.href, navs, components };
+    // Help mechanisms: by what they are, where they go, the region they are
+    // in, in the page's order.
+    const regionOf = (el) => { const r = el.closest('header, [role=banner], nav, [role=navigation], main, [role=main], aside, [role=complementary], footer, [role=contentinfo]'); if (!r) return 'body'; const t = r.getAttribute('role') || r.tagName.toLowerCase(); return { banner: 'header', navigation: 'nav', complementary: 'aside', contentinfo: 'footer' }[t] || t; };
+    const helpKind = (a) => {
+        const h = String(a.getAttribute('href') || '');
+        const n = nameOf(a);
+        if (/^tel:/i.test(h)) return 'phone';
+        if (/^mailto:/i.test(h)) return 'e-mail';
+        if (/\b(chat|live chat)\b/i.test(n)) return 'chat';
+        if (/\b(faq|frequently asked)\b/i.test(n)) return 'faq';
+        if (/\b(contact|get in touch|write to us|call us)\b/i.test(n)) return 'contact';
+        if (/\b(help|support)\b/i.test(n)) return 'help';
+        return null;
+    };
+    const help = [];
+    for (const a of document.querySelectorAll('a[href], button')) {
+        const kind = helpKind(a);
+        if (!kind || !shown(a)) continue;
+        help.push({ kind, name: nameOf(a), href: a.tagName === 'A' ? (where(a) || String(a.getAttribute('href'))) : null, region: regionOf(a), selector: selectorOf(a), html: a.outerHTML.slice(0, 600) });
+        if (help.length >= 30) break;
+    }
+    return { url: location.href, navs, components, help };
 }
 
 /** The page's facts for group 2, or null. */
@@ -541,6 +576,31 @@ function comparePages(sc, facts, earlier, max = MAX_CANDIDATES) {
                 break;
             }
             if (out.length >= max) break;
+        }
+    }
+    if (sc === '3.2.6') {
+        const key = (h) => h.kind + '|' + (h.href || h.name.toLowerCase());
+        const here = facts.help || [];
+        for (const other of [...earlier].reverse()) {
+            const there = other.help || [];
+            const sharedKeys = [...new Set(here.map(key))].filter((k) => there.some((h) => key(h) === k));
+            if (!sharedKeys.length) continue;
+            const ah = sharedKeys.map((k) => here.find((h) => key(h) === k)).sort((x, y) => here.indexOf(x) - here.indexOf(y));
+            const b = sharedKeys.map((k) => there.find((h) => key(h) === k)).sort((x, y) => there.indexOf(x) - there.indexOf(y));
+            // The longest run of help in the same relative order on both pages;
+            // what is outside it moved, as does what changed region.
+            const A = ah.map(key);
+            const B = b.map(key);
+            const L = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
+            for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+            const kept = new Set();
+            for (let i = 0, j = 0; i < A.length && j < B.length;) { if (A[i] === B[j]) { kept.add(A[i]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+            for (const h of ah) {
+                const o = b.find((x) => key(x) === key(h));
+                const moved = o.region !== h.region || !kept.has(key(h));
+                if (moved) out.push({ selector: h.selector, html: h.html, text: h.name, facts: { kind: h.kind, name: h.name, otherPage: other.url, here: ah.map((x) => x.name + ' (' + x.region + ')'), there: b.map((x) => x.name + ' (' + x.region + ')') } });
+            }
+            break;
         }
     }
     return out.slice(0, max);

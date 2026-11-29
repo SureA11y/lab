@@ -46,7 +46,7 @@ test('the pass asks about each place the finder picks, keeps them apart from the
 
 test('group 2: a repeated navigation in another order, and the same link named differently, are places; additions and other kinds are not', () => {
     const { comparePages, raiseCriteriaOf } = require('./raise');
-    assert.deepEqual(raiseCriteriaOf('pages'), ['3.2.3', '3.2.4', '2.4.5']);
+    assert.deepEqual(raiseCriteriaOf('pages'), ['3.2.3', '3.2.4', '2.4.5', '3.2.6']);
     const link = (h, n) => ({ href: 'https://s/' + h, name: n });
     const a = { url: 'https://s/a', navs: [{ selector: 'nav', links: [link('', 'Home'), link('shop', 'Shop'), link('blog', 'Blog'), link('help', 'Help')] }],
         components: [{ selector: '#c', href: 'https://s/contact', name: 'Contact us', kind: 'text link' }, { selector: '#l', href: 'https://s/', name: 'Demo Shop home', kind: 'image link' }] };
@@ -62,4 +62,15 @@ test('group 2: a repeated navigation in another order, and the same link named d
     assert.deepEqual(ids.map((x) => [x.selector, x.facts.here, x.facts.there]), [['#c', 'Get in touch', 'Contact us']], 'the text "Home" is not compared with the logo image link');
     assert.deepEqual(comparePages('3.2.4', c, [a]), [], 'the same name, up to case and punctuation');
     assert.deepEqual(comparePages('3.2.3', a, []), [], 'the first page has nothing to compare with');
+});
+
+test('group 2: help that moves to another region, or changes order, is a place; help in the same place is not', () => {
+    const { comparePages } = require('./raise');
+    const h = (kind, name, href, region, selector) => ({ kind, name, href, region, selector });
+    const a = { url: 'https://s/a', help: [h('help', 'Help', 'https://s/help', 'header', '#h'), h('phone', 'Call 0123', 'tel:0123', 'footer', '#p')] };
+    const b = { url: 'https://s/b', help: [h('phone', 'Call 0123', 'tel:0123', 'footer', '#p'), h('help', 'Help', 'https://s/help', 'footer', '#h2')] };
+    const c = { url: 'https://s/c', help: [h('help', 'Help', 'https://s/help', 'header', '#h'), h('phone', 'Call 0123', 'tel:0123', 'footer', '#p')] };
+    const moved = comparePages('3.2.6', b, [a]);
+    assert.ok(moved.some((x) => x.selector === '#h2' && x.facts.there.join() === 'Help (header),Call 0123 (footer)'));
+    assert.deepEqual(comparePages('3.2.6', c, [a]), []);
 });
