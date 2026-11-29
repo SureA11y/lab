@@ -1933,3 +1933,18 @@ button.roadmap__row:focus-visible { outline: var(--focus-outline); outline-offse
     .line.is-drop-before { border-top: 3px solid Highlight; }
     .line.is-drop-after { border-bottom: 3px solid Highlight; }
 }
+
+/* ==========================================================================
+   WORKFLOW STEPS AS CARDS
+   ========================================================================== */
+/* ---- Workflow steps: cards ------------------------------------------------ */
+#actionsContainer > .line {
+    border: 1px solid var(--card-border);
+    border-top: 3px solid color-mix(in srgb, var(--accent) 45%, var(--card-border));
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: var(--elev-1);
+    transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+#actionsContainer > .line:hover { box-shadow: var(--elev-2); }
+main.page .steps-panel { border-radius: var(--radius-card); border-color: var(--card-border); background: var(--card); }

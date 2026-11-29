@@ -141,7 +141,7 @@
 
     font-family: var(--font-sans);
 
-    /* Cards, elevation, the brand gradient, and the icons drawn by CSS (app-shell.css, steps, run). The extension's, value for value. */
+    /* Cards, elevation, the brand gradient, and the icons drawn by CSS (controls, steps, run). The extension's, value for value. */
     --card: #ffffff;
     --card-border: rgba(var(--brand-rgb), .14);
     --canvas: #eef1ed;
