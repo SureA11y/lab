@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 4: criteria judged by seeing the page (pictures where allowed). */
-const GROUP_SEEING = ['1.4.1', '1.4.5'];
+const GROUP_SEEING = ['1.4.1', '1.4.5', '1.4.10'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
 const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2', '2.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
@@ -235,6 +235,21 @@ const RAISE = Object.freeze({
             steps: ['Look at the image as the page draws it.', 'Read any text it shows, and decide whether CSS could show the same text with the same look.', 'Leave out logos, text in photographs, and text whose look is essential.'],
             passWhen: 'The image shows no text, or only a logo, incidental text, or text whose look is essential.',
             failWhen: 'Text that could be real text is drawn as an image (WCAG 1.4.5, G136, C22, C30).',
+        },
+    }),
+    '1.4.10': Object.freeze({
+        check: 'raise-reflow-visual',
+        sc: '1.4.10',
+        title: 'Reflow',
+        tier: 0,
+        acts: 'narrow',
+        picture: true,
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 1.4.10 (AA): the lab drew the page 320 CSS pixels wide (a 1280 pixel window zoomed to 400%) and compared it with the page at its full width (`reported.kind`). `hidden`: this content is shown at the full width but not at 320, its text is not shown anywhere else at 320, and no control the lab could see (a menu button, a collapsed section's toggle) shows it; `reported.texts` holds its text; the picture, when attached, shows it at the full width. `overlap`: these two pieces of text (`reported.texts`) are drawn over each other at 320, apart at the full width; the picture, when attached, shows them at 320. Answer \"fail\" when information or a function is lost at 320 (hidden content that says something not said elsewhere, or a control with no other way to it), or text overlaps so it cannot be read; then copy one of `reported.texts` that is lost or cannot be read, exactly as it is (one only), in \"quote\". Answer \"pass\" when what is hidden is decoration, a repeat of what is shown, or content a person can still reach some way the lab may not have seen, or when the overlap leaves the text readable (a badge over an icon). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Set the window 1280 pixels wide and zoom to 400% (or make it 320 CSS pixels wide).', 'Look for the content the report names: is it shown, or can it be reached (a menu, a toggle, a link)?', 'For overlapping text, look whether both can be read.'],
+            passWhen: 'All content and functions are there at 320 CSS pixels, readable, with no scrolling in two directions.',
+            failWhen: 'Content or a function is lost at 320 CSS pixels, or text overlaps other text (WCAG 1.4.10, F102).',
         },
     }),
 });
@@ -769,6 +784,18 @@ function watchPlaces(watch, max = MAX_CANDIDATES) {
     }));
 }
 
+/** 1.4.10's places, from the narrow walk; an overlap carries its picture at 320. */
+function narrowPlaces(walk, max = MAX_CANDIDATES) {
+    return ((walk && walk.places) || []).slice(0, max).map((p) => ({
+        selector: p.selector,
+        html: p.html,
+        text: (p.texts || []).join(' | '),
+        facts: { kind: p.kind, texts: p.texts, width: walk.width },
+        ...(p.picture ? { picture: p.picture } : {}),
+        ...(p.typed ? { pictureNotSent: 'it shows a value typed in a field' } : {}),
+    }));
+}
+
 // 1.4.1: sibling items told apart by text colour alone. Runs in the page.
 function useOfColourInPage(max) {
     const clip = (t, n = 80) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -877,4 +904,4 @@ function statusOf(ai, text, entry = null) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { narrowPlaces, GROUP_SEEING, useOfColourInPage, imagesOfTextInPage, GROUP_MEASURE, hoverPlaces, contextPlaces, watchPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };

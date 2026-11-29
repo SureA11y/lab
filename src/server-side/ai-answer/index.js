@@ -18,8 +18,9 @@ const { loadLessons, lessonsFor, lessonsPrompt } = require('./lessons');
 const { allowedSitesOf, siteAllowed, picturesAllowed, formHostAllowed, maskingOn, previewForced, maskDeep, withoutPictures } = require('./outgoing');
 const { walkFocus, walkFactsFor } = require('./focus-walk');
 const { openWalk } = require('./open-walk');
-const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces, watchPlaces } = require('./raise');
+const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces, watchPlaces, narrowPlaces } = require('./raise');
 const { watchPage } = require('./watch');
+const { narrowWalk } = require('./narrow');
 const { hoverWalk } = require('./hover-walk');
 const { contextWalk } = require('./context-walk');
 const { withRuntimeKey } = require('./runtime-key');
@@ -393,18 +394,22 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                         const beforeWalk3 = await fingerprint(page);
                         if (!beforeActs) beforeActs = beforeWalk3;
                         const how = RAISE[sc].acts;
-                        const walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : await contextWalk(page, { mode: how });
+                        const walked = how === 'hover' ? await hoverWalk(page) : how === 'watch' ? await watchPage(page) : how === 'narrow' ? await narrowWalk(page) : await contextWalk(page, { mode: how });
                         const changed = viewChanges(beforeWalk3, await fingerprint(page));
-                        const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
-                        summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || walked.changed || []).length, ...(changed && changed.length ? { leftChanged: changed } : {}) };
+                        const name = how === 'hover' ? 'hoverWalk' : how === 'watch' ? 'watch' : how === 'narrow' ? 'narrowWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
+                        summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || walked.changed || walked.places || []).length, ...(walked.error ? { error: walked.error } : {}), ...(changed && changed.length ? { leftChanged: changed } : {}) };
                         if (changed && changed.length) log('warning', `The ${how} walk for ${sc} left the page changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
-                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : contextPlaces(walked);
+                        places = how === 'hover' ? hoverPlaces(walked) : how === 'watch' ? watchPlaces(walked) : how === 'narrow' ? narrowPlaces(walked) : contextPlaces(walked);
                     }
                 } else places = RAISE[sc].pages ? comparePages(sc, facts, earlier) : await findCandidates(page, sc);
                 summary.raised.places += places.length;
                 for (const place of places) {
                     const occurrence = { target: [place.selector], html: place.html, failureSummary: `The lab's finder picked this text for ${sc} ${RAISE[sc].title}.`, howToCheck: RAISE[sc].howToCheck, details: place.facts };
                     const evidence = await collectEvidence(page, occurrence, entry.evidence);
+                    // A picture the walk took (the page at 320 pixels) replaces
+                    // the one of the element as it is now.
+                    if (place.picture) { evidence.screenshot = place.picture; delete evidence.pictureNotSent; }
+                    if (place.pictureNotSent) evidence.pictureNotSent = place.pictureNotSent;
                     const base = { promptVersion: PROMPT_VERSION, check: entry.check, tier: 0, evidence: (({ element, ...rest }) => rest)(evidence) };
                     let ai;
                     if (!allowed) ai = { ...base, provenance: 'unresolved', reason: 'site-not-allowed' };

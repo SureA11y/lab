@@ -1491,6 +1491,41 @@
       "target": "#shop-link",
       "expected": "pass",
       "why": "Only its text is pushed off the screen; the link itself, drawn by its background image, is shown, and shows where focus is."
+    },
+    {
+      "page": "ai/reflow.html",
+      "check": "raise-reflow-visual",
+      "target": "#delivery-costs",
+      "expected": "fail",
+      "why": "The delivery costs are hidden at 320 pixels, said nowhere else, with no way to show them: information is lost."
+    },
+    {
+      "page": "ai/reflow.html",
+      "check": "raise-reflow-visual",
+      "target": "#spring-offer",
+      "expected": "pass",
+      "why": "At 320 pixels a shorter copy says the same offer (free delivery over 50 pounds this spring): nothing is lost."
+    },
+    {
+      "page": "ai/reflow.html",
+      "check": "raise-reflow-visual",
+      "target": "#charlotte > p:nth-of-type(2)",
+      "expected": "fail",
+      "why": "At 320 pixels the price is drawn over the description's first line: neither can be read there."
+    },
+    {
+      "page": "ai/reflow.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in the header is the site's name, not the heading of a section."
+    },
+    {
+      "page": "ai/reflow.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Seed potatoes - Demo Shop\" says what the page is and names the site."
     }
   ]
 }

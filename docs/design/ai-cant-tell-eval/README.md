@@ -1532,3 +1532,13 @@ drawing of a garden with no text (not). Labelled first, answered blind:
 **213 of 213** (with the page's alt, title, header and hidden-focus
 questions).
 
+**1.4.10 reflow, its visual side** (`raise: ["1.4.10"]`, `"seeing"`), with
+a narrow walk (`narrow.js`: the page drawn 320 pixels wide, compared with
+the page at its width, then put back). The demo (`ai/reflow.html`): delivery
+costs hidden below 600 pixels with no way to them (raise), a price drawn
+over a description at 320 (raise, asked with its picture at 320), an offer
+hidden but said again by a copy for small screens (not). The first blind
+answer to the overlap quoted both texts joined, which no text holds: the
+question now asks for one of them. **218 of 218** (with the page's title
+and header questions).
+

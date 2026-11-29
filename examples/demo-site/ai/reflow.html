@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seed potatoes - Demo Shop</title><link rel="stylesheet" href="../style.css">
+<style>
+  .card { position: relative; border: 1px solid #ccc; padding: 8px; }
+  .card .desc { max-width: 480px; margin: 0; }
+  .card .price { position: absolute; right: 8px; top: 8px; margin: 0; font-weight: bold; }
+  .small-only { display: none; }
+  @media (max-width: 600px) {
+    #delivery-costs { display: none; }
+    #spring-offer { display: none; }
+    .small-only { display: block; }
+  }
+</style></head>
+<!-- The AI answers demo, phase 2 group 4: 1.4.10 reflow, what is lost or
+     drawn over other text at 320 pixels. Each place has a known answer, in
+     expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Seed potatoes</h1>
+  <p id="spring-offer">Free delivery on every order over 50 pounds, all through the spring.</p>
+  <p class="small-only">Free delivery on orders over 50 pounds this spring.</p>
+  <div class="card" id="charlotte">
+    <p class="desc">Charlotte: a waxy salad potato with a creamy yellow flesh, ready to lift in about twelve weeks.</p>
+    <p class="price">2.99 pounds a kilo</p>
+  </div>
+  <aside id="delivery-costs"><h2>Delivery costs</h2><p>Orders under 50 pounds cost 4.95 pounds to deliver; next-day delivery costs 7.50 pounds more.</p></aside>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+</body>
+</html>

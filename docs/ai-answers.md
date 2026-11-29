@@ -388,6 +388,17 @@ The AI reads the picture and answers whether it shows text that could be
 real text, giving the words it shows; logos, text in photographs, and text
 whose look is essential pass. The words cannot be checked against the
 page's text, so a fail counts only when the picture was sent.
+**1.4.10 reflow, its visual side** (`["1.4.10"]`, in `"seeing"`): the
+engine measures what scrolls sideways at 320 CSS pixels; the *narrow walk*
+sees what it cannot. It draws the page 320 pixels wide (a 1280 pixel window
+zoomed to 400%), compares it with the page at its width, and puts the
+window back (checked as the walks are). Two kinds of place: content shown
+at the full width that is not shown at 320, not shown anywhere else then
+(a copy for small screens), and not behind a control that shows it (a menu
+button, a toggle; navigation, menus and dialogs are left out); and text
+drawn over other text at 320 that was apart at the full width, asked with
+a picture of it at 320. The AI judges whether information or a function is
+lost, or text cannot be read, quoting the text.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

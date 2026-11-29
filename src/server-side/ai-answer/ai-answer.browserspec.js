@@ -355,6 +355,22 @@ test('the images-of-text finder picks wide or worded images and hidden text over
     await page.close();
 });
 
+test('the narrow walk sees content lost at 320 pixels and text drawn over text, and puts the window back', async () => {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    await page.setContent(`<html lang="en"><title>x</title><style>.card{position:relative}.desc{max-width:480px;margin:0}.price{position:absolute;right:0;top:0;margin:0}
+        @media (max-width:600px){#lost{display:none}#menu{display:none}}</style><main>
+        <p id="lost">Orders under 50 pounds cost 4.95 pounds to deliver.</p>
+        <button aria-expanded="false" aria-controls="menu">Menu</button><ul id="menu"><li>A menu item that collapses behind its button</li></ul>
+        <div class="card"><p class="desc">A waxy salad potato with a creamy yellow flesh, ready in about twelve weeks.</p><p class="price">2.99 a kilo</p></div></main></html>`);
+    const { narrowWalk } = require('./narrow');
+    const walk = await narrowWalk(page);
+    assert.deepEqual(walk.places.map((p) => p.kind + ' ' + p.selector), ['hidden #lost', 'overlap body > main > div > p:nth-of-type(2)'], 'not what a button shows');
+    assert.match(walk.places[1].picture, /^data:image\/jpeg;base64,/);
+    assert.deepEqual(page.viewport(), { width: 1280, height: 800 });
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');
