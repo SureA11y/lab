@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "surea11y – Accessibility Checker",
+    "description": "The extension's name, in the store and the browser."
+  },
+  "extDescription": {
+    "message": "Check pages against WCAG 2.2 and EN 301 549, see each problem highlighted on the page, and export a report.",
+    "description": "The store's short description: at most 132 characters."
+  },
+  "extActionTitle": {
+    "message": "surea11y – Accessibility Checker",
+    "description": "The toolbar button's tooltip."
+  },
+  "cmdRunScan": {
+    "message": "Scan the page you are on for accessibility problems",
+    "description": "The keyboard shortcut's description in the browser's shortcut settings."
+  }
+}

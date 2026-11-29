@@ -78,3 +78,32 @@ describe('the extension, for the stores', () => {
         assert.match(fs.readFileSync(path.join(DIR, 'background.js'), 'utf8'), /importScripts\([^)]*'page-actions\.js'/);
     });
 });
+
+describe('store: the name and description in each language', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const LOCALES = path.join(__dirname, '_locales');
+    const KEYS = ['extName', 'extDescription', 'extActionTitle', 'cmdRunScan'];
+    const langs = fs.readdirSync(LOCALES).sort();
+
+    test('English is the default, and every language the interface offers has its messages', () => {
+        assert.deepEqual(langs, ['de', 'en', 'es', 'fr', 'ja']);
+        for (const file of ['manifest.json', 'manifest.chrome.json', 'manifest.firefox.json']) {
+            const m = JSON.parse(fs.readFileSync(path.join(__dirname, file), 'utf8'));
+            assert.equal(m.default_locale, 'en', file);
+            assert.equal(m.name, '__MSG_extName__', file);
+            assert.equal(m.description, '__MSG_extDescription__', file);
+        }
+    });
+
+    for (const lang of ['de', 'en', 'es', 'fr', 'ja']) {
+        test(`${lang}: each message, within the stores' limits`, () => {
+            const msgs = JSON.parse(fs.readFileSync(path.join(LOCALES, lang, 'messages.json'), 'utf8'));
+            assert.deepEqual(Object.keys(msgs).sort(), [...KEYS].sort());
+            for (const k of KEYS) assert.ok(String(msgs[k].message || '').trim(), `${lang} ${k}`);
+            // The Chrome Web Store's limits: a name of 75 characters, a description of 132.
+            assert.ok([...msgs.extName.message].length <= 75, `${lang} name`);
+            assert.ok([...msgs.extDescription.message].length <= 132, `${lang} description: ${[...msgs.extDescription.message].length}`);
+        });
+    }
+});

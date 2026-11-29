@@ -23,16 +23,16 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 
 ## The listing
 
-**Name** (as in the manifests): surea11y – Accessibility Checker
+**Name** (the manifests' `__MSG_extName__`, from `extension/_locales`): surea11y – Accessibility Checker
 
-**Summary** (132 characters at most):
+**Summary** (132 characters at most; also the manifests' description, `__MSG_extDescription__`):
 
 > Check pages against WCAG 2.2 and EN 301 549, see each problem highlighted on the page, and export a report.
 
 **Category:** Developer Tools
 
-**Language:** English (the extension is also in German, Spanish, French and
-Japanese; a listing in those languages is still to write)
+**Language:** English. The listing in German, Spanish, French and Japanese,
+the extension's other languages, is in [listing-translations.md](listing-translations.md).
 
 **Description:**
 

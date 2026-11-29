@@ -1,8 +1,9 @@
 {
     "manifest_version": 3,
-    "name": "surea11y – Accessibility Checker",
+    "name": "__MSG_extName__",
     "version": "0.1.0",
-    "description": "Check a page for accessibility problems against WCAG 2.2 and EN 301 549, see each finding with the element it is on, and keep the pages you scan as a session.",
+    "default_locale": "en",
+    "description": "__MSG_extDescription__",
     "permissions": [
         "storage",
         "scripting",
@@ -39,7 +40,7 @@
                 "default": "Ctrl+Shift+X",
                 "mac": "Command+Shift+X"
             },
-            "description": "Run accessibility scan in the current inspected page"
+            "description": "__MSG_cmdRunScan__"
         }
     }
 }
