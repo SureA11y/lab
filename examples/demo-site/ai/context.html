@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Help - Demo Shop</title><link rel="stylesheet" href="../style.css"></head>
+<!-- The AI answers demo, phase 2 group 3: 3.2.1 on focus and 3.2.2 on input.
+     Each control has a known answer, in expected.json beside this page. -->
+<body>
+<header><p><strong>Demo Shop</strong></p><nav aria-label="Main"><a href="../index.html">Home</a> <a href="../products.html">Products</a></nav></header>
+<main>
+  <h1>Help</h1>
+  <p><a id="chat" href="chat.html" onfocus="window.open('chat.html', 'chat')">Chat with us</a></p>
+  <form action="#" onsubmit="return false">
+    <p><label for="order">Order number</label> <input id="order" onfocus="document.getElementById('email').focus()"></p>
+    <p><label for="email">Email</label> <input id="email" type="email"></p>
+    <p><label for="hint-field">Postcode</label> <input id="hint-field" onfocus="document.getElementById('hint').hidden = false"> <span id="hint" hidden>For example, SW1A 1AA</span></p>
+  </form>
+  <p><label for="lang">Language</label> <select id="lang" onchange="location.href = this.value"><option value="help.html">English</option><option value="hilfe.html">Deutsch</option></select></p>
+  <p>Choosing a country opens its own help page.</p>
+  <p><label for="country">Country</label> <select id="country" onchange="location.href = this.value"><option value="uk.html">United Kingdom</option><option value="ie.html">Ireland</option></select></p>
+</main>
+<footer><p>Demo Shop is a made-up shop for surea11y-lab's examples.</p></footer>
+</body>
+</html>

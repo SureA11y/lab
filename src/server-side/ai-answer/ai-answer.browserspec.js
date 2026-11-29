@@ -293,6 +293,23 @@ test('the hover walk measures content on hover: dismissable, hoverable, persiste
     await page.close();
 });
 
+test('the context walk sees a change of context on focus and on input, stops navigation, and opens no window', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<html lang="en"><title>x</title><main>
+        <a id="w" href="https://shop.test/chat" onfocus="window.open('https://shop.test/chat')">Chat</a>
+        <input id="a" aria-label="A" onfocus="document.getElementById('b').focus()"><input id="b" aria-label="B">
+        <select id="s" aria-label="Language" onchange="location.href='https://shop.test/de'"><option>en</option><option>de</option></select>
+        <input type="checkbox" id="c" aria-label="Quiet"></main></html>`);
+    const { contextWalk } = require('./context-walk');
+    const focus = await contextWalk(page, { mode: 'focus', settleMs: 150 });
+    assert.deepEqual(focus.events.map((e) => [e.selector, e.changes[0].split(' ').slice(0, 2).join(' ')]), [['#w', 'opened a'], ['#a', 'focus moved']]);
+    const input = await contextWalk(page, { mode: 'input', settleMs: 150 });
+    assert.deepEqual(input.events.map((e) => [e.selector, e.wouldLeave]), [['#s', ['https://shop.test/de']]]);
+    assert.equal(await page.$eval('#s', (el) => el.selectedIndex), 0, 'its value put back');
+    assert.equal((await browser.pages()).length >= 1 && page.url(), 'about:blank', 'the page stayed');
+    await page.close();
+});
+
 test('an image question says what the picture shows: blank, one colour, or not readable', async () => {
     const SPACER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     const RED = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>');

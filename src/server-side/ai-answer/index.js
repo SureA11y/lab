@@ -18,8 +18,9 @@ const { loadLessons, lessonsFor, lessonsPrompt } = require('./lessons');
 const { allowedSitesOf, siteAllowed, picturesAllowed, formHostAllowed, maskingOn, previewForced, maskDeep, withoutPictures } = require('./outgoing');
 const { walkFocus, walkFactsFor } = require('./focus-walk');
 const { openWalk } = require('./open-walk');
-const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces } = require('./raise');
+const { RAISE, raiseCriteriaOf, entryOf: raiseEntryOf, findCandidates, statusOf: raiseStatusOf, readPageFacts, comparePages, MAX_PAGES_KEPT, hoverPlaces, contextPlaces } = require('./raise');
 const { hoverWalk } = require('./hover-walk');
+const { contextWalk } = require('./context-walk');
 const { withRuntimeKey } = require('./runtime-key');
 
 const DEFAULTS = { maxCalls: 10, seconds: 60, minConfidence: 0.6 };
@@ -388,13 +389,15 @@ async function answerCantTells({ page, canonical, options = {}, shared = {}, pro
                     // question may go out, with its own check that the page
                     // was put back, as for the other walks.
                     if (!allowed || (!preview && !model)) { places = []; } else {
-                        const beforeHover = await fingerprint(page);
-                        if (!beforeActs) beforeActs = beforeHover;
-                        const walked = await hoverWalk(page);
-                        const changed = viewChanges(beforeHover, await fingerprint(page));
-                        summary.raised.hoverWalk = { tried: walked.tried, shown: walked.triggers.length, ...(changed && changed.length ? { leftChanged: changed } : {}) };
-                        if (changed && changed.length) log('warning', `Hovering the page's tooltips left it changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
-                        places = hoverPlaces(walked);
+                        const beforeWalk3 = await fingerprint(page);
+                        if (!beforeActs) beforeActs = beforeWalk3;
+                        const how = RAISE[sc].acts;
+                        const walked = how === 'hover' ? await hoverWalk(page) : await contextWalk(page, { mode: how });
+                        const changed = viewChanges(beforeWalk3, await fingerprint(page));
+                        const name = how === 'hover' ? 'hoverWalk' : how === 'focus' ? 'focusContextWalk' : 'inputContextWalk';
+                        summary.raised[name] = { tried: walked.tried, found: (walked.triggers || walked.events || []).length, ...(changed && changed.length ? { leftChanged: changed } : {}) };
+                        if (changed && changed.length) log('warning', `The ${how} walk for ${sc} left the page changed (${changed.join(', ')}): what was seen is kept, but the next steps may meet a different page`);
+                        places = how === 'hover' ? hoverPlaces(walked) : contextPlaces(walked);
                     }
                 } else places = RAISE[sc].pages ? comparePages(sc, facts, earlier) : await findCandidates(page, sc);
                 summary.raised.places += places.length;

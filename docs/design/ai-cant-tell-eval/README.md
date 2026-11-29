@@ -1450,3 +1450,25 @@ tooltips and europa.eu's 6; all 25 passed the three measurements**, so
 nothing was raised. Shoelace's tooltips were not seen: their text is
 slotted into nested shadow roots, which the walk's "what appeared" does not
 read (a known gap). 1.4.13 has no real failing case yet.
+
+**3.2.1 on focus and 3.2.2 on input** (`raise: ["3.2.1", "3.2.2"]`, in
+`"measure"`), with a second walk, `context-walk.js`: on focus, it Tabs
+from the top and at each stop sees whether a window opened (`window.open`
+is caught, nothing opens), a navigation started (stopped at the request),
+focus moved elsewhere (the first element focused after Tab, compared with
+where focus ends), a dialog appeared or the title changed; on input, it
+changes each select, checkbox and radio button (its value, then `input` and
+`change`), sees the same, and puts the value back. Requests that could
+change data are stopped. Its in-page functions hold their own helpers (no
+code built from text: a page's content security policy may forbid it).
+
+Built with the demo's context page, which found two bugs in the walk: the
+stop was the last element focused, so a field that sends focus to the next
+one looked like that next one (now the first element focused after Tab);
+and a field named by `<label for>` had no name, so the AI's quote of its
+label could not be found in the place's text (now its label is read). The
+demo: a link that opens a chat window on focus and a field that moves focus
+away (raise), a language menu that loads a page on change with no warning
+(raise), a country menu that does the same and says so before (not), a
+field that shows a hint on focus (not picked: no change of context).
+**197 of 197.**

@@ -354,6 +354,14 @@ whether it stays (persistent), and whether it covers other content; then
 it moves the pointer away and gives focus back, checked as the walks are.
 Content that passes all three is not asked about; the AI judges the rest
 and its exceptions (content that covers nothing need not be dismissable).
+**3.2.1 on focus** and **3.2.2 on input:** the *context walk* Tabs through
+the page (only Tab) and, at each stop, sees whether focusing it opened a
+window (caught: nothing opens), started a navigation (stopped: the page
+stays), moved focus elsewhere, or showed a dialog; then changes each
+select, checkbox and radio button as a user would and sees the same, and
+puts its value back. Every request that could change data is stopped, as in
+the open walk. The AI judges whether what happened is a change of context,
+and for 3.2.2 whether the user was told before.
 
 The AI only flags: "no problem" from it raises nothing and passes no
 criterion; a criterion stays yours to pass. Every place asked is kept in the

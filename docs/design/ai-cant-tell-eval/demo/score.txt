@@ -189,6 +189,13 @@ hover.html    raise-content-on-hover-focus              #bad-tip                
 hover.html    raise-content-on-hover-focus              #free-tip                           pass     pass                    agrees
 hover.html    p-as-heading                              html > body > header > p            pass     pass                    agrees
 hover.html    page-title-patterns                       html > head > title                 pass     pass                    agrees
+context.html  raise-on-focus                            #chat                               fail     fail                    agrees
+context.html  raise-on-focus                            #order                              fail     fail                    agrees
+context.html  raise-on-input                            #lang                               fail     fail                    agrees
+context.html  raise-on-input                            #country                            pass     pass                    agrees
+context.html  p-as-heading                              html > body > header > p            pass     pass                    agrees
+context.html  page-title-patterns                       html > head > title                 pass     pass                    agrees
+context.html  focus-not-removed-by-script               #order                              fail     fail                    agrees
 
-190 questions: 190 answered by the AI, 190 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
+197 questions: 197 answered by the AI, 197 agree, 0 AI pass where it should fail, 0 AI fail where it should pass, 0 left open, 0 not asked.
 

@@ -1330,6 +1330,55 @@
       "target": "html > head > title",
       "expected": "pass",
       "why": "\"Delivery - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "raise-on-focus",
+      "target": "#chat",
+      "expected": "fail",
+      "why": "Focusing the link opens a chat window: a change of context on focus."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "raise-on-focus",
+      "target": "#order",
+      "expected": "fail",
+      "why": "Focusing Order number moves focus to Email: a change of context on focus, and the field cannot be filled."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "raise-on-input",
+      "target": "#lang",
+      "expected": "fail",
+      "why": "Choosing another language loads another page at once, and nothing before the menu says so."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "raise-on-input",
+      "target": "#country",
+      "expected": "pass",
+      "why": "Choosing a country loads its page, and the text before the menu says it will: advised, as 3.2.2 allows."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "p-as-heading",
+      "target": "html > body > header > p",
+      "expected": "pass",
+      "why": "\"Demo Shop\" in bold in the header is the shop's name, not a section title."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "page-title-patterns",
+      "target": "html > head > title",
+      "expected": "pass",
+      "why": "\"Help - Demo Shop\" says what the page is."
+    },
+    {
+      "page": "ai/context.html",
+      "check": "focus-not-removed-by-script",
+      "target": "#order",
+      "expected": "fail",
+      "why": "Its focus handler moves focus to the Email field: a keyboard user can never type in it."
     }
   ]
 }

@@ -18,7 +18,7 @@
 /** The first group, in the order the user chose (2026-11-28): built so far. */
 const GROUP_READING = ['3.1.2', '1.3.3', '3.3.2', '1.3.1'];
 /** Group 3: criteria judged from a measurement that acts on the page. */
-const GROUP_MEASURE = ['1.4.13'];
+const GROUP_MEASURE = ['1.4.13', '3.2.1', '3.2.2'];
 /** Group 2: criteria judged by comparing a run's pages. */
 const GROUP_PAGES = ['3.2.3', '3.2.4', '2.4.5', '3.2.6'];
 /** The most earlier pages a run keeps facts of, to compare with. */
@@ -152,13 +152,41 @@ const RAISE = Object.freeze({
         sc: '1.4.13',
         title: 'Content on hover or focus',
         tier: 0,
-        acts: true,
+        acts: 'hover',
         evidence: ['element', 'context', 'reported'],
         question: "WCAG 1.4.13 (AA): hovering or focusing this element shows more content (`reported.how`: hover or focus; `reported.content`: what appeared, its text and whether it covers other content, `coversOther`). The lab measured: `escapeHides` (Escape hid it without moving the pointer or focus), `hoverable` (the pointer could move onto it and it stayed; only for content shown on hover), `persistent` (it stayed for 1.5 seconds with the pointer or focus still there). 1.4.13 asks that such content can be dismissed without moving the pointer or focus (unless it shows an input error or covers nothing), that the pointer can move over it without it disappearing (content shown on hover), and that it stays until the user dismisses it, moves away or it is no longer valid. Answer \"fail\" when a measurement it needs failed and no exception applies; then quote the element's name, or the content's text, in \"quote\". Answer \"pass\" when the failed measurement is excepted (the content covers nothing, so it need not be dismissable; it is the browser's own tooltip from a title; it is an error message), or the content is not additional content (a menu opened by a click). \"unsure\" when you cannot tell.",
         howToCheck: {
             steps: ['Hover and focus the element and see what appears.', 'Press Escape without moving: does it go? Move the pointer onto it: does it stay? Wait: does it stay?'],
             passWhen: 'The content is dismissable, hoverable and persistent, or an exception applies.',
             failWhen: 'Content on hover or focus cannot be dismissed, disappears when the pointer moves onto it, or vanishes by itself (WCAG 1.4.13, F95).',
+        },
+    }),
+    '3.2.1': Object.freeze({
+        check: 'raise-on-focus',
+        sc: '3.2.1',
+        title: 'On focus',
+        tier: 0,
+        acts: 'focus',
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.2.1 (A): when this element received focus (by Tab, nothing else pressed), the page did something (`reported.changes`: a new window opened, a dialog appeared, focus moved to another element, the title changed; `reported.wouldLeave`: a navigation the lab stopped). Is that a change of context on focus (a new window, a new page, focus moved, content that changes the meaning of the page), which 3.2.1 does not allow? Answer \"fail\" when receiving focus alone changed the context; then quote the element's name in \"quote\". Answer \"pass\" when what happened is not a change of context (a hint shown next to the field, a menu that opens and keeps focus where it was, a skip link's target), or it came from the page's own script loading, not from focus. \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Tab to each control without pressing anything else.', 'Check nothing opens a window, moves focus, loads a page or changes the page around it.'],
+            passWhen: 'Focusing a control never changes the context.',
+            failWhen: 'Focus alone opens a window, moves focus, submits or loads a page (WCAG 3.2.1, F52, F55).',
+        },
+    }),
+    '3.2.2': Object.freeze({
+        check: 'raise-on-input',
+        sc: '3.2.2',
+        title: 'On input',
+        tier: 0,
+        acts: 'input',
+        evidence: ['element', 'context', 'reported'],
+        question: "WCAG 3.2.2 (A): changing this control's setting (the lab chose another option, or ticked or unticked it, as a user would) made the page do something (`reported.changes`: a new window, a dialog, focus moved, the title changed; `reported.wouldLeave`: a navigation or a request the lab stopped). Is that a change of context on input that the user was not told about before using the control, which 3.2.2 does not allow? Answer \"fail\" when changing the setting alone loads a page, submits a form, opens a window or moves focus, and nothing before the control says it will; then quote the control's name in \"quote\". Answer \"pass\" when the text before or in the control advises it (\"choosing a country opens its page\"), or what happened is not a change of context (content updated in place below it). \"unsure\" when you cannot tell.",
+        howToCheck: {
+            steps: ['Change each select, checkbox and radio button.', 'Check nothing loads a page, submits, opens a window or moves focus, unless the user was told before.'],
+            passWhen: 'Changing a setting does not change the context, or the user is advised beforehand.',
+            failWhen: 'Changing a setting changes the context without warning (WCAG 3.2.2, F36, F37).',
         },
     }),
 });
@@ -671,6 +699,16 @@ function hoverPlaces(walk, max = MAX_CANDIDATES) {
     return out;
 }
 
+/** 3.2.1's and 3.2.2's places, from the context walk: every action that changed something. */
+function contextPlaces(walk, max = MAX_CANDIDATES) {
+    return ((walk && walk.events) || []).slice(0, max).map((e) => ({
+        selector: e.selector,
+        html: '',
+        text: e.name,
+        facts: { name: e.name, kind: e.kind, changes: e.changes, ...(e.wouldLeave ? { wouldLeave: e.wouldLeave } : {}) },
+    }));
+}
+
 const FINDERS = { '3.1.2': languageOfPartsInPage, '1.3.3': sensoryCharacteristicsInPage, '3.3.2': formatInstructionsInPage, '1.3.1': visualStructureInPage, '2.4.5': multipleWaysInPage };
 
 /** The places a criterion's finder picks on the page; [] when it cannot run. */
@@ -700,4 +738,4 @@ function statusOf(ai, text) {
     return q.length >= 2 && squash(text).includes(q) ? 'raised' : 'quote-not-found';
 }
 
-module.exports = { GROUP_MEASURE, hoverPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
+module.exports = { GROUP_MEASURE, hoverPlaces, contextPlaces, GROUP_PAGES, MAX_PAGES_KEPT, readPageFacts, comparePages, pageFactsInPage, RAISE, GROUP_READING, MAX_CANDIDATES, raiseCriteriaOf, entryOf, findCandidates, statusOf, languageOfPartsInPage, sensoryCharacteristicsInPage, formatInstructionsInPage, visualStructureInPage, multipleWaysInPage };
