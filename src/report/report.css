@@ -2747,6 +2747,46 @@ a.engine-brand {
     font-size: var(--fs-sm);
 }
 
+/* "Contents": the button that opens the list on a narrow screen; the
+   sidebar of a wide one needs none. */
+.report-toc__summary {
+    display: none;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: 0 .9rem;
+    border-radius: var(--radius-card);
+    font-family: var(--font-ui);
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    list-style: none;
+}
+
+.report-toc__summary::-webkit-details-marker {
+    display: none;
+}
+
+.report-toc__summary::after {
+    content: "";
+    width: .5rem;
+    height: .5rem;
+    margin-left: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.report-toc__details[open] > .report-toc__summary::after {
+    transform: rotate(-135deg) translate(-2px, 0);
+}
+
+.report-toc__summary:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: -2px;
+}
+
 .report-toc__list,
 .report-toc__list ol {
     list-style: none;
@@ -2844,15 +2884,33 @@ a.engine-brand {
         overflow-wrap: anywhere;
     }
 
+    /* The contents as a "Contents" button that stays at the top of the
+       screen and opens the list over the report. */
     .report-toc {
-        position: relative;
-        top: 0;
-        margin-top: 10px;
+        position: sticky;
+        top: 8px;
+        z-index: 20;
+        margin-top: 0;
+        max-width: none;
     }
 
     .report-toc__inner {
         position: static;
-        max-height: 220px;
+        max-height: none;
+        padding: 0;
+        background: color-mix(in srgb, var(--card) 88%, transparent);
+        -webkit-backdrop-filter: saturate(1.4) blur(12px);
+        backdrop-filter: saturate(1.4) blur(12px);
+    }
+
+    .report-toc__summary {
+        display: flex;
+    }
+
+    .report-toc__details[open] .report-toc__nav {
+        max-height: 60vh;
+        overflow: auto;
+        padding: 0 .75rem .75rem;
     }
 }
 
@@ -3707,4 +3765,11 @@ a.engine-brand {
     border: 1px solid var(--warn);
     border-radius: var(--radius-md);
     background: var(--warn-soft);
+}
+
+/* At phone width the margins around the report give their room to it: the
+   cards keep their own padding, and nothing else adds to it. */
+@media (max-width: 600px) {
+    body { padding: .5rem; }
+    .page { padding: .5rem 0 1.5rem; }
 }

@@ -706,8 +706,26 @@ function initReportToc(options = {}) {
     const rootOl = document.createElement('ol');
     rootOl.className = listClass;
     nav.appendChild(rootOl);
-    inner.appendChild(nav);
+
+    // On a narrow screen the contents are a "Contents" button that stays at
+    // the top and opens the list; on a wide one, a sidebar always open (its
+    // summary hidden). A link chosen on a narrow screen closes the list.
+    const details = document.createElement('details');
+    details.className = 'report-toc__details';
+    const summary = document.createElement('summary');
+    summary.className = 'report-toc__summary';
+    summary.textContent = 'Contents';
+    details.append(summary, nav);
+    inner.appendChild(details);
     container.appendChild(inner);
+
+    const wide = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 961px)') : null;
+    const fitToWidth = () => { details.open = !wide || wide.matches; };
+    fitToWidth();
+    wide?.addEventListener?.('change', fitToWidth);
+    nav.addEventListener('click', (event) => {
+        if (event.target.closest('a') && wide && !wide.matches) details.open = false;
+    });
 
     const stack = [{ level: minLevel - 1, list: rootOl }];
     const links = [];
