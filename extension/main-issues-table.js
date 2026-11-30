@@ -103,14 +103,16 @@
     // Confirm the outcome on the button itself: the dialog is modal, so it
     // covers whatever status line the panel would otherwise use.
     function flashButtonResult(btn, ok, okLabel, failLabel) {
-        if (btn.dataset.restoreLabel == null) btn.dataset.restoreLabel = btn.textContent;
-        btn.textContent = ok ? okLabel : failLabel;
+        // A button with an icon keeps it: only its words change.
+        const label = btn.querySelector('span') || btn;
+        if (btn.dataset.restoreLabel == null) btn.dataset.restoreLabel = label.textContent;
+        label.textContent = ok ? okLabel : failLabel;
         btn.classList.toggle('is-ok', ok);
         btn.classList.toggle('is-failed', !ok);
 
         clearTimeout(Number(btn.dataset.restoreTimer));
         btn.dataset.restoreTimer = String(setTimeout(() => {
-            btn.textContent = btn.dataset.restoreLabel;
+            label.textContent = btn.dataset.restoreLabel;
             btn.classList.remove('is-ok', 'is-failed');
         }, 1400));
     }
@@ -834,61 +836,77 @@
 
         return (shared ? buildHowToCheckHtml(shared, { lang: ordered[0].lang, forAll: true }) : '') + ordered
             .map((n, nodeIndex) => {
+                const name = instanceLabel + ' ' + (nodeIndex + 1);
                 const selector = Array.isArray(n.target) ? n.target.join(', ') : '';
                 const rawHtml = (n.html || '').replace(/\s+/g, ' ').trim();
                 const shortHtml = rawHtml.length > 250 ? rawHtml.slice(0, 247) + '…' : rawHtml;
                 const failure = (n.failureSummary || '').trim();
-
-                const urls = [...new Set((Array.isArray(n.urls) ? n.urls : []))]
-                    .map(url => `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`)
-                    .join(', ');
+                const tag = elementTagOf(rawHtml);
                 const hostsAttr = Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
                     ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
                     : '';
 
-                const selectorPart = selector
-                    ? '<div class="example-node-header">' +
-                    '<h3>' + instanceLabel + ' ' + (nodeIndex + 1) +
-                    (urls ? ' <span class="node-urls">' + escapeHtml(t('URLs:')) + ' ' + urls + '</span>' : '') +
+                // Which element: its number (the page's badge), its tag, and
+                // what can be done with it.
+                const actions = selector
+                    ? '<div class="el-actions">' +
+                      '<button type="button" class="occ-hl-btn el-btn el-btn-primary" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                      ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name })) + '">' + ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>' +
+                      (canInspectElements()
+                          ? '<button type="button" class="inspect-selector-btn el-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                            ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + ICON_INSPECT + '<span>' + escapeHtml(t('Inspect')) + '</span></button>'
+                          : '') +
+                      '</div>'
+                    : '';
+                const header = '<div class="example-node-header el-head">' +
+                    '<h3 class="el-title"><span class="el-num" aria-hidden="true">' + (nodeIndex + 1) + '</span>' +
+                    '<span class="el-name visually-hidden">' + escapeHtml(name) + '</span>' +
+                    (tag ? '<code class="el-tag" translate="no">&lt;' + escapeHtml(tag) + '&gt;</code>' : '') +
                     (n.lean ? ' ' + leanBadgeHtml(reviewGroupOfNode(n)) : '') +
-                    '</h3>' +
-                    '<div class="node-selector-row">' +
-                    '<code class="node-selector">' + escapeHtml(selector) + '</code>' +
-                    '<span class="node-selector-actions">' +
-                    // This element alone on the page, named and numbered.
-                    '<button type="button" class="occ-hl-btn" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
-                    ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name: instanceLabel + ' ' + (nodeIndex + 1) })) + '">' + escapeHtml(t('Highlight')) + '</button>' +
-                    '<button type="button" class="copy-selector-btn" data-selector="' + escapeAttr(selector) + '">' + escapeHtml(t('Copy selector')) + '</button>' +
-                    (canInspectElements()
-                        ? '<button type="button" class="inspect-selector-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
-                        ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + escapeHtml(t('Inspect')) + '</button>'
-                        : '') +
-                    '</span>' +
-                    '</div>' +
-                    '</div>'
-                    : '<div class="example-node-header"><h3>' + instanceLabel + ' ' + (nodeIndex + 1) + '</h3><code class="node-selector">' + escapeHtml(t('(no target selector)')) + '</code></div>';
+                    '</h3>' + actions + '</div>';
 
-                const htmlPart = shortHtml
-                    ? '<div class="example-node-code"><code>' + escapeHtml(shortHtml) + '</code></div>'
-                    : '';
-
+                // What is wrong, and what to do about it, first.
                 const failurePart = failure
-                    ? '<div class="node-detail node-failure"' + langAttr(n.lang) + '>' + convertIndentedBlockToHtml(escapeAngleBrackets(failure)) + '</div>'
+                    ? '<div class="node-detail node-failure el-lead"' + langAttr(n.lang) + '>' + convertIndentedBlockToHtml(escapeAngleBrackets(failure)) + '</div>'
                     : '';
+
+                // Where it is: its selector and markup, beside its picture.
+                const selectorRow = selector
+                    ? '<div class="node-selector-row">' +
+                      '<code class="node-selector" translate="no">' + escapeHtml(selector) + '</code>' +
+                      '<span class="node-selector-actions">' +
+                      '<button type="button" class="copy-selector-btn el-btn el-btn-quiet" data-selector="' + escapeAttr(selector) + '">' + escapeHtml(t('Copy selector')) + '</button>' +
+                      '</span></div>'
+                    : '<div class="node-selector-row"><code class="node-selector">' + escapeHtml(t('(no target selector)')) + '</code></div>';
+                const htmlPart = shortHtml
+                    ? '<div class="example-node-code"><code translate="no">' + escapeHtml(shortHtml) + '</code></div>'
+                    : '';
+                const picture = buildElementScreenshotHtml(n, name);
+                const where = '<div class="el-where' + (picture ? ' has-picture' : '') + '">' +
+                    '<div class="el-where-code"><p class="el-label">' + escapeHtml(t('Element')) + '</p>' + selectorRow + htmlPart + '</div>' +
+                    picture + '</div>';
 
                 const sourceAtomicRules = normalizeStringListUnique(n?.sourceAtomicRules);
                 const sourceAtomicFromContrib = normalizeStringListUnique(
                     (Array.isArray(n?.sourceContributors) ? n.sourceContributors : []).map((c) => c?.testId)
                 );
                 const resolvedAtomicRules = sourceAtomicRules.length ? sourceAtomicRules : sourceAtomicFromContrib;
-                const sourceLine = resolvedAtomicRules.length
-                    ? '<div class="node-detail node-check"><strong>' + escapeHtml(resolvedAtomicRules.length === 1 ? t('Check:') : t('Checks:')) + '</strong> <code>' +
-                    escapeHtml(resolvedAtomicRules.join(', ')) +
-                    '</code></div>'
-                    : '';
+                const urls = [...new Set((Array.isArray(n.urls) ? n.urls : []))];
+                // The check that flagged it, and the page it is on, last.
+                const meta = [
+                    resolvedAtomicRules.length
+                        ? '<span class="node-check">' + escapeHtml(resolvedAtomicRules.length === 1 ? t('Check:') : t('Checks:')) + ' <code translate="no">' + escapeHtml(resolvedAtomicRules.join(', ')) + '</code></span>'
+                        : '',
+                    urls.length
+                        ? '<span class="node-urls">' + escapeHtml(t('Page:')) + ' ' + urls.map((url) => '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(url) + '</a>').join(', ') + '</span>'
+                        : ''
+                ].filter(Boolean).join('');
 
-                const picture = buildElementScreenshotHtml(n, instanceLabel + ' ' + (nodeIndex + 1));
-                return '<div class="example-node" data-occ="' + nodeIndex + '"' + (paged && nodeIndex > 0 ? ' hidden' : '') + '>' + selectorPart + htmlPart + picture + failurePart + buildOccurrenceDetailsHtml(n) + buildOccurrenceGuidanceHtml(n, { stepsShown: !!shared }) + sourceLine + '</div>';
+                return '<div class="example-node el-view" data-occ="' + nodeIndex + '"' + (paged && nodeIndex > 0 ? ' hidden' : '') + '>' +
+                    header + failurePart + buildOccurrenceGuidanceHtml(n, { stepsShown: !!shared }) + where +
+                    buildOccurrenceDetailsHtml(n) +
+                    (meta ? '<div class="el-meta">' + meta + '</div>' : '') +
+                    '</div>';
             })
             .join('');
     }
@@ -940,6 +958,8 @@
 
     // The button that opens a card's elements below it, in place of a
     // dialog: the card stays where it was, its elements beside the page.
+    const ICON_TARGET = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+    const ICON_INSPECT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h10v4M4 4v14h6"/><path d="M13 13l8 3-3.5 1.5L16 21z"/></svg>';
     const CHEVRON = '<svg class="occ-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
     function occToggleHtml(panelId, ariaLabel) {
         return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '">' +

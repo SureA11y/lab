@@ -410,7 +410,6 @@
   "Too few scans": "Zu wenige Scans",
   "unknown": "unbekannt",
   "Untitled scan": "Unbenannter Scan",
-  "URLs:": "URLs:",
   "Use the arrow keys to read each scan, and Enter to open it.": "Mit den Pfeiltasten lesen Sie jeden Scan, mit der Eingabetaste öffnen Sie ihn.",
   "Use the arrow keys to read each scan.": "Mit den Pfeiltasten lesen Sie jeden Scan.",
   "View": "Anzeigen",
@@ -441,5 +440,6 @@
   "Previous element": "Vorheriges Element",
   "Show as list": "Als Liste zeigen",
   "Show one at a time": "Einzeln zeigen",
-  "This element has no selector to find it on the page by.": "Dieses Element hat keinen Selektor, über den es sich auf der Seite finden lässt."
+  "This element has no selector to find it on the page by.": "Dieses Element hat keinen Selektor, über den es sich auf der Seite finden lässt.",
+  "Page:": "Seite:"
 }
