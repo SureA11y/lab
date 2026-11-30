@@ -966,19 +966,22 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 const call = msg.layer === 'pinned'
                     ? HL.showPinned(msg.clear ? [] : targets, msg.options || {})
                     : (msg.clear ? HL.clear() : HL.show(targets, msg.options || {}));
+                // What the page could show (page-highlight.js), for the panel.
+                let result = null;
                 if (api.scripting && typeof api.scripting.executeScript === 'function') {
-                    await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });
+                    const res = await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });
+                    result = res && res[0] ? res[0].result : null;
                 } else if (api.tabs && typeof api.tabs.executeScript === 'function') {
                     // Firefox: the highlight's own function's source, its data as JSON.
-                    await new Promise((resolve, reject) => {
-                        api.tabs.executeScript(tabId, { code: call.code }, () => {
+                    result = await new Promise((resolve, reject) => {
+                        api.tabs.executeScript(tabId, { code: call.code }, (res) => {
                             const err = api.runtime && api.runtime.lastError;
                             if (err) reject(new Error(err.message || String(err)));
-                            else resolve();
+                            else resolve(Array.isArray(res) ? res[0] : null);
                         });
                     });
                 }
-                sendResponse({ ok: true });
+                sendResponse({ ok: true, result });
                 return;
             }
 
