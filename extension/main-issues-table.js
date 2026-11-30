@@ -850,11 +850,8 @@
                 // what can be done with it.
                 const actions = selector
                     ? '<div class="el-actions">' +
-                      '<button type="button" class="occ-hl-btn el-btn el-btn-primary" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                      '<button type="button" class="occ-hl-btn el-btn el-btn-primary" aria-pressed="false" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
                       ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name })) + '">' + ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>' +
-                      // Kept highlighted on the page, this element alone.
-                      '<button type="button" class="el-pin-btn el-btn" data-occ="' + nodeIndex + '" aria-pressed="false"' +
-                      ' aria-label="' + escapeAttr(t('Keep highlighted on the page: {name}', { name })) + '" title="' + escapeAttr(t('Keep highlighted on the page')) + '">' + ICON_PIN + '<span>' + escapeHtml(t('Pin')) + '</span></button>' +
                       (canInspectElements()
                           ? '<button type="button" class="inspect-selector-btn el-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
                             ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + ICON_INSPECT + '<span>' + escapeHtml(t('Inspect')) + '</span></button>'
@@ -963,7 +960,6 @@
     // dialog: the card stays where it was, its elements beside the page.
     const ICON_TARGET = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
     const ICON_INSPECT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h10v4M4 4v14h6"/><path d="M13 13l8 3-3.5 1.5L16 21z"/></svg>';
-    const ICON_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg>';
     const CHEVRON = '<svg class="occ-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
     function occToggleHtml(panelId, ariaLabel) {
         return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '">' +

@@ -674,11 +674,13 @@ The first public release.
   Highlight all keeps every finding shown there. Details opens a card's
   elements below it, one at a time with a pager (hovering an open card
   highlights nothing, so its elements do not stay lit while it is read):
-  each has Highlight (that element alone on the page, named, the others
-  faded), Pin (keeps it highlighted), Copy selector and, in its DevTools
-  panel, Inspect, which selects it in the Elements panel. J and K move
-  between findings, L shows one on the page, the arrow keys step through
-  an open card's elements, and P pins the one shown. The extension speaks
+  each has Highlight, turned on and off (that element alone on the page,
+  named, the others faded, until the card moves on: another element or
+  finding, the card closed, another view, filter or scan), Copy selector
+  and, in its DevTools panel, Inspect, which selects it in the Elements
+  panel. J and K move between findings, L shows one on the page, the
+  arrow keys step through an open card's elements, and P highlights the
+  one shown, or stops. The extension speaks
   English, German, Spanish, French or Japanese: its interface follows the
   browser's language, and its findings follow the interface, or each the
   language chosen in Settings (kept across browser restarts). An exported
