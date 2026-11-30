@@ -1,8 +1,10 @@
 'use strict';
 
 /**
- * Highlights a finding's elements in the page scanned: an outline over each
- * one, a label on the first, kept in place as the page scrolls. The overlay
+ * Highlights a finding's elements in the page scanned: a ring around each
+ * one, numbered as the finding's card lists them, kept in place as the page
+ * scrolls. One element shown on its own (opts.solo) is named in a label,
+ * the finding's others faded. The overlay
  * lives in a shadow root of its own, so the page's styles cannot reach it,
  * takes no pointer events, and is removed when the highlight is cleared.
  *
@@ -14,8 +16,9 @@
  *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.show(targets, { label, tone, scroll }))
  *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.clear())
  *
- * A target is { s: selector, h: [shadow host selectors, outermost first] },
- * and may carry its own tone and label (several findings kept at once).
+ * A target is { s: selector, h: [shadow host selectors, outermost first],
+ * n: its number in the finding }, and may carry its own tone and label
+ * (several findings kept at once).
  */
 (function () {
     // Two layers: what is hovered or located, and what is kept highlighted
@@ -56,7 +59,12 @@
             'border-radius:6px;background:var(--c);color:#fff;font:600 12px/1.3 system-ui,sans-serif;' +
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(0,0,0,.25)}' +
             '.tag.below{bottom:auto;top:100%;margin:11px 0 0}' +
-            '.pinned .tag{font-weight:600}' +
+            // The element's number in its finding, at its corner.
+            '.num{position:absolute;top:-13px;left:-13px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;' +
+            'border-radius:10px;background:var(--c);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;' +
+            'box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}' +
+            '.dim{opacity:.4;box-shadow:var(--ring)}' +
+            '.solo{z-index:1}' +
             '.pulse{animation:pulse 1s ease-out 2}' +
             '@keyframes pulse{0%{box-shadow:var(--ring),0 0 0 7px color-mix(in srgb,var(--c) 70%,transparent)}' +
             '100%{box-shadow:var(--ring),0 0 0 30px transparent}}' +
@@ -73,7 +81,8 @@
             '@media (prefers-reduced-motion:reduce){.box{transition:none}.pulse{animation:none}}' +
             // No shadows in forced colours: an outline set off from the element.
             '@media (forced-colors:active){.box{box-shadow:none;outline:3px solid Highlight;outline-offset:3px}' +
-            '.tag,.mk{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none;border:2px solid HighlightText}}' +
+            '.dim{opacity:1;outline-style:dashed;outline-width:2px}' +
+            '.tag,.mk,.num{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none;border:2px solid HighlightText}}' +
             '</style>';
 
         function find(t) {
@@ -107,34 +116,25 @@
             if (i < 0) {
                 els.push(el);
                 src.push(t);
-                meta.push({ tone: toneOf(t), labels: label ? [label] : [] });
+                meta.push({ tone: toneOf(t), labels: label ? [label] : [], num: t.n > 0 ? t.n : 0 });
             } else {
                 if (RANK[toneOf(t)] < RANK[meta[i].tone]) meta[i].tone = toneOf(t);
                 if (label && meta[i].labels.indexOf(label) < 0) meta[i].labels.push(label);
             }
         });
-        // How many elements each finding has, for "· 3 elements" on its first.
+        // How many elements each finding has: one alone needs no number.
         var countOf = {};
         meta.forEach(function (m) { m.labels.forEach(function (l) { countOf[l] = (countOf[l] || 0) + 1; }); });
-        var labelled = {};
+        var many = els.length > 1 || meta.some(function (m) { return m.labels.some(function (l) { return countOf[l] > 1; }); });
         var boxes = els.map(function (el, i) {
             var m = meta[i];
             var b = document.createElement('div');
             b.className = 'box ' + m.tone + (opts.pinned ? ' pinned' : '');
-            var fresh = m.labels.filter(function (l) { return !labelled[l]; });
-            if (fresh.length) {
-                fresh.forEach(function (l) { labelled[l] = true; });
-                var tag = document.createElement('span');
-                tag.className = 'tag';
-                // The words in the interface's language (opts.words), as
-                // the extension gives them: this runs in the page.
-                var words = opts.words || {};
-                var say = function (template, fallback, n) { return String(template || fallback).replace('{count}', String(n)); };
-                var text = fresh[0] + (countOf[fresh[0]] > 1 ? '  ·  ' + say(words.elements, '{count} elements', countOf[fresh[0]]) : '');
-                if (fresh.length > 1) text += '  ' + say(words.more, '+{count} more', fresh.length - 1);
-                tag.textContent = text;
-                tag.title = fresh.join('\n');
-                b.appendChild(tag);
+            if (m.num && many) {
+                var num = document.createElement('span');
+                num.className = 'num';
+                num.textContent = String(m.num);
+                b.appendChild(num);
             }
             root.appendChild(b);
             return b;
@@ -196,7 +196,7 @@
                 b.style.top = (r.top - 3) + 'px';
                 b.style.width = (r.width + 6) + 'px';
                 b.style.height = (r.height + 6) + 'px';
-                var tag = b.firstElementChild;
+                var tag = b.querySelector('.tag');
                 if (tag) tag.classList.toggle('below', r.top < 28);
                 if (!edge) return;
                 // One marker per finding and edge, at the first such element.
@@ -297,6 +297,21 @@
         } else if (opts.scroll && els.length) {
             focus = 0;
         }
+        // One element on its own: named, the finding's others faded.
+        if (opts.solo && focus >= 0) {
+            boxes.forEach(function (b, i) { b.classList.toggle(i === focus ? 'solo' : 'dim', true); });
+            if (opts.focusLabel) {
+                var fb = boxes[focus];
+                var oldNum = fb.querySelector('.num');
+                if (oldNum) oldNum.remove();
+                var tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = opts.focusLabel;
+                tag.title = opts.focusLabel;
+                fb.appendChild(tag);
+                place();
+            }
+        }
         var shown = true;
         if (focus >= 0) {
             var fr = els[focus].getBoundingClientRect();
@@ -318,10 +333,12 @@
     /** The targets of a finding's occurrences, as the page can find them. */
     function targetsOf(nodes) {
         const out = [];
+        // Numbered by place in the list, those with no selector counted too.
+        let skipped = 0;
         for (const n of Array.isArray(nodes) ? nodes : []) {
             const s = Array.isArray(n?.target) ? n.target.map(String).filter(Boolean).join(', ') : '';
-            if (!s) continue;
-            out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [] });
+            if (!s) { skipped += 1; continue; }
+            out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [], n: out.length + skipped + 1 });
             if (out.length >= MAX_TARGETS) break;
         }
         return out;
@@ -342,7 +359,7 @@
             JSON.stringify(targets) + ',' + JSON.stringify(opts) + ');';
     }
 
-    const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined });
+    const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined, n: Number.isInteger(t.n) && t.n > 0 ? t.n : undefined });
 
     // The labels' words, from the interface's language: "{count} elements"
     // (always 2 or more) and "+{count} more". Text only, kept short.
@@ -356,9 +373,13 @@
     // The one element to scroll to and pulse: a target as targetsOf gives.
     const focusOf = (focus) => (focus && typeof focus.s === 'string' ? { s: focus.s.slice(0, 2000), h: Array.isArray(focus.h) ? focus.h.map(String) : [] } : undefined);
 
-    function show(targets, { label = '', tone = 'fail', scroll = false, words, focus } = {}) {
+    // solo: the focus alone, named by focusLabel, the others faded.
+    function show(targets, { label = '', tone = 'fail', scroll = false, words, focus, solo = false, focusLabel = '' } = {}) {
         const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS).map(clip);
-        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll, words: wordsOf(words), focus: focusOf(focus) });
+        return invocation(list, {
+            label: String(label || '').slice(0, 140), tone, scroll: !!scroll, words: wordsOf(words), focus: focusOf(focus),
+            solo: !!solo && !!focusOf(focus), focusLabel: String(focusLabel || '').slice(0, 200)
+        });
     }
 
     function clear() {

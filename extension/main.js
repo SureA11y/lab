@@ -1563,8 +1563,6 @@ function initUi() {
     // The words on the page's labels, in the interface's language: the
     // highlight runs in the page, which has no translations of its own.
     const highlightWords = () => ({
-        // Shown only for two elements or more.
-        elements: t('{count} elements on the page'),
         more: t('+{count} more'),
         // On a marker of a kept highlight whose element is out of view.
         pinned: t('pinned')
@@ -1573,6 +1571,8 @@ function initUi() {
     let highlightPinned = false;
     let highlightTimer = 0;
     let pinnedRow = null;
+    // The card whose one element is shown on its own (its Highlight).
+    let elementRow = null;
     const withoutHash = (u) => String(u || '').split('#')[0];
     function onScannedPage(url) {
         return !url || !targetPageUrl || withoutHash(url) === withoutHash(targetPageUrl);
@@ -1590,17 +1590,19 @@ function initUi() {
         }
         return execInTab(tab.id, { ...call, allFrames: false, wantResult: true });
     }
-    function showHighlight({ targets, label, tone, pageUrl, scroll, focus }) {
+    function showHighlight({ targets, label, tone, pageUrl, scroll, focus, solo, focusLabel }) {
         if (!HIGHLIGHT || !targets || !targets.length) return false;
         if (!onScannedPage(pageUrl)) {
             if (scroll) setStatus(t('This finding is on another page. Open that page to show it.'), 'info');
             return false;
         }
         const key = JSON.stringify(targets) + (scroll ? '#scroll' + Date.now() : '');
+        elementRow = null;
         if (key === highlightKey) return true;
         highlightKey = key;
         highlightPinned = !!scroll;
-        const done = runInPage(HIGHLIGHT.show(targets, { label, tone, scroll, focus, words: highlightWords() }), { targets, options: { label, tone, scroll, focus, words: highlightWords() } });
+        const options = { label, tone, scroll, focus, solo, focusLabel, words: highlightWords() };
+        const done = runInPage(HIGHLIGHT.show(targets, options), { targets, options });
         if (scroll) done.then(reportUnseen).catch(() => {});
         else done.catch(() => {});
         return true;
@@ -1667,25 +1669,51 @@ function initUi() {
     });
     out?.addEventListener('click', (e) => {
         const locate = e.target.closest('.locate-btn');
-        if (locate || e.target.closest('.locate-selector-btn')) clearTimeout(highlightTimer);
+        if (locate || e.target.closest('.occ-hl-btn')) clearTimeout(highlightTimer);
         if (locate) {
             const tr = locate.closest('tr[data-targets]');
             if (tr) locateNext(tr, locate);
             return;
         }
-        const one = e.target.closest('.locate-selector-btn');
+        const one = e.target.closest('.occ-hl-btn');
         if (one) {
-            let hosts = [];
-            try { hosts = JSON.parse(one.getAttribute('data-shadow-hosts') || '[]'); } catch { hosts = []; }
-            const shown = showHighlight({
-                targets: [{ s: one.getAttribute('data-selector') || '', h: hosts }],
-                label: '',
-                tone: one.getAttribute('data-tone') || 'fail',
-                pageUrl: one.getAttribute('data-page-url') || '',
-                scroll: true
-            });
-            if (shown) flashLocate(one, t('Shown'));
+            const tr = one.closest('tr[data-targets]');
+            if (tr && highlightElement(tr, Number(one.getAttribute('data-occ')) || 0)) flashLocate(one, t('Shown'));
         }
+    });
+    // One element of a finding on its own: scrolled to, named in a label
+    // with its number, the finding's other elements faded. The pager moves
+    // it on while it is shown.
+    function rowTargets(tr) {
+        try { return JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { return []; }
+    }
+    function highlightElement(tr, index) {
+        const targets = rowTargets(tr);
+        const focus = targets.find((x) => x.n === index + 1) || (targets.every((x) => !x.n) ? targets[index] : null);
+        if (!focus) {
+            setStatus(t('This element has no selector to find it on the page by.'), 'info');
+            return false;
+        }
+        const label = tr.getAttribute('data-label') || '';
+        const total = Number(tr.querySelector('.occ-pos')?.getAttribute('data-total')) || targets.length;
+        const which = total > 1 ? t('{n} of {total}', { n: index + 1, total }) : '';
+        // A kept finding already shows the others: this one alone, over it.
+        const shown = showHighlight({
+            targets: pinned.has(rowKey(tr)) ? [focus] : targets,
+            label,
+            tone: tr.getAttribute('data-tone') || 'fail',
+            pageUrl: tr.getAttribute('data-page-url') || '',
+            scroll: true,
+            focus,
+            solo: true,
+            focusLabel: [label, which].filter(Boolean).join('  ·  ')
+        });
+        if (shown) { pinnedRow = tr; elementRow = tr; }
+        return shown;
+    }
+    out?.addEventListener('a11y-element-shown', (e) => {
+        const tr = e.target.closest && e.target.closest('tr[data-targets]');
+        if (tr && tr === elementRow && highlightPinned) highlightElement(tr, e.detail.index);
     });
     // Kept highlights: the findings pinned, each with its elements, tone
     // and label, shown together on a layer of their own under the hover.
@@ -1783,6 +1811,8 @@ function initUi() {
         const i = locateIndex.has(tr) ? (locateIndex.get(tr) + 1) % targets.length : 0;
         locateIndex.set(tr, i);
         const focus = targets[i];
+        const cards = globalThis.A11Y_ISSUES_TABLE;
+        if (cards && tr.classList.contains('is-open') && focus.n) cards.showElement(tr, focus.n - 1);
         const text = targets.length > 1 ? t('{n} of {total}', { n: i + 1, total: targets.length }) : t('Shown');
         if (pinned.has(rowKey(tr))) {
             if (!onScannedPage(tr.getAttribute('data-page-url'))) return;
@@ -1843,6 +1873,13 @@ function initUi() {
         const key = e.key.toLowerCase();
         if (key === 'j' || key === 'k') {
             if (moveToFinding(key === 'j' ? 1 : -1)) e.preventDefault();
+            return;
+        }
+        // In an open card: its previous and next element.
+        const back = e.key === 'ArrowLeft' || e.key === '[';
+        if (back || e.key === 'ArrowRight' || e.key === ']') {
+            const card = t && t.closest ? t.closest('.issues-table tbody tr.is-open') : null;
+            if (card && globalThis.A11Y_ISSUES_TABLE && globalThis.A11Y_ISSUES_TABLE.stepElement(card, back ? -1 : 1) >= 0) e.preventDefault();
             return;
         }
         if (key !== 'l' && key !== 'p') return;
