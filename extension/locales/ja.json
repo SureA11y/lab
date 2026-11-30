@@ -424,8 +424,6 @@
   "This element has no selector to find it on the page by.": "この要素にはページ上で見つけるためのセレクターがありません。",
   "Page:": "ページ:",
   "highlight the element shown, or stop": "表示中の要素をハイライト、または解除",
-  "Highlight failures": "不合格をハイライト",
-  "Highlight findings to review": "要確認の項目をハイライト",
   "Highlight on the page": "ページ上でハイライト",
   "Highlight on the page: {name}": "ページ上でハイライト: {name}",
   "highlight it on the page, or stop": "ページ上でハイライト、または解除",
@@ -435,5 +433,7 @@
   "No pages scanned yet. Each scan you make is kept here until you clear the session.": "まだページをスキャンしていません。スキャンはセッションをクリアするまでここに保存されます。",
   "Session cleared.": "セッションをクリアしました。",
   "Session cleared. Its scans were discarded.": "セッションをクリアしました。スキャンは破棄されました。",
-  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, other {# 件のスキャンはラボで開かれておらず、ラボのセッションとしてもエクスポートされていません。セッションをクリアすると破棄されます。}}"
+  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, other {# 件のスキャンはラボで開かれておらず、ラボのセッションとしてもエクスポートされていません。セッションをクリアすると破棄されます。}}",
+  "Highlighting the first {shown} of {count} elements on the page.": "ページ上の {count} 個の要素のうち、最初の {shown} 個をハイライトしています。",
+  "The page loaded again, so its highlights were turned off.": "ページが再読み込みされたため、ハイライトをオフにしました。"
 }

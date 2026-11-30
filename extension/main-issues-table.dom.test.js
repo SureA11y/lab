@@ -251,6 +251,21 @@ describe('a card opens below itself, its elements one at a time', () => {
         assert.deepEqual(sw.map((b) => [b.getAttribute('data-tone'), b.disabled]), [['fail', false], ['cantTell', true]], 'nothing to review: its switch is disabled');
     });
 
+    test('a long attribute value is shown cut, a picture\'s data address to its type', () => {
+        const scan = scanOfMany(1);
+        scan.canonical.findings[0].occurrences[0].html = '<img src="data:image/svg+xml,' + '%3Csvg'.repeat(40) + '" class="hero">';
+        render(scan);
+        assert.equal(panel().querySelector('.example-node-code code').textContent, '<img src="data:image/svg+xml,\u2026" class="hero">');
+    });
+
+    test('the switches are named by the words they show, and the details column has a header', () => {
+        require('./page-highlight.js');
+        render(scanOfMany(2));
+        for (const b of outEl.querySelectorAll('.hl-all')) assert.equal(b.hasAttribute('aria-label'), false);
+        assert.equal(outEl.querySelector('.hl-switches').getAttribute('aria-label'), 'Highlight on the page');
+        assert.equal(outEl.querySelectorAll('.issues-table thead th').length, row().children.length);
+    });
+
     test('one element needs no pager', () => {
         render(scanOfMany(1));
         assert.equal(panel().querySelector('.occ-pager'), null);

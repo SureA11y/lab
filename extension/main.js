@@ -1769,6 +1769,11 @@ function initUi() {
     function syncPinned({ focus } = {}) {
         const targets = [];
         for (const p of pinned.values()) targets.push({ ...p.target, tone: p.tone, label: p.label });
+        // More than the page can follow: the first ones, and it is said.
+        const limit = HIGHLIGHT && HIGHLIGHT.LIMIT;
+        if (limit && targets.length > limit) {
+            setStatus(t('Highlighting the first {shown} of {count} elements on the page.', { shown: limit, count: targets.length }), 'info');
+        }
         if (HIGHLIGHT) {
             const done = runInPage(targets.length ? HIGHLIGHT.showPinned(targets, { words: highlightWords(), focus }) : HIGHLIGHT.clearPinned(),
                 { layer: 'pinned', targets, clear: !targets.length, options: { words: highlightWords(), focus } });
@@ -1871,6 +1876,26 @@ function initUi() {
         pinned.clear();
         syncPinned();
     }
+    // The page loaded again, or another one in its tab: what was drawn on
+    // it is gone, so every highlight turns off, and its buttons say so.
+    function pageChanged() {
+        const had = pinned.size > 0 || !!elementRow || !!highlightKey;
+        pinned.clear();
+        elementRow = null;
+        elementIndex = -1;
+        highlightKey = '';
+        highlightPinned = false;
+        clearTimeout(highlightTimer);
+        syncSwitches();
+        syncElementButtons();
+        if (had) setStatus(t('The page loaded again, so its highlights were turned off.'), 'info');
+    }
+    try {
+        api.tabs?.onUpdated?.addListener((id, change) => {
+            if (id === targetTabId && change.status === 'loading') pageChanged();
+        });
+    } catch {}
+    try { globalThis.chrome?.devtools?.network?.onNavigated?.addListener(() => pageChanged()); } catch {}
     // Opened again: the page shows no highlight this popup did not make.
     if (HIGHLIGHT) runInPage(HIGHLIGHT.clearPinned(), { layer: 'pinned', clear: true }).catch(() => {});
 

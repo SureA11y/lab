@@ -682,7 +682,10 @@ The first public release.
   and, in its DevTools panel, Inspect, which selects it in the Elements
   panel. J and K move between findings, L highlights one on the page, the
   arrow keys step through an open card's elements, and P highlights the
-  one shown, or stops. The extension speaks
+  one shown, or stops. A finding of any size can be highlighted (up to 500
+  boxes at once, said when more are asked for), the page itself (its
+  title, its language) is not drawn, and highlights turn off when the page
+  loads again. The extension speaks
   English, German, Spanish, French or Japanese: its interface follows the
   browser's language, and its findings follow the interface, or each the
   language chosen in Settings (kept across browser restarts). An exported

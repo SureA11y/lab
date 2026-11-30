@@ -908,6 +908,15 @@ export function createRenderer({
         return parts.length > 1 && parts[0] && parts.every((x) => x === parts[0]) ? parts[0] : '';
     }
 
+    // An element's markup as shown: an attribute value too long to read (a
+    // picture's data: address, a long inline style) cut to its start.
+    function shortenAttrValues(html) {
+        return String(html).replace(/=(["'])([^"']{60,})\1/g, (m, q, v) => {
+            const head = /^data:/i.test(v) && v.indexOf(',') > 0 && v.indexOf(',') < 60 ? v.slice(0, v.indexOf(',') + 1) : v.slice(0, 40);
+            return '=' + q + head + '\u2026' + q;
+        });
+    }
+
     // The occurrences of a finding, as its "View details" dialog lists them.
     // What every occurrence shares (what is wrong, how to fix it, the check,
     // why there is no picture) is said once, at the top; the occurrences
@@ -997,7 +1006,8 @@ export function createRenderer({
             number += 1;
             const selector = Array.isArray(n.target) ? n.target.join(', ') : '';
             const rawHtml = (n.html || '').replace(/\s+/g, ' ').trim();
-            const shortHtml = rawHtml.length > 250 ? rawHtml.slice(0, 247) + '…' : rawHtml;
+            const compactHtml = shortenAttrValues(rawHtml);
+            const shortHtml = compactHtml.length > 250 ? compactHtml.slice(0, 247) + '…' : compactHtml;
             const inContexts = contextsLabel(n);
             const name = (selector ? instanceLabel : 'Instance') + ' ' + number;
 
