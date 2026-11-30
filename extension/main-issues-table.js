@@ -974,8 +974,8 @@
     const ICON_INSPECT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h10v4M4 4v14h6"/><path d="M13 13l8 3-3.5 1.5L16 21z"/></svg>';
     const CHEVRON = '<svg class="occ-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
     function occToggleHtml(panelId, ariaLabel) {
-        return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '">' +
-            '<span>' + escapeHtml(t('Details')) + '</span>' + CHEVRON + '</button>';
+        return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '" title="' + escapeAttr(t('Details')) + '">' +
+            '<span class="visually-hidden">' + escapeHtml(t('Details')) + '</span>' + CHEVRON + '</button>';
     }
     function occPanelId(index, rowIndex, ruleId) {
         const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
@@ -997,8 +997,8 @@
         const toggleLabel = t('View manual-review guidance for {rule}, {impact} impact', { rule: ruleLabel, impact: impactWord(impact) });
         return {
             side: impactPillHtml(impact) +
-                '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>' +
-                occToggleHtml(panelId, toggleLabel),
+                '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>',
+            toggle: occToggleHtml(panelId, toggleLabel),
             panel: '<td role="cell" class="issue-occ" id="' + escapeAttr(panelId) + '" hidden>' + buildReviewHintsBodyHtml(hints) + '</td>'
         };
     }
@@ -1051,7 +1051,8 @@
               '</div>'
             : '';
         return {
-            side: countHtml + occToggleHtml(panelId, toggleLabel),
+            side: countHtml,
+            toggle: occToggleHtml(panelId, toggleLabel),
             panel: '<td role="cell" class="issue-occ" id="' + escapeAttr(panelId) + '" hidden data-occ-at="0">' +
                 bar + '<div class="occ-list">' + buildInstancesListHtml(nodes, type, { paged: shown > 1 }) + '</div></td>'
         };
@@ -1099,23 +1100,24 @@
             : '';
 
         // The roles keep the cells a table to a screen reader while the rows
-        // are laid out as cards (see .issues-table in ui.css).
+        // are laid out as cards (see .issues-table in ui.css). What the
+        // finding is comes before its elements and actions, as it is read.
         return (
             '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '"' + highlightAttrs + '>' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
-            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + cells.side +
-            (locateBtn ? '<span class="issue-actions">' + locateBtn + '</span>' : '') + '</td>' +
             '<td role="cell" class="issue-main">' +
-            '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
-            // The groups are a block of their own.
-            groupedTagsHtml +
-            (issue.id || helpLink
-                ? '<p class="issue-rule">' +
-                  (issue.id ? '<span>' + escapeHtml(t('Rule:')) + ' <code>' + escapeHtml(issue.id) + '</code></span>' : '') +
+            // Its title opens its details, the chevron after it too.
+            '<div class="issue-head"><p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' + (cells.toggle || '') + '</div>' +
+            // Its criteria, its rule and where to learn more, on one line.
+            (groupedTagsHtml || issue.id || helpLink
+                ? '<div class="issue-meta">' + groupedTagsHtml +
+                  (issue.id ? '<span class="issue-rule"><span class="visually-hidden">' + escapeHtml(t('Rule:')) + ' </span><code>' + escapeHtml(issue.id) + '</code></span>' : '') +
                   (helpLink ? ' ' + helpLink : '') +
-                  '</p>'
+                  '</div>'
                 : '') +
             '</td>' +
+            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + cells.side +
+            (locateBtn ? '<span class="issue-actions">' + locateBtn + '</span>' : '') + '</td>' +
             cells.panel +
             '</tr>'
         );
@@ -1132,8 +1134,8 @@
             '</colgroup>' +
             '<thead role="rowgroup"><tr role="row">' +
             '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Status')) + '</th>' +
-            '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Elements')) + '</th>' +
             '<th role="columnheader" scope="col">' + escapeHtml(t('Finding')) + '</th>' +
+            '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Elements')) + '</th>' +
             // The column of a card's details, once opened below it.
             '<th role="columnheader" scope="col">' + escapeHtml(t('Details')) + '</th>' +
             '</tr></thead>' +
@@ -1293,7 +1295,8 @@
             tile('fail', counts.fail, msg('Failures'), 'fail') +
             tile('cantTell', counts.cantTell, msg('Needs review'), 'cantTell') +
             tile('pass', counts.pass, msg('Passed'), 'pass') +
-            '</div></div>' +
+            // The page's picture, small, filled in by the panel (main.js).
+            '</div><div class="overview-shot" hidden></div></div>' +
             severityHtml +
             '</section>' +
             (filterHtml || switchHtml ? '<div class="results-toolbar">' + filterHtml + switchHtml + '</div>' : '')
@@ -1520,6 +1523,13 @@
                 outEl.__a11yIssuesDlgBound = true;
 
                 outEl.addEventListener('click', (event) => {
+                    // A finding's title opens its details, as its chevron does.
+                    const titleHit = event.target.closest('.issue-title');
+                    if (titleHit && !event.target.closest('a') && !String(window.getSelection?.() || '')) {
+                        const own = titleHit.closest('tr')?.querySelector('.occ-toggle');
+                        if (own) { own.click(); return; }
+                    }
+
                     const toggle = event.target.closest('.occ-toggle');
                     if (toggle) {
                         const row = toggle.closest('tr');

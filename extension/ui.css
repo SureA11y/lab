@@ -2206,7 +2206,15 @@ body.popup .empty-key-scan { display: none; }
     font-size: var(--fs-xxs);
     font-weight: 600;
 }
-.overview-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.overview-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; }
+/* The page's picture, small, at the end of the counts (main.js), in place
+   of a band of its own above the summary. */
+.overview-shot[hidden] { display: none; }
+.overview-shot-btn { display: block; width: 96px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; overflow: hidden; cursor: zoom-in; }
+.overview-shot-btn img { display: block; width: 100%; height: 66px; object-fit: cover; object-position: top; }
+.overview-shot-btn:hover { border-color: var(--accent-border, var(--line-strong)); box-shadow: var(--elev-1); }
+.overview-shot-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+.resultsRow.has-overview-shot > .shotWrap { display: none; }
 
 .ring { position: relative; width: 92px; height: 92px; }
 .ring svg { width: 100%; height: 100%; display: block; }
@@ -2257,16 +2265,16 @@ body.popup .empty-key-scan { display: none; }
 .severity-seg--minor { background: var(--na); }
 .severity-seg--info, .severity-seg--other { background: var(--line-strong); }
 
+/* A narrow panel: the ring and, beside it, the counts as pills, each its
+   glyph and number, its word kept for screen readers; no picture. */
 @container out (max-width: 440px) {
-    .overview-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-    .stat-tiles { width: 100%; }
-    .stat-tile-value { font-size: 1.4rem; }
-}
-/* Narrower still, the three side by side leave their words no room: one
-   above another, each its word and its number on a line. */
-@container out (max-width: 360px) {
-    .stat-tiles { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
-    .stat-tile { flex-direction: row; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); }
+    .overview-grid { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+    .overview-shot { display: none; }
+    .ring { width: 72px; height: 72px; }
+    .stat-tiles { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+    .stat-tile { flex-direction: row; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: var(--radius-pill); }
+    .stat-tile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .stat-tile-value { font-size: 1.1rem; }
 }
 
 /* The findings shown: all, failures, or the ones to review. */
@@ -2321,10 +2329,10 @@ body.popup .empty-key-scan { display: none; }
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "status main side" "occ occ occ";
-    gap: var(--space-1) var(--space-3);
+    gap: 2px var(--space-3);
     align-items: start;
-    margin: 0 0 var(--space-2);
-    padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 3px);
+    margin: 0 0 6px;
+    padding: 10px 10px 10px 13px;
     border: 1px solid var(--card-border);
     border-radius: 10px;
     background: var(--card);
@@ -2348,9 +2356,11 @@ body.popup .empty-key-scan { display: none; }
 .issues-table tbody td.issue-side {
     grid-area: side;
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px var(--space-2);
     text-align: right;
 }
 .issues-table tbody td.issue-main { grid-area: main; }
@@ -2358,9 +2368,29 @@ body.popup .empty-key-scan { display: none; }
 .issues-table .result-glyph--sm { inline-size: 18px; block-size: 18px; border-radius: 5px; font-size: 11px; }
 .issues-table td:nth-child(1) .lean-badge { display: block; margin: 6px 0 0; }
 
-.issue-title { margin: 0 0 6px; font-weight: 600; font-size: var(--fs-md); color: var(--text-main); line-height: 1.35; }
-.issue-rule { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--text-soft); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.issue-rule code { font-family: var(--font-mono); font-size: var(--fs-xxs); color: var(--text-muted); }
+.issue-title { margin: 0; font-weight: 600; font-size: var(--fs-md); color: var(--text-main); line-height: 1.35; }
+/* The title and, after it, the chevron that opens the card; the title opens
+   it too (main-issues-table.js). */
+.issue-head { display: flex; align-items: flex-start; gap: 2px; margin: 0 0 4px; }
+.issues-table tr:has(.occ-toggle) .issue-title { cursor: pointer; }
+.issues-table tr:has(.occ-toggle) .issue-title:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.issues-table .issue-head .occ-toggle {
+    flex: none;
+    min-height: 24px;
+    min-width: 24px;
+    padding: 0 3px;
+    margin-top: -1px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+.issues-table .issue-head .occ-toggle:hover { background: var(--surface-hover); border-color: transparent; color: var(--text-main); }
+.issues-table .issue-head .occ-toggle[aria-expanded="true"] { color: var(--text-main); }
+/* Its criteria, its rule and Learn more, on one line that wraps. */
+.issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); font-size: var(--fs-xs); color: var(--text-soft); }
+.issue-rule { display: inline-flex; align-items: baseline; min-width: 0; }
+.issue-rule code { font-family: var(--font-mono); font-size: var(--fs-xxs); color: var(--text-muted); overflow-wrap: anywhere; }
 .issue-learn { font-weight: 600; text-decoration: none; }
 .issue-learn::after { content: " ↗"; }
 .issue-learn:hover { text-decoration: underline; }
@@ -2560,8 +2590,9 @@ body.popup .empty-key-scan { display: none; }
 /* A narrow panel: the elements and their details under what the finding is. */
 @container out (max-width: 440px) {
     .issues-table tbody tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "status main" "status side" "occ occ"; }
-    .issues-table tbody td.issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; margin-top: var(--space-2); text-align: left; }
-    .issues-table .issue-side .occ-toggle { margin-left: auto; }
+    .issues-table tbody td.issue-side { justify-content: flex-start; margin-top: var(--space-1); text-align: left; }
+    /* Its rule shows once the card is opened. */
+    .issues-table tbody tr:not(.is-open) .issue-rule { display: none; }
 }
 
 /* Nothing found to fail or review. */

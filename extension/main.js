@@ -414,6 +414,7 @@ function initUi() {
         if (shotMeta) shotMeta.textContent = '';
         if (shotBox) shotBox.style.removeProperty('--shot-ratio');
         if (shotWrap) shotWrap.hidden = true;
+        syncOverviewShot();
     }
 
     function renderScreenshotUi(screenshotObj, viewportRatio) {
@@ -487,6 +488,30 @@ function initUi() {
 
             shotWrap.hidden = false;
         }
+        syncOverviewShot();
+    }
+
+    // The page's picture, small, beside the summary's counts instead of a
+    // band above them: a button that opens the same preview. The full one
+    // is left out while it shows (ui.css).
+    function syncOverviewShot() {
+        const slot = out && out.querySelector('.overview-shot');
+        if (!slot) return;
+        const src = shotWrap && !shotWrap.hidden && shotImg ? shotImg.getAttribute('src') : '';
+        slot.textContent = '';
+        slot.hidden = !src;
+        document.querySelector('.resultsRow')?.classList.toggle('has-overview-shot', !!src);
+        if (!src) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'overview-shot-btn';
+        btn.setAttribute('aria-label', t('Open screenshot preview'));
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = '';
+        btn.appendChild(img);
+        btn.addEventListener('click', () => shotWrap.querySelector('.shotButton')?.click());
+        slot.appendChild(btn);
     }
 
     function clearScreenshotDialogItems() {
@@ -1755,6 +1780,7 @@ function initUi() {
     // Cards drawn again (a result, the session's view): their buttons say
     // what the page shows, and an element whose card is gone is let go.
     out?.addEventListener('a11y-cards-rendered', () => {
+        syncOverviewShot();
         if (elementRow && !elementRow.isConnected) elementOff();
         syncSwitches();
         syncElementButtons();
