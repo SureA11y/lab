@@ -234,12 +234,11 @@ describe('a card opens below itself, its elements one at a time', () => {
         assert.deepEqual(visible(), ['1']);
     });
 
-    test('each element, not the card, can be kept highlighted', () => {
+    test('each element\'s Highlight is a toggle, and nothing is pinned', () => {
         render(scanOfMany(2));
-        assert.equal(row().querySelector('td.issue-side .el-pin-btn, td.issue-side .pin-btn'), null);
-        const pins = Array.from(panel().querySelectorAll('.el-pin-btn'));
-        assert.deepEqual(pins.map((b) => [b.getAttribute('data-occ'), b.getAttribute('aria-pressed')]), [['0', 'false'], ['1', 'false']]);
-        assert.equal(panel().querySelector('.occ-all'), null, 'no list mode');
+        assert.equal(outEl.querySelector('.pin-btn, .el-pin-btn, .occ-all'), null);
+        const hl = Array.from(panel().querySelectorAll('.occ-hl-btn'));
+        assert.deepEqual(hl.map((b) => [b.getAttribute('data-occ'), b.getAttribute('aria-pressed')]), [['0', 'false'], ['1', 'false']]);
     });
 
     test('one element needs no pager', () => {
