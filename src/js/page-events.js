@@ -114,6 +114,12 @@ export function createPageEvents(app) {
 
     // Unified delegated clicks for dialogs and copy selector
     document.addEventListener('click', (event) => {
+        // A finding's title opens its details, as the arrow after it does.
+        const title = event.target.closest('.results-table .issue-title');
+        if (title && !event.target.closest('a') && !String(window.getSelection?.() || '')) {
+            title.closest('tr')?.querySelector('.finding-open')?.click();
+            return;
+        }
         const trigger = event.target.closest('.src-dialog-trigger');
         if (trigger) {
             const localDlg = trigger.closest('td')?.querySelector('dialog') || trigger.closest('tr')?.querySelector('dialog');

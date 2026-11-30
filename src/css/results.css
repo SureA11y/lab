@@ -1617,15 +1617,17 @@ main.page .results-table thead {
 main.page .results-table tbody tr {
     --bar: transparent;
     display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+    /* Two lines: what it is, its severity and count; then its criteria and
+       rule. */
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
     grid-template-areas:
-        "status main sev"
-        "status crit occ"
-        "status engine engine";
-    gap: var(--space-1) var(--space-4);
+        "status main sev occ"
+        "status crit crit crit"
+        "status engine engine engine";
+    gap: 2px var(--space-3);
     align-items: start;
-    margin: 0 0 var(--space-2);
-    padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 3px);
+    margin: 0 0 6px;
+    padding: 10px var(--space-4) 10px calc(var(--space-4) + 3px);
     border: 1px solid var(--card-border);
     border-radius: 10px;
     background: var(--card);
@@ -1652,15 +1654,33 @@ main.page .results-table td::before { content: none !important; }
 main.page .results-table td[data-label="Status"] { grid-area: status; }
 main.page .results-table td[data-label="Description"] { grid-area: main; }
 main.page .results-table td[data-label="Severity"] { grid-area: sev; justify-self: end; }
-main.page .results-table td[data-label="Occurrences"] { grid-area: occ; display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px var(--space-3); text-align: right; align-self: end; }
+main.page .results-table td[data-label="Occurrences"] { grid-area: occ; display: flex !important; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px var(--space-3); text-align: right; align-self: start; padding-top: 2px !important; }
 main.page .results-table td[data-label="Occurrences"] .instances-meta { display: flex; flex-direction: column; align-items: flex-end; }
-main.page .results-table td[data-label="Criteria"] { grid-area: crit; }
+/* Its criteria, then its rule and where to learn more, on one line. */
+main.page .results-table td[data-label="Criteria"] { grid-area: crit; display: flex !important; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); }
 main.page .results-table td[data-label="Engine"] { grid-area: engine; font-size: var(--fs-xs); color: var(--text-soft); }
 
 main.page .results-table .issue-status { font-weight: 600; font-size: var(--fs-sm); }
 main.page .results-table .issue-status .result-glyph { inline-size: 18px; block-size: 18px; border-radius: 5px; font-size: 11px; }
 main.page .results-table .issue-title { font-weight: 600; font-size: var(--fs-md); color: var(--text-main); line-height: 1.35; }
-main.page .results-table td[data-label="Description"] br { display: block; content: ""; margin-top: 4px; }
+/* The title and, after it, the arrow that opens its details; the title
+   opens them too (page-events.js, report.js). */
+main.page .results-table .issue-head { display: inline-flex; align-items: flex-start; gap: 2px; }
+main.page .results-table tr:has(.finding-open) .issue-title { cursor: pointer; }
+main.page .results-table tr:has(.finding-open) .issue-title:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+main.page .results-table .src-dialog-trigger.finding-open {
+    flex: none;
+    min-height: 24px;
+    min-width: 26px;
+    padding: 0 4px;
+    margin-top: -1px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+main.page .results-table .src-dialog-trigger.finding-open::after { margin-left: 0; }
+main.page .results-table .src-dialog-trigger.finding-open:hover { background: var(--surface-hover, var(--surface-4)); color: var(--text-main); }
 main.page .results-table .issue-rule { font-size: var(--fs-xs); color: var(--text-soft); }
 main.page .results-table .issue-rule code { font-family: var(--font-mono); font-size: var(--fs-xxs); color: var(--text-muted); }
 main.page .results-table .issue-pages { font-size: var(--fs-xs); color: var(--text-soft); }
@@ -1699,10 +1719,12 @@ main.page .results-table .tag-pill { padding: 0 6px; border: 0; border-radius: 5
 
 @media (max-width: 700px) {
     main.page .results-table tbody tr {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "status sev" "main main" "crit crit" "engine engine" "occ occ";
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "status sev occ" "main main main" "crit crit crit" "engine engine engine";
     }
-    main.page .results-table td[data-label="Occurrences"] { flex-direction: row !important; align-items: center; justify-content: space-between; margin-top: var(--space-2); }
+    main.page .results-table td[data-label="Occurrences"] .instances-meta { flex-direction: row; gap: 0 6px; }
+    /* On a phone the rule waits for the details, which name it. */
+    main.page .results-table .issue-rule { display: none; }
 }
 
 /* ---- Element details --------------------------------------------------- */

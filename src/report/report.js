@@ -332,6 +332,14 @@ function createAdvancedDialog({
 }
 
 function viewDetailsDialogButtons() {
+    // A finding's title opens its details, as the arrow after it does.
+    document.addEventListener('click', (event) => {
+        const title = event.target.closest && event.target.closest('.results-table .issue-title');
+        if (!title || event.target.closest('a') || String(window.getSelection ? window.getSelection() : '')) return;
+        const open = title.closest('tr') && title.closest('tr').querySelector('.finding-open');
+        if (open) open.click();
+    });
+
     document.querySelectorAll('.src-dialog-trigger').forEach(trigger => {
         const localDlg = trigger.closest('td')?.querySelector('dialog') || trigger.closest('tr')?.querySelector('dialog');
 

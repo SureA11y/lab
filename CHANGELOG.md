@@ -13,7 +13,10 @@ The first public release.
   comparison. One app bar holds the title, the mode tabs and the header's
   buttons, and stays at the top as the page scrolls. The report opens on an
   overview (a ring of what passed, failures and needs review as tiles) and
-  shows findings and scans as cards, with chips for counts and criteria; on
+  shows findings and scans as cards, with chips for counts and criteria (a
+  finding's card is two lines: its title, which opens its details, with an
+  arrow after it, beside its severity and count; then its criteria and
+  rule, the rule left to the details on a phone); on
   a phone its Contents is a button. The analysis's gauges show their bands
   and where the value falls. Dialogs have a header, cards and one main
   action: element details show the HTML as a code block and How to fix as a
