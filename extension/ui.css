@@ -1097,12 +1097,13 @@ input:focus, textarea:focus, select:focus{
 }
 .example-node + .example-node { margin-top: var(--space-3); }
 
-.example-node-header h2 {
+.example-node-header h2,
+.example-node-header h3 {
     font-size: var(--fs-md);
     margin: 0 0 6px;
 }
 /* The page it was found on, under its heading, not run into it. */
-.example-node-header h2 .node-urls { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.example-node-header :is(h2, h3) .node-urls { display: block; margin-top: 2px; overflow-wrap: anywhere; }
 
 .example-node .node-detail { margin-top: var(--space-2); line-height: 1.45; }
 .example-node .node-failure { color: var(--text-main); }
@@ -1173,6 +1174,7 @@ input:focus, textarea:focus, select:focus{
     gap: var(--space-1);
 }
 
+.occ-hl-btn,
 .copy-selector-btn,
 .inspect-selector-btn {
     min-height: 24px;
@@ -1194,8 +1196,10 @@ input:focus, textarea:focus, select:focus{
                 color var(--duration-fast) var(--ease-standard);
 }
 
+.occ-hl-btn:hover,
 .copy-selector-btn:hover,
 .inspect-selector-btn:hover { border-color: var(--line-strong); background: var(--surface-4); }
+.occ-hl-btn:active,
 .copy-selector-btn:active,
 .inspect-selector-btn:active { background: var(--surface-5); }
 .copy-selector-btn:focus-visible,
@@ -2300,7 +2304,7 @@ body.popup .empty-key-scan { display: none; }
     --bar: transparent;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "status main side";
+    grid-template-areas: "status main side" "occ occ occ";
     gap: var(--space-1) var(--space-3);
     align-items: start;
     margin: 0 0 var(--space-2);
@@ -2363,23 +2367,73 @@ body.popup .empty-key-scan { display: none; }
 .impact-pill--minor, .impact-pill--info { background: var(--na-soft); color: var(--text-muted); }
 .issue-side .instances-meta { color: var(--text-soft); font-weight: 500; }
 .issue-side.impact-critical, .issue-side.impact-serious, .issue-side.impact-moderate, .issue-side.impact-minor { font-weight: inherit; color: inherit; }
-.issues-table .src-dialog-trigger {
+/* Details: the card opens below itself, its elements one at a time. */
+.issues-table .occ-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     min-height: 28px;
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border: 1px solid var(--line);
     border-radius: 7px;
-    font-size: var(--fs-xs);
     background: var(--card);
     box-shadow: var(--elev-1);
+    color: var(--text);
+    font: 600 var(--fs-xs) var(--font-ui);
+    cursor: pointer;
 }
-.issues-table .src-dialog-trigger::after { content: "→"; margin-left: 6px; transition: transform var(--duration-fast) var(--ease-standard); }
-.issues-table .src-dialog-trigger:hover::after { transform: translateX(2px); }
-.issues-table .issue-status dialog { text-align: left; }
+.issues-table .occ-toggle:hover { border-color: var(--line-strong); background: var(--surface-4); }
+.issues-table .occ-toggle:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+.occ-chevron { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--duration-fast) var(--ease-standard); }
+.occ-toggle[aria-expanded="true"] .occ-chevron { transform: rotate(180deg); }
+.issues-table tbody tr.is-open { transform: none; }
+.issues-table tbody td.issue-occ {
+    grid-area: occ;
+    margin-top: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+    text-align: left;
+}
+.issues-table tbody td.issue-occ[hidden] { display: none; }
+.occ-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+.occ-pager { display: inline-flex; align-items: center; gap: var(--space-1); }
+.occ-pager button,
+.occ-all {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+}
+.occ-all { padding: 0 var(--space-3); font: 600 var(--fs-xs) var(--font-ui); }
+.occ-pager button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.occ-pager button:hover:not([disabled]),
+.occ-all:hover { border-color: var(--line-strong); background: var(--surface-4); }
+.occ-pager button[disabled] { opacity: .45; cursor: default; }
+.occ-pager button:focus-visible,
+.occ-all:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+.occ-all[aria-pressed="true"] { background: var(--advisory-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line)); }
+.occ-pos { min-width: 8ch; padding: 0 var(--space-1); text-align: center; font: 600 var(--fs-xs) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.issue-occ .example-node { background: var(--surface-0); box-shadow: none; }
+.occ-hl-btn.is-ok { color: var(--ok); }
 
 /* A narrow panel: the elements and their details under what the finding is. */
 @container out (max-width: 440px) {
-    .issues-table tbody tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "status main" "status side"; }
+    .issues-table tbody tr { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "status main" "status side" "occ occ"; }
     .issues-table tbody td.issue-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; margin-top: var(--space-2); text-align: left; }
-    .issues-table .issue-side .src-dialog-trigger { margin-left: auto; }
+    .issues-table .issue-side .occ-toggle { margin-left: auto; }
 }
 
 /* Nothing found to fail or review. */
@@ -2585,7 +2639,6 @@ body.popup .empty-key-scan { display: none; }
 .issue-side { flex-wrap: wrap; }
 /* The card whose elements the page shows. */
 .issues-table tbody tr[data-targets]:hover { border-color: color-mix(in srgb, var(--bar) 55%, var(--card-border)); }
-.locate-selector-btn.is-ok { color: var(--ok); }
 
 /* ---- Export menu ---------------------------------------------------------- */
 .menu-wrap { position: relative; display: inline-flex; }
@@ -2655,17 +2708,6 @@ body.popup .empty-key-scan { display: none; }
 .issues-table .pin-btn[aria-pressed="true"] { background: var(--advisory-soft); color: var(--accent-2); }
 .issues-table .pin-btn[aria-pressed="true"] svg { transform: rotate(-20deg); }
 .issues-table .pin-btn[aria-pressed="true"] svg path:first-child { fill: currentColor; }
-.issues-table .inspect-row-btn {
-    min-height: 28px;
-    padding: 0 var(--space-2);
-    border-color: transparent;
-    border-radius: 7px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-muted);
-    font-size: var(--fs-xs);
-}
-.issues-table .inspect-row-btn:hover { background: var(--surface-hover); color: var(--text-main); }
 .issues-table tbody tr.is-pinned { border-color: color-mix(in srgb, var(--accent-2) 45%, var(--card-border)); }
 
 .hl-all {

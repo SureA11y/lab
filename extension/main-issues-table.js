@@ -813,15 +813,22 @@
             '</figure>';
     }
 
-    function buildInstancesListHtml(nodes, type = 'fail') {
-        const instanceLabel = type === 'fail' ? t('Occurrence') : t('Instance');
-        const list = dedupeWithUrlMerge(nodes);
-        // Questions in the order a review takes them: likely failures first.
-        const ordered = type === 'cantTell'
+    // A finding's elements in the order its card lists them, and the page
+    // numbers them: a review's likely failures first.
+    function orderedNodesOf(nodes, type = 'fail') {
+        const list = dedupeWithUrlMerge(Array.isArray(nodes) ? nodes : []);
+        return type === 'cantTell'
             ? list.map((n, i) => ({ n, i }))
                 .sort((a, b) => (REVIEW_GROUP_RANK[reviewGroupOfNode(a.n)] - REVIEW_GROUP_RANK[reviewGroupOfNode(b.n)]) || (a.i - b.i))
                 .map((x) => x.n)
             : list;
+    }
+
+    // Each element of a finding, as its card shows it: one at a time (the
+    // first shown, the pager moving through the rest) or all as a list.
+    function buildInstancesListHtml(nodes, type = 'fail', { paged = false } = {}) {
+        const instanceLabel = type === 'fail' ? t('Occurrence') : t('Instance');
+        const ordered = orderedNodesOf(nodes, type);
         // Steps every question shares are shown once, above them.
         const shared = type === 'cantTell' ? sharedHowToCheck(ordered) : null;
 
@@ -835,35 +842,31 @@
                 const urls = [...new Set((Array.isArray(n.urls) ? n.urls : []))]
                     .map(url => `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`)
                     .join(', ');
+                const hostsAttr = Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
+                    ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
+                    : '';
 
                 const selectorPart = selector
                     ? '<div class="example-node-header">' +
-                    '<h2>' + instanceLabel + ' ' + (nodeIndex + 1) +
+                    '<h3>' + instanceLabel + ' ' + (nodeIndex + 1) +
                     (urls ? ' <span class="node-urls">' + escapeHtml(t('URLs:')) + ' ' + urls + '</span>' : '') +
                     (n.lean ? ' ' + leanBadgeHtml(reviewGroupOfNode(n)) : '') +
-                    '</h2>' +
+                    '</h3>' +
                     '<div class="node-selector-row">' +
                     '<code class="node-selector">' + escapeHtml(selector) + '</code>' +
                     '<span class="node-selector-actions">' +
-                    '<button type="button" class="locate-selector-btn" data-selector="' + escapeAttr(selector) + '"' +
-                    ' data-tone="' + escapeAttr(type || 'fail') + '"' +
-                    (Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
-                        ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
-                        : '') +
-                    (n.urls && n.urls[0] ? ' data-page-url="' + escapeAttr(n.urls[0]) + '"' : '') +
-                    '>' + escapeHtml(t('Show on page')) + '</button>' +
+                    // This element alone on the page, named and numbered.
+                    '<button type="button" class="occ-hl-btn" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                    ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name: instanceLabel + ' ' + (nodeIndex + 1) })) + '">' + escapeHtml(t('Highlight')) + '</button>' +
                     '<button type="button" class="copy-selector-btn" data-selector="' + escapeAttr(selector) + '">' + escapeHtml(t('Copy selector')) + '</button>' +
                     (canInspectElements()
-                        ? '<button type="button" class="inspect-selector-btn" data-selector="' + escapeAttr(selector) + '"' +
-                        (Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
-                            ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(n.shadowHostSelectors)) + '"'
-                            : '') +
-                        ' title="' + escapeAttr(t('Select this element in the Elements panel')) + '">' + escapeHtml(t('Inspect')) + '</button>'
+                        ? '<button type="button" class="inspect-selector-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                        ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + escapeHtml(t('Inspect')) + '</button>'
                         : '') +
                     '</span>' +
                     '</div>' +
                     '</div>'
-                    : '<div class="example-node-header"><h2>' + instanceLabel + ' ' + (nodeIndex + 1) + '</h2><code class="node-selector">' + escapeHtml(t('(no target selector)')) + '</code></div>';
+                    : '<div class="example-node-header"><h3>' + instanceLabel + ' ' + (nodeIndex + 1) + '</h3><code class="node-selector">' + escapeHtml(t('(no target selector)')) + '</code></div>';
 
                 const htmlPart = shortHtml
                     ? '<div class="example-node-code"><code>' + escapeHtml(shortHtml) + '</code></div>'
@@ -885,7 +888,7 @@
                     : '';
 
                 const picture = buildElementScreenshotHtml(n, instanceLabel + ' ' + (nodeIndex + 1));
-                return '<div class="example-node">' + selectorPart + htmlPart + picture + failurePart + buildOccurrenceDetailsHtml(n) + buildOccurrenceGuidanceHtml(n, { stepsShown: !!shared }) + sourceLine + '</div>';
+                return '<div class="example-node" data-occ="' + nodeIndex + '"' + (paged && nodeIndex > 0 ? ' hidden' : '') + '>' + selectorPart + htmlPart + picture + failurePart + buildOccurrenceDetailsHtml(n) + buildOccurrenceGuidanceHtml(n, { stepsShown: !!shared }) + sourceLine + '</div>';
             })
             .join('');
     }
@@ -935,37 +938,37 @@
         );
     }
 
+    // The button that opens a card's elements below it, in place of a
+    // dialog: the card stays where it was, its elements beside the page.
+    const CHEVRON = '<svg class="occ-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+    function occToggleHtml(panelId, ariaLabel) {
+        return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '">' +
+            '<span>' + escapeHtml(t('Details')) + '</span>' + CHEVRON + '</button>';
+    }
+    function occPanelId(index, rowIndex, ruleId) {
+        const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
+        return `occ-s${index}-r${rowIndex}-${safeRule}`;
+    }
+
+    // A can't-tell rollup that matched no single element: its side shows
+    // what to review, its panel the checks to review by hand.
     function buildReviewHintsCellHtml({ hints, index, rowIndex, ruleId, impact, enableDialogs }) {
         const shortLabel = t('Needs review');
 
-        // Minimal mode: keep it to a compact label, no dialog (mirrors the
-        // count-only fallback used for occurrence rows).
+        // Minimal mode: keep it to a compact label, nothing to open.
         if (!enableDialogs) {
-            return '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>';
+            return { side: '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>', panel: '' };
         }
 
-        const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
-        const dialogId = `occ-s${index}-r${rowIndex}-${safeRule}-review`;
+        const panelId = occPanelId(index, rowIndex, ruleId) + '-review';
         const ruleLabel = ruleId || t('rule');
-        const triggerAriaLabel = t('View manual-review guidance for {rule}, {impact} impact', { rule: ruleLabel, impact: impactWord(impact) });
-        const closeAriaLabel = t('Close review guidance for {rule}', { rule: ruleLabel });
-
-        return (
-            impactPillHtml(impact) +
-            '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>' +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">' + escapeHtml(t('Details')) + '</button>' +
-            '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
-            '<div class="src-dialog-header">' +
-            '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
-            '<p class="src-dialog-meta">' + escapeHtml(t('Impact: {impact}', { impact: impactWord(impact) })) + ' · ' + escapeHtml(t('Needs manual review')) + '</p>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
-            '</div>' +
-            '<div class="src-dialog-body">' + buildReviewHintsBodyHtml(hints) + '</div>' +
-            '<div class="src-dialog-footer">' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
-            '</div>' +
-            '</dialog>'
-        );
+        const toggleLabel = t('View manual-review guidance for {rule}, {impact} impact', { rule: ruleLabel, impact: impactWord(impact) });
+        return {
+            side: impactPillHtml(impact) +
+                '<span class="instances-meta">' + escapeHtml(shortLabel) + '</span>' +
+                occToggleHtml(panelId, toggleLabel),
+            panel: '<td role="cell" class="issue-occ" id="' + escapeAttr(panelId) + '" hidden>' + buildReviewHintsBodyHtml(hints) + '</td>'
+        };
     }
 
     function buildInstancesCellHtml({ nodes, index, rowIndex, ruleId, impact, type, enableDialogs, reviewHints }) {
@@ -980,49 +983,47 @@
             // A cantTell rollup (e.g. wcag-4.1.2-name) is emitted only when a
             // contributing check actually ran and came back inconclusive, so it
             // always carries the checks/contributors that need a human. Surface
-            // them behind a "details" dialog like the occurrence rows, instead of
-            // a bare, composite-name-only "No instances".
+            // them in the card like its elements would be, instead of a bare,
+            // composite-name-only "No instances".
             if (type === 'cantTell' && hasHints) {
                 return buildReviewHintsCellHtml({ hints, index, rowIndex, ruleId, impact, enableDialogs });
             }
-            return '<span class="instances-meta">' + escapeHtml(t('No instances reported.')) + '</span>';
+            return { side: '<span class="instances-meta">' + escapeHtml(t('No instances reported.')) + '</span>', panel: '' };
         }
 
         const countHtml = impactPillHtml(impact) +
             '<span class="instances-meta">' + escapeHtml(t('{count, plural, one {# element} other {# elements}}', { count: nodeCount })) + '</span>';
 
-        // Minimal mode: just show the count, no dialogs
+        // Minimal mode: just show the count, nothing to open.
         if (!enableDialogs) {
-            return countHtml;
+            return { side: countHtml, panel: '' };
         }
 
-        // Dialog mode (matches your app behavior closely)
-        const safeRule = String(ruleId || 'rule').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 40);
-        const dialogId = `occ-s${index}-r${rowIndex}-${safeRule}`;
-        const instancesList = buildInstancesListHtml(nodes, type);
+        const panelId = occPanelId(index, rowIndex, ruleId);
+        const shown = orderedNodesOf(nodes, type).length;
         const instanceCountLabel = type === 'fail' ? t('{count, plural, one {# occurrence} other {# occurrences}}', { count: nodeCount }) : t('{count, plural, one {# instance} other {# instances}}', { count: nodeCount });
         const ruleLabel = ruleId || t('rule');
-        const triggerAriaLabel = t('View details for {rule}, {impact} impact, {occurrences}', { rule: ruleLabel, impact: impactWord(impact), occurrences: instanceCountLabel });
-        const closeAriaLabel = t('Close details for {rule}', { rule: ruleLabel });
+        const toggleLabel = t('View details for {rule}, {impact} impact, {occurrences}', { rule: ruleLabel, impact: impactWord(impact), occurrences: instanceCountLabel });
 
-        return (
-            countHtml +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' + escapeAttr(dialogId) + '" aria-label="' + escapeAttr(triggerAriaLabel) + '">' + escapeHtml(t('Details')) + '</button>' +
-            '<dialog id="' + escapeAttr(dialogId) + '" class="src-dialog" aria-labelledby="' + escapeAttr(dialogId) + '-title">' +
-            '<div class="src-dialog-header">' +
-            '<p id="' + escapeAttr(dialogId) + '-title" class="lab-dialog-title"><code>' + escapeHtml(ruleId || '') + '</code></p>' +
-            '<p class="src-dialog-meta">' + escapeHtml(t('Impact: {impact}', { impact: impactWord(impact) })) + ' · ' +
-            escapeHtml(instanceCountLabel) +
-            '</p>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
-            '</div>' +
-            '<div class="src-dialog-body">' + instancesList + '</div>' +
-            '<div class="src-dialog-footer">' +
-            '<span class="src-dialog-meta">' + escapeHtml(t('{occurrences} listed.', { occurrences: instanceCountLabel })) + '</span>' +
-            '<button type="button" class="src-dialog-close" aria-label="' + escapeAttr(closeAriaLabel) + '">' + escapeHtml(t('Close')) + '</button>' +
-            '</div>' +
-            '</dialog>'
-        );
+        // One element at a time, as a pager moves through them, or all of
+        // them as a list; one element needs neither.
+        const bar = shown > 1
+            ? '<div class="occ-bar">' +
+              '<div class="occ-pager" role="group" aria-label="' + escapeAttr(t('Elements')) + '">' +
+              '<button type="button" class="occ-prev" aria-label="' + escapeAttr(t('Previous element')) + '" title="' + escapeAttr(t('Previous element')) + ' (←)" disabled>' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+              '<span class="occ-pos" aria-live="polite" data-total="' + shown + '">' + escapeHtml(t('Element {n} of {total}', { n: 1, total: shown })) + '</span>' +
+              '<button type="button" class="occ-next" aria-label="' + escapeAttr(t('Next element')) + '" title="' + escapeAttr(t('Next element')) + ' (→)">' +
+              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>' +
+              '</div>' +
+              '<button type="button" class="occ-all" aria-pressed="false">' + escapeHtml(t('Show as list')) + '</button>' +
+              '</div>'
+            : '';
+        return {
+            side: countHtml + occToggleHtml(panelId, toggleLabel),
+            panel: '<td role="cell" class="issue-occ" id="' + escapeAttr(panelId) + '" hidden data-occ-at="0">' +
+                bar + '<div class="occ-list">' + buildInstancesListHtml(nodes, type, { paged: shown > 1 }) + '</div></td>'
+        };
     }
 
     function buildIssueRowHtml(issue, { index, rowIndex, type, enableDialogs }) {
@@ -1037,7 +1038,7 @@
         const groupedTagsHtml = buildGroupedTagsHtml(issue);
         const helpLink = buildHelpLinkHtml(issue);
 
-        const instancesCell = buildInstancesCellHtml({
+        const cells = buildInstancesCellHtml({
             nodes,
             index,
             rowIndex,
@@ -1051,7 +1052,8 @@
         // Its elements, for the page to highlight (page-highlight.js), with
         // the page they are on, so a finding of another page is not looked
         // for in this one.
-        const targets = globalThis.A11Y_PAGE_HIGHLIGHT ? globalThis.A11Y_PAGE_HIGHLIGHT.targetsOf(nodes) : [];
+        // Numbered as the card lists them, so the page's badges match.
+        const targets = globalThis.A11Y_PAGE_HIGHLIGHT ? globalThis.A11Y_PAGE_HIGHLIGHT.targetsOf(orderedNodesOf(nodes, type)) : [];
         const pageUrl = (nodes.find((n) => Array.isArray(n.urls) && n.urls[0]) || {}).urls?.[0] || '';
         const highlightAttrs = targets.length
             ? ' data-targets="' + escapeAttr(JSON.stringify(targets)) + '"' +
@@ -1064,13 +1066,6 @@
             ? '<button type="button" class="pin-btn" aria-pressed="false" aria-label="' + escapeAttr(t('Keep highlighted on the page: {name}', { name: title })) + '" title="' + escapeAttr(t('Keep highlighted on the page')) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>'
             : '';
-        // In DevTools: select its first element in the Elements panel.
-        const firstTarget = targets[0];
-        const inspectBtn = firstTarget && enableDialogs && canInspectElements()
-            ? '<button type="button" class="inspect-selector-btn inspect-row-btn" data-selector="' + escapeAttr(firstTarget.s) + '"' +
-              (firstTarget.h && firstTarget.h.length ? ' data-shadow-hosts="' + escapeAttr(JSON.stringify(firstTarget.h)) + '"' : '') +
-              ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + escapeHtml(t('Inspect')) + '</button>'
-            : '';
         const locateBtn = targets.length && enableDialogs
             ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr(t('Show on the page: {name}', { name: issue.help || issue.id || t('this finding') })) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
@@ -1082,8 +1077,8 @@
         return (
             '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '"' + highlightAttrs + '>' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
-            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + instancesCell +
-            (locateBtn ? '<span class="issue-actions">' + locateBtn + inspectBtn + pinBtn + '</span>' : '') + '</td>' +
+            '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + cells.side +
+            (locateBtn ? '<span class="issue-actions">' + locateBtn + pinBtn + '</span>' : '') + '</td>' +
             '<td role="cell" class="issue-main">' +
             '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
             // The groups are a block of their own.
@@ -1095,6 +1090,7 @@
                   '</p>'
                 : '') +
             '</td>' +
+            cells.panel +
             '</tr>'
         );
     }
@@ -1400,6 +1396,60 @@
             '<tbody>' + rows + '</tbody></table></div></details>';
     }
 
+    // A card's elements, opened below it; and which of them it shows.
+    function setCardOpen(row, open) {
+        const panel = row && row.querySelector('.issue-occ');
+        const toggle = row && row.querySelector('.occ-toggle');
+        if (!panel || !toggle) return false;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        row.classList.toggle('is-open', open);
+        return true;
+    }
+    function elementAt(row) {
+        const panel = row && row.querySelector('.issue-occ');
+        return panel ? Number(panel.getAttribute('data-occ-at') || 0) : 0;
+    }
+    // Shows the element at i (as the pager does), and says which.
+    function showElement(row, i) {
+        const panel = row && row.querySelector('.issue-occ');
+        const pos = panel && panel.querySelector('.occ-pos');
+        if (!pos) return -1;
+        const total = Number(pos.getAttribute('data-total')) || 1;
+        const at = Math.max(0, Math.min(total - 1, i));
+        panel.setAttribute('data-occ-at', String(at));
+        const list = panel.querySelector('.occ-all')?.getAttribute('aria-pressed') === 'true';
+        panel.querySelectorAll('.occ-list > .example-node').forEach((node) => {
+            node.hidden = !list && Number(node.getAttribute('data-occ')) !== at;
+        });
+        pos.textContent = t('Element {n} of {total}', { n: at + 1, total });
+        const prev = panel.querySelector('.occ-prev');
+        const next = panel.querySelector('.occ-next');
+        if (prev) prev.disabled = list || at === 0;
+        if (next) next.disabled = list || at === total - 1;
+        if (list) panel.querySelector('.example-node[data-occ="' + at + '"]')?.scrollIntoView?.({ block: 'nearest' });
+        return at;
+    }
+    function stepElement(row, step) {
+        const panel = row && row.querySelector('.issue-occ');
+        if (!panel || panel.hidden || !panel.querySelector('.occ-pos')) return -1;
+        const before = elementAt(row);
+        const at = showElement(row, before + step);
+        if (at !== before && typeof CustomEvent === 'function') {
+            try { row.dispatchEvent(new CustomEvent('a11y-element-shown', { bubbles: true, detail: { index: at } })); } catch {}
+        }
+        return at;
+    }
+    function setListMode(row, list) {
+        const panel = row && row.querySelector('.issue-occ');
+        const btn = panel && panel.querySelector('.occ-all');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', list ? 'true' : 'false');
+        btn.textContent = list ? t('Show one at a time') : t('Show as list');
+        panel.classList.toggle('is-list', list);
+        showElement(row, elementAt(row));
+    }
+
     function renderInto(outEl, scan, options = {}) {
         if (!outEl) return;
 
@@ -1430,39 +1480,35 @@
             buildMarginsHtml(scan) +
             buildScanNoticesAfterHtml(scan);
 
-        // Wire dialog open/close behavior (delegated)
+        // Wire the cards' buttons (delegated)
         if (options.enableDialogs !== false) {
             // prevent duplicate listeners if renderInto is called repeatedly
             if (!outEl.__a11yIssuesDlgBound) {
                 outEl.__a11yIssuesDlgBound = true;
 
                 outEl.addEventListener('click', (event) => {
-                    const trigger = event.target.closest('.src-dialog-trigger');
-                    if (trigger) {
-                        const id = trigger.getAttribute('data-dialog-id');
-                        const dlg = id ? document.getElementById(id) : null;
-                        if (dlg && typeof dlg.showModal === 'function') {
-                            dlg.showModal();
-                            // prevent stacking a new backdrop-close listener every time
-                            // this same dialog is reopened
-                            if (!dlg.__a11yBackdropBound) {
-                                dlg.__a11yBackdropBound = true;
-                                dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
-                            }
-                            dlg.querySelector('.src-dialog-body')?.scrollTo({ top: 0 });
-                        }
+                    const toggle = event.target.closest('.occ-toggle');
+                    if (toggle) {
+                        const row = toggle.closest('tr');
+                        setCardOpen(row, toggle.getAttribute('aria-expanded') !== 'true');
+                        return;
+                    }
+
+                    const step = event.target.closest('.occ-prev, .occ-next');
+                    if (step) {
+                        stepElement(step.closest('tr'), step.classList.contains('occ-next') ? 1 : -1);
+                        return;
+                    }
+
+                    const all = event.target.closest('.occ-all');
+                    if (all) {
+                        setListMode(all.closest('tr'), all.getAttribute('aria-pressed') !== 'true');
                         return;
                     }
 
                     const filterBtn = event.target.closest('.results-filter button[data-filter]');
                     if (filterBtn) {
                         applyResultsFilter(filterBtn);
-                        return;
-                    }
-
-                    const closeBtn = event.target.closest('.src-dialog-close');
-                    if (closeBtn) {
-                        closeBtn.closest('dialog')?.close();
                         return;
                     }
 
@@ -1476,9 +1522,6 @@
 
                     const inspectBtn = event.target.closest('.inspect-selector-btn');
                     if (inspectBtn) {
-                        // The Elements panel takes over the DevTools window, so
-                        // close the modal first or it hides the selection.
-                        inspectBtn.closest('dialog')?.close();
                         let hosts = [];
                         try { hosts = JSON.parse(inspectBtn.getAttribute('data-shadow-hosts') || '[]'); } catch { hosts = []; }
                         inspectSelector(inspectBtn.getAttribute('data-selector'), hosts)
@@ -1500,6 +1543,11 @@
     globalThis.A11Y_ISSUES_TABLE = {
         __loaded: true,
         renderInto,
+        // For the keys and the page's highlight (main.js).
+        setCardOpen,
+        showElement,
+        stepElement,
+        elementAt,
         // Exposed so a test can hold them to the lab's src/js/margins.js.
         formatMarginValue,
         formatMarginLimit,

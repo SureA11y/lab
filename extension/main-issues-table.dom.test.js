@@ -1,7 +1,7 @@
 'use strict';
 
 // DOM tests for the extension's issues table under jsdom, covering the
-// per-occurrence selector actions in the "details" dialog: copying the selector
+// card's elements, opened in place, and their selector actions: copying the selector
 // to the clipboard, and — only inside the DevTools panel — selecting the element
 // in the Elements panel. The renderer is a plain script that installs
 // globalThis.A11Y_ISSUES_TABLE, so the DOM globals are set up before loading it.
@@ -28,6 +28,7 @@ before(() => {
     globalThis.Node = win.Node;
     globalThis.HTMLElement = win.HTMLElement;
     globalThis.isSecureContext = true;
+    globalThis.CustomEvent = win.CustomEvent;
 
     // Captured by reference when the script loads, so per-test toggling of
     // `chrome.devtools` decides whether the Inspect button is offered.
@@ -188,27 +189,84 @@ describe('selector actions in the occurrence dialog', () => {
     });
 });
 
-describe('occurrence dialog backdrop-close listener', () => {
-    test('reopening the same dialog does not stack a new backdrop-close listener each time', () => {
-        render(scanWith(['img.hero']));
+describe('a card opens below itself, its elements one at a time', () => {
+    function scanOfMany(count) {
+        const scan = scanWith(['img.a0']);
+        scan.canonical.findings[0].occurrences = Array.from({length: count}, (_, i) => ({
+            target: ['img.a' + i], html: '<img class="a' + i + '">', failureSummary: 'Fix ' + i, outcome: 'fail',
+        }));
+        return scan;
+    }
+    const row = () => outEl.querySelector('tbody tr');
+    const panel = () => row().querySelector('td.issue-occ');
+    const visible = () => Array.from(panel().querySelectorAll('.example-node')).filter((n) => !n.hidden).map((n) => n.getAttribute('data-occ'));
 
-        const trigger = outEl.querySelector('.src-dialog-trigger');
-        const dlg = document.getElementById(trigger.getAttribute('data-dialog-id'));
+    test('Details opens and closes the elements in the card, with no dialog', () => {
+        render(scanOfMany(3));
+        assert.equal(outEl.querySelector('dialog'), null);
+        const toggle = row().querySelector('.occ-toggle');
+        assert.equal(toggle.getAttribute('aria-controls'), panel().id);
+        assert.equal(panel().hidden, true);
+        click(toggle);
+        assert.equal(panel().hidden, false);
+        assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+        assert.ok(row().classList.contains('is-open'));
+        click(toggle);
+        assert.equal(panel().hidden, true);
+        assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    });
 
-        let addedClickListeners = 0;
-        const realAddEventListener = dlg.addEventListener.bind(dlg);
-        dlg.addEventListener = (type, ...rest) => {
-            if (type === 'click') addedClickListeners += 1;
-            return realAddEventListener(type, ...rest);
-        };
+    test('the pager steps through the elements and says which is shown', () => {
+        render(scanOfMany(3));
+        click(row().querySelector('.occ-toggle'));
+        assert.deepEqual(visible(), ['0']);
+        assert.equal(panel().querySelector('.occ-pos').textContent, 'Element 1 of 3');
+        assert.equal(panel().querySelector('.occ-prev').disabled, true);
+        let shown = null;
+        outEl.addEventListener('a11y-element-shown', (e) => { shown = e.detail.index; });
+        click(panel().querySelector('.occ-next'));
+        click(panel().querySelector('.occ-next'));
+        assert.deepEqual(visible(), ['2']);
+        assert.equal(shown, 2);
+        assert.equal(panel().querySelector('.occ-pos').textContent, 'Element 3 of 3');
+        assert.equal(panel().querySelector('.occ-next').disabled, true);
+        assert.equal(ISSUES_TABLE.stepElement(row(), -1), 1);
+        assert.deepEqual(visible(), ['1']);
+    });
 
-        click(trigger);
-        dlg.close();
-        click(trigger);
-        dlg.close();
-        click(trigger);
+    test('"Show as list" shows them all, and back to one at a time', () => {
+        render(scanOfMany(3));
+        click(row().querySelector('.occ-toggle'));
+        const all = panel().querySelector('.occ-all');
+        click(all);
+        assert.equal(all.getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(visible(), ['0', '1', '2']);
+        assert.equal(panel().querySelector('.occ-next').disabled, true);
+        click(all);
+        assert.deepEqual(visible(), ['0']);
+    });
 
-        assert.equal(addedClickListeners, 1);
+    test('one element needs no pager', () => {
+        render(scanOfMany(1));
+        assert.equal(panel().querySelector('.occ-pager'), null);
+        assert.deepEqual(visible(), ['0']);
+    });
+
+    test('each element has its own Highlight, numbered as the page numbers it', () => {
+        require('./page-highlight.js');
+        render(scanOfMany(2));
+        const targets = JSON.parse(row().getAttribute('data-targets'));
+        assert.deepEqual(targets.map((x) => [x.s, x.n]), [['img.a0', 1], ['img.a1', 2]]);
+        const hl = Array.from(panel().querySelectorAll('.occ-hl-btn'));
+        assert.deepEqual(hl.map((b) => b.getAttribute('data-occ')), ['0', '1']);
+        delete globalThis.A11Y_PAGE_HIGHLIGHT;
+    });
+
+    test('the card itself offers no Inspect: an element\'s does', () => {
+        enableDevtools();
+        render(scanOfMany(2));
+        assert.equal(row().querySelector('td.issue-side .inspect-selector-btn'), null);
+        assert.equal(panel().querySelectorAll('.inspect-selector-btn').length, 2);
     });
 });
 
@@ -299,20 +357,6 @@ describe('inspecting an occurrence', () => {
         const expr = evalCalls[0];
         assert.match(expr, /\[data-id=\\"a'b\\"\]/);
         assert.doesNotThrow(() => new Function('inspect', 'document', expr));
-    });
-
-    test('closes the dialog so the Elements panel is not covered', async () => {
-        enableDevtools();
-        render(scanWith(['img.hero']));
-
-        const dlg = inspectBtn().closest('dialog');
-        dlg.showModal();
-        assert.ok(dlg.hasAttribute('open'));
-
-        click(inspectBtn());
-        await settle();
-
-        assert.equal(dlg.hasAttribute('open'), false);
     });
 
     test('reports when the selector matches nothing on the page', async () => {
@@ -447,11 +491,11 @@ describe('questions that lean, and how to check them', () => {
             question('heading-order', [{}, {lean: {toward: 'fail', why: 'Skips.'}}]),
         ]));
         const rows = Array.from(document.querySelectorAll('tr.cantTell'));
-        assert.deepEqual(rows.map((r) => (r.textContent.match(/Rule: (\S+)/) || [])[1]), ['heading-order', 'aria-checked-state-mismatch', 'link-name-quality']);
+        assert.deepEqual(rows.map((r) => r.querySelector('.issue-rule code').textContent), ['heading-order', 'aria-checked-state-mismatch', 'link-name-quality']);
         assert.deepEqual(rows.map((r) => r.querySelector('td.issue-status .lean-badge')?.textContent || ''), ['likely fails', 'likely passes', '']);
         assert.deepEqual(rows.map((r) => r.classList.contains('lean-fail')), [true, false, false]);
         // In the row's list, the likely failure first.
-        assert.deepEqual(Array.from(rows[0].querySelectorAll('.example-node h2')).map((h) => h.querySelector('.lean-badge')?.textContent || ''), ['likely fails', '']);
+        assert.deepEqual(Array.from(rows[0].querySelectorAll('.example-node h3')).map((h) => h.querySelector('.lean-badge')?.textContent || ''), ['likely fails', '']);
     });
 });
 
