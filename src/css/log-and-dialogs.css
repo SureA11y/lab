@@ -474,11 +474,15 @@ a:hover { text-decoration-thickness: 2px; }
 .one-line-ellipsis { -webkit-line-clamp: 1; }
 .two-line-ellipsis { -webkit-line-clamp: 2; }
 
-.stream-url {
+/* A scanned page's address, in a live preview card and over a scan's
+   results: wrapped where it must, never cut, so wider text spacing
+   (WCAG 1.4.12) hides none of it. */
+.stream-url,
+.scan-url {
     display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
     -webkit-line-clamp: none;
 }
 
