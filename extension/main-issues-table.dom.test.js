@@ -241,6 +241,16 @@ describe('a card opens below itself, its elements one at a time', () => {
         assert.deepEqual(hl.map((b) => [b.getAttribute('data-occ'), b.getAttribute('aria-pressed')]), [['0', 'false'], ['1', 'false']]);
     });
 
+    test('the card\'s Highlight is a toggle, and the switches go by kind', () => {
+        require('./page-highlight.js');
+        render(scanOfMany(2));
+        const btn = row().querySelector('td.issue-side .card-hl-btn');
+        assert.equal(btn.getAttribute('aria-pressed'), 'false');
+        assert.equal(outEl.querySelector('.locate-btn'), null);
+        const sw = Array.from(outEl.querySelectorAll('.hl-switches .hl-all'));
+        assert.deepEqual(sw.map((b) => [b.getAttribute('data-tone'), b.disabled]), [['fail', false], ['cantTell', true]], 'nothing to review: its switch is disabled');
+    });
+
     test('one element needs no pager', () => {
         render(scanOfMany(1));
         assert.equal(panel().querySelector('.occ-pager'), null);

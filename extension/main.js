@@ -1693,13 +1693,7 @@ function initUi() {
             setTimeout(() => { if (tr && tr.classList.contains('is-open')) clearHighlight(); }, 0);
             return;
         }
-        const locate = e.target.closest('.locate-btn');
-        if (locate || e.target.closest('.occ-hl-btn')) clearTimeout(highlightTimer);
-        if (locate) {
-            const tr = locate.closest('tr[data-targets]');
-            if (tr) locateNext(tr, locate);
-            return;
-        }
+        if (e.target.closest('.occ-hl-btn, .card-hl-btn')) clearTimeout(highlightTimer);
         const one = e.target.closest('.occ-hl-btn');
         if (one) {
             const tr = one.closest('tr[data-targets]');
@@ -1780,6 +1774,7 @@ function initUi() {
     function syncSwitches() {
         out?.querySelectorAll('tr[data-targets]').forEach((tr) => {
             tr.classList.toggle('is-pinned', rowPinnedAny(tr));
+            tr.querySelector('.card-hl-btn')?.setAttribute('aria-pressed', rowPinnedAll(tr) ? 'true' : 'false');
         });
         out?.querySelectorAll('.hl-all').forEach((sw) => {
             const rows = rowsForSwitch(sw);
@@ -1802,18 +1797,38 @@ function initUi() {
         for (const target of rowTargets(tr)) ok = pinTarget(tr, target, on) && ok;
         return ok;
     }
-    // The cards a switch acts on: those of its scan shown by its filter.
+    // The cards a switch acts on: its scan's findings of its kind
+    // (failures, or those needing review), whatever the filter shows.
     function rowsForSwitch(sw) {
         let el = sw.closest('.results-toolbar')?.nextElementSibling;
         while (el && !el.classList.contains('table-container')) el = el.nextElementSibling;
         if (!el) return [];
-        return Array.from(el.querySelectorAll('tr[data-targets]')).filter((tr) => tr.offsetParent !== null);
+        const tone = sw.getAttribute('data-tone') === 'cantTell' ? 'cantTell' : 'fail';
+        return Array.from(el.querySelectorAll('tr.' + tone + '[data-targets]'));
     }
     out?.addEventListener('click', (e) => {
         // The filter changes which cards the switch acts on.
         if (e.target.closest('.results-filter button[data-filter]')) { elementOff(); setTimeout(syncSwitches, 0); return; }
+        // A card's Highlight: all of its finding's elements, kept on the page
+        // until turned off, the first scrolled to.
+        const cardHl = e.target.closest('.card-hl-btn');
+        if (cardHl) {
+            const tr = cardHl.closest('tr[data-targets]');
+            if (!tr) return;
+            elementOff();
+            const on = cardHl.getAttribute('aria-pressed') !== 'true';
+            if (!pinRow(tr, on)) {
+                pinRow(tr, false);
+                setStatus(t('This finding is on another page. Open that page to show it.'), 'info');
+                return;
+            }
+            if (on) clearHighlight({ force: true });
+            syncPinned(on ? { focus: rowTargets(tr)[0] } : {});
+            return;
+        }
         const sw = e.target.closest('.hl-all');
         if (sw) {
+            if (sw.disabled) return;
             elementOff();
             const on = sw.getAttribute('aria-checked') !== 'true';
             const rows = rowsForSwitch(sw);
@@ -1840,44 +1855,6 @@ function initUi() {
     // Opened again: the page shows no highlight this popup did not make.
     if (HIGHLIGHT) runInPage(HIGHLIGHT.clearPinned(), { layer: 'pinned', clear: true }).catch(() => {});
 
-    // Locate: each press goes to the finding's next element, and says which
-    // of how many. A kept finding's element is found through its kept
-    // highlight, not drawn a second time.
-    const locateIndex = new WeakMap();
-    function locateNext(tr, btn) {
-        let targets = [];
-        try { targets = JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { targets = []; }
-        if (!targets.length) return;
-        const i = locateIndex.has(tr) ? (locateIndex.get(tr) + 1) % targets.length : 0;
-        locateIndex.set(tr, i);
-        const focus = targets[i];
-        const cards = globalThis.A11Y_ISSUES_TABLE;
-        if (cards && tr.classList.contains('is-open') && focus.n) cards.showElement(tr, focus.n - 1);
-        const text = targets.length > 1 ? t('{n} of {total}', { n: i + 1, total: targets.length }) : t('Shown');
-        if (pinned.has(elKey(tr, focus))) {
-            if (!onScannedPage(tr.getAttribute('data-page-url'))) return;
-            clearHighlight({ force: true });
-            syncPinned({ focus });
-            flashLocate(btn, text);
-            return;
-        }
-        if (showHighlight({
-            targets,
-            label: tr.getAttribute('data-label') || '',
-            tone: tr.getAttribute('data-tone') || 'fail',
-            pageUrl: tr.getAttribute('data-page-url') || '',
-            scroll: true,
-            focus
-        })) { pinnedRow = tr; flashLocate(btn, text); }
-    }
-    function flashLocate(btn, text) {
-        btn.classList.add('is-ok');
-        const label = btn.querySelector('span') || btn;
-        const was = label.dataset.was || label.textContent;
-        label.dataset.was = was;
-        label.textContent = text;
-        setTimeout(() => { label.textContent = was; btn.classList.remove('is-ok'); }, 1200);
-    }
     // Escape takes a kept highlight away; leaving the popup or panel too.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && highlightKey && !document.querySelector('dialog[open]')) clearHighlight({ force: true });
@@ -1926,7 +1903,7 @@ function initUi() {
         const row = t && t.closest ? t.closest('.issues-table tbody tr') : null;
         // P turns the highlight of the element an open card shows on or off.
         const btn = !row ? null
-            : key === 'l' ? row.querySelector('.locate-btn')
+            : key === 'l' ? row.querySelector('.card-hl-btn')
             : row.classList.contains('is-open') ? row.querySelector('.example-node:not([hidden]) .occ-hl-btn') : null;
         if (btn) { e.preventDefault(); btn.click(); }
     });

@@ -2731,7 +2731,7 @@ body.popup .empty-key-scan { display: none; }
 
 /* ---- Locate: a finding's elements on the page --------------------------- */
 .issue-actions { display: inline-flex; gap: var(--space-1); }
-.issues-table .locate-btn {
+.issues-table .card-hl-btn {
     gap: 4px;
     min-height: 28px;
     padding: 0 var(--space-2);
@@ -2742,9 +2742,12 @@ body.popup .empty-key-scan { display: none; }
     color: var(--text-muted);
     font-size: var(--fs-xs);
 }
-.issues-table .locate-btn svg { width: 14px; height: 14px; }
-.issues-table .locate-btn:hover { background: var(--surface-hover); color: var(--text-main); }
-.issues-table .locate-btn.is-ok { color: var(--ok); }
+.issues-table .card-hl-btn svg { width: 14px; height: 14px; }
+.issues-table .card-hl-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+.issues-table .card-hl-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+/* On: pressed, in its finding's colour, as an element's Highlight is. */
+.issues-table .card-hl-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--bar, var(--danger)) 14%, var(--card)); border-color: var(--bar, var(--danger)); color: var(--text-main); }
+.issues-table .card-hl-btn[aria-pressed="true"] svg { color: var(--bar, var(--danger)); }
 .issue-side { flex-wrap: wrap; }
 /* The card whose elements the page shows. */
 .issues-table tbody tr[data-targets]:hover { border-color: color-mix(in srgb, var(--bar) 55%, var(--card-border)); }
@@ -2816,7 +2819,13 @@ body.popup .empty-key-scan { display: none; }
     font: 600 var(--fs-xs) var(--font-ui);
     cursor: pointer;
 }
-.hl-all:hover { color: var(--text-main); background: var(--surface-hover); }
+.hl-all:hover:not([disabled]) { color: var(--text-main); background: var(--surface-hover); }
+.hl-all[disabled] { opacity: .45; cursor: not-allowed; }
+/* "Highlight" and its two switches: failures, findings to review. */
+.hl-switches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); }
+.hl-switches-label { font: 600 var(--fs-xs) var(--font-ui); color: var(--text-soft); margin-right: var(--space-1); }
+.hl-all[data-tone="cantTell"][aria-checked="true"] .hl-all-track { background: var(--warn); }
+.hl-all[data-tone="fail"][aria-checked="true"] .hl-all-track { background: var(--danger); }
 .hl-all:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .hl-all-track {
     position: relative;
@@ -2844,5 +2853,5 @@ body.popup .empty-key-scan { display: none; }
 @media (forced-colors: active) {
     .hl-all-track { border: 1px solid CanvasText; }
     .hl-all[aria-checked="true"] .hl-all-track { background: Highlight; }
-    .occ-hl-btn[aria-pressed="true"] { border: 2px solid Highlight; }
+    .occ-hl-btn[aria-pressed="true"], .issues-table .card-hl-btn[aria-pressed="true"] { border: 2px solid Highlight; }
 }

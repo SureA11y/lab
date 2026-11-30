@@ -1080,10 +1080,10 @@
               ' data-label="' + escapeAttr(issue.help || issue.id || '') + '"' +
               (pageUrl ? ' data-page-url="' + escapeAttr(pageUrl) + '"' : '')
             : '';
+        // All of its elements highlighted on the page, kept until turned off.
         const locateBtn = targets.length && enableDialogs
-            ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr(t('Show on the page: {name}', { name: issue.help || issue.id || t('this finding') })) + '">' +
-              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
-              '<span>' + escapeHtml(t('Locate')) + '</span></button>'
+            ? '<button type="button" class="card-hl-btn" aria-pressed="false" aria-label="' + escapeAttr(t('Highlight on the page: {name}', { name: issue.help || issue.id || t('this finding') })) + '">' +
+              ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>'
             : '';
 
         // The roles keep the cells a table to a screen reader while the rows
@@ -1242,10 +1242,19 @@
 
         const nFail = (fail || []).length;
         const nReview = (cantTell || []).length;
-        const hasTargets = [...(fail || []), ...(cantTell || [])].some((r) => (r.nodes || []).some((n) => Array.isArray(n.target) && n.target.length));
-        const switchHtml = hasTargets && globalThis.A11Y_PAGE_HIGHLIGHT
-            ? '<button type="button" class="hl-all" role="switch" aria-checked="false">' +
-              '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>' + escapeHtml(t('Highlight all on page')) + '</button>'
+        // Switches that keep every failure, or every finding to review,
+        // highlighted on the page; one with nothing to show is disabled.
+        const withTargets = (rows) => (rows || []).some((r) => (r.nodes || []).some((n) => Array.isArray(n.target) && n.target.length));
+        const hlSwitch = (tone, word, label, has) =>
+            '<button type="button" class="hl-all" role="switch" aria-checked="false" data-tone="' + tone + '" aria-label="' + escapeAttr(label) + '"' + (has ? '' : ' disabled') + '>' +
+            '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>' + escapeHtml(word) + '</button>';
+        const anyTargets = withTargets(fail) || withTargets(cantTell);
+        const switchHtml = anyTargets && globalThis.A11Y_PAGE_HIGHLIGHT
+            ? '<div class="hl-switches" role="group" aria-label="' + escapeAttr(t('Highlight on the page')) + '">' +
+              '<span class="hl-switches-label" aria-hidden="true">' + escapeHtml(t('Highlight')) + '</span>' +
+              hlSwitch('fail', t('Failures'), t('Highlight failures'), withTargets(fail)) +
+              hlSwitch('cantTell', t('Needs review'), t('Highlight findings to review'), withTargets(cantTell)) +
+              '</div>'
             : '';
         const filterHtml = (nFail && nReview)
             ? '<div class="results-filter" role="group" aria-label="' + escapeAttr(t('Show findings')) + '">' +
