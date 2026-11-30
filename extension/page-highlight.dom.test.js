@@ -70,3 +70,17 @@ describe('the page overlay', () => {
         assert.equal(shadow().querySelector('.num'), null);
     });
 });
+
+describe('which elements can be highlighted', () => {
+    test('every element a finding lists, not only the first fifty', () => {
+        const many = HL.targetsOf(Array.from({ length: 60 }, (_, i) => ({ target: ['#i' + i] })));
+        assert.equal(many.length, 60);
+        assert.deepEqual([many[59].n, many[59].o], [60, 60]);
+    });
+
+    test('the page itself (its title, its language) is not drawn, though it keeps its number', () => {
+        for (const s of ['html', 'html > head > title', 'meta[name="viewport"]']) assert.equal(HL.isPageLevel(s), true, s);
+        for (const s of ['body', 'html > body > main > img', '#title', 'div.title']) assert.equal(HL.isPageLevel(s), false, s);
+        assert.deepEqual(HL.targetsOf([{ target: ['html'] }, { target: ['#a'] }]).map((t) => [t.s, t.n]), [['#a', 2]]);
+    });
+});

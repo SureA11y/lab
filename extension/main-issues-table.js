@@ -815,6 +815,15 @@
             '</figure>';
     }
 
+    // An element's markup as shown: an attribute value too long to read (a
+    // picture's data: address, a long inline style) cut to its start.
+    function shortenAttrValues(html) {
+        return String(html).replace(/=(["'])([^"']{60,})\1/g, (m, q, v) => {
+            const head = /^data:/i.test(v) && v.indexOf(',') > 0 && v.indexOf(',') < 60 ? v.slice(0, v.indexOf(',') + 1) : v.slice(0, 40);
+            return '=' + q + head + '\u2026' + q;
+        });
+    }
+
     // A finding's elements in the order its card lists them, and the page
     // numbers them: a review's likely failures first.
     function orderedNodesOf(nodes, type = 'fail') {
@@ -839,7 +848,8 @@
                 const name = instanceLabel + ' ' + (nodeIndex + 1);
                 const selector = Array.isArray(n.target) ? n.target.join(', ') : '';
                 const rawHtml = (n.html || '').replace(/\s+/g, ' ').trim();
-                const shortHtml = rawHtml.length > 250 ? rawHtml.slice(0, 247) + '…' : rawHtml;
+                const compactHtml = shortenAttrValues(rawHtml);
+                const shortHtml = compactHtml.length > 250 ? compactHtml.slice(0, 247) + '…' : compactHtml;
                 const failure = (n.failureSummary || '').trim();
                 const tag = elementTagOf(rawHtml);
                 const hostsAttr = Array.isArray(n.shadowHostSelectors) && n.shadowHostSelectors.length
@@ -848,10 +858,12 @@
 
                 // Which element: its number (the page's badge), its tag, and
                 // what can be done with it.
+                // The page itself (its title, its language) has no box to draw.
+                const onPage = selector && !(globalThis.A11Y_PAGE_HIGHLIGHT && globalThis.A11Y_PAGE_HIGHLIGHT.isPageLevel(selector));
                 const actions = selector
                     ? '<div class="el-actions">' +
-                      '<button type="button" class="occ-hl-btn el-btn el-btn-primary" aria-pressed="false" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
-                      ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name })) + '">' + ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>' +
+                      (onPage ? '<button type="button" class="occ-hl-btn el-btn el-btn-primary" aria-pressed="false" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
+                      ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name })) + '">' + ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>' : '') +
                       (canInspectElements()
                           ? '<button type="button" class="inspect-selector-btn el-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
                             ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + ICON_INSPECT + '<span>' + escapeHtml(t('Inspect')) + '</span></button>'
@@ -1122,6 +1134,8 @@
             '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Status')) + '</th>' +
             '<th role="columnheader" scope="col" class="issue-status">' + escapeHtml(t('Elements')) + '</th>' +
             '<th role="columnheader" scope="col">' + escapeHtml(t('Finding')) + '</th>' +
+            // The column of a card's details, once opened below it.
+            '<th role="columnheader" scope="col">' + escapeHtml(t('Details')) + '</th>' +
             '</tr></thead>' +
             '<tbody role="rowgroup">' + (bodyHtml || '') + '</tbody>' +
             '</table>' +
@@ -1245,15 +1259,18 @@
         // Switches that keep every failure, or every finding to review,
         // highlighted on the page; one with nothing to show is disabled.
         const withTargets = (rows) => (rows || []).some((r) => (r.nodes || []).some((n) => Array.isArray(n.target) && n.target.length));
-        const hlSwitch = (tone, word, label, has) =>
-            '<button type="button" class="hl-all" role="switch" aria-checked="false" data-tone="' + tone + '" aria-label="' + escapeAttr(label) + '"' + (has ? '' : ' disabled') + '>' +
+        // Named by their words alone, as seen, in their group "Highlight
+        // on the page", so speech input finds them by what is shown.
+        const hlSwitch = (tone, word, has) =>
+            '<button type="button" class="hl-all" role="switch" aria-checked="false" data-tone="' + tone + '"' + (has ? '' : ' disabled') + '>' +
             '<span class="hl-all-track" aria-hidden="true"><span class="hl-all-thumb"></span></span>' + escapeHtml(word) + '</button>';
         const anyTargets = withTargets(fail) || withTargets(cantTell);
         const switchHtml = anyTargets && globalThis.A11Y_PAGE_HIGHLIGHT
             ? '<div class="hl-switches" role="group" aria-label="' + escapeAttr(t('Highlight on the page')) + '">' +
-              '<span class="hl-switches-label" aria-hidden="true">' + escapeHtml(t('Highlight')) + '</span>' +
-              hlSwitch('fail', t('Failures'), t('Highlight failures'), withTargets(fail)) +
-              hlSwitch('cantTell', t('Needs review'), t('Highlight findings to review'), withTargets(cantTell)) +
+              // The card's Highlight icon: these do what it does, for a kind.
+              '<span class="hl-switches-label" aria-hidden="true">' + ICON_TARGET + escapeHtml(t('Highlight')) + '</span>' +
+              hlSwitch('fail', t('Failures'), withTargets(fail)) +
+              hlSwitch('cantTell', t('Needs review'), withTargets(cantTell)) +
               '</div>'
             : '';
         const filterHtml = (nFail && nReview)

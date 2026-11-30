@@ -2234,7 +2234,7 @@ body.popup .empty-key-scan { display: none; }
     border: 1px solid transparent;
 }
 .stat-tile-head { display: flex; align-items: center; gap: 6px; }
-.stat-tile-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-tile-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); overflow-wrap: break-word; hyphens: auto; }
 .stat-tile-value { font: 700 1.75rem/1 var(--font-display); letter-spacing: -0.03em; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .stat-tile--fail:not(.is-zero) { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
 .stat-tile--fail:not(.is-zero) .stat-tile-value { color: var(--danger); }
@@ -2261,6 +2261,12 @@ body.popup .empty-key-scan { display: none; }
     .overview-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
     .stat-tiles { width: 100%; }
     .stat-tile-value { font-size: 1.4rem; }
+}
+/* Narrower still, the three side by side leave their words no room: one
+   above another, each its word and its number on a line. */
+@container out (max-width: 360px) {
+    .stat-tiles { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    .stat-tile { flex-direction: row; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3); }
 }
 
 /* The findings shown: all, failures, or the ones to review. */
@@ -2290,7 +2296,7 @@ body.popup .empty-key-scan { display: none; }
 .results-filter .seg:hover { color: var(--text-main); }
 .results-filter .seg[aria-pressed="true"] { background: var(--card); color: var(--text-main); box-shadow: var(--elev-1); }
 .results-filter .seg:focus-visible { outline: var(--focus-outline); outline-offset: 0; }
-.seg-count { padding: 0 5px; border-radius: var(--radius-pill); background: var(--surface-0); font-size: var(--fs-xxs); line-height: 16px; }
+.seg-count { white-space: nowrap; padding: 0 5px; border-radius: var(--radius-pill); background: var(--surface-0); font-size: var(--fs-xxs); line-height: 16px; }
 .seg[aria-pressed="true"] .seg-count { background: var(--ok-soft); color: var(--ok); }
 .table-container[data-filter="fail"] tr.cantTell,
 .table-container[data-filter="cantTell"] tr.fail { display: none !important; }
@@ -2835,8 +2841,18 @@ body.popup .empty-key-scan { display: none; }
 .hl-all:hover:not([disabled]) { color: var(--text-main); background: var(--surface-hover); }
 .hl-all[disabled] { opacity: .45; cursor: not-allowed; }
 /* "Highlight" and its two switches: failures, findings to review. */
-.hl-switches { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); }
-.hl-switches-label { font: 600 var(--fs-xs) var(--font-ui); color: var(--text-soft); margin-right: var(--space-1); }
+.hl-switches {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
+    padding: 2px var(--space-1) 2px var(--space-2);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-pill);
+}
+/* Set apart from the filter beside it: these act on the page, not the list. */
+.hl-switches-label { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-xs) var(--font-ui); color: var(--text-soft); margin-right: var(--space-1); }
+.hl-switches-label svg { width: 14px; height: 14px; }
 .hl-all[data-tone="cantTell"][aria-checked="true"] .hl-all-track { background: var(--warn); }
 .hl-all[data-tone="fail"][aria-checked="true"] .hl-all-track { background: var(--danger); }
 .hl-all:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
@@ -2867,4 +2883,10 @@ body.popup .empty-key-scan { display: none; }
     .hl-all-track { border: 1px solid CanvasText; }
     .hl-all[aria-checked="true"] .hl-all-track { background: Highlight; }
     .occ-hl-btn[aria-pressed="true"], .issues-table .card-hl-btn[aria-pressed="true"] { border: 2px solid Highlight; }
+}
+
+/* A narrow panel: the product's name gives way to the brand, so the header
+   stays on one line in any language. */
+@media (max-width: 380px) {
+    .ext-brand-product { display: none; }
 }

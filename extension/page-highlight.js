@@ -25,7 +25,12 @@
     // (pinned), so a hover comes and goes over the kept ones.
     const OVERLAY_ID = '__surea11y_highlight__';
     const PINNED_ID = '__surea11y_highlight_pinned__';
-    const MAX_TARGETS = 50;
+    // How many boxes one call draws: enough for any finding, and for all of
+    // a scan's findings kept at once, few enough for the page to follow
+    // them as it scrolls. What is left out is said (main.js, LIMIT).
+    const MAX_TARGETS = 500;
+    // How many of a finding's elements its card keeps: all a scan reports.
+    const MAX_LISTED = 5000;
 
     // Runs in the page. Kept free of anything outside its arguments.
     function pageHighlight(overlayId, targets, opts) {
@@ -60,8 +65,8 @@
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(0,0,0,.25)}' +
             '.tag.below{bottom:auto;top:100%;margin:11px 0 0}' +
             // The element's number in its finding, at its corner.
-            '.num{position:absolute;top:-13px;left:-13px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;' +
-            'border-radius:10px;background:var(--c);color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center;' +
+            '.num{position:absolute;top:-10px;left:-10px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;' +
+            'border-radius:9px;background:var(--c);color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center;' +
             'box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}' +
             '.dim{opacity:.4;box-shadow:var(--ring)}' +
             '.solo{z-index:1}' +
@@ -180,6 +185,9 @@
             var words = opts.words || {};
             var say = function (template, fallback, n) { return String(template || fallback).replace('{count}', String(n)); };
             var away = {};
+            // Where the numbers shown sit: one that would cover another is
+            // left out, so close elements stay readable.
+            var badges = [];
             els.forEach(function (el, i) {
                 // An element the page has re-drawn: the one now at its selector.
                 if (!el.isConnected) {
@@ -197,6 +205,17 @@
                 b.style.top = (r.top - 3) + 'px';
                 b.style.width = (r.width + 6) + 'px';
                 b.style.height = (r.height + 6) + 'px';
+                var badge = b.querySelector('.num');
+                if (badge) {
+                    var bx = r.left - 13, by = r.top - 13, clash = false;
+                    if (!(hidden || edge)) {
+                        for (var q = 0; q < badges.length && !clash; q++) {
+                            clash = Math.abs(badges[q][0] - bx) < 19 && Math.abs(badges[q][1] - by) < 19;
+                        }
+                        if (!clash) badges.push([bx, by]);
+                    }
+                    badge.style.visibility = clash ? 'hidden' : '';
+                }
                 var tag = b.querySelector('.tag');
                 if (tag) tag.classList.toggle('below', r.top < 28);
                 if (!edge) return;
@@ -217,16 +236,24 @@
             // stacked inward, then one for the rest; the hover's markers sit
             // past those of kept highlights on the same edge.
             var used = {};
+            var firstAlong = {};
             var other = document.getElementById(overlayId === '__surea11y_highlight__' ? '__surea11y_highlight_pinned__' : '');
             var groups = Object.keys(away).map(function (k) { return away[k]; }).sort(function (a, b) { return a.along - b.along; });
+            // Markers on the same line share a stack, whether the line is the
+            // window's edge or a scrolling box's that reaches it.
+            var lineOf = function (g) {
+                var at = g.edge === 'top' ? g.clip.t : g.edge === 'bottom' ? g.clip.b : g.edge === 'left' ? g.clip.l : g.clip.r;
+                return g.edge + '|' + Math.round(at / 24);
+            };
             groups.forEach(function (g) {
-                var slot = g.edge + '|' + g.clip.l + ',' + g.clip.t + ',' + g.clip.r + ',' + g.clip.b;
+                var slot = lineOf(g);
                 if (used[slot] === undefined) {
                     used[slot] = 0;
-                    if (other && other.shadowRoot && !g.clip.box) used[slot] = other.shadowRoot.querySelectorAll('.mk[data-edge="' + g.edge + '"]').length;
+                    if (other && other.shadowRoot) used[slot] = other.shadowRoot.querySelectorAll('.mk[data-line="' + slot + '"]').length;
                 }
                 var k = used[slot]++;
-                var rest = groups.filter(function (x) { return x.edge === g.edge && x.clip.l === g.clip.l && x.clip.t === g.clip.t && x.clip.r === g.clip.r && x.clip.b === g.clip.b; });
+                if (firstAlong[slot] === undefined) firstAlong[slot] = g.along;
+                var rest = groups.filter(function (x) { return lineOf(x) === slot; });
                 if (k > 3) return;
                 var extra = k === 3 ? rest.length - 3 : 0;
                 if (k === 3 && extra <= 0) return;
@@ -235,6 +262,7 @@
                 m.type = 'button';
                 m.tabIndex = -1;
                 m.setAttribute('data-edge', g.edge);
+                m.setAttribute('data-line', slot);
                 var ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = ARROW[g.edge];
                 var lb = document.createElement('span'); lb.className = 'lb';
                 lb.textContent = extra > 0 ? say(words.more, '+{count} more', extra) : (g.label || '');
@@ -253,11 +281,13 @@
                 var inset = 10 + k * 34;
                 var w = m.offsetWidth, h = m.offsetHeight, st = m.style;
                 var within = function (v, lo, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); };
+                // "+N more" lines up with the first marker of its stack.
+                var along = extra > 0 ? firstAlong[slot] : g.along;
                 if (g.edge === 'top' || g.edge === 'bottom') {
-                    st.left = within(g.along - w / 2, g.clip.l + 8, g.clip.r - 8 - w) + 'px';
+                    st.left = within(along - w / 2, g.clip.l + 8, g.clip.r - 8 - w) + 'px';
                     st.top = (g.edge === 'top' ? g.clip.t + inset : g.clip.b - inset - h) + 'px';
                 } else {
-                    st.top = within(g.along - h / 2, g.clip.t + 8, g.clip.b - 8 - h) + 'px';
+                    st.top = within(along - h / 2, g.clip.t + 8, g.clip.b - 8 - h) + 'px';
                     st.left = (g.edge === 'left' ? g.clip.l + inset : g.clip.r - inset - w) + 'px';
                 }
             });
@@ -331,6 +361,14 @@
             JSON.stringify(opts) + ');';
     }
 
+    // A selector for the document itself, or its head (the page's title,
+    // its language): nothing on the page to draw a box around.
+    function isPageLevel(selector) {
+        const last = String(selector || '').split(',').map((x) => x.trim()).filter(Boolean)
+            .map((x) => x.split(/\s*[>+~]\s*|\s+/).pop().toLowerCase().replace(/[.#[:].*$/, ''));
+        return last.length > 0 && last.every((tag) => /^(html|head|title|meta|link|base|style|script)$/.test(tag));
+    }
+
     /** The targets of a finding's occurrences, as the page can find them. */
     function targetsOf(nodes) {
         const out = [];
@@ -339,9 +377,9 @@
         const list = Array.isArray(nodes) ? nodes : [];
         for (const n of list) {
             const s = Array.isArray(n?.target) ? n.target.map(String).filter(Boolean).join(', ') : '';
-            if (!s) { skipped += 1; continue; }
+            if (!s || isPageLevel(s)) { skipped += 1; continue; }
             out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [], n: out.length + skipped + 1, o: list.length });
-            if (out.length >= MAX_TARGETS) break;
+            if (out.length >= MAX_LISTED) break;
         }
         return out;
     }
@@ -390,7 +428,7 @@
 
     /** The kept highlights, all at once: each target with its own tone and label. */
     function showPinned(targets, { words, focus } = {}) {
-        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS * 10).map(clip);
+        const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS).map(clip);
         return list.length ? invocationIn(PINNED_ID, list, { pinned: true, words: wordsOf(words), focus: focusOf(focus) }) : invocationIn(PINNED_ID, [], { clear: true });
     }
 
@@ -398,5 +436,5 @@
         return invocationIn(PINNED_ID, [], { clear: true });
     }
 
-    globalThis.A11Y_PAGE_HIGHLIGHT = { show, clear, showPinned, clearPinned, targetsOf, pageHighlight, OVERLAY_ID, PINNED_ID };
+    globalThis.A11Y_PAGE_HIGHLIGHT = { show, clear, showPinned, clearPinned, targetsOf, isPageLevel, pageHighlight, OVERLAY_ID, PINNED_ID, LIMIT: MAX_TARGETS };
 })();

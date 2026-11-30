@@ -424,8 +424,6 @@
   "This element has no selector to find it on the page by.": "Este elemento no tiene un selector con el que encontrarlo en la página.",
   "Page:": "Página:",
   "highlight the element shown, or stop": "resaltar el elemento mostrado, o dejar de hacerlo",
-  "Highlight failures": "Resaltar los fallos",
-  "Highlight findings to review": "Resaltar lo que hay que revisar",
   "Highlight on the page": "Resaltar en la página",
   "Highlight on the page: {name}": "Resaltar en la página: {name}",
   "highlight it on the page, or stop": "resaltarlo en la página, o dejar de hacerlo",
@@ -435,5 +433,7 @@
   "No pages scanned yet. Each scan you make is kept here until you clear the session.": "Aún no se ha analizado ninguna página. Cada análisis se guarda aquí hasta que vacíes la sesión.",
   "Session cleared.": "Sesión vaciada.",
   "Session cleared. Its scans were discarded.": "Sesión vaciada. Sus análisis se descartaron.",
-  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# análisis no se ha abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión lo descarta.} other {# análisis no se han abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión los descarta.}}"
+  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# análisis no se ha abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión lo descarta.} other {# análisis no se han abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión los descarta.}}",
+  "Highlighting the first {shown} of {count} elements on the page.": "Se resaltan los primeros {shown} de {count} elementos en la página.",
+  "The page loaded again, so its highlights were turned off.": "La página se volvió a cargar, así que se desactivaron sus resaltados."
 }

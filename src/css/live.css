@@ -220,6 +220,10 @@ html.has-floating-totals body {
 @media (max-width: 600px) {
     .live-totals { right: 8px; --live-totals-edge: 8px; max-width: calc(100vw - 16px); }
 }
+/* Once the run is over, its steps are told by the run view: the floating
+   card keeps to the totals, and covers less of the page. */
+.live-totals.is-finished:not(.live-totals--inline) .live-totals-steps,
+.live-totals.is-finished:not(.live-totals--inline) .live-totals-tags { display: none; }
 
 /* The visible totals card — the surface that used to live on .live-totals. */
 .live-totals-panel {

@@ -424,8 +424,6 @@
   "This element has no selector to find it on the page by.": "Cet élément n’a pas de sélecteur permettant de le trouver sur la page.",
   "Page:": "Page :",
   "highlight the element shown, or stop": "mettre en évidence l’élément affiché, ou arrêter",
-  "Highlight failures": "Mettre en évidence les échecs",
-  "Highlight findings to review": "Mettre en évidence les points à vérifier",
   "Highlight on the page": "Mettre en évidence sur la page",
   "Highlight on the page: {name}": "Mettre en évidence sur la page : {name}",
   "highlight it on the page, or stop": "le mettre en évidence sur la page, ou arrêter",
@@ -435,5 +433,7 @@
   "No pages scanned yet. Each scan you make is kept here until you clear the session.": "Aucune page analysée pour l’instant. Chaque analyse est conservée ici jusqu’à ce que vous vidiez la session.",
   "Session cleared.": "Session vidée.",
   "Session cleared. Its scans were discarded.": "Session vidée. Ses analyses ont été abandonnées.",
-  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# analyse n’a pas été ouverte dans le lab ni exportée comme session du lab. Vider la session l’abandonne.} other {# analyses n’ont pas été ouvertes dans le lab ni exportées comme session du lab. Vider la session les abandonne.}}"
+  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# analyse n’a pas été ouverte dans le lab ni exportée comme session du lab. Vider la session l’abandonne.} other {# analyses n’ont pas été ouvertes dans le lab ni exportées comme session du lab. Vider la session les abandonne.}}",
+  "Highlighting the first {shown} of {count} elements on the page.": "Mise en évidence des {shown} premiers éléments sur {count} dans la page.",
+  "The page loaded again, so its highlights were turned off.": "La page a été rechargée, ses mises en évidence ont donc été désactivées."
 }

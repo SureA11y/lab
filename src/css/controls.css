@@ -680,7 +680,11 @@ html.has-mode-bar {
 /* Narrower still, a little closer, so the four fit beside the button on one
    row at a phone's usual width (390px). */
 @media (max-width: 420px) {
-    .mode-bar .mode-tab { padding-inline: .3rem; }
+    .mode-bar .mode-tab { padding-inline: .3rem; font-size: .8125rem; }
+    /* Whatever still does not fit scrolls within the tabs, never under the
+       button beside them. */
+    .mode-bar .mode-switch { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .mode-bar .mode-switch::-webkit-scrollbar { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -424,8 +424,6 @@
   "This element has no selector to find it on the page by.": "Dieses Element hat keinen Selektor, über den es sich auf der Seite finden lässt.",
   "Page:": "Seite:",
   "highlight the element shown, or stop": "das angezeigte Element hervorheben, oder nicht mehr",
-  "Highlight failures": "Fehler hervorheben",
-  "Highlight findings to review": "Zu prüfende Befunde hervorheben",
   "Highlight on the page": "Auf der Seite hervorheben",
   "Highlight on the page: {name}": "Auf der Seite hervorheben: {name}",
   "highlight it on the page, or stop": "auf der Seite hervorheben, oder nicht mehr",
@@ -435,5 +433,7 @@
   "No pages scanned yet. Each scan you make is kept here until you clear the session.": "Noch keine Seiten geprüft. Jeder Scan bleibt hier, bis Sie die Sitzung leeren.",
   "Session cleared.": "Sitzung geleert.",
   "Session cleared. Its scans were discarded.": "Sitzung geleert. Ihre Scans wurden verworfen.",
-  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# Scan wurde weder im Lab geöffnet noch als Lab-Sitzung exportiert. Beim Leeren der Sitzung wird er verworfen.} other {# Scans wurden weder im Lab geöffnet noch als Lab-Sitzung exportiert. Beim Leeren der Sitzung werden sie verworfen.}}"
+  "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# Scan wurde weder im Lab geöffnet noch als Lab-Sitzung exportiert. Beim Leeren der Sitzung wird er verworfen.} other {# Scans wurden weder im Lab geöffnet noch als Lab-Sitzung exportiert. Beim Leeren der Sitzung werden sie verworfen.}}",
+  "Highlighting the first {shown} of {count} elements on the page.": "Die ersten {shown} von {count} Elementen auf der Seite werden hervorgehoben.",
+  "The page loaded again, so its highlights were turned off.": "Die Seite wurde neu geladen, daher wurden ihre Hervorhebungen ausgeschaltet."
 }
