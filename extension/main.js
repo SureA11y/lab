@@ -1565,7 +1565,9 @@ function initUi() {
     const highlightWords = () => ({
         // Shown only for two elements or more.
         elements: t('{count} elements on the page'),
-        more: t('+{count} more')
+        more: t('+{count} more'),
+        // On a marker of a kept highlight whose element is out of view.
+        pinned: t('pinned')
     });
     let highlightKey = '';
     let highlightPinned = false;
@@ -1583,12 +1585,12 @@ function initUi() {
         const canInject = (api.scripting && typeof api.scripting.executeScript === 'function')
             || (api.tabs && typeof api.tabs.executeScript === 'function');
         if (!canInject) {
-            await runtimeSendMessage({ type: 'A11Y_PAGE_HIGHLIGHT', tabId: tab.id, ...message });
-            return;
+            const res = await runtimeSendMessage({ type: 'A11Y_PAGE_HIGHLIGHT', tabId: tab.id, ...message });
+            return res && res.result;
         }
-        await execInTab(tab.id, { ...call, allFrames: false });
+        return execInTab(tab.id, { ...call, allFrames: false, wantResult: true });
     }
-    function showHighlight({ targets, label, tone, pageUrl, scroll }) {
+    function showHighlight({ targets, label, tone, pageUrl, scroll, focus }) {
         if (!HIGHLIGHT || !targets || !targets.length) return false;
         if (!onScannedPage(pageUrl)) {
             if (scroll) setStatus(t('This finding is on another page. Open that page to show it.'), 'info');
@@ -1598,8 +1600,17 @@ function initUi() {
         if (key === highlightKey) return true;
         highlightKey = key;
         highlightPinned = !!scroll;
-        runInPage(HIGHLIGHT.show(targets, { label, tone, scroll, words: highlightWords() }), { targets, options: { label, tone, scroll, words: highlightWords() } }).catch(() => {});
+        const done = runInPage(HIGHLIGHT.show(targets, { label, tone, scroll, focus, words: highlightWords() }), { targets, options: { label, tone, scroll, focus, words: highlightWords() } });
+        if (scroll) done.then(reportUnseen).catch(() => {});
+        else done.catch(() => {});
         return true;
+    }
+    // After a scroll to an element: say so when the page has it but cannot
+    // show it (hidden by its styles, or of no size).
+    function reportUnseen(result) {
+        if (result && result.focusFound && !result.focusShown) {
+            setStatus(t('This element is on the page but not visible: it is hidden or has no size.'), 'info');
+        }
     }
     function clearHighlight({ force = false } = {}) {
         clearTimeout(highlightTimer);
@@ -1659,7 +1670,7 @@ function initUi() {
         if (locate || e.target.closest('.locate-selector-btn')) clearTimeout(highlightTimer);
         if (locate) {
             const tr = locate.closest('tr[data-targets]');
-            if (tr && rowHighlight(tr, true)) { pinnedRow = tr; flashLocate(locate, t('Shown')); }
+            if (tr) locateNext(tr, locate);
             return;
         }
         const one = e.target.closest('.locate-selector-btn');
@@ -1680,12 +1691,14 @@ function initUi() {
     // and label, shown together on a layer of their own under the hover.
     const pinned = new Map();
     const rowKey = (tr) => (tr.getAttribute('data-label') || '') + '|' + (tr.getAttribute('data-targets') || '');
-    function syncPinned() {
+    function syncPinned({ focus } = {}) {
         const targets = [];
         for (const p of pinned.values()) for (const t of p.targets) targets.push({ ...t, tone: p.tone, label: p.label });
         if (HIGHLIGHT) {
-            runInPage(targets.length ? HIGHLIGHT.showPinned(targets, { words: highlightWords() }) : HIGHLIGHT.clearPinned(),
-                { layer: 'pinned', targets, clear: !targets.length, options: { words: highlightWords() } }).catch(() => {});
+            const done = runInPage(targets.length ? HIGHLIGHT.showPinned(targets, { words: highlightWords(), focus }) : HIGHLIGHT.clearPinned(),
+                { layer: 'pinned', targets, clear: !targets.length, options: { words: highlightWords(), focus } });
+            if (focus) done.then(reportUnseen).catch(() => {});
+            else done.catch(() => {});
         }
         syncSwitches();
     }
@@ -1759,6 +1772,34 @@ function initUi() {
     // Opened again: the page shows no highlight this popup did not make.
     if (HIGHLIGHT) runInPage(HIGHLIGHT.clearPinned(), { layer: 'pinned', clear: true }).catch(() => {});
 
+    // Locate: each press goes to the finding's next element, and says which
+    // of how many. A kept finding's element is found through its kept
+    // highlight, not drawn a second time.
+    const locateIndex = new WeakMap();
+    function locateNext(tr, btn) {
+        let targets = [];
+        try { targets = JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { targets = []; }
+        if (!targets.length) return;
+        const i = locateIndex.has(tr) ? (locateIndex.get(tr) + 1) % targets.length : 0;
+        locateIndex.set(tr, i);
+        const focus = targets[i];
+        const text = targets.length > 1 ? t('{n} of {total}', { n: i + 1, total: targets.length }) : t('Shown');
+        if (pinned.has(rowKey(tr))) {
+            if (!onScannedPage(tr.getAttribute('data-page-url'))) return;
+            clearHighlight({ force: true });
+            syncPinned({ focus });
+            flashLocate(btn, text);
+            return;
+        }
+        if (showHighlight({
+            targets,
+            label: tr.getAttribute('data-label') || '',
+            tone: tr.getAttribute('data-tone') || 'fail',
+            pageUrl: tr.getAttribute('data-page-url') || '',
+            scroll: true,
+            focus
+        })) { pinnedRow = tr; flashLocate(btn, text); }
+    }
     function flashLocate(btn, text) {
         btn.classList.add('is-ok');
         const label = btn.querySelector('span') || btn;
