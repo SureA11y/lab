@@ -670,14 +670,15 @@ The first public release.
   The extension is redesigned as a tool, and named "surea11y – Accessibility
   Checker": a scan bar, Results, Session and Settings tabs, an overview,
   and findings as cards. Hovering a finding highlights its elements on the
-  page, each numbered as its card lists them; Locate scrolls to them, the
-  pin keeps them highlighted, and Highlight all keeps every finding shown
-  there. Details opens a card's elements below it, one at a time with a
-  pager or all as a list: each has Highlight (that element alone on the
-  page, named, the others faded), Copy selector and, in its DevTools panel,
-  Inspect, which selects it in the Elements panel. J and K move between
-  findings, L shows one on the page, P pins it, and the arrow keys step
-  through an open card's elements. The extension speaks
+  page, each numbered as its card lists them; Locate scrolls to them, and
+  Highlight all keeps every finding shown there. Details opens a card's
+  elements below it, one at a time with a pager (hovering an open card
+  highlights nothing, so its elements do not stay lit while it is read):
+  each has Highlight (that element alone on the page, named, the others
+  faded), Pin (keeps it highlighted), Copy selector and, in its DevTools
+  panel, Inspect, which selects it in the Elements panel. J and K move
+  between findings, L shows one on the page, the arrow keys step through
+  an open card's elements, and P pins the one shown. The extension speaks
   English, German, Spanish, French or Japanese: its interface follows the
   browser's language, and its findings follow the interface, or each the
   language chosen in Settings (kept across browser restarts). An exported

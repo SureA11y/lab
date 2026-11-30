@@ -40,7 +40,7 @@ describe('the page overlay', () => {
     const shadow = () => win.document.getElementById(HL.OVERLAY_ID).shadowRoot;
 
     test('numbers each target by its place in the list, those with no selector counted', () => {
-        assert.deepEqual(targets.map((t) => [t.s, t.n]), [['img.a0', 1], ['img.a2', 3]]);
+        assert.deepEqual(targets.map((t) => [t.s, t.n, t.o]), [['img.a0', 1, 3], ['img.a2', 3, 3]]);
     });
 
     test('a finding\'s boxes carry their numbers and no label', () => {
@@ -58,6 +58,11 @@ describe('the page overlay', () => {
         assert.ok(boxes[1].classList.contains('solo'));
         assert.equal(boxes[1].querySelector('.tag').textContent, 'Images need alt text · 3 of 3');
         assert.equal(boxes[1].querySelector('.num'), null, 'the label says its number');
+    });
+
+    test('one element of several, kept alone, still shows its number', () => {
+        inPage(HL.show([targets[1]], { label: 'Images need alt text' }));
+        assert.equal(shadow().querySelector('.num').textContent, '3');
     });
 
     test('a single element needs no number', () => {

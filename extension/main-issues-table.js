@@ -852,6 +852,9 @@
                     ? '<div class="el-actions">' +
                       '<button type="button" class="occ-hl-btn el-btn el-btn-primary" data-occ="' + nodeIndex + '" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
                       ' aria-label="' + escapeAttr(t('Highlight {name} on the page', { name })) + '">' + ICON_TARGET + '<span>' + escapeHtml(t('Highlight')) + '</span></button>' +
+                      // Kept highlighted on the page, this element alone.
+                      '<button type="button" class="el-pin-btn el-btn" data-occ="' + nodeIndex + '" aria-pressed="false"' +
+                      ' aria-label="' + escapeAttr(t('Keep highlighted on the page: {name}', { name })) + '" title="' + escapeAttr(t('Keep highlighted on the page')) + '">' + ICON_PIN + '<span>' + escapeHtml(t('Pin')) + '</span></button>' +
                       (canInspectElements()
                           ? '<button type="button" class="inspect-selector-btn el-btn" data-selector="' + escapeAttr(selector) + '"' + hostsAttr +
                             ' title="' + escapeAttr(t('Select it in the Elements panel; its Accessibility tab shows the name and role browsers expose')) + '">' + ICON_INSPECT + '<span>' + escapeHtml(t('Inspect')) + '</span></button>'
@@ -960,6 +963,7 @@
     // dialog: the card stays where it was, its elements beside the page.
     const ICON_TARGET = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
     const ICON_INSPECT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h10v4M4 4v14h6"/><path d="M13 13l8 3-3.5 1.5L16 21z"/></svg>';
+    const ICON_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg>';
     const CHEVRON = '<svg class="occ-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
     function occToggleHtml(panelId, ariaLabel) {
         return '<button type="button" class="occ-toggle" aria-expanded="false" aria-controls="' + escapeAttr(panelId) + '" aria-label="' + escapeAttr(ariaLabel) + '">' +
@@ -1025,8 +1029,8 @@
         const ruleLabel = ruleId || t('rule');
         const toggleLabel = t('View details for {rule}, {impact} impact, {occurrences}', { rule: ruleLabel, impact: impactWord(impact), occurrences: instanceCountLabel });
 
-        // One element at a time, as a pager moves through them, or all of
-        // them as a list; one element needs neither.
+        // One element at a time, as a pager moves through them; one
+        // element needs none.
         const bar = shown > 1
             ? '<div class="occ-bar">' +
               '<div class="occ-pager" role="group" aria-label="' + escapeAttr(t('Elements')) + '">' +
@@ -1036,7 +1040,6 @@
               '<button type="button" class="occ-next" aria-label="' + escapeAttr(t('Next element')) + '" title="' + escapeAttr(t('Next element')) + ' (→)">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>' +
               '</div>' +
-              '<button type="button" class="occ-all" aria-pressed="false">' + escapeHtml(t('Show as list')) + '</button>' +
               '</div>'
             : '';
         return {
@@ -1081,11 +1084,6 @@
               ' data-label="' + escapeAttr(issue.help || issue.id || '') + '"' +
               (pageUrl ? ' data-page-url="' + escapeAttr(pageUrl) + '"' : '')
             : '';
-        const title = issue.help || issue.id || t('this finding');
-        const pinBtn = targets.length && enableDialogs
-            ? '<button type="button" class="pin-btn" aria-pressed="false" aria-label="' + escapeAttr(t('Keep highlighted on the page: {name}', { name: title })) + '" title="' + escapeAttr(t('Keep highlighted on the page')) + '">' +
-              '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>'
-            : '';
         const locateBtn = targets.length && enableDialogs
             ? '<button type="button" class="locate-btn" aria-label="' + escapeAttr(t('Show on the page: {name}', { name: issue.help || issue.id || t('this finding') })) + '">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' +
@@ -1098,7 +1096,7 @@
             '<tr role="row" class="' + escapeAttr(type || '') + (group === 'leanFail' ? ' lean-fail' : '') + '"' + highlightAttrs + '>' +
             '<td role="cell" class="issue-status">' + status + '<span class="visually-hidden">' + escapeHtml(statusText) + '</span></td>' +
             '<td role="cell" class="issue-status issue-side ' + escapeAttr(impactClass) + '">' + cells.side +
-            (locateBtn ? '<span class="issue-actions">' + locateBtn + pinBtn + '</span>' : '') + '</td>' +
+            (locateBtn ? '<span class="issue-actions">' + locateBtn + '</span>' : '') + '</td>' +
             '<td role="cell" class="issue-main">' +
             '<p class="issue-title">' + withLang(escapeHtml(issue.help || issue.description || ''), issue.lang) + '</p>' +
             // The groups are a block of their own.
@@ -1438,16 +1436,14 @@
         const total = Number(pos.getAttribute('data-total')) || 1;
         const at = Math.max(0, Math.min(total - 1, i));
         panel.setAttribute('data-occ-at', String(at));
-        const list = panel.querySelector('.occ-all')?.getAttribute('aria-pressed') === 'true';
         panel.querySelectorAll('.occ-list > .example-node').forEach((node) => {
-            node.hidden = !list && Number(node.getAttribute('data-occ')) !== at;
+            node.hidden = Number(node.getAttribute('data-occ')) !== at;
         });
         pos.textContent = t('Element {n} of {total}', { n: at + 1, total });
         const prev = panel.querySelector('.occ-prev');
         const next = panel.querySelector('.occ-next');
-        if (prev) prev.disabled = list || at === 0;
-        if (next) next.disabled = list || at === total - 1;
-        if (list) panel.querySelector('.example-node[data-occ="' + at + '"]')?.scrollIntoView?.({ block: 'nearest' });
+        if (prev) prev.disabled = at === 0;
+        if (next) next.disabled = at === total - 1;
         return at;
     }
     function stepElement(row, step) {
@@ -1460,16 +1456,6 @@
         }
         return at;
     }
-    function setListMode(row, list) {
-        const panel = row && row.querySelector('.issue-occ');
-        const btn = panel && panel.querySelector('.occ-all');
-        if (!btn) return;
-        btn.setAttribute('aria-pressed', list ? 'true' : 'false');
-        btn.textContent = list ? t('Show one at a time') : t('Show as list');
-        panel.classList.toggle('is-list', list);
-        showElement(row, elementAt(row));
-    }
-
     function renderInto(outEl, scan, options = {}) {
         if (!outEl) return;
 
@@ -1517,12 +1503,6 @@
                     const step = event.target.closest('.occ-prev, .occ-next');
                     if (step) {
                         stepElement(step.closest('tr'), step.classList.contains('occ-next') ? 1 : -1);
-                        return;
-                    }
-
-                    const all = event.target.closest('.occ-all');
-                    if (all) {
-                        setListMode(all.closest('tr'), all.getAttribute('aria-pressed') !== 'true');
                         return;
                     }
 

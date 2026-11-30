@@ -17,7 +17,7 @@
  *   execInTab(tabId, A11Y_PAGE_HIGHLIGHT.clear())
  *
  * A target is { s: selector, h: [shadow host selectors, outermost first],
- * n: its number in the finding }, and may carry its own tone and label
+ * n: its number in the finding, o: how many the finding has }, and may carry its own tone and label
  * (several findings kept at once).
  */
 (function () {
@@ -116,7 +116,7 @@
             if (i < 0) {
                 els.push(el);
                 src.push(t);
-                meta.push({ tone: toneOf(t), labels: label ? [label] : [], num: t.n > 0 ? t.n : 0 });
+                meta.push({ tone: toneOf(t), labels: label ? [label] : [], num: t.n > 0 ? t.n : 0, of: t.o > 0 ? t.o : 0 });
             } else {
                 if (RANK[toneOf(t)] < RANK[meta[i].tone]) meta[i].tone = toneOf(t);
                 if (label && meta[i].labels.indexOf(label) < 0) meta[i].labels.push(label);
@@ -130,7 +130,8 @@
             var m = meta[i];
             var b = document.createElement('div');
             b.className = 'box ' + m.tone + (opts.pinned ? ' pinned' : '');
-            if (m.num && many) {
+            // Numbered when its finding has more than one, kept alone or not.
+            if (m.num && (m.of ? m.of > 1 : many)) {
                 var num = document.createElement('span');
                 num.className = 'num';
                 num.textContent = String(m.num);
@@ -335,10 +336,11 @@
         const out = [];
         // Numbered by place in the list, those with no selector counted too.
         let skipped = 0;
-        for (const n of Array.isArray(nodes) ? nodes : []) {
+        const list = Array.isArray(nodes) ? nodes : [];
+        for (const n of list) {
             const s = Array.isArray(n?.target) ? n.target.map(String).filter(Boolean).join(', ') : '';
             if (!s) { skipped += 1; continue; }
-            out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [], n: out.length + skipped + 1 });
+            out.push({ s, h: Array.isArray(n.shadowHostSelectors) ? n.shadowHostSelectors.map(String) : [], n: out.length + skipped + 1, o: list.length });
             if (out.length >= MAX_TARGETS) break;
         }
         return out;
@@ -359,7 +361,7 @@
             JSON.stringify(targets) + ',' + JSON.stringify(opts) + ');';
     }
 
-    const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined, n: Number.isInteger(t.n) && t.n > 0 ? t.n : undefined });
+    const clip = (t) => ({ ...t, label: t.label ? String(t.label).slice(0, 140) : undefined, n: Number.isInteger(t.n) && t.n > 0 ? t.n : undefined, o: Number.isInteger(t.o) && t.o > 0 ? t.o : undefined });
 
     // The labels' words, from the interface's language: "{count} elements"
     // (always 2 or more) and "+{count} more". Text only, kept short.

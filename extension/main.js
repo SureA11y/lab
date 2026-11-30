@@ -1638,10 +1638,17 @@ function initUi() {
             // A kept highlight gives way to another finding, not to its own.
             if (tr) {
                 if (highlightPinned && tr === pinnedRow) return;
-                // A finding already kept highlighted is not drawn again:
-                // its kept highlight is found again where its elements now
-                // are, and the hover's goes.
-                if (pinned.has(rowKey(tr))) {
+                // An open card is worked through element by element: hovering
+                // it lights none of them, or they would stay lit while it is
+                // read. Its own element's highlight stays.
+                if (tr.classList.contains('is-open')) {
+                    if (elementRow !== tr) clearHighlight();
+                    return;
+                }
+                // A finding all of whose elements are kept highlighted is not
+                // drawn again: its kept highlight is found again where its
+                // elements now are, and the hover's goes.
+                if (rowPinnedAll(tr)) {
                     highlightPinned = false;
                     clearHighlight();
                     syncPinned();
@@ -1668,6 +1675,14 @@ function initUi() {
         if (tr) hoverRow(tr);
     });
     out?.addEventListener('click', (e) => {
+        const toggle = e.target.closest('.occ-toggle');
+        if (toggle) {
+            clearTimeout(highlightTimer);
+            // After the card's own handler has opened or closed it.
+            const tr = toggle.closest('tr[data-targets]');
+            setTimeout(() => { if (tr && tr.classList.contains('is-open') && elementRow !== tr) clearHighlight(); }, 0);
+            return;
+        }
         const locate = e.target.closest('.locate-btn');
         if (locate || e.target.closest('.occ-hl-btn')) clearTimeout(highlightTimer);
         if (locate) {
@@ -1689,7 +1704,7 @@ function initUi() {
     }
     function highlightElement(tr, index) {
         const targets = rowTargets(tr);
-        const focus = targets.find((x) => x.n === index + 1) || (targets.every((x) => !x.n) ? targets[index] : null);
+        const focus = targetAt(targets, index);
         if (!focus) {
             setStatus(t('This element has no selector to find it on the page by.'), 'info');
             return false;
@@ -1697,9 +1712,9 @@ function initUi() {
         const label = tr.getAttribute('data-label') || '';
         const total = Number(tr.querySelector('.occ-pos')?.getAttribute('data-total')) || targets.length;
         const which = total > 1 ? t('{n} of {total}', { n: index + 1, total }) : '';
-        // A kept finding already shows the others: this one alone, over it.
+        // Elements kept highlighted show already: this one alone, over them.
         const shown = showHighlight({
-            targets: pinned.has(rowKey(tr)) ? [focus] : targets,
+            targets: rowPinnedAny(tr) ? [focus] : targets,
             label,
             tone: tr.getAttribute('data-tone') || 'fail',
             pageUrl: tr.getAttribute('data-page-url') || '',
@@ -1715,13 +1730,17 @@ function initUi() {
         const tr = e.target.closest && e.target.closest('tr[data-targets]');
         if (tr && tr === elementRow && highlightPinned) highlightElement(tr, e.detail.index);
     });
-    // Kept highlights: the findings pinned, each with its elements, tone
-    // and label, shown together on a layer of their own under the hover.
+    // Kept highlights: the elements pinned, each with its finding's tone
+    // and label, shown together on a layer of their own under the hover. A
+    // card's elements are pinned one by one; Highlight all pins every one.
     const pinned = new Map();
     const rowKey = (tr) => (tr.getAttribute('data-label') || '') + '|' + (tr.getAttribute('data-targets') || '');
+    const elKey = (tr, target) => rowKey(tr) + '#' + (target.n || target.s);
+    const rowPinnedAll = (tr) => { const ts = rowTargets(tr); return ts.length > 0 && ts.every((x) => pinned.has(elKey(tr, x))); };
+    const rowPinnedAny = (tr) => rowTargets(tr).some((x) => pinned.has(elKey(tr, x)));
     function syncPinned({ focus } = {}) {
         const targets = [];
-        for (const p of pinned.values()) for (const t of p.targets) targets.push({ ...t, tone: p.tone, label: p.label });
+        for (const p of pinned.values()) targets.push({ ...p.target, tone: p.tone, label: p.label });
         if (HIGHLIGHT) {
             const done = runInPage(targets.length ? HIGHLIGHT.showPinned(targets, { words: highlightWords(), focus }) : HIGHLIGHT.clearPinned(),
                 { layer: 'pinned', targets, clear: !targets.length, options: { words: highlightWords(), focus } });
@@ -1730,26 +1749,37 @@ function initUi() {
         }
         syncSwitches();
     }
-    // Every card of a kept finding shows it pressed, and the switch says
-    // whether all of the findings shown are kept.
+    // Each element's pin shows whether it is kept, its card whether any
+    // are, and the switch whether all of the findings shown are.
     function syncSwitches() {
         out?.querySelectorAll('tr[data-targets]').forEach((tr) => {
-            tr.querySelector('.pin-btn')?.setAttribute('aria-pressed', pinned.has(rowKey(tr)) ? 'true' : 'false');
-            tr.classList.toggle('is-pinned', pinned.has(rowKey(tr)));
+            const targets = rowTargets(tr);
+            tr.querySelectorAll('.el-pin-btn').forEach((btn) => {
+                const target = targetAt(targets, Number(btn.getAttribute('data-occ')) || 0);
+                btn.setAttribute('aria-pressed', target && pinned.has(elKey(tr, target)) ? 'true' : 'false');
+            });
+            tr.classList.toggle('is-pinned', rowPinnedAny(tr));
         });
         out?.querySelectorAll('.hl-all').forEach((sw) => {
             const rows = rowsForSwitch(sw);
-            sw.setAttribute('aria-checked', rows.length && rows.every((tr) => pinned.has(rowKey(tr))) ? 'true' : 'false');
+            sw.setAttribute('aria-checked', rows.length && rows.every(rowPinnedAll) ? 'true' : 'false');
         });
     }
-    function pinRow(tr, on) {
-        const key = rowKey(tr);
+    // The target of a card's element at index (its place in the card).
+    function targetAt(targets, index) {
+        return targets.find((x) => x.n === index + 1) || (targets.every((x) => !x.n) ? targets[index] : null) || null;
+    }
+    function pinTarget(tr, target, on) {
+        const key = elKey(tr, target);
         if (!on) { pinned.delete(key); return true; }
         if (!onScannedPage(tr.getAttribute('data-page-url'))) return false;
-        let targets = [];
-        try { targets = JSON.parse(tr.getAttribute('data-targets') || '[]'); } catch { targets = []; }
-        pinned.set(key, { targets, tone: tr.getAttribute('data-tone') || 'fail', label: tr.getAttribute('data-label') || '' });
+        pinned.set(key, { target, tone: tr.getAttribute('data-tone') || 'fail', label: tr.getAttribute('data-label') || '' });
         return true;
+    }
+    function pinRow(tr, on) {
+        let ok = true;
+        for (const target of rowTargets(tr)) ok = pinTarget(tr, target, on) && ok;
+        return ok;
     }
     // The cards a switch acts on: those of its scan shown by its filter.
     function rowsForSwitch(sw) {
@@ -1759,17 +1789,25 @@ function initUi() {
         return Array.from(el.querySelectorAll('tr[data-targets]')).filter((tr) => tr.offsetParent !== null);
     }
     out?.addEventListener('click', (e) => {
-        const pin = e.target.closest('.pin-btn');
+        const pin = e.target.closest('.el-pin-btn');
         if (pin) {
             const tr = pin.closest('tr[data-targets]');
             if (!tr) return;
+            const targets = rowTargets(tr);
+            const index = Number(pin.getAttribute('data-occ')) || 0;
+            const target = targetAt(targets, index);
+            if (!target) return;
             const on = pin.getAttribute('aria-pressed') !== 'true';
-            if (!pinRow(tr, on)) {
+            if (!pinTarget(tr, target, on)) {
                 setStatus(t('This finding is on another page. Open that page to highlight it.'), 'info');
                 return;
             }
-            syncPinned();
-            setStatus(on ? t('Kept highlighted: {name}.', { name: tr.getAttribute('data-label') || t('this finding') }) : t('No longer kept highlighted.'), 'info');
+            // Its own highlight, if shown, gives way to the kept one.
+            if (on && elementRow === tr) clearHighlight({ force: true });
+            syncPinned(on ? { focus: target } : {});
+            const total = Number(tr.querySelector('.occ-pos')?.getAttribute('data-total')) || targets.length;
+            const name = [tr.getAttribute('data-label') || t('this finding'), total > 1 ? t('{n} of {total}', { n: index + 1, total }) : ''].filter(Boolean).join(' · ');
+            setStatus(on ? t('Kept highlighted: {name}.', { name }) : t('No longer kept highlighted.'), 'info');
             return;
         }
         // The filter changes which cards the switch acts on.
@@ -1814,7 +1852,7 @@ function initUi() {
         const cards = globalThis.A11Y_ISSUES_TABLE;
         if (cards && tr.classList.contains('is-open') && focus.n) cards.showElement(tr, focus.n - 1);
         const text = targets.length > 1 ? t('{n} of {total}', { n: i + 1, total: targets.length }) : t('Shown');
-        if (pinned.has(rowKey(tr))) {
+        if (pinned.has(elKey(tr, focus))) {
             if (!onScannedPage(tr.getAttribute('data-page-url'))) return;
             clearHighlight({ force: true });
             syncPinned({ focus });
@@ -1884,7 +1922,10 @@ function initUi() {
         }
         if (key !== 'l' && key !== 'p') return;
         const row = t && t.closest ? t.closest('.issues-table tbody tr') : null;
-        const btn = row && row.querySelector(key === 'l' ? '.locate-btn' : '.pin-btn');
+        // P keeps the element an open card shows highlighted.
+        const btn = !row ? null
+            : key === 'l' ? row.querySelector('.locate-btn')
+            : row.classList.contains('is-open') ? row.querySelector('.example-node:not([hidden]) .el-pin-btn') : null;
         if (btn) { e.preventDefault(); btn.click(); }
     });
     window.addEventListener('pagehide', () => clearHighlight({ force: true }));

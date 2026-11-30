@@ -234,16 +234,12 @@ describe('a card opens below itself, its elements one at a time', () => {
         assert.deepEqual(visible(), ['1']);
     });
 
-    test('"Show as list" shows them all, and back to one at a time', () => {
-        render(scanOfMany(3));
-        click(row().querySelector('.occ-toggle'));
-        const all = panel().querySelector('.occ-all');
-        click(all);
-        assert.equal(all.getAttribute('aria-pressed'), 'true');
-        assert.deepEqual(visible(), ['0', '1', '2']);
-        assert.equal(panel().querySelector('.occ-next').disabled, true);
-        click(all);
-        assert.deepEqual(visible(), ['0']);
+    test('each element, not the card, can be kept highlighted', () => {
+        render(scanOfMany(2));
+        assert.equal(row().querySelector('td.issue-side .el-pin-btn, td.issue-side .pin-btn'), null);
+        const pins = Array.from(panel().querySelectorAll('.el-pin-btn'));
+        assert.deepEqual(pins.map((b) => [b.getAttribute('data-occ'), b.getAttribute('aria-pressed')]), [['0', 'false'], ['1', 'false']]);
+        assert.equal(panel().querySelector('.occ-all'), null, 'no list mode');
     });
 
     test('one element needs no pager', () => {
