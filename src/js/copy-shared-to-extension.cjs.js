@@ -38,6 +38,8 @@ const SRC_SCROLL_REACH = path.join(PROJECT_ROOT, 'src', 'shared', 'scroll-reach.
 const DEST_SCROLL_REACH = path.join(PROJECT_ROOT, 'extension', 'scroll-reach.js');
 const DEST_REPORT_SCAN = path.join(PROJECT_ROOT, 'extension', 'report-scan.js');
 const SRC_REPORT_FORMAT = path.join(PROJECT_ROOT, 'src', 'shared', 'report-format.js');
+const SRC_UI_I18N = path.join(PROJECT_ROOT, 'src', 'shared', 'ui-i18n.js');
+const DEST_UI_I18N = path.join(PROJECT_ROOT, 'extension', 'ui-i18n.js');
 const DEST_REPORT_FORMAT = path.join(PROJECT_ROOT, 'extension', 'report-format.js');
 const DEST_CONFORMANCE_TARGETS = path.join(PROJECT_ROOT, 'extension', 'conformance-targets.js');
 
@@ -420,6 +422,7 @@ function writePacks() {
         copyFile(SRC_REPORT_SCAN, DEST_REPORT_SCAN);
         copyFile(SRC_SCROLL_REACH, DEST_SCROLL_REACH);
         copyFile(SRC_REPORT_FORMAT, DEST_REPORT_FORMAT);
+        copyFile(SRC_UI_I18N, DEST_UI_I18N);
 
 
         copyDirRecursive(SRC_FONTS_DIR, DEST_FONTS_DIR);

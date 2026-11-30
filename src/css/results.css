@@ -1540,6 +1540,9 @@ main.page .summary .report-overview { box-shadow: none; background: var(--surfac
 .ov-ring-arc { fill: none; stroke-width: 7; }
 .ov-ring-arc--pass { stroke: var(--ok); }
 .ov-ring-arc--cantTell { stroke: var(--warn); }
+/* Needs review's stripes: its amber, and a lighter amber between. */
+.ov-ring-hatch-bg { fill: var(--warn); }
+.ov-ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
 .ov-ring-arc--fail { stroke: var(--danger); }
 .ov-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
 .ov-ring-value { font: 700 1.35rem var(--font-display); letter-spacing: -.02em; color: var(--text-main); }
@@ -1554,6 +1557,7 @@ main.page .summary .report-overview { box-shadow: none; background: var(--surfac
 .ov-tile--fail:not(.is-zero) .ov-tile-value { color: var(--danger); }
 .ov-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
 .ov-tile--cantTell:not(.is-zero) .ov-tile-value { color: var(--warn); }
+.ov-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
 .ov-tile--pass:not(.is-zero) .ov-tile-value { color: var(--ok); }
 .ov-tile.is-zero .ov-tile-value { color: var(--text-soft); }
 .ov-severity { margin-top: var(--space-4); }
@@ -1629,7 +1633,9 @@ main.page .results-table tbody tr {
     transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 main.page .results-table tbody tr:hover { transform: translateY(-1px); border-color: var(--line-strong, var(--border-strong)); box-shadow: inset 3px 0 0 var(--bar), var(--elev-2); }
-main.page .results-table tbody tr.fail { --bar: var(--danger); }
+/* A failure's card takes a light wash of its colour from the left, lighter
+   than a question that leans to fail, which shades its whole first half. */
+main.page .results-table tbody tr.fail { --bar: var(--danger); background: linear-gradient(90deg, color-mix(in srgb, var(--danger-soft) 65%, transparent), transparent 45%), var(--card); }
 main.page .results-table tbody tr.cantTell { --bar: var(--warn); }
 main.page .results-table tbody tr.cantTell.lean-fail { background: linear-gradient(90deg, var(--warn-soft), transparent 55%), var(--card); }
 main.page .table-container .results-table tbody tr > td,
@@ -1716,6 +1722,8 @@ main.page .example-node { border-radius: 10px; border-color: var(--card-border);
     main.page .results-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
     .ov-severity-bar > span, .ov-sev-dot { forced-color-adjust: none; background: CanvasText; }
     .ov-ring-arc { stroke: CanvasText; }
+    .ov-ring-hatch-bg { fill: CanvasText; }
+    .ov-ring-hatch-line { fill: Canvas; }
 }
 /* report:shared:end */
 

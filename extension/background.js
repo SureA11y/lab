@@ -964,7 +964,7 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 }
                 const targets = Array.isArray(msg.targets) ? msg.targets : [];
                 const call = msg.layer === 'pinned'
-                    ? HL.showPinned(msg.clear ? [] : targets)
+                    ? HL.showPinned(msg.clear ? [] : targets, msg.options || {})
                     : (msg.clear ? HL.clear() : HL.show(targets, msg.options || {}));
                 if (api.scripting && typeof api.scripting.executeScript === 'function') {
                     await api.scripting.executeScript({ target: { tabId }, func: call.func, args: call.args });

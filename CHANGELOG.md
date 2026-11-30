@@ -673,9 +673,12 @@ The first public release.
   page; Locate scrolls to them, the pin keeps them highlighted, and
   Highlight all keeps every finding shown there. In its DevTools panel,
   Inspect selects the element in the Elements panel. J and K move between
-  findings, L shows one on the page and P pins it. Findings can be in
-  English, German, Spanish, French or Japanese (Settings, Results
-  language). The session exports as a lab file, a report that opens in any
+  findings, L shows one on the page and P pins it. The extension speaks
+  English, German, Spanish, French or Japanese: its interface follows the
+  browser's language, and its findings follow the interface, or each the
+  language chosen in Settings (kept across browser restarts). An exported
+  report or spreadsheet is written in the results language, and the
+  extension's name and description show in the browser's. The session exports as a lab file, a report that opens in any
   browser, or a spreadsheet with a row per element. With nothing scanned,
   it says in three steps how it works. `npm run package:extension` makes
   the store packages; `docs/store/` holds the listing, the privacy policy

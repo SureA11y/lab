@@ -1016,6 +1016,8 @@ input:focus, textarea:focus, select:focus{
 .src-dialog-trigger,
 .src-dialog-close { display: inline-flex; align-items: center; justify-content: center; }
 .src-dialog-close { min-height: 36px; padding: var(--space-2) var(--space-3); }
+/* A longer word for Close (Schließen, Fermer) stays on one line. */
+.src-dialog-close { white-space: nowrap; flex: none; }
 .src-dialog-trigger { min-height: 28px; padding: var(--space-1) var(--space-3); font-size: var(--fs-xs); }
 
 .src-dialog-trigger:hover,
@@ -2020,6 +2022,11 @@ body.popup .scan-shortcut { display: none; }
 .empty-state-title { margin: 0 0 var(--space-1); font: 600 var(--fs-xl) var(--font-display); letter-spacing: -0.01em; color: var(--text-main); }
 .empty-state-text { margin: 0; max-width: 40ch; color: var(--text-muted); font-size: var(--fs-sm); }
 .empty-state-action { margin-top: var(--space-4); }
+/* Settings: the interface's and the findings' language, side by side. */
+.language-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.language-fields .field { margin: 0; }
+@media (max-width: 460px) { .language-fields { grid-template-columns: 1fr; } }
+#resultsLanguageHint { display: block; margin: var(--space-2) 0 0; }
 /* How it works: three numbered cards, side by side, one column when narrow. */
 .empty-steps {
     display: grid;
@@ -2188,6 +2195,8 @@ body.popup .empty-key-scan { display: none; }
 .ring-arc { fill: none; stroke-width: 7; stroke-linecap: butt; animation: ring-in .7s var(--ease-standard) both; }
 .ring-arc--pass { stroke: var(--ok); }
 .ring-arc--cantTell { stroke: var(--warn); }
+.ring-hatch-bg { fill: var(--warn); }
+.ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
 .ring-arc--fail { stroke: var(--danger); }
 @keyframes ring-in { from { opacity: 0; } to { opacity: 1; } }
 .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
@@ -2212,6 +2221,7 @@ body.popup .empty-key-scan { display: none; }
 .stat-tile--fail:not(.is-zero) .stat-tile-value { color: var(--danger); }
 .stat-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
 .stat-tile--cantTell:not(.is-zero) .stat-tile-value { color: var(--warn); }
+.stat-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
 .stat-tile--pass:not(.is-zero) .stat-tile-value { color: var(--ok); }
 .stat-tile.is-zero .stat-tile-value { color: var(--text-soft); }
 
@@ -2303,7 +2313,7 @@ body.popup .empty-key-scan { display: none; }
 .issues-table tbody tr:nth-child(5) { animation-delay: 120ms; }
 .issues-table tbody tr:nth-child(n+6) { animation-delay: 150ms; }
 .issues-table tbody tr:hover { transform: translateY(-1px); border-color: var(--line-strong); box-shadow: inset 3px 0 0 var(--bar), var(--elev-2); }
-.issues-table tbody tr.fail { --bar: var(--danger); }
+.issues-table tbody tr.fail { --bar: var(--danger); background: linear-gradient(90deg, color-mix(in srgb, var(--danger-soft) 65%, transparent), transparent 45%), var(--card); }
 .issues-table tbody tr.cantTell { --bar: var(--warn); }
 .issues-table tbody tr.cantTell.lean-fail { background: linear-gradient(90deg, var(--warn-soft), transparent 60%), var(--card); }
 .issues-table tbody tr:hover td { background: none; }
@@ -2490,6 +2500,8 @@ body.popup .empty-key-scan { display: none; }
     .issues-table tbody tr.fail, .issues-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
     .btn-scan, .tab[aria-selected="true"]::after, .severity-bar > span, .severity-dot { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .ring-arc--pass, .ring-arc--cantTell, .ring-arc--fail { stroke: CanvasText; }
+    .ring-hatch-bg { fill: CanvasText; }
+    .ring-hatch-line { fill: Canvas; }
 }
 
 /* A question's lean ("likely fails") over the finding's title, so the

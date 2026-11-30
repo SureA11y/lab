@@ -36,7 +36,7 @@ describe('session export: CSV', () => {
 
     test('a header, a byte-order mark, and CRLF lines', () => {
         const csv = toCsv(payload);
-        assert.ok(csv.startsWith('﻿scan,page,profile,outcome'));
+        assert.ok(csv.startsWith('﻿Scan,Page,Checked against,Outcome,Impact,Rule,Title,WCAG,Element,HTML,What is wrong,How to fix\r\n'));
         assert.equal(csv.trim().split('\r\n').length, 4);
     });
 
@@ -73,5 +73,31 @@ describe('session export: HTML', () => {
 
     test('says what automated checks cannot', () => {
         assert.match(html, /not a claim that it conforms/);
+    });
+});
+
+describe('session export: in the results language', () => {
+    const I18N = require('../src/shared/ui-i18n.js');
+    const catalog = require('./locales/de.json');
+    const de = I18N.createI18n({ locale: 'de', catalogs: { de: catalog } });
+
+    test('the report\'s own words, its lang and its date, in German; the findings as they are', () => {
+        const html = toHtml(payload, { generatedAt: new Date('2026-05-04T10:00:00Z'), i18n: de });
+        assert.match(html, /<html lang="de">/);
+        assert.match(html, /<title>Barrierefreiheitsbericht, 2026-05-04<\/title>/);
+        assert.match(html, />Fehler</);
+        assert.match(html, />Zu prüfen</);
+        assert.match(html, /1 Seite gescannt · 1 Fehler/);
+        assert.doesNotMatch(html, /Needs review|Learn more|How to fix/);
+    });
+
+    test('the spreadsheet\'s column names and outcomes in German', () => {
+        const csv = toCsv(payload, { i18n: de });
+        assert.ok(csv.startsWith('﻿Scan,Seite,Geprüft nach,Ergebnis,Auswirkung,Regel,Titel,WCAG,Element,HTML,Was falsch ist,So beheben Sie es\r\n'));
+        assert.match(csv, /,Nicht erfüllt,Schwerwiegend,/);
+    });
+
+    test('without a translator, English, as before', () => {
+        assert.match(toHtml(payload), /<html lang="en">/);
     });
 });

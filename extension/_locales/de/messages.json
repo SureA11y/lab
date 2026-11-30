@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "surea11y – Barrierefreiheitsprüfung",
+    "description": "The extension's name, in the store and the browser."
+  },
+  "extDescription": {
+    "message": "Prüfen Sie Seiten nach WCAG 2.2 und EN 301 549, sehen Sie jedes Problem auf der Seite markiert und exportieren Sie einen Bericht.",
+    "description": "The store's short description: at most 132 characters."
+  },
+  "extActionTitle": {
+    "message": "surea11y – Barrierefreiheitsprüfung",
+    "description": "The toolbar button's tooltip."
+  },
+  "cmdRunScan": {
+    "message": "Die aktuelle Seite auf Barrierefreiheitsprobleme scannen",
+    "description": "The keyboard shortcut's description in the browser's shortcut settings."
+  }
+}

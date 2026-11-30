@@ -1,9 +1,10 @@
 {
   "manifest_version": 2,
-  "name": "surea11y – Accessibility Checker",
+  "name": "__MSG_extName__",
   "version": "0.1.0",
+  "default_locale": "en",
 
-  "description": "Check a page for accessibility problems against WCAG 2.2 and EN 301 549, see each finding with the element it is on, and keep the pages you scan as a session.",
+  "description": "__MSG_extDescription__",
 
   "icons": {
     "16": "icons/icon-16.png",
@@ -25,7 +26,7 @@
     "<all_urls>"
   ],
   "browser_action": {
-    "default_title": "surea11y – Accessibility Checker",
+    "default_title": "__MSG_extActionTitle__",
     "default_popup": "popup.html"
   },
   "background": {
@@ -50,7 +51,7 @@
         "default": "Ctrl+Shift+X",
         "mac": "Command+Shift+X"
       },
-      "description": "Run accessibility scan in the current inspected page"
+      "description": "__MSG_cmdRunScan__"
     }
   }
 }

@@ -23,15 +23,16 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 
 ## The listing
 
-**Name** (as in the manifests): surea11y – Accessibility Checker
+**Name** (the manifests' `__MSG_extName__`, from `extension/_locales`): surea11y – Accessibility Checker
 
-**Summary** (132 characters at most):
+**Summary** (132 characters at most; also the manifests' description, `__MSG_extDescription__`):
 
 > Check pages against WCAG 2.2 and EN 301 549, see each problem highlighted on the page, and export a report.
 
 **Category:** Developer Tools
 
-**Language:** English
+**Language:** English. The listing in German, Spanish, French and Japanese,
+the extension's other languages, is in [listing-translations.md](listing-translations.md).
 
 **Description:**
 
@@ -58,7 +59,9 @@ plain, and its bundles (`extension/engines/vendor/*.min.js`) are built by
 > • Scan a whole journey: each page or state joins the session.
 > • Export it as an HTML report anyone can open, a spreadsheet with one row
 >   per element, or a file for the surea11y lab, which compares runs over time.
-> • Findings in English, German, Spanish, French or Japanese.
+> • In English, German, Spanish, French or Japanese: the interface follows
+>   your browser's language, and the findings follow the interface, or each
+>   one you choose.
 > • Move through the findings from the keyboard: J and K, L to show one on
 >   the page, P to keep it highlighted.
 > • Scan part of a page, leave parts out, or apply CSS while scanning.
