@@ -1993,6 +1993,16 @@ body.popup .scan-shortcut { display: none; }
     text-align: center;
 }
 .tab-count[hidden] { display: none; }
+/* The session's scan count: "3 scans" with an icon of stacked pages, the
+   number alone by it in a narrow panel. Its words stay its accessible name. */
+#sessionCount { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px 0 5px; }
+#sessionCount[hidden] { display: none; }
+#sessionCount svg { width: 12px; height: 12px; flex: none; }
+#sessionCount .tab-count-short { display: none; }
+@media (max-width: 380px) {
+    #sessionCount .tab-count-long { display: none; }
+    #sessionCount .tab-count-short { display: inline; }
+}
 .tab[aria-selected="true"] .tab-count { background: var(--ok-soft); color: var(--ok); }
 .tab-count-accent, .tab[aria-selected="true"] .tab-count-accent { background: var(--advisory-soft); color: var(--accent-2); }
 

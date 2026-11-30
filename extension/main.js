@@ -2138,9 +2138,21 @@ function initUi() {
     async function renderSessionList() {
         const records = await scanSession.list();
         const n = records.length;
+        // How many scans the session holds, once it holds more than the one
+        // Results shows: said in words ("3 scans"), so it does not read as
+        // the session's number; a narrow panel shows the number by an icon.
         if (sessionCountEl) {
-            sessionCountEl.textContent = n ? String(n) : '';
-            sessionCountEl.hidden = !n;
+            const words = t('{count, plural, one {# scan} other {# scans}}', { count: n });
+            sessionCountEl.hidden = n < 2;
+            sessionCountEl.title = words;
+            sessionCountEl.innerHTML = n < 2 ? ''
+                : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="3" width="13" height="15" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></svg>' +
+                  '<span class="tab-count-long" aria-hidden="true"></span><span class="tab-count-short" aria-hidden="true"></span><span class="visually-hidden"></span>';
+            if (n >= 2) {
+                sessionCountEl.querySelector('.tab-count-long').textContent = words;
+                sessionCountEl.querySelector('.tab-count-short').textContent = globalThis.A11Y_I18N ? globalThis.A11Y_I18N.formatNumber(n) : String(n);
+                sessionCountEl.querySelector('.visually-hidden').textContent = ', ' + words;
+            }
         }
         if (sessionEmptyEl) sessionEmptyEl.hidden = n > 0;
         if (sessionListEl) {
