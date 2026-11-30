@@ -180,10 +180,11 @@ main{max-width:960px;margin:0 auto;padding:24px 16px 64px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 .tile{padding:10px 12px;border-radius:10px;background:var(--code)}.tile span{display:block;font-size:12px;font-weight:600;color:var(--muted)}
 .tile strong{font-size:28px;line-height:1.1}.tile.fail{background:var(--danger-soft)}.tile.fail strong{color:var(--danger)}
-.tile.cantTell{background:var(--warn-soft)}.tile.cantTell strong{color:var(--warn)}.tile.pass strong{color:var(--ok)}
+.tile.cantTell{background:var(--warn-soft)}.tile.cantTell strong{color:var(--warn)}.tile.pass{background:var(--ok-soft)}.tile.pass strong{color:var(--ok)}
+.tile.fail,.tile.cantTell,.tile.pass{border:1px solid transparent}.tile.fail{border-color:color-mix(in srgb,var(--danger) 22%,transparent)}.tile.cantTell{border-color:color-mix(in srgb,var(--warn) 22%,transparent)}.tile.pass{border-color:color-mix(in srgb,var(--ok) 22%,transparent)}
 h3{margin:20px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .finding{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:8px}
-.finding.fail{border-left-color:var(--danger)}
+.finding.fail{border-left-color:var(--danger);background:linear-gradient(90deg,color-mix(in srgb,var(--danger-soft) 65%,transparent),transparent 45%)}
 .finding-head{display:flex;align-items:center;gap:10px}.finding h4{margin:0;font-size:15px;flex:1}
 .glyph{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font:700 12px ui-monospace,monospace;color:#fff;background:var(--warn)}
 .glyph.fail{background:var(--danger)}
