@@ -1213,6 +1213,16 @@ export function createRenderer({
             '</div>';
     }
 
+    // A finding's "View details": an arrow after its title (the row moves it
+    // there, buildIssueRowHtml), its words kept for screen readers and as its
+    // tooltip. The title opens the same dialog (page-events.js, report.js).
+    function findingTriggerHtml(dialogId, issue) {
+        const name = issue?.help || issue?.description || issue?.id || '';
+        return '<button type="button" class="src-dialog-trigger finding-open" data-dialog-id="' + escapeAttr(dialogId) + '"' +
+            ' title="View details"' + (name ? ' aria-label="' + escapeAttr('View details: ' + name) + '"' : '') + '>' +
+            '<span class="visually-hidden">View details</span></button>';
+    }
+
     function buildInstancesCellHtmlForIssue({issue, nodes, nodeCount, index, rowIndex, ruleId, impact, type}) {
         if (!nodeCount) {
             const hints = (issue && issue.reviewHints && typeof issue.reviewHints === 'object')
@@ -1240,9 +1250,7 @@ export function createRenderer({
             // Match the occurrence-row pattern: compact cell + "View details" dialog.
             return (
                 '<div class="instances-meta' + (partly ? ' instances-meta--note' : '') + '">' + (partly ? escapeHtml(partlyCheckedText(partly)) : 'Needs review') + '</div>' +
-                '<button type="button" class="src-dialog-trigger" data-dialog-id="' +
-                reviewDialogId +
-                '">View details</button>' +
+                findingTriggerHtml(reviewDialogId, issue) +
                 '<dialog id="' +
                 reviewDialogId +
                 '" class="src-dialog" aria-labelledby="' +
@@ -1297,9 +1305,7 @@ export function createRenderer({
             (elements ? ' <span class="instances-meta__part">' + escapeHtml(elements.replace(/^ /, '')) + '</span>' : '') +
             (leaning ? '<br><span class="instances-lean">' + leaning + '</span>' : '') +
             '</div>' +
-            '<button type="button" class="src-dialog-trigger" data-dialog-id="' +
-            dialogId +
-            '">View details</button>' +
+            findingTriggerHtml(dialogId, issue) +
             '<dialog id="' +
             dialogId +
             '" class="src-dialog" aria-labelledby="' +
@@ -1360,7 +1366,7 @@ export function createRenderer({
         const verdicts = verdictsHtml(issue);
         const onPages = pagesMark ? issuePagesLabel(nodes) : '';
 
-        const instancesCell = buildInstancesCellHtmlForIssue({
+        const cellHtml = buildInstancesCellHtmlForIssue({
             issue,
             nodes,
             nodeCount,
@@ -1370,6 +1376,12 @@ export function createRenderer({
             impact: issue.impact || 'unknown',
             type
         });
+
+        // Its "View details" arrow goes after its title; its dialog stays in
+        // the Occurrences cell.
+        const triggerMatch = /<button type="button" class="src-dialog-trigger finding-open"[^>]*>[\s\S]*?<\/button>/.exec(cellHtml);
+        const trigger = triggerMatch ? triggerMatch[0] : '';
+        const instancesCell = trigger ? cellHtml.replace(trigger, '') : cellHtml;
 
         // A review row whose questions likely fail stands out from the other
         // review rows, still in the review color, not the failure one.
@@ -1392,23 +1404,25 @@ export function createRenderer({
             // What it is, then the rule that found it: the title is the card's
             // heading once the rows are cards (app-shell.css).
             '<td role="cell" data-label="Description">' +
-            '<span class="issue-title">' +
+            '<span class="issue-head"><span class="issue-title">' +
             withLang(escapeHtml(issue.help || issue.description || ''), issue.titleLang || issue.lang) +
-            '</span>' +
+            '</span>' + trigger + '</span>' +
             (onPages ? ' <span class="issue-pages">' + escapeHtml(onPages) + '</span>' : '') +
-            (issue.id || helpLink
-                ? '<br /><span class="issue-rule">' +
-                  (issue.id ? 'Rule: <code>' + escapeHtml(issue.id).replaceAll(',', ', ') + '</code>' : '') +
-                  (helpLink ? ' (' + helpLink + ')' : '') +
-                  '</span>'
-                : '') +
             '</td>' +
             '<td role="cell" data-label="Occurrences">' +
             instancesCell +
             '</td>' +
             (showEngineColumn ? '<td role="cell" data-label="Engine" class="engine-name">' + escapeHtml(issue.engine?.name || '') + '</td>' : '') +
+            // The criteria, then the rule that found them and where to learn
+            // more, on one line that wraps.
             '<td role="cell" data-label="Criteria">' +
             groupedTagsHtml +
+            (issue.id || helpLink
+                ? '<span class="issue-rule">' +
+                  (issue.id ? '<span class="visually-hidden">Rule: </span><code>' + escapeHtml(issue.id).replaceAll(',', ', ') + '</code>' : '') +
+                  (helpLink ? ' (' + helpLink + ')' : '') +
+                  '</span>'
+                : '') +
             '</td>' +
             '</tr>'
         );

@@ -92,7 +92,7 @@ describe('questions that lean', () => {
             question('heading-order', [occ('#h1', {lean: {toward: 'fail', why: 'Skips.'}}), occ('#h2', {lean: {toward: 'fail', why: 'Skips.'}}), occ('#h3')], 'minor'),
         ]);
         const rows = Array.from(resultsEl.querySelectorAll('tr.cantTell'));
-        assert.deepEqual(rows.map((r) => r.cells[2].textContent.split('Rule:')[0].trim()),
+        assert.deepEqual(rows.map((r) => r.cells[2].querySelector('.issue-title').textContent.trim()),
             ['heading-order', 'aria-checked-state-mismatch', 'link-name-quality']);
         assert.equal(rows[0].querySelector('.issue-status .lean-badge').textContent, 'likely fails');
         assert.equal(rows[1].querySelector('.issue-status .lean-badge').textContent, 'likely passes');
