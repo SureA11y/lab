@@ -60,10 +60,20 @@
             '.pulse{animation:pulse 1s ease-out 2}' +
             '@keyframes pulse{0%{box-shadow:var(--ring),0 0 0 7px color-mix(in srgb,var(--c) 70%,transparent)}' +
             '100%{box-shadow:var(--ring),0 0 0 30px transparent}}' +
+            // A marker on the edge beyond which a highlighted element lies
+            // (out of view, or scrolled out of sight in a box): its
+            // direction, finding and count; a click scrolls to it.
+            '.mk{position:fixed;display:flex;align-items:center;gap:6px;max-width:min(60vw,420px);padding:4px 10px 4px 5px;' +
+            'border-radius:999px;background:var(--c);color:#fff;font:600 12px/1.25 system-ui,sans-serif;white-space:nowrap;' +
+            'box-shadow:0 0 0 2px #fff,0 6px 16px rgba(0,0,0,.28);pointer-events:auto;cursor:pointer;border:0}' +
+            '.mk .ar{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.24);font-size:13px}' +
+            '.mk .lb{overflow:hidden;text-overflow:ellipsis}' +
+            '.mk .n{flex:none;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.26);font-size:11px}' +
+            '.mk:hover{filter:brightness(1.08)}' +
             '@media (prefers-reduced-motion:reduce){.box{transition:none}.pulse{animation:none}}' +
             // No shadows in forced colours: an outline set off from the element.
             '@media (forced-colors:active){.box{box-shadow:none;outline:3px solid Highlight;outline-offset:3px}' +
-            '.tag{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}}' +
+            '.tag,.mk{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none;border:2px solid HighlightText}}' +
             '</style>';
 
         function find(t) {
@@ -110,7 +120,7 @@
         var boxes = els.map(function (el, i) {
             var m = meta[i];
             var b = document.createElement('div');
-            b.className = 'box ' + m.tone + (opts.pinned ? ' pinned' : '') + (opts.scroll ? ' pulse' : '');
+            b.className = 'box ' + m.tone + (opts.pinned ? ' pinned' : '');
             var fresh = m.labels.filter(function (l) { return !labelled[l]; });
             if (fresh.length) {
                 fresh.forEach(function (l) { labelled[l] = true; });
@@ -130,7 +140,45 @@
             return b;
         });
 
+        // The part of the viewport an element can show in: the viewport, cut
+        // by each box around it that clips what overflows it.
+        function clipOf(el) {
+            var c = { l: 0, t: 0, r: window.innerWidth, b: window.innerHeight, box: null };
+            var node = el.parentElement || (el.getRootNode && el.getRootNode().host) || null;
+            while (node && node !== document.documentElement && node !== document.body) {
+                var cs = getComputedStyle(node);
+                if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + ' ' + cs.overflowY)) {
+                    var q = node.getBoundingClientRect();
+                    if (q.width && q.height) {
+                        var l = Math.max(c.l, q.left), t = Math.max(c.t, q.top), r = Math.min(c.r, q.right), b = Math.min(c.b, q.bottom);
+                        if (l < r && t < b) c = { l: l, t: t, r: r, b: b, box: node };
+                    }
+                }
+                node = node.parentElement || (node.getRootNode && node.getRootNode() !== document && node.getRootNode().host) || null;
+            }
+            return c;
+        }
+        var markers = [];
+        var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        function pulse(i) {
+            var b = boxes[i];
+            if (!b) return;
+            b.classList.remove('pulse');
+            void b.offsetWidth;
+            b.classList.add('pulse');
+            setTimeout(function () { b.classList.remove('pulse'); }, 2200);
+        }
+        function goTo(i) {
+            var el = els[i];
+            if (!el) return;
+            el.scrollIntoView({ block: 'center', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+            pulse(i);
+        }
+        var ARROW = { top: '\u2191', bottom: '\u2193', left: '\u2190', right: '\u2192' };
         function place() {
+            var words = opts.words || {};
+            var say = function (template, fallback, n) { return String(template || fallback).replace('{count}', String(n)); };
+            var away = {};
             els.forEach(function (el, i) {
                 // An element the page has re-drawn: the one now at its selector.
                 if (!el.isConnected) {
@@ -140,13 +188,77 @@
                 var r = el.getBoundingClientRect();
                 var b = boxes[i];
                 var hidden = r.width === 0 && r.height === 0;
-                b.style.display = hidden ? 'none' : 'block';
+                var c = hidden ? null : clipOf(el);
+                var edge = !c ? null
+                    : r.bottom <= c.t ? 'top' : r.top >= c.b ? 'bottom' : r.right <= c.l ? 'left' : r.left >= c.r ? 'right' : null;
+                b.style.display = hidden || edge ? 'none' : 'block';
                 b.style.left = (r.left - 3) + 'px';
                 b.style.top = (r.top - 3) + 'px';
                 b.style.width = (r.width + 6) + 'px';
                 b.style.height = (r.height + 6) + 'px';
                 var tag = b.firstElementChild;
                 if (tag) tag.classList.toggle('below', r.top < 28);
+                if (!edge) return;
+                // One marker per finding and edge, at the first such element.
+                var label = meta[i].labels[0] || '';
+                var key = edge + '|' + label + '|' + c.l + ',' + c.t + ',' + c.r + ',' + c.b;
+                if (!away[key]) {
+                    var along = edge === 'top' || edge === 'bottom'
+                        ? Math.min(Math.max((r.left + r.right) / 2, c.l + 90), c.r - 90)
+                        : Math.min(Math.max((r.top + r.bottom) / 2, c.t + 20), c.b - 20);
+                    away[key] = { edge: edge, clip: c, along: along, label: label, tone: meta[i].tone, first: i, count: 0 };
+                }
+                away[key].count += 1;
+            });
+            markers.forEach(function (m) { m.remove(); });
+            markers = [];
+            // Each edge (of each clipping box) holds three markers at most,
+            // stacked inward, then one for the rest; the hover's markers sit
+            // past those of kept highlights on the same edge.
+            var used = {};
+            var other = document.getElementById(overlayId === '__surea11y_highlight__' ? '__surea11y_highlight_pinned__' : '');
+            var groups = Object.keys(away).map(function (k) { return away[k]; }).sort(function (a, b) { return a.along - b.along; });
+            groups.forEach(function (g) {
+                var slot = g.edge + '|' + g.clip.l + ',' + g.clip.t + ',' + g.clip.r + ',' + g.clip.b;
+                if (used[slot] === undefined) {
+                    used[slot] = 0;
+                    if (other && other.shadowRoot && !g.clip.box) used[slot] = other.shadowRoot.querySelectorAll('.mk[data-edge="' + g.edge + '"]').length;
+                }
+                var k = used[slot]++;
+                var rest = groups.filter(function (x) { return x.edge === g.edge && x.clip.l === g.clip.l && x.clip.t === g.clip.t && x.clip.r === g.clip.r && x.clip.b === g.clip.b; });
+                if (k > 3) return;
+                var extra = k === 3 ? rest.length - 3 : 0;
+                if (k === 3 && extra <= 0) return;
+                var m = document.createElement('button');
+                m.className = 'mk ' + g.tone;
+                m.type = 'button';
+                m.tabIndex = -1;
+                m.setAttribute('data-edge', g.edge);
+                var ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = ARROW[g.edge];
+                var lb = document.createElement('span'); lb.className = 'lb';
+                lb.textContent = extra > 0 ? say(words.more, '+{count} more', extra) : (g.label || '');
+                m.appendChild(ar); m.appendChild(lb);
+                if (!extra && (g.count > 1 || opts.pinned)) {
+                    var n = document.createElement('span'); n.className = 'n';
+                    n.textContent = (g.count > 1 ? String(g.count) : '') + (g.count > 1 && opts.pinned ? ' \u00b7 ' : '') + (opts.pinned ? (words.pinned || 'pinned') : '');
+                    m.appendChild(n);
+                }
+                var target = extra > 0 ? rest[3].first : g.first;
+                m.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); goTo(target); });
+                root.appendChild(m);
+                markers.push(m);
+                // Placed once its size is known: centred on the element along
+                // its edge, and kept wholly inside that edge.
+                var inset = 10 + k * 34;
+                var w = m.offsetWidth, h = m.offsetHeight, st = m.style;
+                var within = function (v, lo, hi) { return Math.max(lo, Math.min(v, Math.max(lo, hi))); };
+                if (g.edge === 'top' || g.edge === 'bottom') {
+                    st.left = within(g.along - w / 2, g.clip.l + 8, g.clip.r - 8 - w) + 'px';
+                    st.top = (g.edge === 'top' ? g.clip.t + inset : g.clip.b - inset - h) + 'px';
+                } else {
+                    st.top = within(g.along - h / 2, g.clip.t + 8, g.clip.b - 8 - h) + 'px';
+                    st.left = (g.edge === 'left' ? g.clip.l + inset : g.clip.r - inset - w) + 'px';
+                }
             });
         }
         var frame = 0;
@@ -175,11 +287,25 @@
             window.removeEventListener('resize', onMove);
         };
 
-        if (opts.scroll && els[0]) {
-            var smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            els[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+        // Scroll to one element and pulse its box: the one asked for
+        // (opts.focus, a target), else the first when opts.scroll.
+        var focus = -1;
+        if (opts.focus && opts.focus.s) {
+            var want = find(opts.focus);
+            focus = want ? els.indexOf(want) : -1;
+            if (focus < 0) focus = src.findIndex(function (t) { return t && t.s === opts.focus.s; });
+        } else if (opts.scroll && els.length) {
+            focus = 0;
         }
-        return els.length;
+        var shown = true;
+        if (focus >= 0) {
+            var fr = els[focus].getBoundingClientRect();
+            shown = !(fr.width === 0 && fr.height === 0);
+            if (shown) goTo(focus);
+        }
+        // What the page could show: how many elements it found, and whether
+        // the one scrolled to has a size to show (not hidden by its styles).
+        return { found: els.length, focusFound: focus >= 0, focusShown: focus >= 0 && shown };
     }
 
     function call(targets, opts) {
@@ -223,13 +349,16 @@
     const wordsOf = (words) => {
         if (!words || typeof words !== 'object') return undefined;
         const out = {};
-        for (const k of ['elements', 'more']) if (typeof words[k] === 'string') out[k] = words[k].slice(0, 60);
+        for (const k of ['elements', 'more', 'pinned']) if (typeof words[k] === 'string') out[k] = words[k].slice(0, 60);
         return out;
     };
 
-    function show(targets, { label = '', tone = 'fail', scroll = false, words } = {}) {
+    // The one element to scroll to and pulse: a target as targetsOf gives.
+    const focusOf = (focus) => (focus && typeof focus.s === 'string' ? { s: focus.s.slice(0, 2000), h: Array.isArray(focus.h) ? focus.h.map(String) : [] } : undefined);
+
+    function show(targets, { label = '', tone = 'fail', scroll = false, words, focus } = {}) {
         const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS).map(clip);
-        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll, words: wordsOf(words) });
+        return invocation(list, { label: String(label || '').slice(0, 140), tone, scroll: !!scroll, words: wordsOf(words), focus: focusOf(focus) });
     }
 
     function clear() {
@@ -237,9 +366,9 @@
     }
 
     /** The kept highlights, all at once: each target with its own tone and label. */
-    function showPinned(targets, { words } = {}) {
+    function showPinned(targets, { words, focus } = {}) {
         const list = (Array.isArray(targets) ? targets : []).slice(0, MAX_TARGETS * 10).map(clip);
-        return list.length ? invocationIn(PINNED_ID, list, { pinned: true, words: wordsOf(words) }) : invocationIn(PINNED_ID, [], { clear: true });
+        return list.length ? invocationIn(PINNED_ID, list, { pinned: true, words: wordsOf(words), focus: focusOf(focus) }) : invocationIn(PINNED_ID, [], { clear: true });
     }
 
     function clearPinned() {
