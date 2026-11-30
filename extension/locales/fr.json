@@ -410,7 +410,6 @@
   "Too few scans": "Trop peu d’analyses",
   "unknown": "inconnu",
   "Untitled scan": "Analyse sans titre",
-  "URLs:": "URL :",
   "Use the arrow keys to read each scan, and Enter to open it.": "Utilisez les flèches pour lire chaque analyse, et Entrée pour l’ouvrir.",
   "Use the arrow keys to read each scan.": "Utilisez les flèches pour lire chaque analyse.",
   "View": "Voir",
@@ -441,5 +440,6 @@
   "Previous element": "Élément précédent",
   "Show as list": "Afficher en liste",
   "Show one at a time": "Afficher un par un",
-  "This element has no selector to find it on the page by.": "Cet élément n’a pas de sélecteur permettant de le trouver sur la page."
+  "This element has no selector to find it on the page by.": "Cet élément n’a pas de sélecteur permettant de le trouver sur la page.",
+  "Page:": "Page :"
 }

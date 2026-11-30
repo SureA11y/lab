@@ -2424,10 +2424,125 @@ body.popup .empty-key-scan { display: none; }
 .occ-pager button[disabled] { opacity: .45; cursor: default; }
 .occ-pager button:focus-visible,
 .occ-all:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+/* As a list, all are shown: the pager has nothing to move through. */
+.issue-occ.is-list .occ-pager { display: none; }
+.occ-all { margin-left: auto; }
 .occ-all[aria-pressed="true"] { background: var(--advisory-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line)); }
 .occ-pos { min-width: 8ch; padding: 0 var(--space-1); text-align: center; font: 600 var(--fs-xs) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .issue-occ .example-node { background: var(--surface-0); box-shadow: none; }
 .occ-hl-btn.is-ok { color: var(--ok); }
+
+/* One element of a finding: which it is and what to do with it, then what
+   is wrong and how to fix it, then where it is (selector and markup beside
+   its picture), then what the engine measured, and the check last. */
+.issue-occ .el-view { padding: var(--space-3) var(--space-4) var(--space-3); border-color: var(--card-border); border-radius: 10px; }
+.issue-occ .el-view + .el-view { margin-top: var(--space-3); }
+.el-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-2);
+}
+.example-node-header h3.el-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--fs-sm, var(--fs-md));
+    font-weight: 600;
+    color: var(--text-main);
+}
+/* The number the page's badge shows, in the finding's colour. */
+.el-num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 11px;
+    background: var(--bar, var(--danger));
+    color: #fff;
+    font: 700 var(--fs-xxs)/1 var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+.el-tag {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-1);
+    border: 1px solid var(--line);
+    font: 500 var(--fs-xxs)/18px var(--font-mono);
+    color: var(--text-muted);
+}
+.el-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+.el-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--text);
+    font: 600 var(--fs-xs) var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.el-btn svg { width: 14px; height: 14px; flex: none; }
+.el-btn:hover { border-color: var(--line-strong); background: var(--surface-4); }
+.el-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+.el-btn-primary { border-color: color-mix(in srgb, var(--bar, var(--danger)) 45%, var(--line)); color: var(--text-main); }
+.el-btn-primary svg { color: var(--bar, var(--danger)); }
+.el-view .el-btn-quiet { min-height: 24px; padding: 0 var(--space-2); border-color: transparent; background: transparent; color: var(--text-muted); }
+.el-view .el-btn-quiet:hover { color: var(--text-main); }
+.el-view .el-btn.is-ok { color: var(--ok); border-color: currentColor; }
+.el-view .el-btn.is-failed { color: var(--danger); border-color: currentColor; }
+
+/* What is wrong: the lead, in the reading size. */
+.issue-occ .el-view .el-lead { margin-top: 0; font-size: var(--fs-md); color: var(--text-main); }
+.issue-occ .el-view .node-hint { margin-top: var(--space-3); }
+
+/* Where it is. */
+.el-label {
+    margin: 0 0 var(--space-1);
+    font: 600 var(--fs-xxs)/1.2 var(--font-ui);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+}
+.el-where { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-3); }
+.el-where.has-picture { grid-template-columns: minmax(0, 1fr) minmax(0, 220px); align-items: start; }
+.el-where-code { min-width: 0; }
+.el-where .node-selector-row { align-items: center; margin-bottom: var(--space-1); }
+.el-where .node-selector { font-family: var(--font-mono); color: var(--text-muted); opacity: 1; }
+.el-where .example-node-code code { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-1); }
+.issue-occ .el-view .node-screenshot { margin: 0; }
+.issue-occ .el-view .node-screenshot img { max-height: 180px; width: auto; margin-left: auto; }
+@container out (max-width: 520px) {
+    .el-where.has-picture { grid-template-columns: minmax(0, 1fr); }
+    .issue-occ .el-view .node-screenshot img { margin-left: 0; }
+}
+
+/* The check and the page: a footnote line. */
+.el-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+.el-meta .node-urls { display: inline; margin: 0; overflow-wrap: anywhere; }
+.el-meta code { font-family: var(--font-mono); font-size: var(--fs-xxs); }
+@media (forced-colors: active) {
+    .el-num { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 
 /* A narrow panel: the elements and their details under what the finding is. */
 @container out (max-width: 440px) {

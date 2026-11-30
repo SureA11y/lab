@@ -410,7 +410,6 @@
   "Too few scans": "スキャンが少なすぎます",
   "unknown": "不明",
   "Untitled scan": "無題のスキャン",
-  "URLs:": "URL:",
   "Use the arrow keys to read each scan, and Enter to open it.": "矢印キーで各スキャンを読み、Enter で開きます。",
   "Use the arrow keys to read each scan.": "矢印キーで各スキャンを読みます。",
   "View": "表示",
@@ -441,5 +440,6 @@
   "Previous element": "前の要素",
   "Show as list": "一覧で表示",
   "Show one at a time": "1つずつ表示",
-  "This element has no selector to find it on the page by.": "この要素にはページ上で見つけるためのセレクターがありません。"
+  "This element has no selector to find it on the page by.": "この要素にはページ上で見つけるためのセレクターがありません。",
+  "Page:": "ページ:"
 }
