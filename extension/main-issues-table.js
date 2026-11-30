@@ -1491,6 +1491,11 @@
             buildMarginsHtml(scan) +
             buildScanNoticesAfterHtml(scan);
 
+        // Said once drawn, so the highlights' buttons can show the page's state.
+        if (typeof CustomEvent === 'function') {
+            try { outEl.dispatchEvent(new CustomEvent('a11y-cards-rendered', { bubbles: true })); } catch {}
+        }
+
         // Wire the cards' buttons (delegated)
         if (options.enableDialogs !== false) {
             // prevent duplicate listeners if renderInto is called repeatedly

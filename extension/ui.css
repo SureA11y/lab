@@ -2498,6 +2498,9 @@ body.popup .empty-key-scan { display: none; }
 .el-btn:hover { border-color: var(--line-strong); background: var(--surface-4); }
 .el-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .el-btn-primary { border-color: color-mix(in srgb, var(--bar, var(--danger)) 45%, var(--line)); color: var(--text-main); }
+/* Not offered while the whole finding is highlighted. */
+.el-view .el-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.el-view .el-btn[aria-disabled="true"]:hover { background: var(--card); border-color: var(--line); }
 /* Highlight turned on: pressed, in its finding's colour. */
 .occ-hl-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--bar, var(--danger)) 14%, var(--card)); border-color: var(--bar, var(--danger)); color: var(--text-main); }
 .el-btn-primary svg { color: var(--bar, var(--danger)); }

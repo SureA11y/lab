@@ -676,7 +676,8 @@ The first public release.
   elements below it, one at a time with a pager (hovering an open card
   highlights nothing, so its elements do not stay lit while it is read):
   each has Highlight, turned on and off (that element alone on the page,
-  named, the others faded, until the card moves on: another element or
+  named, until the card moves on, and not offered while the whole finding
+  is highlighted: another element or
   finding, the card closed, another view, filter or scan), Copy selector
   and, in its DevTools panel, Inspect, which selects it in the Elements
   panel. J and K move between findings, L highlights one on the page, the
