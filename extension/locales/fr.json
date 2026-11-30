@@ -434,5 +434,6 @@
   "Highlight findings to review": "Mettre en évidence les points à vérifier",
   "Highlight on the page": "Mettre en évidence sur la page",
   "Highlight on the page: {name}": "Mettre en évidence sur la page : {name}",
-  "highlight it on the page, or stop": "le mettre en évidence sur la page, ou arrêter"
+  "highlight it on the page, or stop": "le mettre en évidence sur la page, ou arrêter",
+  "All of this finding’s elements are highlighted. Turn off its Highlight to show one alone.": "Tous les éléments de ce constat sont mis en évidence. Désactivez sa mise en évidence pour en afficher un seul."
 }

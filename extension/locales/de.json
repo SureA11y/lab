@@ -434,5 +434,6 @@
   "Highlight findings to review": "Zu prüfende Befunde hervorheben",
   "Highlight on the page": "Auf der Seite hervorheben",
   "Highlight on the page: {name}": "Auf der Seite hervorheben: {name}",
-  "highlight it on the page, or stop": "auf der Seite hervorheben, oder nicht mehr"
+  "highlight it on the page, or stop": "auf der Seite hervorheben, oder nicht mehr",
+  "All of this finding’s elements are highlighted. Turn off its Highlight to show one alone.": "Alle Elemente dieses Befunds sind hervorgehoben. Schalten Sie seine Hervorhebung aus, um eines allein zu zeigen."
 }

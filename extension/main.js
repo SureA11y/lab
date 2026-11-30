@@ -1698,13 +1698,15 @@ function initUi() {
         if (one) {
             const tr = one.closest('tr[data-targets]');
             if (!tr) return;
+            // Not while all of its finding's elements are highlighted.
+            if (one.getAttribute('aria-disabled') === 'true') return;
             if (one.getAttribute('aria-pressed') === 'true') elementOff();
             else highlightElement(tr, Number(one.getAttribute('data-occ')) || 0);
         }
     });
     // One element of a finding on its own, turned on and off by its
-    // Highlight: scrolled to, named in a label with its number, the
-    // finding's other elements faded. It stays until turned off, or until
+    // Highlight: that element alone scrolled to and outlined, named in a
+    // label with its number. It stays until turned off, or until
     // what it belongs to moves on: another element or finding, the card
     // closed, another view, filter or result, Escape, the panel closed.
     let elementIndex = -1;
@@ -1734,9 +1736,8 @@ function initUi() {
         const label = tr.getAttribute('data-label') || '';
         const total = Number(tr.querySelector('.occ-pos')?.getAttribute('data-total')) || targets.length;
         const which = total > 1 ? t('{n} of {total}', { n: index + 1, total }) : '';
-        // Elements kept highlighted show already: this one alone, over them.
         const shown = showHighlight({
-            targets: rowPinnedAny(tr) ? [focus] : targets,
+            targets: [focus],
             label,
             tone: tr.getAttribute('data-tone') || 'fail',
             pageUrl: tr.getAttribute('data-page-url') || '',
@@ -1751,6 +1752,13 @@ function initUi() {
     // The pager moving on ends it, as does another view.
     out?.addEventListener('a11y-element-shown', () => elementOff());
     document.addEventListener('a11y-tab-selected', (e) => { if (e.detail && e.detail.name !== 'results') elementOff(); });
+    // Cards drawn again (a result, the session's view): their buttons say
+    // what the page shows, and an element whose card is gone is let go.
+    out?.addEventListener('a11y-cards-rendered', () => {
+        if (elementRow && !elementRow.isConnected) elementOff();
+        syncSwitches();
+        syncElementButtons();
+    });
     // Kept highlights: the elements Highlight all keeps, each with its
     // finding's tone and label, on a layer of their own under the hover.
     const pinned = new Map();
@@ -1774,7 +1782,18 @@ function initUi() {
     function syncSwitches() {
         out?.querySelectorAll('tr[data-targets]').forEach((tr) => {
             tr.classList.toggle('is-pinned', rowPinnedAny(tr));
-            tr.querySelector('.card-hl-btn')?.setAttribute('aria-pressed', rowPinnedAll(tr) ? 'true' : 'false');
+            const all = rowPinnedAll(tr);
+            tr.querySelector('.card-hl-btn')?.setAttribute('aria-pressed', all ? 'true' : 'false');
+            // While all of them are highlighted, one alone is not offered.
+            tr.querySelectorAll('.occ-hl-btn').forEach((btn) => {
+                if (all) {
+                    btn.setAttribute('aria-disabled', 'true');
+                    btn.title = t('All of this finding’s elements are highlighted. Turn off its Highlight to show one alone.');
+                } else {
+                    btn.removeAttribute('aria-disabled');
+                    btn.removeAttribute('title');
+                }
+            });
         });
         out?.querySelectorAll('.hl-all').forEach((sw) => {
             const rows = rowsForSwitch(sw);
