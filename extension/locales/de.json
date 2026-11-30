@@ -179,7 +179,6 @@
   "Just {share} of the scans hold 80% of the failing elements.": "Nur {share} der Scans enthalten 80 % der fehlerhaften Elemente.",
   "Keep highlighted on the page": "Auf der Seite hervorgehoben lassen",
   "Keep highlighted on the page: {name}": "Auf der Seite hervorgehoben lassen: {name}",
-  "keep it highlighted": "hervorgehoben lassen",
   "Keep this session": "Diese Sitzung behalten",
   "Kept highlighted: {name}.": "Bleibt hervorgehoben: {name}.",
   "Kind": "Art",
@@ -438,8 +437,8 @@
   "its elements, once opened": "seine Elemente, wenn geöffnet",
   "Next element": "Nächstes Element",
   "Previous element": "Vorheriges Element",
-  "Show as list": "Als Liste zeigen",
-  "Show one at a time": "Einzeln zeigen",
   "This element has no selector to find it on the page by.": "Dieses Element hat keinen Selektor, über den es sich auf der Seite finden lässt.",
-  "Page:": "Seite:"
+  "Page:": "Seite:",
+  "Pin": "Anheften",
+  "keep the element shown highlighted": "das angezeigte Element hervorgehoben lassen"
 }

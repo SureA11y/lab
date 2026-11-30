@@ -2404,8 +2404,7 @@ body.popup .empty-key-scan { display: none; }
     margin-bottom: var(--space-2);
 }
 .occ-pager { display: inline-flex; align-items: center; gap: var(--space-1); }
-.occ-pager button,
-.occ-all {
+.occ-pager button {
     display: inline-grid;
     place-items: center;
     min-width: 28px;
@@ -2417,17 +2416,10 @@ body.popup .empty-key-scan { display: none; }
     color: var(--text);
     cursor: pointer;
 }
-.occ-all { padding: 0 var(--space-3); font: 600 var(--fs-xs) var(--font-ui); }
 .occ-pager button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.occ-pager button:hover:not([disabled]),
-.occ-all:hover { border-color: var(--line-strong); background: var(--surface-4); }
+.occ-pager button:hover:not([disabled]) { border-color: var(--line-strong); background: var(--surface-4); }
 .occ-pager button[disabled] { opacity: .45; cursor: default; }
-.occ-pager button:focus-visible,
-.occ-all:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
-/* As a list, all are shown: the pager has nothing to move through. */
-.issue-occ.is-list .occ-pager { display: none; }
-.occ-all { margin-left: auto; }
-.occ-all[aria-pressed="true"] { background: var(--advisory-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line)); }
+.occ-pager button:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .occ-pos { min-width: 8ch; padding: 0 var(--space-1); text-align: center; font: 600 var(--fs-xs) var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .issue-occ .example-node { background: var(--surface-0); box-shadow: none; }
 .occ-hl-btn.is-ok { color: var(--ok); }
@@ -2496,6 +2488,9 @@ body.popup .empty-key-scan { display: none; }
 .el-btn:hover { border-color: var(--line-strong); background: var(--surface-4); }
 .el-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .el-btn-primary { border-color: color-mix(in srgb, var(--bar, var(--danger)) 45%, var(--line)); color: var(--text-main); }
+/* A kept element: its pin pressed, in the kept highlights' colour. */
+.el-pin-btn[aria-pressed="true"] { background: var(--advisory-soft); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line)); color: var(--accent-2); }
+.el-pin-btn[aria-pressed="true"] svg path:first-child { fill: currentColor; }
 .el-btn-primary svg { color: var(--bar, var(--danger)); }
 .el-view .el-btn-quiet { min-height: 24px; padding: 0 var(--space-2); border-color: transparent; background: transparent; color: var(--text-muted); }
 .el-view .el-btn-quiet:hover { color: var(--text-main); }
@@ -2807,22 +2802,6 @@ body.popup .empty-key-scan { display: none; }
 }
 .results-toolbar .results-filter { margin: 0; }
 .results-toolbar:not(:has(.results-filter)) { justify-content: flex-end; }
-.issues-table .pin-btn {
-    width: 28px;
-    min-height: 28px;
-    padding: 0;
-    justify-content: center;
-    border-color: transparent;
-    border-radius: 7px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-soft);
-}
-.issues-table .pin-btn svg { width: 15px; height: 15px; transition: transform var(--duration-fast) var(--ease-spring); }
-.issues-table .pin-btn:hover { background: var(--surface-hover); color: var(--text-main); }
-.issues-table .pin-btn[aria-pressed="true"] { background: var(--advisory-soft); color: var(--accent-2); }
-.issues-table .pin-btn[aria-pressed="true"] svg { transform: rotate(-20deg); }
-.issues-table .pin-btn[aria-pressed="true"] svg path:first-child { fill: currentColor; }
 .issues-table tbody tr.is-pinned { border-color: color-mix(in srgb, var(--accent-2) 45%, var(--card-border)); }
 
 .hl-all {
@@ -2866,5 +2845,5 @@ body.popup .empty-key-scan { display: none; }
 @media (forced-colors: active) {
     .hl-all-track { border: 1px solid CanvasText; }
     .hl-all[aria-checked="true"] .hl-all-track { background: Highlight; }
-    .issues-table .pin-btn[aria-pressed="true"] { border: 2px solid Highlight; }
+    .el-pin-btn[aria-pressed="true"] { border: 2px solid Highlight; }
 }

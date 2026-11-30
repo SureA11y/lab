@@ -179,7 +179,6 @@
   "Just {share} of the scans hold 80% of the failing elements.": "スキャンのわずか {share} に不適合の要素の 80% が集まっています。",
   "Keep highlighted on the page": "ページ上でハイライトを固定",
   "Keep highlighted on the page: {name}": "ページ上でハイライトを固定: {name}",
-  "keep it highlighted": "ハイライトを固定",
   "Keep this session": "このセッションを残す",
   "Kept highlighted: {name}.": "ハイライトを固定しました: {name}。",
   "Kind": "種類",
@@ -438,8 +437,8 @@
   "its elements, once opened": "開いたカードの要素",
   "Next element": "次の要素",
   "Previous element": "前の要素",
-  "Show as list": "一覧で表示",
-  "Show one at a time": "1つずつ表示",
   "This element has no selector to find it on the page by.": "この要素にはページ上で見つけるためのセレクターがありません。",
-  "Page:": "ページ:"
+  "Page:": "ページ:",
+  "Pin": "固定",
+  "keep the element shown highlighted": "表示中の要素のハイライトを固定"
 }

@@ -179,7 +179,6 @@
   "Just {share} of the scans hold 80% of the failing elements.": "Seulement {share} des analyses contiennent 80 % des éléments en échec.",
   "Keep highlighted on the page": "Garder en évidence sur la page",
   "Keep highlighted on the page: {name}": "Garder en évidence sur la page : {name}",
-  "keep it highlighted": "le garder en évidence",
   "Keep this session": "Garder cette session",
   "Kept highlighted: {name}.": "Reste en évidence : {name}.",
   "Kind": "Type",
@@ -438,8 +437,8 @@
   "its elements, once opened": "ses éléments, une fois ouvert",
   "Next element": "Élément suivant",
   "Previous element": "Élément précédent",
-  "Show as list": "Afficher en liste",
-  "Show one at a time": "Afficher un par un",
   "This element has no selector to find it on the page by.": "Cet élément n’a pas de sélecteur permettant de le trouver sur la page.",
-  "Page:": "Page :"
+  "Page:": "Page :",
+  "Pin": "Épingler",
+  "keep the element shown highlighted": "garder en évidence l’élément affiché"
 }
