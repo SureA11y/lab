@@ -627,13 +627,6 @@ function initUi() {
         const row = document.createElement('div');
         row.className = 'resultsRow';
 
-        // LEFT placeholder to keep same alignment as per-scan rows
-        const placeholder = document.createElement('div');
-        placeholder.className = 'shotWrap';
-        placeholder.style.opacity = '0.6';
-        placeholder.textContent = '';
-        row.appendChild(placeholder);
-
         // RIGHT container, reuse the same issues table renderer
         const scanOut = document.createElement('div');
         scanOut.className = 'scanOut';
@@ -1880,7 +1873,9 @@ function initUi() {
         out.textContent = '';
         clearScreenshotUi();
         clearScreenshotDialogItems();
-        renderGlobalFindingsBlock(out, payload);
+        // Findings across scans only says something for several: for one,
+        // it would repeat the scan's own results.
+        if (scans.length > 1) renderGlobalFindingsBlock(out, payload);
         renderDispersionBlock(out, scans);
 
         for (let i = 0; i < scans.length; i++) {
@@ -1959,13 +1954,6 @@ function initUi() {
                 fig.appendChild(cap);
 
                 row.appendChild(fig);
-            } else {
-                // Keep alignment consistent, even without screenshot
-                const placeholder = document.createElement('div');
-                placeholder.className = 'shotWrap';
-                placeholder.style.opacity = '0.6';
-                placeholder.textContent = '';
-                row.appendChild(placeholder);
             }
 
             const scanOut = document.createElement('div');

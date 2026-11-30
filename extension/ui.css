@@ -2079,6 +2079,9 @@ body.popup .empty-key-scan { display: none; }
 /* ---- Results: picture and findings --------------------------------------- */
 .resultsRow { display: flex; flex-direction: column; gap: var(--space-3); margin-top: 0; }
 .resultsRow:has(> .shotWrap[hidden]):has(> .out[hidden]) { display: none; }
+/* A scan's results take the row's width: stacked, they stretch to it rather
+   than shrinking to their narrowest content (a sliver in a docked panel). */
+.resultsRow > .scanOut { align-self: stretch; min-width: 0; }
 .out[hidden] { display: none; }
 .out { margin-top: 0; padding: 0; border: 0; background: none; flex: 1 1 auto; width: 100%; }
 
@@ -2137,6 +2140,8 @@ body.popup .empty-key-scan { display: none; }
 @media (min-width: 860px) {
     .resultsRow { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: var(--space-4); }
     .resultsRow > .shotWrap[hidden] + .out { grid-column: 1 / -1; }
+    /* A scan without a picture: its results across the whole row. */
+    .resultsRow > .scanOut:only-child { grid-column: 1 / -1; }
     .shotWrap { position: sticky; top: 104px; }
     .shotBox { height: auto; max-height: 70vh; aspect-ratio: var(--shot-ratio, 16 / 9); }
 }
