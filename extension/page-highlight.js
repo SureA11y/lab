@@ -148,8 +148,40 @@
 
         // The part of the viewport an element can show in: the viewport, cut
         // by each box around it that clips what overflows it.
+        // Bars fixed to the window's top or bottom (a sticky header, a cookie
+        // banner): what scrolls under them is out of sight, as past the edge.
+        var OVERLAYS = { '__surea11y_highlight__': 1, '__surea11y_highlight_pinned__': 1 };
+        function barsNow() {
+            var w = window.innerWidth, h = window.innerHeight, out = [];
+            [[2, 'top'], [h - 2, 'bottom']].forEach(function (row) {
+                [0.15, 0.5, 0.85].forEach(function (fx) {
+                    var at = document.elementsFromPoint ? document.elementsFromPoint(w * fx, row[0]) : [];
+                    for (var k = 0; k < at.length; k++) {
+                        var n = at[k];
+                        if (OVERLAYS[n.id]) continue;
+                        for (; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+                            var pos = getComputedStyle(n).position;
+                            if (pos !== 'fixed' && pos !== 'sticky') continue;
+                            var q = n.getBoundingClientRect();
+                            var stuck = row[1] === 'top' ? q.top <= 1 : q.bottom >= h - 1;
+                            if (stuck && q.width >= w * 0.5 && q.height < h * 0.4 && out.every(function (x) { return x.el !== n; })) out.push({ el: n, side: row[1], q: q });
+                            break;
+                        }
+                        break;
+                    }
+                });
+            });
+            return out;
+        }
+        var bars = [];
         function clipOf(el) {
             var c = { l: 0, t: 0, r: window.innerWidth, b: window.innerHeight, box: null };
+            bars.forEach(function (bar) {
+                // Not the bar an element is in: a header's own link is seen.
+                if (bar.el === el || bar.el.contains(el)) return;
+                if (bar.side === 'top') c.t = Math.max(c.t, bar.q.bottom);
+                else c.b = Math.min(c.b, bar.q.top);
+            });
             var node = el.parentElement || (el.getRootNode && el.getRootNode().host) || null;
             while (node && node !== document.documentElement && node !== document.body) {
                 var cs = getComputedStyle(node);
@@ -182,6 +214,7 @@
         }
         var ARROW = { top: '\u2191', bottom: '\u2193', left: '\u2190', right: '\u2192' };
         function place() {
+            bars = barsNow();
             var words = opts.words || {};
             var say = function (template, fallback, n) { return String(template || fallback).replace('{count}', String(n)); };
             var away = {};
@@ -205,6 +238,16 @@
                 b.style.top = (r.top - 3) + 'px';
                 b.style.width = (r.width + 6) + 'px';
                 b.style.height = (r.height + 6) + 'px';
+                // Cut where it runs under a bar or out of a scrolling box; its
+                // glow is left whole on the sides that are not cut.
+                if (c && !edge && (r.top < c.t || r.bottom > c.b || r.left < c.l || r.right > c.r)) {
+                    var bx0 = r.left - 3, by0 = r.top - 3, bw = r.width + 6, bh = r.height + 6, far = 40;
+                    var L = r.left < c.l ? c.l - bx0 : -far, T = r.top < c.t ? c.t - by0 : -far;
+                    var R = r.right > c.r ? c.r - bx0 : bw + far, B = r.bottom > c.b ? c.b - by0 : bh + far;
+                    b.style.clipPath = 'polygon(' + L + 'px ' + T + 'px,' + R + 'px ' + T + 'px,' + R + 'px ' + B + 'px,' + L + 'px ' + B + 'px)';
+                } else {
+                    b.style.clipPath = '';
+                }
                 var badge = b.querySelector('.num');
                 if (badge) {
                     var bx = r.left - 13, by = r.top - 13, clash = false;
@@ -217,7 +260,7 @@
                     badge.style.visibility = clash ? 'hidden' : '';
                 }
                 var tag = b.querySelector('.tag');
-                if (tag) tag.classList.toggle('below', r.top < 28);
+                if (tag) tag.classList.toggle('below', r.top - (c ? c.t : 0) < 28);
                 if (!edge) return;
                 // One marker per finding and edge, at the first such element.
                 var label = meta[i].labels[0] || '';
