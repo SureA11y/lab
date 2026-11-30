@@ -949,7 +949,7 @@ function initUi() {
         try { await sendPickerCommand(cmd); } catch {}
     }, true);
 
-    // Open in the lab, Download and New session act on the session's scans:
+    // Open in the lab, Download and Clear session act on the session's scans:
     // with none, there is nothing to act on.
     function syncActionButtons(count) {
         const has = count > 0;
@@ -2350,7 +2350,7 @@ function initUi() {
         }
     });
 
-    // A new session, asked first when it would discard scans not yet opened
+    // Clearing the session, asked first when it would discard scans not yet opened
     // in the lab or downloaded.
     function hideNewSessionConfirm() {
         if (newSessionConfirm) newSessionConfirm.hidden = true;
@@ -2370,17 +2370,17 @@ function initUi() {
     newSessionBtn?.addEventListener('click', async () => {
         const unshared = await scanSession.unsharedCount();
         if (!unshared) {
-            await startNewSession(t('New session started.'));
+            await startNewSession(t('Session cleared.'));
             try { runBtn.focus(); } catch {}
             return;
         }
-        newSessionConfirmText.textContent = t('{count, plural, one {# scan has not been opened in the lab or exported as a lab session. A new session discards it.} other {# scans have not been opened in the lab or exported as a lab session. A new session discards them.}}', { count: unshared });
+        newSessionConfirmText.textContent = t('{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}', { count: unshared });
         newSessionConfirm.hidden = false;
         try { newSessionConfirmText.focus(); } catch {}
     });
 
     newSessionDiscardBtn?.addEventListener('click', async () => {
-        await startNewSession(t('New session started. The previous scans were discarded.'));
+        await startNewSession(t('Session cleared. Its scans were discarded.'));
         try { runBtn.focus(); } catch {}
     });
 
