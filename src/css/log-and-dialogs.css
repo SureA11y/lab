@@ -474,6 +474,7 @@ a:hover { text-decoration-thickness: 2px; }
 .one-line-ellipsis { -webkit-line-clamp: 1; }
 .two-line-ellipsis { -webkit-line-clamp: 2; }
 
+/* report:shared:start - a scanned page's address, wrapped, never cut */
 /* A scanned page's address, in a live preview card and over a scan's
    results: wrapped where it must, never cut, so wider text spacing
    (WCAG 1.4.12) hides none of it. */
@@ -485,6 +486,7 @@ a:hover { text-decoration-thickness: 2px; }
     overflow-wrap: anywhere;
     -webkit-line-clamp: none;
 }
+/* report:shared:end */
 
 /* ==========================================================================
    CONFIG ERRORS
