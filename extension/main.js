@@ -639,7 +639,10 @@ function initUi() {
             scanId: 'global',
             label: t('Global findings'),
             url: (payload && payload.url) ? String(payload.url) : null,
-            canonical: { findings: gf }
+            // Passes too, so its summary counts them across the scans as it
+            // counts failures and questions: they show in no list, only in
+            // the summary's ring and Passed tile.
+            canonical: { findings: [...gf, ...((global && global.pass) || [])] }
         };
 
         ISSUES_TABLE.renderInto(scanOut, pseudoScan, { enableDialogs: true });
