@@ -1144,6 +1144,7 @@
 
     // The share of checked criteria that passed, as a ring: a fact about
     // this scan, not a score, and never a claim that the page conforms.
+    let ringSeq = 0;
     function ringHtml({ fail, cantTell, pass }) {
         const total = fail + cantTell + pass;
         if (!total) return '';
@@ -1153,17 +1154,24 @@
         // colour: a real gap, showing the card behind. As the lab's ring.
         const parts = [['pass', seg(pass)], ['cantTell', seg(cantTell)], ['fail', seg(fail)]].filter((p) => p[1] > 0);
         const gap = parts.length > 1 ? 1.3 : 0;
+        // Needs review is striped, as in the lab: its pattern in this ring's own id.
+        const hatch = 'ring-hatch-' + (++ringSeq);
         let offset = 0;
         const arcs = parts.map(([cls, len]) => {
             const shown = Math.max(len - gap, Math.min(len, 0.8));
             const out = '<circle class="ring-arc ring-arc--' + cls + '" cx="32" cy="32" r="' + r + '" stroke-dasharray="' +
-                shown.toFixed(2) + ' ' + (c - shown).toFixed(2) + '" stroke-dashoffset="' + (-(offset + (len - shown) / 2)).toFixed(2) + '"/>';
+                shown.toFixed(2) + ' ' + (c - shown).toFixed(2) + '" stroke-dashoffset="' + (-(offset + (len - shown) / 2)).toFixed(2) + '"' +
+                (cls === 'cantTell' ? ' style="stroke:url(#' + hatch + ')"' : '') + '/>';
             offset += len;
             return out;
         }).join('');
+        const defs = cantTell
+            ? '<defs><pattern id="' + hatch + '" patternUnits="userSpaceOnUse" width="2.6" height="2.6" patternTransform="rotate(45)">' +
+              '<rect class="ring-hatch-bg" width="2.6" height="2.6"/><rect class="ring-hatch-line" width="1" height="2.6"/></pattern></defs>'
+            : '';
         return (
             '<div class="ring" role="img" aria-label="' + pass + ' of ' + total + ' checked criteria passed">' +
-            '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+            '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + defs +
             '<g transform="rotate(-90 32 32)">' + arcs + '</g></svg>' +
             '<span class="ring-text" aria-hidden="true"><span class="ring-value">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
             '<span class="ring-label">passed</span></span>' +

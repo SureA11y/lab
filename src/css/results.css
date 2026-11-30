@@ -1540,6 +1540,9 @@ main.page .summary .report-overview { box-shadow: none; background: var(--surfac
 .ov-ring-arc { fill: none; stroke-width: 7; }
 .ov-ring-arc--pass { stroke: var(--ok); }
 .ov-ring-arc--cantTell { stroke: var(--warn); }
+/* Needs review's stripes: its amber, and a lighter amber between. */
+.ov-ring-hatch-bg { fill: var(--warn); }
+.ov-ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
 .ov-ring-arc--fail { stroke: var(--danger); }
 .ov-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
 .ov-ring-value { font: 700 1.35rem var(--font-display); letter-spacing: -.02em; color: var(--text-main); }
@@ -1719,6 +1722,8 @@ main.page .example-node { border-radius: 10px; border-color: var(--card-border);
     main.page .results-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
     .ov-severity-bar > span, .ov-sev-dot { forced-color-adjust: none; background: CanvasText; }
     .ov-ring-arc { stroke: CanvasText; }
+    .ov-ring-hatch-bg { fill: CanvasText; }
+    .ov-ring-hatch-line { fill: Canvas; }
 }
 /* report:shared:end */
 

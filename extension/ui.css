@@ -2188,6 +2188,8 @@ body.popup .empty-key-scan { display: none; }
 .ring-arc { fill: none; stroke-width: 7; stroke-linecap: butt; animation: ring-in .7s var(--ease-standard) both; }
 .ring-arc--pass { stroke: var(--ok); }
 .ring-arc--cantTell { stroke: var(--warn); }
+.ring-hatch-bg { fill: var(--warn); }
+.ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
 .ring-arc--fail { stroke: var(--danger); }
 @keyframes ring-in { from { opacity: 0; } to { opacity: 1; } }
 .ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
@@ -2491,6 +2493,8 @@ body.popup .empty-key-scan { display: none; }
     .issues-table tbody tr.fail, .issues-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
     .btn-scan, .tab[aria-selected="true"]::after, .severity-bar > span, .severity-dot { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .ring-arc--pass, .ring-arc--cantTell, .ring-arc--fail { stroke: CanvasText; }
+    .ring-hatch-bg { fill: CanvasText; }
+    .ring-hatch-line { fill: Canvas; }
 }
 
 /* A question's lean ("likely fails") over the finding's title, so the
