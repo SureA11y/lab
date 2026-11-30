@@ -161,20 +161,20 @@
                         <span class="menu-desc">One row per element, for a tracker or Excel</span></button></li>
                 </ul>
             </div>
-            <button id="newSession" type="button" class="btn btn-danger" disabled>New session</button>
+            <button id="newSession" type="button" class="btn btn-danger" disabled>Clear session</button>
         </div>
 
-        <!-- Asked before a new session discards scans not yet opened in the lab
+        <!-- Asked before clearing the session discards scans not yet opened in the lab
              or downloaded. -->
         <div id="newSessionConfirm" class="session-confirm" role="group" aria-labelledby="newSessionConfirmText" hidden>
             <p id="newSessionConfirmText" class="session-confirm-text" tabindex="-1"></p>
             <div class="session-confirm-actions">
-                <button id="newSessionDiscard" type="button" class="btn btn-danger-solid">Discard them and start a new session</button>
+                <button id="newSessionDiscard" type="button" class="btn btn-danger-solid">Discard them and clear the session</button>
                 <button id="newSessionKeep" type="button" class="btn">Keep this session</button>
             </div>
         </div>
 
-        <p id="sessionEmpty" class="session-empty">No pages scanned yet. Each scan you make is kept here until you start a new session.</p>
+        <p id="sessionEmpty" class="session-empty">No pages scanned yet. Each scan you make is kept here until you clear the session.</p>
         <ol id="sessionList" class="session-list" hidden></ol>
     </section>
 
