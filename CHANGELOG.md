@@ -670,7 +670,11 @@ The first public release.
   The extension is redesigned as a tool, and named "surea11y – Accessibility
   Checker": a scan bar, Results, Session and Settings tabs, an overview,
   and findings as cards. Hovering a finding highlights its elements on the
-  page, each numbered as its card lists them; a card's Highlight keeps all
+  page, each numbered as its card lists them. A closed card is two lines:
+  its title, which opens it (with a chevron after it), then its criteria
+  and rule beside its impact, count and Highlight; the rule waits for the
+  open card in a narrow panel, and the page's picture sits beside the
+  summary's counts. A card's Highlight keeps all
   of them highlighted until turned off, and two switches keep every
   failure, or every finding to review, highlighted. Details opens a card's
   elements below it, one at a time with a pager (hovering an open card
