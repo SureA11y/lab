@@ -44,23 +44,26 @@
         root.innerHTML =
             '<style>' +
             ':host{all:initial}' +
-            '.box{position:fixed;box-sizing:border-box;border:2px solid var(--c);border-radius:4px;' +
-            'background:color-mix(in srgb,var(--c) 14%,transparent);' +
-            'box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent),0 8px 24px rgba(0,0,0,.18);' +
+            // Drawn outside the element, never over it: a white ring, the
+            // tone's ring and a white ring again, so it shows on any
+            // background, and a glow beyond. Pinned keeps the same look.
+            '.box{position:fixed;box-sizing:border-box;border-radius:4px;background:none;' +
+            '--ring:0 0 0 2px rgba(255,255,255,.95),0 0 0 5px var(--c),0 0 0 7px rgba(255,255,255,.9);' +
+            'box-shadow:var(--ring),0 0 22px 9px color-mix(in srgb,var(--c) 45%,transparent);' +
             'transition:left .12s,top .12s,width .12s,height .12s;}' +
             '.fail{--c:#d6336c}.cantTell{--c:#c58a00}.pass{--c:#0b6e4c}' +
-            '.tag{position:absolute;left:-2px;bottom:100%;margin-bottom:4px;max-width:320px;padding:3px 8px;' +
+            '.tag{position:absolute;left:-7px;bottom:100%;margin-bottom:11px;max-width:320px;padding:3px 8px;' +
             'border-radius:6px;background:var(--c);color:#fff;font:600 12px/1.3 system-ui,sans-serif;' +
-            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.25)}' +
-            '.tag.below{bottom:auto;top:100%;margin:4px 0 0}' +
-            '.pinned{border-style:solid;border-width:2px;background:color-mix(in srgb,var(--c) 8%,transparent);' +
-            'box-shadow:0 0 0 1px color-mix(in srgb,#fff 70%,transparent)}' +
-            '.pinned .tag{opacity:.92;font-weight:600}' +
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 2px #fff,0 4px 12px rgba(0,0,0,.25)}' +
+            '.tag.below{bottom:auto;top:100%;margin:11px 0 0}' +
+            '.pinned .tag{font-weight:600}' +
             '.pulse{animation:pulse 1s ease-out 2}' +
-            '@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 60%,transparent)}' +
-            '100%{box-shadow:0 0 0 18px transparent}}' +
+            '@keyframes pulse{0%{box-shadow:var(--ring),0 0 0 7px color-mix(in srgb,var(--c) 70%,transparent)}' +
+            '100%{box-shadow:var(--ring),0 0 0 30px transparent}}' +
             '@media (prefers-reduced-motion:reduce){.box{transition:none}.pulse{animation:none}}' +
-            '@media (forced-colors:active){.box{border-color:Highlight;background:transparent}.tag{background:Highlight;color:HighlightText}}' +
+            // No shadows in forced colours: an outline set off from the element.
+            '@media (forced-colors:active){.box{box-shadow:none;outline:3px solid Highlight;outline-offset:3px}' +
+            '.tag{forced-color-adjust:none;background:Highlight;color:HighlightText;box-shadow:none}}' +
             '</style>';
 
         function find(t) {
