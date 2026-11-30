@@ -1149,18 +1149,22 @@
         if (!total) return '';
         const r = 26, c = 2 * Math.PI * r;
         const seg = (n) => (n / total) * c;
-        const arc = (cls, len, offset) => len > 0
-            ? '<circle class="ring-arc ring-arc--' + cls + '" cx="32" cy="32" r="' + r + '" stroke-dasharray="' +
-              len.toFixed(2) + ' ' + (c - len).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>'
-            : '';
-        const pPass = seg(pass), pReview = seg(cantTell), pFail = seg(fail);
+        // A thin gap between segments, so each reads as its own without its
+        // colour: a real gap, showing the card behind. As the lab's ring.
+        const parts = [['pass', seg(pass)], ['cantTell', seg(cantTell)], ['fail', seg(fail)]].filter((p) => p[1] > 0);
+        const gap = parts.length > 1 ? 1.3 : 0;
+        let offset = 0;
+        const arcs = parts.map(([cls, len]) => {
+            const shown = Math.max(len - gap, Math.min(len, 0.8));
+            const out = '<circle class="ring-arc ring-arc--' + cls + '" cx="32" cy="32" r="' + r + '" stroke-dasharray="' +
+                shown.toFixed(2) + ' ' + (c - shown).toFixed(2) + '" stroke-dashoffset="' + (-(offset + (len - shown) / 2)).toFixed(2) + '"/>';
+            offset += len;
+            return out;
+        }).join('');
         return (
             '<div class="ring" role="img" aria-label="' + pass + ' of ' + total + ' checked criteria passed">' +
             '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
-            '<circle class="ring-track" cx="32" cy="32" r="' + r + '"/>' +
-            '<g transform="rotate(-90 32 32)">' +
-            arc('pass', pPass, 0) + arc('cantTell', pReview, pPass) + arc('fail', pFail, pPass + pReview) +
-            '</g></svg>' +
+            '<g transform="rotate(-90 32 32)">' + arcs + '</g></svg>' +
             '<span class="ring-text" aria-hidden="true"><span class="ring-value">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
             '<span class="ring-label">passed</span></span>' +
             '</div>'

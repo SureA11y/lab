@@ -1554,6 +1554,7 @@ main.page .summary .report-overview { box-shadow: none; background: var(--surfac
 .ov-tile--fail:not(.is-zero) .ov-tile-value { color: var(--danger); }
 .ov-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
 .ov-tile--cantTell:not(.is-zero) .ov-tile-value { color: var(--warn); }
+.ov-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
 .ov-tile--pass:not(.is-zero) .ov-tile-value { color: var(--ok); }
 .ov-tile.is-zero .ov-tile-value { color: var(--text-soft); }
 .ov-severity { margin-top: var(--space-4); }
@@ -1629,7 +1630,9 @@ main.page .results-table tbody tr {
     transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 main.page .results-table tbody tr:hover { transform: translateY(-1px); border-color: var(--line-strong, var(--border-strong)); box-shadow: inset 3px 0 0 var(--bar), var(--elev-2); }
-main.page .results-table tbody tr.fail { --bar: var(--danger); }
+/* A failure's card takes a light wash of its colour from the left, lighter
+   than a question that leans to fail, which shades its whole first half. */
+main.page .results-table tbody tr.fail { --bar: var(--danger); background: linear-gradient(90deg, color-mix(in srgb, var(--danger-soft) 65%, transparent), transparent 45%), var(--card); }
 main.page .results-table tbody tr.cantTell { --bar: var(--warn); }
 main.page .results-table tbody tr.cantTell.lean-fail { background: linear-gradient(90deg, var(--warn-soft), transparent 55%), var(--card); }
 main.page .table-container .results-table tbody tr > td,

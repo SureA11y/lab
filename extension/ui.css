@@ -2212,6 +2212,7 @@ body.popup .empty-key-scan { display: none; }
 .stat-tile--fail:not(.is-zero) .stat-tile-value { color: var(--danger); }
 .stat-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
 .stat-tile--cantTell:not(.is-zero) .stat-tile-value { color: var(--warn); }
+.stat-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
 .stat-tile--pass:not(.is-zero) .stat-tile-value { color: var(--ok); }
 .stat-tile.is-zero .stat-tile-value { color: var(--text-soft); }
 
@@ -2303,7 +2304,7 @@ body.popup .empty-key-scan { display: none; }
 .issues-table tbody tr:nth-child(5) { animation-delay: 120ms; }
 .issues-table tbody tr:nth-child(n+6) { animation-delay: 150ms; }
 .issues-table tbody tr:hover { transform: translateY(-1px); border-color: var(--line-strong); box-shadow: inset 3px 0 0 var(--bar), var(--elev-2); }
-.issues-table tbody tr.fail { --bar: var(--danger); }
+.issues-table tbody tr.fail { --bar: var(--danger); background: linear-gradient(90deg, color-mix(in srgb, var(--danger-soft) 65%, transparent), transparent 45%), var(--card); }
 .issues-table tbody tr.cantTell { --bar: var(--warn); }
 .issues-table tbody tr.cantTell.lean-fail { background: linear-gradient(90deg, var(--warn-soft), transparent 60%), var(--card); }
 .issues-table tbody tr:hover td { background: none; }

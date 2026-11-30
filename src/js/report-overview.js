@@ -48,21 +48,32 @@ export function overviewCounts(scans) {
     return out;
 }
 
+// The gap between the ring's segments, and the least a segment shows, in
+// the ring's units (its circumference is 163; it is drawn 104 px wide).
+const RING_GAP = 1.3;
+const RING_MIN_ARC = 0.8;
+
 function ringHtml({ fail, cantTell, pass }) {
     const total = fail + cantTell + pass;
     if (!total) return '';
     const r = 26;
     const c = 2 * Math.PI * r;
     const len = (n) => (n / total) * c;
-    const arc = (cls, l, offset) => (l > 0
-        ? `<circle class="ov-ring-arc ov-ring-arc--${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${l.toFixed(2)} ${(c - l).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"/>`
-        : '');
-    const p = len(pass);
-    const q = len(cantTell);
+    // A thin gap between segments, so each reads as its own without its
+    // colour: a real gap, which shows whatever the ring sits on. One segment
+    // alone is a whole ring, with none.
+    const parts = [['pass', len(pass)], ['cantTell', len(cantTell)], ['fail', len(fail)]].filter(([, l]) => l > 0);
+    const gap = parts.length > 1 ? RING_GAP : 0;
+    let offset = 0;
+    const arcs = parts.map(([cls, l]) => {
+        const shown = Math.max(l - gap, Math.min(l, RING_MIN_ARC));
+        const out = `<circle class="ov-ring-arc ov-ring-arc--${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${shown.toFixed(2)} ${(c - shown).toFixed(2)}" stroke-dashoffset="${(-(offset + (l - shown) / 2)).toFixed(2)}"/>`;
+        offset += l;
+        return out;
+    }).join('');
     return `<div class="ov-ring" role="img" aria-label="${num(pass)} of ${num(total)} checked criteria passed">`
         + '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
-        + `<circle class="ov-ring-track" cx="32" cy="32" r="${r}"/>`
-        + `<g transform="rotate(-90 32 32)">${arc('pass', p, 0)}${arc('cantTell', q, p)}${arc('fail', len(fail), p + q)}</g></svg>`
+        + `<g transform="rotate(-90 32 32)">${arcs}</g></svg>`
         + `<span class="ov-ring-text" aria-hidden="true"><span class="ov-ring-value">${num(pass)}<span class="ov-ring-of">/${num(total)}</span></span>`
         + '<span class="ov-ring-label">passed</span></span></div>';
 }
