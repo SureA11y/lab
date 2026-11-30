@@ -1622,6 +1622,15 @@ function initUi() {
             // A kept highlight gives way to another finding, not to its own.
             if (tr) {
                 if (highlightPinned && tr === pinnedRow) return;
+                // A finding already kept highlighted is not drawn again:
+                // its kept highlight is found again where its elements now
+                // are, and the hover's goes.
+                if (pinned.has(rowKey(tr))) {
+                    highlightPinned = false;
+                    clearHighlight();
+                    syncPinned();
+                    return;
+                }
                 highlightPinned = false;
                 rowHighlight(tr, false);
             } else clearHighlight();

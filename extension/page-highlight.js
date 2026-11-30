@@ -82,6 +82,8 @@
         // the strongest of theirs (a failure over a question).
         var els = [];
         var meta = [];
+        // Each element's target, to find it again if the page replaces it.
+        var src = [];
         var RANK = { fail: 0, cantTell: 1, pass: 2 };
         var toneOf = function (t) {
             var tone = t.tone || opts.tone;
@@ -94,6 +96,7 @@
             var label = t.label || opts.label || '';
             if (i < 0) {
                 els.push(el);
+                src.push(t);
                 meta.push({ tone: toneOf(t), labels: label ? [label] : [] });
             } else {
                 if (RANK[toneOf(t)] < RANK[meta[i].tone]) meta[i].tone = toneOf(t);
@@ -129,6 +132,11 @@
 
         function place() {
             els.forEach(function (el, i) {
+                // An element the page has re-drawn: the one now at its selector.
+                if (!el.isConnected) {
+                    var again = find(src[i]);
+                    if (again) { el = again; els[i] = again; }
+                }
                 var r = el.getBoundingClientRect();
                 var b = boxes[i];
                 var hidden = r.width === 0 && r.height === 0;
@@ -147,10 +155,22 @@
             frame = requestAnimationFrame(place);
         }
         place();
+        // The boxes follow their elements: on scroll (the page's or a box's
+        // within it) and resize, when the page's layout changes (content
+        // loaded above, a section opened, a sticky header resized), and, for
+        // what moves without telling, a light check a few times a second.
         window.addEventListener('scroll', onMove, true);
         window.addEventListener('resize', onMove);
+        var resized = typeof ResizeObserver === 'function' ? new ResizeObserver(onMove) : null;
+        if (resized) resized.observe(document.documentElement);
+        var changed = typeof MutationObserver === 'function' ? new MutationObserver(onMove) : null;
+        if (changed) changed.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+        var timer = setInterval(function () { if (!document.hidden) place(); }, 400);
         host.__surea11yStop = function () {
             cancelAnimationFrame(frame);
+            clearInterval(timer);
+            if (resized) resized.disconnect();
+            if (changed) changed.disconnect();
             window.removeEventListener('scroll', onMove, true);
             window.removeEventListener('resize', onMove);
         };
