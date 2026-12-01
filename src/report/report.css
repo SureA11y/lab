@@ -1334,11 +1334,13 @@ button.src-dialog-close {
     flex-shrink: 0;
 }
 
+/* As the app's: a light accent fill, its words in the text colour, so they
+   read whatever else styles the button. */
 button.src-dialog-close:hover,
 button.src-dialog-close:focus-visible {
-    border-color: var(--accent-dark);
-    background: var(--accent-dark);
-    color: #fff;
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    background: var(--accent-soft);
+    color: var(--text-main);
 }
 
 .src-dialog-header .src-dialog-close {

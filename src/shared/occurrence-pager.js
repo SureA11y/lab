@@ -60,9 +60,14 @@
 
     /** Pages the occurrences of a dialog body; one alone needs no pager. */
     function enhance(body) {
-        if (!body || body.getAttribute('data-occ-paged') === 'true') return false;
+        // Once per body on this page. A body copied with its pager (an
+        // exported report is a copy of the lab's page) has the pager's markup
+        // but not its handlers: it is paged again, from its first.
+        if (!body || body.__occPager) return false;
         const nodes = nodesOf(body);
         if (nodes.length < 2) return false;
+        body.querySelectorAll('.occ-pager-bar').forEach((old) => old.remove());
+        body.__occPager = true;
         body.setAttribute('data-occ-paged', 'true');
         const word = wordOf(nodes);
         const bar = body.ownerDocument.createElement('div');
@@ -71,10 +76,13 @@
         bar.setAttribute('aria-label', word + 's');
         bar.setAttribute('data-word', word);
         bar.innerHTML =
-            '<button type="button" class="occ-pager-prev" aria-label="Previous ' + word.toLowerCase() + '" title="Previous (←)">' + PREV + '</button>' +
+            '<button type="button" class="occ-pager-btn occ-pager-prev" aria-label="Previous ' + word.toLowerCase() + '" title="Previous (←)">' + PREV + '</button>' +
             '<span class="occ-pager-pos" aria-live="polite"></span>' +
-            '<button type="button" class="occ-pager-next" aria-label="Next ' + word.toLowerCase() + '" title="Next (→)">' + NEXT + '</button>';
-        const firstGroup = body.querySelector('.occurrence-group');
+            '<button type="button" class="occ-pager-btn occ-pager-next" aria-label="Next ' + word.toLowerCase() + '" title="Next (→)">' + NEXT + '</button>';
+        // Found on one page: its count is the pager's "of 60" again.
+        const groups = body.querySelectorAll('.occurrence-group');
+        if (groups.length === 1) groups[0].querySelector('.occurrence-group__count')?.setAttribute('hidden', '');
+        const firstGroup = groups[0];
         firstGroup.parentNode.insertBefore(bar, firstGroup);
         bar.addEventListener('click', (event) => {
             if (event.target.closest('.occ-pager-prev')) step(body, -1);

@@ -59,4 +59,20 @@ describe('occurrence pager', () => {
         assert.equal(PAGER.enhance(one), false);
         assert.equal(one.querySelector('.occ-pager-bar'), null);
     });
+
+    test('a body copied with its pager (an exported report) is paged again, from its first', () => {
+        const { el, MouseEvent } = body([3]);
+        PAGER.enhance(el);
+        el.querySelector('.occ-pager-next').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        // A copy: the same markup, none of the handlers.
+        const host = el.ownerDocument.createElement('div');
+        host.innerHTML = el.outerHTML;
+        const copy = host.firstChild;
+        assert.equal(copy.getAttribute('data-occ-paged'), 'true');
+        assert.equal(PAGER.enhance(copy), true);
+        assert.equal(copy.querySelectorAll('.occ-pager-bar').length, 1);
+        assert.deepEqual(shown(copy), ['Occurrence 1']);
+        copy.querySelector('.occ-pager-next').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        assert.deepEqual(shown(copy), ['Occurrence 2']);
+    });
 });

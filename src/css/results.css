@@ -1739,8 +1739,9 @@ main.page .results-table .tag-pill { padding: 0 6px; border: 0; border-radius: 5
     display: flex;
     align-items: center;
     gap: var(--space-1, 4px);
-    margin: var(--space-3, 12px) 0;
+    margin: var(--space-4, 16px) 0 var(--space-1, 4px);
     padding: var(--space-2, 8px) 0;
+    border-bottom: 1px solid var(--card-border, var(--line));
     background: var(--surface-0, var(--canvas));
 }
 .occ-pager-bar button {
@@ -1759,6 +1760,7 @@ main.page .results-table .tag-pill { padding: 0 6px; border: 0; border-radius: 5
 .occ-pager-bar button:hover:not([disabled]) { border-color: var(--line-strong, var(--border-strong)); background: var(--surface-4, var(--surface-2)); }
 .occ-pager-bar button[disabled] { opacity: .45; cursor: default; }
 .occ-pager-bar button:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset, 2px); }
+.src-dialog-body[data-occ-paged="true"] .occurrence-group__count[hidden] { display: none; }
 .occ-pager-pos { min-width: 10ch; padding: 0 var(--space-2, 8px); text-align: center; font-weight: 600; font-size: var(--fs-sm, .875rem); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* The dialog lives in the right-aligned Occurrences cell: it reads from the left. */
 main.page .results-table dialog { text-align: left; }
