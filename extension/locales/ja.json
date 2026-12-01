@@ -435,5 +435,8 @@
   "Session cleared. Its scans were discarded.": "セッションをクリアしました。スキャンは破棄されました。",
   "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, other {# 件のスキャンはラボで開かれておらず、ラボのセッションとしてもエクスポートされていません。セッションをクリアすると破棄されます。}}",
   "Highlighting the first {shown} of {count} elements on the page.": "ページ上の {count} 個の要素のうち、最初の {shown} 個をハイライトしています。",
-  "The page loaded again, so its highlights were turned off.": "ページが再読み込みされたため、ハイライトをオフにしました。"
+  "The page loaded again, so its highlights were turned off.": "ページが再読み込みされたため、ハイライトをオフにしました。",
+  "Back to the top of the finding": "項目の先頭に戻る",
+  "Highlight the element shown": "表示中の要素をハイライト",
+  "Close details": "詳細を閉じる"
 }

@@ -2443,11 +2443,71 @@ body.popup .empty-key-scan { display: none; }
 .issues-table tbody td.issue-occ[hidden] { display: none; }
 .occ-bar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
+    gap: 6px;
+    margin: 0 -10px var(--space-2);
+    padding: 4px 10px;
+    min-height: 36px;
+}
+/* An open card's top bar stays in view, under the tabs, while the card is
+   (main.js sets --card-bar-top). Scrolled past the card's title it shows
+   what the finding is, the shown element's Highlight and closing the card;
+   until then the title and those are right above and below it. */
+.issues-table tbody td.issue-occ .occ-bar {
+    position: sticky;
+    top: var(--card-bar-top, 96px);
+    z-index: 5;
+}
+.occ-bar.is-stuck {
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--card-border);
+    box-shadow: 0 6px 12px -10px rgba(0, 0, 0, .35);
+}
+.occ-bar .occ-bar-glyph, .occ-bar .occ-bar-title, .occ-bar .occ-bar-hl, .occ-bar .occ-bar-close { display: none; }
+/* Scrolled to, a card stops below the tabs, not under them. */
+.issues-table tbody tr { scroll-margin-top: calc(var(--card-bar-top, 96px) + 8px); }
+.occ-bar.is-stuck .occ-bar-glyph { display: inline-flex; flex: none; }
+.occ-bar.is-stuck .occ-bar-title {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-main);
+    font: 600 var(--fs-sm) var(--font-ui);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.occ-bar.is-stuck .occ-bar-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.occ-bar-title:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.occ-bar:not(.is-stuck) .occ-pager { margin-right: auto; }
+.occ-bar.is-stuck .occ-bar-hl:not([hidden]) { display: inline-flex; flex: none; padding: 0 6px; min-width: 28px; justify-content: center; }
+.occ-bar.is-stuck .occ-bar-close {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.occ-bar-close .occ-chevron { transform: rotate(180deg); }
+.occ-bar-close:hover { background: var(--surface-4); color: var(--text-main); }
+.occ-bar-close:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
+/* A narrow panel: the element's Highlight stays with the element. */
+@container out (max-width: 440px) {
+    .occ-bar.is-stuck .occ-bar-hl { display: none !important; }
 }
 .occ-pager { display: inline-flex; align-items: center; gap: var(--space-1); }
 .occ-pager button {
