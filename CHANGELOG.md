@@ -16,7 +16,8 @@ The first public release.
   shows findings and scans as cards, with chips for counts and criteria (a
   finding's card is two lines: its title, which opens its details, with an
   arrow after it, beside its severity and count; then its criteria and
-  rule, the rule left to the details on a phone); on
+  rule, the rule left to the details on a phone; its details show one
+  occurrence at a time, a pager and the arrow keys moving through them); on
   a phone its Contents is a button. The analysis's gauges show their bands
   and where the value falls. Dialogs have a header, cards and one main
   action: element details show the HTML as a code block and How to fix as a

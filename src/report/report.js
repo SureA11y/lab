@@ -352,7 +352,11 @@ function viewDetailsDialogButtons() {
 
         if (dialog && typeof dialog.showModal === 'function') {
             // A click on its backdrop closes it (dialog-backdrop.js).
-            trigger.addEventListener('click', () => dialog.showModal());
+            trigger.addEventListener('click', () => {
+                dialog.showModal();
+                // Its occurrences one at a time (occurrence-pager.js).
+                globalThis.A11Y_OCCURRENCE_PAGER && globalThis.A11Y_OCCURRENCE_PAGER.enhance(dialog.querySelector('.src-dialog-body'));
+            });
             dialog.querySelector('.src-dialog-body')?.scrollTo({top: 0});
 
             dialog.querySelectorAll('.src-dialog-close').forEach(closeBtn => {

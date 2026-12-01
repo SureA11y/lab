@@ -1728,6 +1728,38 @@ main.page .results-table .tag-pill { padding: 0 6px; border: 0; border-radius: 5
 }
 
 /* ---- Element details --------------------------------------------------- */
+/* One occurrence at a time, a pager over them (occurrence-pager.js), as the
+   extension shows a finding's elements. */
+.src-dialog-body[data-occ-paged="true"] .occurrence-group[hidden],
+.src-dialog-body[data-occ-paged="true"] .example-node[hidden] { display: none !important; }
+.occ-pager-bar {
+    position: sticky;
+    top: calc(-1 * var(--space-3, 12px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1, 4px);
+    margin: var(--space-3, 12px) 0;
+    padding: var(--space-2, 8px) 0;
+    background: var(--surface-0, var(--canvas));
+}
+.occ-pager-bar button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid var(--card-border, var(--line));
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--text-main);
+    cursor: pointer;
+}
+.occ-pager-bar button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.occ-pager-bar button:hover:not([disabled]) { border-color: var(--line-strong, var(--border-strong)); background: var(--surface-4, var(--surface-2)); }
+.occ-pager-bar button[disabled] { opacity: .45; cursor: default; }
+.occ-pager-bar button:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset, 2px); }
+.occ-pager-pos { min-width: 10ch; padding: 0 var(--space-2, 8px); text-align: center; font-weight: 600; font-size: var(--fs-sm, .875rem); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* The dialog lives in the right-aligned Occurrences cell: it reads from the left. */
 main.page .results-table dialog { text-align: left; }
 main.page .src-dialog { border-color: var(--card-border); background: var(--card); }
