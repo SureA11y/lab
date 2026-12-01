@@ -33,7 +33,9 @@ export function enhanceAsLiveCarousel(itemsHostEl, {
   .live-carousel .carousel-header{display:flex;align-items:center;gap:12px}
   .live-carousel .carousel-controls{display:flex;align-items:center;gap:10px}
   .live-carousel .carousel-btn{padding:6px 10px}
-  .live-carousel .carousel-viewport{margin-top:10px;overflow:hidden;outline:none; background-color:var(--neutral-75)}
+  .live-carousel .carousel-viewport{margin-top:10px;overflow:hidden;border-radius:var(--radius-sm, 6px);background-color:var(--neutral-75)}
+  .live-carousel .carousel-viewport:focus{outline:none}
+  .live-carousel .carousel-viewport:focus-visible{outline:var(--focus-outline, 2px solid #2563eb);outline-offset:-2px}
   .live-carousel .carousel-track{display:flex;gap:var(--gap);will-change:transform;transition:transform 1500ms ease}
   .live-carousel .carousel-item{
     display:flex; flex-direction: column;

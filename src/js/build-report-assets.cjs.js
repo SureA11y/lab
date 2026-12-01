@@ -119,6 +119,7 @@ async function buildReportAssets() {
         path.join(__dirname, '..', 'shared', 'toast.js'),
         path.join(__dirname, '..', 'shared', 'scroll-reach.js'),
         path.join(__dirname, '..', 'shared', 'dialog-backdrop.js'),
+        path.join(__dirname, '..', 'shared', 'occurrence-pager.js'),
         // Order matters: the view module reads the analysis module's global.
         path.join(__dirname, '..', 'shared', 'issue-dispersion.js'),
         path.join(__dirname, '..', 'shared', 'issue-dispersion-view.js')

@@ -133,7 +133,9 @@ export function createPageEvents(app) {
 
             // Its occurrences may not be drawn yet (lazy-dialogs.js): a long
             // list opens on a skeleton and is drawn a frame later.
-            if (dlg && typeof dlg.showModal === 'function') openLazyDialog(dlg, {afterPaint});
+            // Once drawn, its occurrences one at a time (occurrence-pager.js).
+            const pageIt = () => globalThis.A11Y_OCCURRENCE_PAGER?.enhance(dlg?.querySelector('.src-dialog-body'));
+            if (dlg && typeof dlg.showModal === 'function') Promise.resolve(openLazyDialog(dlg, {afterPaint})).then(pageIt, pageIt);
             dlg?.querySelector('.src-dialog-body')?.scrollTo({top: 0});
             return;
         }
