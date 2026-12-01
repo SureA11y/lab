@@ -1740,7 +1740,65 @@ function initUi() {
             const on = !!elementRow && btn.closest('tr') === elementRow && Number(btn.getAttribute('data-occ')) === elementIndex;
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
+        syncBarHighlights();
     }
+    // The Highlight in an open card's top bar is the shown element's: the
+    // same state, and the same action (its click passed on).
+    function syncBarHighlights() {
+        out?.querySelectorAll('tr.is-open').forEach((tr) => {
+            const bar = tr.querySelector('.occ-bar-hl');
+            if (!bar) return;
+            const own = tr.querySelector('.occ-list > .example-node:not([hidden]) .occ-hl-btn');
+            bar.hidden = !own;
+            if (!own) return;
+            bar.setAttribute('aria-pressed', own.getAttribute('aria-pressed') || 'false');
+            if (own.getAttribute('aria-disabled') === 'true') { bar.setAttribute('aria-disabled', 'true'); bar.title = own.title; }
+            else { bar.removeAttribute('aria-disabled'); bar.title = t('Highlight'); }
+        });
+    }
+    out?.addEventListener('click', (e) => {
+        const barHl = e.target.closest('.occ-bar-hl');
+        if (barHl) {
+            if (barHl.getAttribute('aria-disabled') === 'true') return;
+            barHl.closest('tr')?.querySelector('.occ-list > .example-node:not([hidden]) .occ-hl-btn')?.click();
+            return;
+        }
+        // A card opened, or its pager moved: its bar says so once drawn.
+        if (e.target.closest('.occ-toggle, .occ-prev, .occ-next, .occ-bar-close')) setTimeout(syncBarHighlights, 0);
+    });
+    out?.addEventListener('a11y-element-shown', () => setTimeout(syncBarHighlights, 0));
+    // An open card's top bar sticks just under the tabs, which stick under
+    // the header: where that is, kept as the panel resizes.
+    function syncStickyTop() {
+        const tabs = document.querySelector('.tabs');
+        if (!tabs) return;
+        const top = parseFloat(getComputedStyle(tabs).top) || 0;
+        document.documentElement.style.setProperty('--card-bar-top', Math.round(top + tabs.offsetHeight) + 'px');
+    }
+    syncStickyTop();
+    window.addEventListener('resize', syncStickyTop);
+    // A bar is "stuck" once its card's title has scrolled up behind the
+    // tabs: then it shows what the finding is (ui.css).
+    let stuckFrame = 0;
+    function syncStuckBars() {
+        cancelAnimationFrame(stuckFrame);
+        stuckFrame = requestAnimationFrame(() => {
+            const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-bar-top')) || 0;
+            out?.querySelectorAll('tr.is-open').forEach((tr) => {
+                const bar = tr.querySelector('.occ-bar');
+                const head = tr.querySelector('.issue-head');
+                if (!bar || !head) return;
+                const stuck = head.getBoundingClientRect().bottom < top;
+                if (bar.classList.contains('is-stuck') !== stuck) {
+                    bar.classList.toggle('is-stuck', stuck);
+                    if (stuck) syncBarHighlights();
+                }
+            });
+        });
+    }
+    window.addEventListener('scroll', syncStuckBars, { passive: true });
+    window.addEventListener('resize', syncStuckBars);
+    out?.addEventListener('click', (e) => { if (e.target.closest('.occ-toggle, .occ-bar-close')) setTimeout(syncStuckBars, 0); });
     function elementOff() {
         if (!elementRow) return;
         elementRow = null;
@@ -1826,6 +1884,7 @@ function initUi() {
                 }
             });
         });
+        syncBarHighlights();
         out?.querySelectorAll('.hl-all').forEach((sw) => {
             const rows = rowsForSwitch(sw);
             sw.setAttribute('aria-checked', rows.length && rows.every(rowPinnedAll) ? 'true' : 'false');

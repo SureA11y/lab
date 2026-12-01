@@ -1003,7 +1003,7 @@
         };
     }
 
-    function buildInstancesCellHtml({ nodes, index, rowIndex, ruleId, impact, type, enableDialogs, reviewHints }) {
+    function buildInstancesCellHtml({ nodes, index, rowIndex, ruleId, impact, type, enableDialogs, reviewHints, title = '' }) {
         const nodeCount = Array.isArray(nodes) ? nodes.length : 0;
         if (!nodeCount) {
             const hints = (reviewHints && typeof reviewHints === 'object') ? reviewHints : null;
@@ -1039,17 +1039,26 @@
 
         // One element at a time, as a pager moves through them; one
         // element needs none.
-        const bar = shown > 1
-            ? '<div class="occ-bar">' +
-              '<div class="occ-pager" role="group" aria-label="' + escapeAttr(t('Elements')) + '">' +
+        // At the top of the open card, and kept in view while it is read
+        // (sticky, ui.css): what the finding is, which of its elements is
+        // shown, its Highlight, and closing it.
+        const pager = shown > 1
+            ? '<div class="occ-pager" role="group" aria-label="' + escapeAttr(t('Elements')) + '">' +
               '<button type="button" class="occ-prev" aria-label="' + escapeAttr(t('Previous element')) + '" title="' + escapeAttr(t('Previous element')) + ' (←)" disabled>' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button>' +
               '<span class="occ-pos" aria-live="polite" data-total="' + shown + '">' + escapeHtml(t('Element {n} of {total}', { n: 1, total: shown })) + '</span>' +
               '<button type="button" class="occ-next" aria-label="' + escapeAttr(t('Next element')) + '" title="' + escapeAttr(t('Next element')) + ' (→)">' +
               '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>' +
-              '</div>' +
               '</div>'
             : '';
+        const bar = '<div class="occ-bar">' +
+            '<span class="occ-bar-glyph" aria-hidden="true">' + resultGlyphHtml(type, 'sm') + '</span>' +
+            '<button type="button" class="occ-bar-title" title="' + escapeAttr(t('Back to the top of the finding')) + '">' + escapeHtml(title) + '</button>' +
+            pager +
+            // The shown element's Highlight, mirrored (main.js).
+            '<button type="button" class="occ-bar-hl el-btn" aria-pressed="false" aria-label="' + escapeAttr(t('Highlight the element shown')) + '" title="' + escapeAttr(t('Highlight')) + '">' + ICON_TARGET + '</button>' +
+            '<button type="button" class="occ-bar-close" aria-label="' + escapeAttr(t('Close details')) + '" title="' + escapeAttr(t('Close details')) + '">' + CHEVRON + '</button>' +
+            '</div>';
         return {
             side: countHtml,
             toggle: occToggleHtml(panelId, toggleLabel),
@@ -1078,7 +1087,8 @@
             impact: issue.impact || 'unknown',
             type,
             enableDialogs,
-            reviewHints: issue.reviewHints
+            reviewHints: issue.reviewHints,
+            title: issue.help || issue.description || issue.id || ''
         });
 
         // Its elements, for the page to highlight (page-highlight.js), with
@@ -1534,6 +1544,22 @@
                     if (toggle) {
                         const row = toggle.closest('tr');
                         setCardOpen(row, toggle.getAttribute('aria-expanded') !== 'true');
+                        return;
+                    }
+
+                    const barTitle = event.target.closest('.occ-bar-title');
+                    if (barTitle) {
+                        const row = barTitle.closest('tr');
+                        row?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+                        row?.querySelector('.occ-toggle')?.focus({ preventScroll: true });
+                        return;
+                    }
+                    const barClose = event.target.closest('.occ-bar-close');
+                    if (barClose) {
+                        const row = barClose.closest('tr');
+                        row?.querySelector('.occ-toggle')?.click();
+                        row?.querySelector('.occ-toggle')?.focus({ preventScroll: true });
+                        if (row && row.getBoundingClientRect().top < 0) row.scrollIntoView?.({ block: 'nearest' });
                         return;
                     }
 

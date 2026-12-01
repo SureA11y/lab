@@ -682,7 +682,10 @@ The first public release.
   of them highlighted until turned off, and two switches keep every
   failure, or every finding to review, highlighted. Details opens a card's
   elements below it, one at a time with a pager (hovering an open card
-  highlights nothing, so its elements do not stay lit while it is read):
+  highlights nothing, so its elements do not stay lit while it is read;
+  scrolled past its title, a bar at its top stays in view under the tabs,
+  with the finding's title, which goes back to the card's top, its pager,
+  the shown element's Highlight when the panel is wide, and closing it):
   each has Highlight, turned on and off (that element alone on the page,
   named, until the card moves on, and not offered while the whole finding
   is highlighted: another element or

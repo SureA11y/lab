@@ -435,5 +435,8 @@
   "Session cleared. Its scans were discarded.": "Sesión vaciada. Sus análisis se descartaron.",
   "{count, plural, one {# scan has not been opened in the lab or exported as a lab session. Clearing the session discards it.} other {# scans have not been opened in the lab or exported as a lab session. Clearing the session discards them.}}": "{count, plural, one {# análisis no se ha abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión lo descarta.} other {# análisis no se han abierto en el laboratorio ni exportado como sesión del laboratorio. Vaciar la sesión los descarta.}}",
   "Highlighting the first {shown} of {count} elements on the page.": "Se resaltan los primeros {shown} de {count} elementos en la página.",
-  "The page loaded again, so its highlights were turned off.": "La página se volvió a cargar, así que se desactivaron sus resaltados."
+  "The page loaded again, so its highlights were turned off.": "La página se volvió a cargar, así que se desactivaron sus resaltados.",
+  "Back to the top of the finding": "Volver al inicio del hallazgo",
+  "Highlight the element shown": "Resaltar el elemento mostrado",
+  "Close details": "Cerrar los detalles"
 }
