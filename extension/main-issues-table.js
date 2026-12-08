@@ -1224,11 +1224,17 @@
             ? '<defs><pattern id="' + hatch + '" patternUnits="userSpaceOnUse" width="2.6" height="2.6" patternTransform="rotate(45)">' +
               '<rect class="ring-hatch-bg" width="2.6" height="2.6"/><rect class="ring-hatch-line" width="1" height="2.6"/></pattern></defs>'
             : '';
+        const stack = String(pass).length + String(total).length > 6;
+        const len = stack
+            ? Math.max(String(pass).length, 0.6 * (String(total).length + 1))
+            : String(pass).length + 0.7 * (1 + String(total).length);
         return (
             '<div class="ring" role="img" aria-label="' + escapeAttr(t('{pass} of {total} checked criteria passed', { pass, total })) + '">' +
             '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + defs +
             '<g transform="rotate(-90 32 32)">' + arcs + '</g></svg>' +
-            '<span class="ring-text" aria-hidden="true"><span class="ring-value">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
+            // Long values stack "/total" under the number; --len is the widest line in em,
+            // so big numbers shrink to stay inside the hole, not over the arc.
+            '<span class="ring-text" aria-hidden="true"><span class="ring-value' + (stack ? ' ring-value--stack' : '') + '" style="--len:' + len.toFixed(1) + '">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
             '<span class="ring-label">' + escapeHtml(t('passed')) + '</span></span>' +
             '</div>'
         );
