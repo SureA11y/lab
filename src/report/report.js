@@ -332,13 +332,11 @@ function createAdvancedDialog({
 }
 
 function viewDetailsDialogButtons() {
-    // A finding's title opens its details, as the arrow after it does.
-    document.addEventListener('click', (event) => {
-        const title = event.target.closest && event.target.closest('.results-table .issue-title');
-        if (!title || event.target.closest('a') || String(window.getSelection ? window.getSelection() : '')) return;
-        const open = title.closest('tr') && title.closest('tr').querySelector('.finding-open');
-        if (open) open.click();
-    });
+    // A finding's row opens its details: its button stretches over the row
+    // (results.css). With one results table in the report it is shown whole,
+    // not in a scroll box; with several, each scrolls at its height.
+    const results = document.getElementById('results');
+    if (results) results.classList.toggle('single-table', results.querySelectorAll('.table-container').length === 1);
 
     document.querySelectorAll('.src-dialog-trigger').forEach(trigger => {
         const localDlg = trigger.closest('td')?.querySelector('dialog') || trigger.closest('tr')?.querySelector('dialog');

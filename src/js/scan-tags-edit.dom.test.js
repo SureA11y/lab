@@ -346,16 +346,16 @@ describe('scan renderer — accessibility invariants', () => {
         const ths = [...table.querySelectorAll('th')];
         assert.deepEqual(
             ths.map((th) => th.textContent),
-            ['Status', 'Severity', 'Description', 'Occurrences', 'Criteria']
+            ['Status', 'Description', 'Severity', 'Occurrences']
         );
         for (const th of ths) {
             assert.equal(th.getAttribute('scope'), 'col', `<th>${th.textContent}</th> has no column scope`);
         }
         // A width for each column, the same in every table, so they line up.
-        assert.deepEqual([...table.querySelectorAll('col')].map((c) => c.style.width), ['11%', '11%', '42%', '17%', '19%']);
+        assert.deepEqual([...table.querySelectorAll('col')].map((c) => c.style.width), ['9%', '64%', '11%', '16%']);
     });
 
-    test('an Engine column only for a report more than one engine ran', () => {
+    test('the engine is named in the description only for a report more than one engine ran', () => {
         const other = fullScan('s2');
         other.canonical = {...other.canonical, engines: [{id: 'other', name: 'Other engine'}]};
         const renderer = makeRenderer();
@@ -364,8 +364,8 @@ describe('scan renderer — accessibility invariants', () => {
 
         const table = resultsEl.querySelector('table');
         assert.deepEqual([...table.querySelectorAll('th')].map((th) => th.textContent),
-            ['Status', 'Severity', 'Description', 'Occurrences', 'Engine', 'Criteria']);
-        assert.equal(table.querySelector('td.engine-name').textContent, 'Engine B');
+            ['Status', 'Description', 'Severity', 'Occurrences']);
+        assert.equal(table.querySelector('td[data-label="Description"] .engine-name').textContent, 'Engine B');
         const widths = [...table.querySelectorAll('col')].map((c) => parseFloat(c.style.width));
         assert.equal(widths.reduce((a, b) => a + b, 0), 100);
     });

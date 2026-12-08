@@ -92,12 +92,13 @@ describe('questions that lean', () => {
             question('heading-order', [occ('#h1', {lean: {toward: 'fail', why: 'Skips.'}}), occ('#h2', {lean: {toward: 'fail', why: 'Skips.'}}), occ('#h3')], 'minor'),
         ]);
         const rows = Array.from(resultsEl.querySelectorAll('tr.cantTell'));
-        assert.deepEqual(rows.map((r) => r.cells[2].querySelector('.issue-title').textContent.trim()),
+        assert.deepEqual(rows.map((r) => r.cells[1].querySelector('.issue-title').textContent.trim()),
             ['heading-order', 'aria-checked-state-mismatch', 'link-name-quality']);
-        assert.equal(rows[0].querySelector('.issue-status .lean-badge').textContent, 'likely fails');
-        assert.equal(rows[1].querySelector('.issue-status .lean-badge').textContent, 'likely passes');
-        assert.equal(rows[2].querySelector('.issue-status .lean-badge'), null, 'a question that leans nowhere needs a person');
+        // The lean is said once, in the Occurrences cell, not as a chip by the status.
+        assert.ok(rows.every((r) => !r.querySelector('.issue-status .lean-badge')));
         assert.equal(rows[0].querySelector('.instances-lean').textContent, '2 likely fail');
+        assert.equal(rows[1].querySelector('.instances-lean').textContent, '1 likely passes');
+        assert.equal(rows[2].querySelector('.instances-lean'), null, 'a question that leans nowhere needs a person');
         // The row that likely fails stands out from the other review rows.
         assert.deepEqual(rows.map((r) => r.classList.contains('lean-fail')), [true, false, false]);
 

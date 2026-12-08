@@ -1102,10 +1102,9 @@ tr:nth-child(even) td { background: var(--surface-0); }
         overflow: hidden;
     }
     .results-table tbody td { border-bottom: 0; padding: .35rem .7rem .35rem calc(.7rem + 6px); }
-    .results-table tbody td:nth-child(n+3) { grid-column: 1 / -1; }
-    .results-table tbody td[data-label="Occurrences"]::before,
-    .results-table tbody td[data-label="Engine"]::before,
-    .results-table tbody td[data-label="Criteria"]::before {
+    .results-table tbody td[data-label="Description"] { grid-column: 1 / -1; grid-row: 2; }
+    .results-table tbody td[data-label="Occurrences"] { grid-column: 1 / -1; }
+    .results-table tbody td[data-label="Occurrences"]::before {
         content: attr(data-label);
         content: attr(data-label) / "";
         display: block;

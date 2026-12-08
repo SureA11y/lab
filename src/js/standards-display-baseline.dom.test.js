@@ -107,7 +107,7 @@ test('a finding of a standard from a pack has a pill per requirement, named by i
 
 test('a finding lists its criteria under each standard\'s name once, the pills holding only the numbers', () => {
     pills(load('en301549'));
-    const cells = [...document.querySelectorAll('#results td[data-label="Criteria"]')].filter((td) => td.querySelector('.crit-group'));
+    const cells = [...document.querySelectorAll('#results td[data-label="Description"] .issue-line')].filter((td) => td.querySelector('.crit-group'));
     assert.ok(cells.length > 0, 'rows have grouped criteria');
     for (const td of cells) {
         const names = [...td.querySelectorAll('.crit-group__name')].map((el) => el.textContent);

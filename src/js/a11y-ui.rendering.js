@@ -1357,8 +1357,8 @@ export function createRenderer({
         }
 
         const status = issueWords[type]
-            ? resultGlyphHtml(type, {size: 'sm'}) + ' ' + issueWords[type] +
-                (type === 'cantTell' && reviewGroupOfIssue(issue) !== 'open' ? ' ' + leanBadgeHtml(reviewGroupOfIssue(issue)) : '')
+            // How its questions lean is said in the Occurrences cell, not twice.
+            ? resultGlyphHtml(type, {size: 'sm'}) + ' ' + issueWords[type]
             : '';
 
         const groupedTagsHtml = buildGroupedTagsHtml(issue);
@@ -1395,34 +1395,37 @@ export function createRenderer({
             '<td role="cell" data-label="Status"><span class="issue-status">' +
             status +
             '</span>' + verdicts + '</td>' +
-            '<td role="cell" data-label="Severity" class="' +
-            impactClass +
-            '">' +
-            // The same severity everywhere: a dot of its colour, then its word.
-            '<span class="sev sev--' + escapeAttr(issue.impact || 'unknown') + '">' + escapeHtml(issue.impact || 'unknown') + '</span>' +
-            '</td>' +
             // What it is, then the rule that found it: the title is the card's
             // heading once the rows are cards (app-shell.css).
             '<td role="cell" data-label="Description">' +
+            // The title with its arrow, then its criteria beside it...
+            '<div class="issue-line">' +
             '<span class="issue-head"><span class="issue-title">' +
             withLang(escapeHtml(issue.help || issue.description || ''), issue.titleLang || issue.lang) +
             '</span>' + trigger + '</span>' +
-            (onPages ? ' <span class="issue-pages">' + escapeHtml(onPages) + '</span>' : '') +
-            '</td>' +
-            '<td role="cell" data-label="Occurrences">' +
-            instancesCell +
-            '</td>' +
-            (showEngineColumn ? '<td role="cell" data-label="Engine" class="engine-name">' + escapeHtml(issue.engine?.name || '') + '</td>' : '') +
-            // The criteria, then the rule that found them and where to learn
-            // more, on one line that wraps.
-            '<td role="cell" data-label="Criteria">' +
             groupedTagsHtml +
+            '</div>' +
+            (onPages ? '<span class="issue-pages">' + escapeHtml(onPages) + '</span>' : '') +
+            // ...and under it the rule that found them and where to learn
+            // more; then the engine.
+            '<div class="issue-meta">' +
             (issue.id || helpLink
                 ? '<span class="issue-rule">' +
                   (issue.id ? '<span class="visually-hidden">Rule: </span><code>' + escapeHtml(issue.id).replaceAll(',', ', ') + '</code>' : '') +
                   (helpLink ? ' (' + helpLink + ')' : '') +
                   '</span>'
                 : '') +
+            '</div>' +
+            (showEngineColumn ? '<div class="issue-engine engine-name">' + escapeHtml(issue.engine?.name || '') + '</div>' : '') +
+            '</td>' +
+            '<td role="cell" data-label="Severity" class="' +
+            impactClass +
+            '">' +
+            // The same severity everywhere: a dot of its colour, then its word.
+            '<span class="sev sev--' + escapeAttr(issue.impact || 'unknown') + '">' + escapeHtml(issue.impact || 'unknown') + '</span>' +
+            '</td>' +
+            '<td role="cell" data-label="Occurrences">' +
+            instancesCell +
             '</td>' +
             '</tr>'
         );
@@ -1466,22 +1469,20 @@ export function createRenderer({
     // report's scans and groups line up one under another (the tables are
     // laid out fixed: .results-table). Description, the longest, gets the most.
     const ISSUES_TABLE_COLUMNS = [
-        {label: 'Status', width: 11, withEngine: 10},
-        {label: 'Severity', width: 11, withEngine: 10},
-        {label: 'Description', width: 42, withEngine: 36},
-        {label: 'Occurrences', width: 17, withEngine: 16},
-        {label: 'Engine', width: 0, withEngine: 10, engine: true},
-        {label: 'Criteria', width: 19, withEngine: 18}
+        {label: 'Status', width: 9},
+        {label: 'Description', width: 64},
+        {label: 'Severity', width: 11},
+        {label: 'Occurrences', width: 16}
     ];
 
     function issuesTableColumns() {
-        return ISSUES_TABLE_COLUMNS.filter((c) => showEngineColumn || !c.engine);
+        return ISSUES_TABLE_COLUMNS;
     }
 
     function buildIssuesTableColgroupHtml() {
         return '<colgroup>' +
             issuesTableColumns()
-                .map((c) => '<col' + (c.engine ? ' class="engine-name"' : '') + ' style="width: ' + (showEngineColumn ? c.withEngine : c.width) + '%">')
+                .map((c) => '<col style="width: ' + c.width + '%">')
                 .join('') +
             '</colgroup>';
     }
@@ -1489,7 +1490,7 @@ export function createRenderer({
     function buildIssuesTableHeaderHtml() {
         return '<thead role="rowgroup"><tr role="row">' +
             issuesTableColumns()
-                .map((c) => '<th role="columnheader" scope="col"' + (c.engine ? ' class="engine-name"' : '') + '>' + c.label + '</th>')
+                .map((c) => '<th role="columnheader" scope="col">' + c.label + '</th>')
                 .join('') +
             '</tr></thead>';
     }
@@ -2840,6 +2841,14 @@ export function createRenderer({
         // Normalize and keep only meaningful items
         const normalized = normalizeGroupingSpec(specOrNull);
         ACTIVE_ISSUE_GROUPS = normalized.length ? normalized : null;
+    }
+
+    // With one results table in the view it is shown whole; with several, each
+    // stops at its height and scrolls (.single-table, results.css).
+    if (resultsEl && typeof MutationObserver === 'function') {
+        const markSingleTable = () => resultsEl.classList.toggle('single-table', resultsEl.querySelectorAll('.table-container').length === 1);
+        new MutationObserver(markSingleTable).observe(resultsEl, {childList: true, subtree: true});
+        markSingleTable();
     }
 
     return {
