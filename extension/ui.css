@@ -2655,6 +2655,87 @@ body.popup .empty-key-scan { display: none; }
     .issues-table tbody tr:not(.is-open) .issue-rule { display: none; }
 }
 
+/* A wide panel: the findings as a table, as the lab's are. One framed surface,
+   a header over the columns, flat divided rows (a failing row, and a review
+   that leans to fail, filling with their colour on hover); the whole row
+   opens its card, by its button stretched over it, so the chevron goes.
+   A narrow panel keeps the cards above. */
+@container out (min-width: 441px) {
+    .table-container { border: 1px solid var(--card-border); border-radius: 10px; background: var(--card); overflow: clip; }
+    .issues-table thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .issues-table thead tr {
+        display: grid;
+        grid-template-columns: 5.5rem minmax(0, 1fr) 12rem;
+        gap: 0 var(--space-3);
+        padding: 5px 10px 5px 13px;
+        border-bottom: 1px solid var(--card-border);
+        background: var(--surface-0);
+    }
+    .issues-table thead th {
+        display: block;
+        font-size: var(--fs-xxs);
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+        text-align: left;
+    }
+    .issues-table thead th:nth-child(3) { text-align: right; }
+    /* The column of an opened card's details has no heading to show. */
+    .issues-table thead th:nth-child(4) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .issues-table tbody tr {
+        position: relative;
+        grid-template-columns: 5.5rem minmax(0, 1fr) 12rem;
+        gap: 0 var(--space-3);
+        margin: 0;
+        padding: 6px 10px 6px 13px;
+        border: 0;
+        border-bottom: 1px solid var(--card-border);
+        border-radius: 0;
+        background: var(--card);
+        box-shadow: inset 3px 0 0 var(--bar);
+        animation: none;
+        transition: background var(--duration-fast) var(--ease-standard);
+    }
+    .issues-table tbody tr:last-child { border-bottom: 0; }
+    .issues-table tbody tr:hover { transform: none; border-color: var(--card-border); box-shadow: inset 3px 0 0 var(--bar); }
+    .issues-table tbody tr:hover,
+    .issues-table tbody tr:where(:has(.occ-toggle:focus-visible)) { background: var(--surface-hover); }
+    .issues-table tbody tr.fail:is(:hover, :has(.occ-toggle:focus-visible)) { background: color-mix(in srgb, var(--danger-soft) 65%, var(--card)); }
+    .issues-table tbody tr.cantTell.lean-fail:is(:hover, :has(.occ-toggle:focus-visible)) { background: var(--warn-soft); }
+    .issues-table tbody tr:has(.occ-toggle) { cursor: pointer; }
+    .issues-table tbody tr:has(.occ-toggle):hover .issue-title,
+    .issues-table tbody tr:has(.occ-toggle:focus-visible) .issue-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .issues-table tbody tr:has(.occ-toggle:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; }
+    .issues-table .issue-head { margin: 0; min-height: 22px; align-items: center; }
+    .issue-title { line-height: 22px; }
+    .issues-table tbody td:nth-child(1) { padding-top: 0; line-height: 22px; }
+    .issues-table tbody td.issue-side { align-self: start; min-height: 22px; }
+    /* The button is the row: no box of its own, a stretched layer, no chevron. */
+    .issues-table .issue-head .occ-toggle {
+        position: static;
+        width: 0;
+        height: 0;
+        min-width: 0;
+        min-height: 0;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        overflow: visible;
+        outline: none;
+    }
+    .issues-table .issue-head .occ-toggle::before { content: ""; position: absolute; inset: 0; z-index: 1; }
+    .issues-table .issue-head .occ-toggle .occ-chevron { display: none; }
+    /* What must stay usable sits above that layer: a link, Highlight, and an
+       opened card with its bar and its elements. */
+    .issues-table .issue-meta a,
+    .issues-table .issue-actions,
+    .issues-table tbody td.issue-occ { position: relative; z-index: 2; }
+    .issues-table tbody td.issue-occ .occ-bar { z-index: 5; }
+}
+
 /* Nothing found to fail or review. */
 .out .no-results {
     display: flex;
