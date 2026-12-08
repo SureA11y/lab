@@ -161,7 +161,7 @@ function showPercent(v) {
 // ---------- deltas and sparklines ----------
 
 // Direction pairs a glyph and a word with the number, so it survives greyscale.
-function delta(from, to, { good = 'down' } = {}) {
+function delta(from, to, { good = 'down', review = false } = {}) {
     const a = num(from);
     const b = num(to);
     if (a == null || b == null) return `<span class="dash-delta dash-delta--none">no comparable figure</span>`;
@@ -169,8 +169,10 @@ function delta(from, to, { good = 'down' } = {}) {
     const move = round(b - a);
     if (move === 0) return `<span class="dash-delta dash-delta--flat"><span aria-hidden="true">→</span> unchanged</span>`;
 
+    // Questions to review are unresolved, not failed: a rise is not bad news and
+    // a fall is not a fix, so the direction is shown but never judged.
     const better = (move < 0) === (good === 'down');
-    return `<span class="dash-delta dash-delta--${better ? 'good' : 'bad'}">`
+    return `<span class="dash-delta dash-delta--${review ? 'review' : (better ? 'good' : 'bad')}">`
         + `<span aria-hidden="true">${move < 0 ? '↓' : '↑'}</span> ${move < 0 ? 'down' : 'up'} ${Math.abs(move)}</span>`;
 }
 
@@ -180,7 +182,7 @@ function delta(from, to, { good = 'down' } = {}) {
 // whose score was withheld did not score zero, and joining across it would draw
 // a slope nobody measured. The series is split into runs of known values and
 // each is stroked separately, so the gap is visible as a gap.
-function sparkline(values, { good = 'down' } = {}) {
+function sparkline(values, { good = 'down', review = false } = {}) {
     const points = values.map(num);
     const known = points.filter((v) => v != null);
     if (known.length < 2) return '';
@@ -206,7 +208,7 @@ function sparkline(values, { good = 'down' } = {}) {
     // fell and is climbing back is not good news because it started higher.
     const last = points[points.length - 1];
     const before = points.length > 1 ? points[points.length - 2] : null;
-    const tone = (last == null || before == null || last === before) ? 'flat' : ((last < before) === (good === 'down') ? 'good' : 'bad');
+    const tone = (last == null || before == null || last === before) ? 'flat' : (review ? 'review' : ((last < before) === (good === 'down') ? 'good' : 'bad'));
 
     // The fill only sits under an unbroken stretch, for the same reason.
     const areas = segments.filter((seg) => seg.length > 1).map((seg) => {
@@ -724,16 +726,16 @@ function kpiRow(d) {
         // Not a failure count and never added to one: these are the checks that
         // declined to conclude. A rule that moves from failing to needing review
         // has not been fixed, and a failures-only reading calls it fixed.
-        { label: 'Questions to review', value: last.stats.reviewOccurrences, pick: (c) => c.stats.reviewOccurrences, good: 'down',
+        { label: 'Questions to review', value: last.stats.reviewOccurrences, pick: (c) => c.stats.reviewOccurrences, good: 'down', review: true,
             caption: 'Checks a person must confirm. Not counted as failures.' },
     ];
 
     const tile = (t) => `<article class="dash-kpi">
             <p class="dash-kpi-label">${esc(t.label)}</p>
             <p class="dash-kpi-value num">${esc(String(t.value))}</p>
-            <p class="dash-kpi-delta">${delta(t.pick(previous), t.pick(last), { good: t.good })}
+            <p class="dash-kpi-delta">${delta(t.pick(previous), t.pick(last), { good: t.good, review: t.review })}
                 <span class="dash-kpi-since">${esc(since)}</span></p>
-            ${sparkline(columns.map(t.pick), { good: t.good })}
+            ${sparkline(columns.map(t.pick), { good: t.good, review: t.review })}
             <p class="dash-kpi-caption">${esc(t.caption)}</p>
         </article>`;
 

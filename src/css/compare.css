@@ -695,6 +695,7 @@ body.queue-mode-active #screenshots-container { display: none; }
 .cmp2 .dash-delta { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .cmp2 .dash-delta--good { color: var(--good); background: var(--good-soft); }
 .cmp2 .dash-delta--bad { color: var(--bad); background: var(--bad-soft); }
+.cmp2 .dash-delta--review { color: var(--warn); background: var(--warn-soft); }
 .cmp2 .dash-delta--flat, .cmp2 .dash-delta--none { color: var(--neutral); background: var(--neutral-soft); }
 
 .cmp2 .dash-spark { margin-top: 8px; overflow: visible; }
@@ -707,6 +708,9 @@ body.queue-mode-active #screenshots-container { display: none; }
 .cmp2 .dash-spark--bad .dash-spark-line { stroke: var(--bad); }
 .cmp2 .dash-spark--bad .dash-spark-dot { fill: var(--bad); }
 .cmp2 .dash-spark--bad .dash-spark-area { fill: var(--bad-soft); }
+.cmp2 .dash-spark--review .dash-spark-line { stroke: var(--warn); }
+.cmp2 .dash-spark--review .dash-spark-dot { fill: var(--warn); }
+.cmp2 .dash-spark--review .dash-spark-area { fill: var(--warn-soft); }
 
 /* ---- charts ---- */
 .cmp2 .dash-runchart, .cmp2 .dash-sevchart { width: 100%; height: auto; display: block; overflow: visible; }
