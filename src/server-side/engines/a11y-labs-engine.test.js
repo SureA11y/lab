@@ -4,6 +4,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { normalizeSeverity, engineVersion, runOnPage } = require('./a11y-labs-engine');
+const { coreScanArgs } = require('../../test-support/core-scan-args');
 
 // A core release may hold rules only one standard requires (RGAA's), which it
 // keeps off unless asked and the lab never asks for. The tests that those
@@ -25,7 +26,7 @@ describe('a11y-labs-engine: locale defaults', () => {
             url: async () => 'https://example.test/',
             title: async () => 'Example',
             evaluate: async (...args) => {
-                evaluateArgs = args;
+                evaluateArgs = coreScanArgs(args);
                 return { url: 'https://example.test/', title: 'Example', timestamp: null, checksResults: [], rulesResults: [] };
             }
         };
@@ -44,7 +45,7 @@ describe('a11y-labs-engine: locale defaults', () => {
             url: async () => 'https://example.test/',
             title: async () => 'Example',
             evaluate: async (...args) => {
-                evaluateArgs = args;
+                evaluateArgs = coreScanArgs(args);
                 return { url: 'https://example.test/', title: 'Example', timestamp: null, checksResults: [], rulesResults: [] };
             }
         };
@@ -65,7 +66,7 @@ describe('a11y-labs-engine: runOnly handed to core', () => {
             url: async () => 'https://example.test/',
             title: async () => 'Example',
             evaluate: async (...args) => {
-                evaluateArgs = args;
+                evaluateArgs = coreScanArgs(args);
                 return { url: 'https://example.test/', title: 'Example', timestamp: null, checksResults: [], rulesResults: [] };
             }
         };
@@ -313,18 +314,17 @@ const path = require('node:path');
 const enginePath = require.resolve('./a11y-labs-engine');
 const corePath = require.resolve('@surea11y/core');
 
-// The script that registers a scan's packs reaches evaluate as a string
-// before the scan itself; a fake page has nothing to register them in. The
-// binding then asks the page which style sheets it can't read
-// (findUnreadableStyleSheets): a fake page has none.
+// A scan's packs reach evaluate as a script string, once the page says it
+// hasn't run it (packScriptRegistered); a fake page has nothing to register
+// them in.
 function fakePage(evaluateImpl, overrides = {}) {
     return {
         url: async () => 'https://example.test/',
         title: async () => 'Example Page',
         evaluate: async (...args) => {
             if (typeof args[0] === 'string') return undefined;
-            if (args[0] && args[0].name === 'findUnreadableStyleSheets') return [];
-            return evaluateImpl(...args);
+            if (args[0] && args[0].name === 'packScriptRegistered') return false;
+            return evaluateImpl(...coreScanArgs(args));
         },
         ...overrides
     };
