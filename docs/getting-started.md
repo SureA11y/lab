@@ -7,7 +7,7 @@ touches a real site.
 
 ## 1. Install
 
-You need Node.js 22.13 or later (or 24 or later) and npm. A browser
+You need Node.js 24 or later and npm. A browser
 comes with the install.
 
 ```bash

@@ -22,7 +22,7 @@ license, and you confirm you have the right to grant it.
 
 ## Setting up
 
-Node.js 22.13 or later (or 24 or later), and npm.
+Node.js 24 or later, and npm.
 
 ```bash
 npm ci

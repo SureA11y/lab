@@ -16,8 +16,7 @@ function contentDisposition(fileName) {
 
 /** `extra`: files to add that the folder does not hold, `[{ name, text }]`. */
 function streamDirectoryZip(res, dir, downloadName, { logError = console.error, extra = [] } = {}) {
-    // archiver is ESM-only from v8; require() of ESM needs Node 22.12+, the
-    // project's minimum already.
+    // archiver is ESM-only from v8, which Node 24 can require().
     const { ZipArchive } = require('archiver');
     const archive = new ZipArchive({ zlib: { level: 6 } });
 

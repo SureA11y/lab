@@ -64,7 +64,7 @@
     "url": "https://github.com/SureA11y/lab/issues"
   },
   "engines": {
-    "node": "^22.13.0 || >=24.0.0"
+    "node": ">=24.0.0"
   },
   "devDependencies": {
     "clean-css": "^5.3.3",
