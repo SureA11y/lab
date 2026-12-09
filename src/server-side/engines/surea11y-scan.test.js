@@ -9,16 +9,14 @@ const assert = require('node:assert/strict');
 
 const { scanPage, captureScreenshots } = require('./surea11y-scan');
 const { TIME_LIMIT_ERROR } = require('../element-screenshots');
+const { coreScanArgs } = require('../../test-support/core-scan-args');
 
 // What crosses page.evaluate(): JSON, so a key the builder leaves undefined
 // is not there.
 const sent = (value) => JSON.parse(JSON.stringify(value));
 
 /**
- * A page that records each evaluate and answers with `answer`. The binding
- * first asks the page which style sheets it can't read
- * (findUnreadableStyleSheets): this page has none, and that question is not
- * one of the calls.
+ * A page that records each evaluate and answers with `answer`.
  */
 function fakePage({ answer = { checksResults: [], rulesResults: [] }, url = () => 'https://example.test/' } = {}) {
     const calls = [];
@@ -26,8 +24,8 @@ function fakePage({ answer = { checksResults: [], rulesResults: [] }, url = () =
         calls,
         urlCalls: 0,
         url() { page.urlCalls += 1; return url(); },
-        evaluate: async (fn, ...args) => {
-            if (fn && fn.name === 'findUnreadableStyleSheets') return [];
+        evaluate: async (...sent) => {
+            const [fn, ...args] = coreScanArgs(sent);
             calls.push({ fn, args });
             return typeof answer === 'function' ? answer(...args) : answer;
         },

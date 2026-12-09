@@ -9,6 +9,7 @@
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
+const { isCoreScan, coreScanArgs } = require('../../test-support/core-scan-args');
 
 const { buildCoverageAwareSummary } = require('../metrics/coverage-summary');
 
@@ -26,9 +27,9 @@ before(() => {
 });
 
 // A page whose evaluate runs what it is sent in this jsdom page, as the
-// browser would: the script that registers the scan's packs, the binding's
-// question of which style sheets the page can't read, then core's scan,
-// wrapped by @surea11y/puppeteer. `calls` holds the scans.
+// browser would: the script that registers the scan's packs, then core's
+// scan, sent by @surea11y/puppeteer with the engine when the page has none.
+// `calls` holds the scans' arguments, in runa11yCoreInPage's order.
 function corePage() {
     const calls = [];
     return {
@@ -38,8 +39,7 @@ function corePage() {
         evaluate: async (fn, ...args) => {
             // eslint-disable-next-line no-eval
             if (typeof fn === 'string') return (0, eval)(fn);
-            if (fn.name === 'findUnreadableStyleSheets') return fn(...args);
-            calls.push(args);
+            if (isCoreScan([fn, ...args])) calls.push(coreScanArgs([fn, ...args]).slice(1));
             return fn(...args);
         },
     };
