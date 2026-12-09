@@ -35,6 +35,12 @@ The first public release.
   Messages name the root cause. The testing guide's steps for 1.4.10, 1.4.11,
   2.4.11, 2.4.12, 2.4.13 and 2.5.5 are now core's own, which every surea11y
   tool shows; the lab keeps its steps for the 45 criteria core gives none.
+- **surea11y core 1.19.2 and the Puppeteer binding 2.0.0**, in the lab and
+  the extension, with RGAA 1.3.1. Scans are faster: the binding sends core's
+  engine to a page once per document. A few rules read a page better, such
+  as line-clamped text, text scrolled out of view and the labels of
+  disabled controls. The binding takes core as a peer dependency, so the
+  lab, its packs and the binding scan with one core.
 - **A better time left in loops**: a run's time left is now the scans it has
   left at the pace its scans have gone, wherever the count comes from. In a
   loop, the scans each item took, the items to come and the steps after the
