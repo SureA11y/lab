@@ -65,7 +65,7 @@ too, beside the engine's name.
 
 ## Quick start
 
-Requires Node.js 22.13 or later, or 24 or later.
+Requires Node.js 24 or later.
 
 ```bash
 npm ci

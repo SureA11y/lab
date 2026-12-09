@@ -40,7 +40,7 @@ body:
     attributes:
       label: Versions
       description: The lab's version or commit, Node.js, the operating system, and the browser if it is the app or the extension.
-      placeholder: lab 1.0.0, Node 22.13, macOS 15, Chrome 141
+      placeholder: lab 1.0.0, Node 24, macOS 15, Chrome 141
     validations:
       required: true
   - type: textarea

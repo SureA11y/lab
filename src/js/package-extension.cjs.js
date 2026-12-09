@@ -17,8 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-// archiver is ESM-only from v8; require() of ESM needs Node 22.12+, the
-// project's minimum already.
+// archiver is ESM-only from v8, which Node 24 can require().
 const { ZipArchive } = require('archiver');
 
 const ROOT = path.join(__dirname, '..', '..');
