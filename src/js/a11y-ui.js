@@ -3152,6 +3152,9 @@ function storeActiveMode(mode) {
     globalThis.A11Y_ISSUE_DISPERSION_VIEW?.installDispersionInteractions(document);
     // Links to a scan on the page go there without putting it in the URL.
     installInPageLinks(document);
+    // A shadow at each edge of a box that scrolls while more is past it
+    // (shared/scroll-shadow.js), wherever the app draws one.
+    globalThis.A11Y_SCROLL_SHADOW?.keepScrollShadows(document.body);
     initConfigCollapseUi();
     initCustomStepsCollapseUi();
     initWorkflowCollapseUi();

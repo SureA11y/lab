@@ -32,8 +32,7 @@
    text. */
 .scan-summary-list-h { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 /* A box of its own, framed, that scrolls; a shadow at an edge while there
-   is more past it (the gradients scroll with the rows and cover the
-   shadows at the ends). */
+   is more past it (shared/scroll-shadow.js). */
 .summary ol.scan-summary-list {
     display: grid;
     /* The name keeps at least 12rem; the tags take at most a third of the
@@ -48,12 +47,7 @@
     counter-reset: scan-summary;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
-    background:
-        linear-gradient(var(--surface-base) 30%, transparent) center top / 100% 40px no-repeat local,
-        linear-gradient(transparent, var(--surface-base) 70%) center bottom / 100% 40px no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .16), transparent) center top / 100% 12px no-repeat scroll,
-        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .16), transparent) center bottom / 100% 12px no-repeat scroll,
-        var(--surface-base);
+    background: var(--surface-base);
 }
 .summary ol.scan-summary-list:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .scan-summary-list > li {
@@ -1084,13 +1078,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
     list-style: none;
-    /* A shadow at an edge while more is past it, as the scan list has. */
-    background:
-        linear-gradient(var(--surface-1) 30%, transparent) center top / 100% 40px no-repeat local,
-        linear-gradient(transparent, var(--surface-1) 70%) center bottom / 100% 40px no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .16), transparent) center top / 100% 12px no-repeat scroll,
-        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .16), transparent) center bottom / 100% 12px no-repeat scroll,
-        var(--surface-1);
+    background: var(--surface-1);
 }
 .scan-members__list li { min-width: 0; }
 /* A long name on two lines at most, all of it on hover. */
@@ -1289,6 +1277,72 @@ tr.cantTell .issue-status { color: var(--warn); }
 /* The container scrolls and clips; a table that clipped too would be the box
    its header sticks to, so the header would scroll away with the rows. */
 .table-container > table { overflow: visible; }
+
+/* report:shared:start - a shadow at each edge of a box that scrolls, while more is past it */
+/* shared/scroll-shadow.js marks the box (data-scroll-shadow), names the edges
+   with more past them (data-scroll-more) and gives it the size of its
+   scrollport. The shadows are drawn on an overlay as big as that scrollport,
+   which sticks to its top left corner: above the rows (a results table's are
+   opaque) and under a sticky caption and header, whose height it is given
+   (--scroll-shadow-under). It takes no room and no pointer events. */
+@property --scroll-shadow-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-shadow-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-shadow-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-shadow-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+[data-scroll-more~="top"]::before { --scroll-shadow-top: var(--scroll-shadow-size, 12px); }
+[data-scroll-more~="bottom"]::before { --scroll-shadow-bottom: var(--scroll-shadow-size, 12px); }
+[data-scroll-more~="left"]::before { --scroll-shadow-left: var(--scroll-shadow-size, 12px); }
+[data-scroll-more~="right"]::before { --scroll-shadow-right: var(--scroll-shadow-size, 12px); }
+[data-scroll-shadow]::before {
+    content: "";
+    display: block;
+    box-sizing: border-box;
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    flex: none;
+    grid-column: 1 / -1;
+    width: var(--scroll-shadow-w, 0px);
+    height: var(--scroll-shadow-h, 0px);
+    /* From the scrollport's corner, and no room in the flow after it: down
+       the box, or along a row of flex items (--scroll-shadow-row: 1). */
+    align-self: flex-start;
+    margin-top: calc(-1 * var(--scroll-shadow-pt, 0px));
+    margin-left: calc(-1 * var(--scroll-shadow-pl, 0px));
+    margin-bottom: calc(var(--scroll-shadow-pt, 0px) - var(--scroll-shadow-h, 0px) - (1 - var(--scroll-shadow-row, 0)) * var(--scroll-shadow-gap, 0px));
+    /* Its right edge is the scrollport's; the margin keeps the box's right
+       padding from counting after it, which would let the box scroll
+       sideways by that much. */
+    margin-right: calc(var(--scroll-shadow-row, 0) * (var(--scroll-shadow-pl, 0px) - var(--scroll-shadow-w, 0px) - var(--scroll-shadow-gap, 0px)) - (1 - var(--scroll-shadow-row, 0)) * var(--scroll-shadow-pr, 0px));
+    pointer-events: none;
+    background:
+        radial-gradient(farthest-side at 50% 0, var(--scroll-shadow-color), transparent) 0 var(--scroll-shadow-under, 0px) / 100% var(--scroll-shadow-top) no-repeat,
+        radial-gradient(farthest-side at 50% 100%, var(--scroll-shadow-color), transparent) 0 100% / 100% var(--scroll-shadow-bottom) no-repeat,
+        radial-gradient(farthest-side at 0 50%, var(--scroll-shadow-color), transparent) 0 0 / var(--scroll-shadow-left) 100% no-repeat,
+        radial-gradient(farthest-side at 100% 50%, var(--scroll-shadow-color), transparent) 100% 0 / var(--scroll-shadow-right) 100% no-repeat;
+    transition: --scroll-shadow-top .15s ease, --scroll-shadow-bottom .15s ease, --scroll-shadow-left .15s ease, --scroll-shadow-right .15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-scroll-shadow]::before { transition: none; }
+}
+/* Forced colours drop shadows: a solid line of the text colour marks the
+   edge instead. */
+@media (forced-colors: active) {
+    [data-scroll-shadow]::before {
+        forced-color-adjust: none;
+        background:
+            linear-gradient(CanvasText, CanvasText) 0 var(--scroll-shadow-under, 0px) / 100% min(var(--scroll-shadow-top), 3px) no-repeat,
+            linear-gradient(CanvasText, CanvasText) 0 100% / 100% min(var(--scroll-shadow-bottom), 3px) no-repeat,
+            linear-gradient(CanvasText, CanvasText) 0 0 / min(var(--scroll-shadow-left), 3px) 100% no-repeat,
+            linear-gradient(CanvasText, CanvasText) 100% 0 / min(var(--scroll-shadow-right), 3px) 100% no-repeat;
+    }
+}
+/* On paper nothing scrolls. */
+@media print {
+    [data-scroll-shadow]::before { display: none; }
+}
+/* report:shared:end */
 
 /* report:shared:start - a results table's caption */
 .table-container table caption {

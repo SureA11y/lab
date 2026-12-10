@@ -8,6 +8,9 @@
     --card-border: rgba(var(--brand-rgb), .14);
     --elev-1: 0 1px 2px rgba(16, 32, 24, .06), 0 1px 1px rgba(16, 32, 24, .04);
     --elev-2: 0 6px 18px -6px rgba(16, 32, 24, .18), 0 2px 4px rgba(16, 32, 24, .06);
+    /* The shadow at an edge of a box that scrolls, while more is past it. */
+    --scroll-shadow-color: rgba(16, 32, 24, .2);
+    --scroll-shadow-size: 12px;
     --radius-card: 12px;
     color-scheme: light;
 
@@ -194,6 +197,9 @@
     --card-border: #262d29;
     --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
     --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
+    /* Deeper on a dark card, where a light one does not show. */
+    --scroll-shadow-color: rgb(0, 0, 0);
+    --scroll-shadow-size: 16px;
     color-scheme: dark;
     --brand-rgb: 196, 166, 255;
 
@@ -271,6 +277,9 @@
         --card-border: #262d29;
         --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
         --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
+        /* Deeper on a dark card, where a light one does not show. */
+        --scroll-shadow-color: rgb(0, 0, 0);
+        --scroll-shadow-size: 16px;
         color-scheme: dark;
         --brand-rgb: 196, 166, 255;
 
@@ -797,8 +806,7 @@ button.src-dialog-close:focus-visible {
    text. */
 .scan-summary-list-h { margin: var(--space-4) 0 var(--space-2); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
 /* A box of its own, framed, that scrolls; a shadow at an edge while there
-   is more past it (the gradients scroll with the rows and cover the
-   shadows at the ends). */
+   is more past it (shared/scroll-shadow.js). */
 .summary ol.scan-summary-list {
     display: grid;
     grid-template-columns: auto minmax(12rem, 1fr) fit-content(40%);
@@ -811,12 +819,7 @@ button.src-dialog-close:focus-visible {
     counter-reset: scan-summary;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
-    background:
-        linear-gradient(var(--surface-base) 30%, transparent) center top / 100% 40px no-repeat local,
-        linear-gradient(transparent, var(--surface-base) 70%) center bottom / 100% 40px no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .16), transparent) center top / 100% 12px no-repeat scroll,
-        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .16), transparent) center bottom / 100% 12px no-repeat scroll,
-        var(--surface-base);
+    background: var(--surface-base);
 }
 .summary ol.scan-summary-list:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .scan-summary-list > li {
@@ -3742,13 +3745,7 @@ a.engine-brand {
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
     list-style: none;
-    /* A shadow at an edge while more is past it, as the scan list has. */
-    background:
-        linear-gradient(var(--surface-1) 30%, transparent) center top / 100% 40px no-repeat local,
-        linear-gradient(transparent, var(--surface-1) 70%) center bottom / 100% 40px no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .16), transparent) center top / 100% 12px no-repeat scroll,
-        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .16), transparent) center bottom / 100% 12px no-repeat scroll,
-        var(--surface-1);
+    background: var(--surface-1);
 }
 .scan-members__list li { min-width: 0; }
 /* A long name on two lines at most, all of it on hover. */

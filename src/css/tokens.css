@@ -147,6 +147,9 @@
     --canvas: #eef1ed;
     --elev-1: 0 1px 2px rgba(16, 32, 24, .06), 0 1px 1px rgba(16, 32, 24, .04);
     --elev-2: 0 6px 18px -6px rgba(16, 32, 24, .18), 0 2px 4px rgba(16, 32, 24, .06);
+    /* The shadow at an edge of a box that scrolls, while more is past it. */
+    --scroll-shadow-color: rgba(16, 32, 24, .2);
+    --scroll-shadow-size: 12px;
     --glow-ok: 0 6px 18px -6px color-mix(in srgb, var(--ok) 70%, transparent);
     --radius-card: 12px;
     --radius-ctl: 8px;
@@ -509,6 +512,9 @@ html[data-initial-mode="compare"] #results-container { display: none; }
     --canvas: #0e1211;
     --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
     --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
+    /* Deeper on a dark card, where a light one does not show. */
+    --scroll-shadow-color: rgb(0, 0, 0);
+    --scroll-shadow-size: 16px;
     --glow-ok: 0 8px 22px -8px color-mix(in srgb, var(--ok) 55%, transparent);
     --grad-brand: linear-gradient(135deg, var(--ok) 0%, color-mix(in srgb, var(--ok) 70%, var(--accent-2)) 100%);
 }
@@ -659,6 +665,9 @@ html[data-initial-mode="compare"] #results-container { display: none; }
         --canvas: #0e1211;
         --elev-1: 0 1px 2px rgba(0, 0, 0, .4);
         --elev-2: 0 10px 24px -8px rgba(0, 0, 0, .7), 0 2px 4px rgba(0, 0, 0, .4);
+        /* Deeper on a dark card, where a light one does not show. */
+        --scroll-shadow-color: rgb(0, 0, 0);
+        --scroll-shadow-size: 16px;
         --glow-ok: 0 8px 22px -8px color-mix(in srgb, var(--ok) 55%, transparent);
         --grad-brand: linear-gradient(135deg, var(--ok) 0%, color-mix(in srgb, var(--ok) 70%, var(--accent-2)) 100%);
     }

@@ -1110,6 +1110,8 @@ initComparisonPanes();
 initComparisonDashboard();
 // Tables that scroll sideways on a narrow screen take focus while they do.
 if (globalThis.A11Y_SCROLL_REACH) globalThis.A11Y_SCROLL_REACH.keepScrollBoxesReachable(document.body);
+// A shadow at each edge of a box that scrolls while more is past it (shared/scroll-shadow.js).
+if (globalThis.A11Y_SCROLL_SHADOW) globalThis.A11Y_SCROLL_SHADOW.keepScrollShadows(document.body);
 viewDetailsDialogButtons();
 createDialogs();
 addVisualizationModeSelector();
