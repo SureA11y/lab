@@ -24,7 +24,7 @@ const http = require('node:http');
 const sharp = require('sharp');
 
 const { executeWorkflowRun } = require('./workflow-run');
-const { closeBrowser } = require('./a11y-runner');
+const { closeBrowser, getBrowser } = require('./a11y-runner');
 
 const PAGE = `<!doctype html><html lang="en"><head><title>Conditions</title>
 <style>#swatch{width:200px;height:200px;background:#ff0000}</style></head>
@@ -50,6 +50,13 @@ document.getElementById('state').textContent = 'header=' + ${JSON.stringify(Stri
 
 let server;
 let base;
+// The browser's own color scheme and language, which follow the machine's
+// (its dark mode, its region): what a run starts in when nothing sets them,
+// and what Browser default goes back to.
+let own;
+
+/** Escapes text for use inside a RegExp. */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 before(async () => {
     server = http.createServer((req, res) => {
@@ -59,6 +66,19 @@ before(async () => {
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
+
+    const context = await (await getBrowser()).createBrowserContext();
+    try {
+        const page = await context.newPage();
+        own = await page.evaluate(() => ({
+            scheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+            language: navigator.language,
+            languages: navigator.languages.join(','),
+            number: (1234.5).toLocaleString(),
+        }));
+    } finally {
+        await context.close();
+    }
 });
 
 after(async () => {
@@ -120,8 +140,8 @@ describe('page conditions persist until changed', () => {
 
         const states = payload.collectedOutputs.find((o) => o.key === 'states').value.split(' | ');
         assert.deepEqual(states, [
-            'w=1280 scheme=light rm=true', // as the run starts
-            'w=375 scheme=light rm=true',  // Set viewport inside a Repeat
+            `w=1280 scheme=${own.scheme} rm=true`, // as the run starts
+            `w=375 scheme=${own.scheme} rm=true`,  // Set viewport inside a Repeat
             'w=375 scheme=dark rm=true',   // Set color scheme inside an If
             'w=375 scheme=dark rm=true',   // after navigating
             'w=375 scheme=dark rm=true',   // after refreshing
@@ -129,7 +149,7 @@ describe('page conditions persist until changed', () => {
             'w=375 scheme=dark rm=true',   // after going back
             'w=768 scheme=dark rm=true',   // Set viewport inside a custom step
             'w=768 scheme=dark rm=true',   // after a scan: the custom step's viewport, not an earlier one
-            'w=768 scheme=light rm=true',  // Browser default: the browser's own scheme, reduced motion kept
+            `w=768 scheme=${own.scheme} rm=true`,  // Browser default: the browser's own scheme, reduced motion kept
         ]);
 
         // As the app and the queue get it: written. Until then a screenshot is
@@ -174,9 +194,11 @@ describe('page conditions persist until changed', () => {
 
         const states = payload.collectedOutputs.find((o) => o.key === 'states').value.split(' | ');
         const start = states[0];
-        // The run's own Accept-Language (A11Y_ACCEPT_LANGUAGE), or with
-        // A11Y_STEALTH=1 its desktop identity (stealth.js), which overrides it.
-        assert.match(start, /^header=en-US,en;q=0\.[89] nav=en-US navs=en-US(,en)? num=1,234\.5$/, 'as the run starts');
+        // The server gets the run's own Accept-Language (A11Y_ACCEPT_LANGUAGE,
+        // or with A11Y_STEALTH=1 its desktop identity); the page's navigator
+        // and number format are the browser's own.
+        const browserSide = `nav=${literal(own.language)} navs=${literal(own.languages)} num=${literal(own.number)}`;
+        assert.match(start, new RegExp(`^header=en-US,en;q=0\\.[89] ${browserSide}$`), 'as the run starts');
         const german = 'header=de-DE,de;q=0.9 nav=de-DE navs=de-DE,de num=1.234,5';
         assert.equal(states[1], german, 'set inside an If, the open page reloaded');
         assert.equal(states[2], german, 'after navigating');
