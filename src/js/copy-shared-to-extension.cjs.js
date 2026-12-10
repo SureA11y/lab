@@ -188,13 +188,28 @@ function stripLocaleTables(source) {
     return { code: out + source.slice(at), removed, objects };
 }
 
+// esbuild loads a linked core (npm link, a file: dependency) from where it
+// really is, outside node_modules: core.js is known by its real path, not by
+// a path under @surea11y/core. A build that never met it stops, so a bundle
+// is never written with every language in it.
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
 const stripLocalesPlugin = {
     name: 'core-english-only',
     setup(build) {
-        build.onLoad({ filter: /[\\/]@surea11y[\\/]core[\\/]src[\\/]core\.js$/ }, (args) => {
+        const coreJs = fs.realpathSync(path.join(CORE_DIR, 'src', 'core.js'));
+        let stripped = false;
+        build.onStart(() => { stripped = false; });
+        build.onLoad({ filter: /[\\/]core\.js$/ }, (args) => {
+            if (!samePath(fs.realpathSync(args.path), coreJs)) return undefined;
             const { code, removed, objects } = stripLocaleTables(fs.readFileSync(args.path, 'utf8'));
             console.log(`  core.js: left out ${removed} message tables other than English, in ${objects} catalogs`);
+            stripped = true;
             return { contents: code, loader: 'js' };
+        });
+        build.onEnd((result) => {
+            if (!stripped && !result.errors.length) {
+                result.errors.push({ text: `core.js (${coreJs}) was not bundled, so its message tables were not left out; update stripLocalesPlugin` });
+            }
         });
     }
 };
