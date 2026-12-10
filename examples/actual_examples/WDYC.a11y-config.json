@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "type": "a11y-ui-src-config",
+  "url": "http://wdyc.ch/",
+  "state": {
+    "url-input": "http://wdyc.ch/",
+    "scenario-name": "WDYC",
+    "viewport-preset": "default",
+    "run-high-contrast": "off",
+    "run-untrusted-certs": "off",
+    "actions-workflow": [
+      {
+        "type": "crawlQueue",
+        "collapsed": true,
+        "maxDepth": 4,
+        "strategy": "bfs",
+        "isolation": "page",
+        "maxPages": 100,
+        "continueOnIterationError": true,
+        "maxSeconds": 600,
+        "sameOriginOnly": true,
+        "perPageDelayMs": 200,
+        "maxLinksPerPage": 200,
+        "queueVar": "crawl.queue",
+        "visitedVar": "crawl.visited",
+        "varNs": "crawl",
+        "actions": [
+          {
+            "type": "getText",
+            "collapsed": true,
+            "selector": "title",
+            "var": "pageTitle",
+            "rawAttr": false,
+            "useInnerText": false,
+            "trim": true
+          },
+          {
+            "type": "mergedScan",
+            "collapsed": true,
+            "label": "{var:pageTitle}",
+            "keepContexts": true,
+            "actions": [
+              {
+                "type": "setViewport",
+                "collapsed": true,
+                "preset": "desktop-lg",
+                "zoom": "1",
+                "optional": false
+              },
+              {
+                "type": "a11yScan",
+                "collapsed": true,
+                "label": "Desktop",
+                "scanTags": [
+                  "desktop"
+                ],
+                "profile": "wcag22-aa",
+                "screenshotView": true,
+                "frames": false,
+                "elementScreenshots": "fail",
+                "elementScreenshotsMax": 50,
+                "elementScreenshotsPerRule": 0,
+                "includeBestPractice": false,
+                "findingsSource": "composite",
+                "applyDefaultStyle": true,
+                "preserveHover": false,
+                "engineMode": "auditorAssist",
+                "locale": "en",
+                "waitVisible": true,
+                "waitTimeout": 10000,
+                "includeMode": "and",
+                "stageTimeout": 60000,
+                "heavyNodeThreshold": 25000,
+                "pageReadyTimeout": 3000
+              },
+              {
+                "type": "setViewport",
+                "collapsed": true,
+                "preset": "mobile",
+                "zoom": "1",
+                "optional": false
+              },
+              {
+                "type": "a11yScan",
+                "collapsed": true,
+                "label": "Mobile",
+                "scanTags": [
+                  "mobile"
+                ],
+                "profile": "wcag22-aa",
+                "screenshotView": true,
+                "frames": false,
+                "elementScreenshots": "fail",
+                "elementScreenshotsMax": 50,
+                "elementScreenshotsPerRule": 0,
+                "includeBestPractice": false,
+                "findingsSource": "composite",
+                "applyDefaultStyle": true,
+                "preserveHover": false,
+                "engineMode": "auditorAssist",
+                "locale": "en",
+                "waitVisible": true,
+                "waitTimeout": 10000,
+                "includeMode": "and",
+                "stageTimeout": 60000,
+                "heavyNodeThreshold": 25000,
+                "pageReadyTimeout": 3000
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "custom-steps-json": ""
+  },
+  "metadata": {
+    "createdAt": "2026-12-10T11:03:23.811Z"
+  },
+  "runSpec": {
+    "type": "a11y-run-spec",
+    "specVersion": 1,
+    "url": "http://wdyc.ch/",
+    "actions": [
+      {
+        "type": "crawlQueue",
+        "collapsed": true,
+        "maxDepth": 4,
+        "strategy": "bfs",
+        "isolation": "page",
+        "maxPages": 100,
+        "continueOnIterationError": true,
+        "maxSeconds": 600,
+        "sameOriginOnly": true,
+        "perPageDelayMs": 200,
+        "maxLinksPerPage": 200,
+        "queueVar": "crawl.queue",
+        "visitedVar": "crawl.visited",
+        "varNs": "crawl",
+        "actions": [
+          {
+            "type": "getText",
+            "collapsed": true,
+            "selector": "title",
+            "var": "pageTitle",
+            "rawAttr": false,
+            "useInnerText": false,
+            "trim": true
+          },
+          {
+            "type": "mergedScan",
+            "collapsed": true,
+            "label": "{var:pageTitle}",
+            "keepContexts": true,
+            "actions": [
+              {
+                "type": "setViewport",
+                "collapsed": true,
+                "preset": "desktop-lg",
+                "zoom": "1",
+                "optional": false
+              },
+              {
+                "type": "a11yScan",
+                "collapsed": true,
+                "label": "Desktop",
+                "scanTags": [
+                  "desktop"
+                ],
+                "profile": "wcag22-aa",
+                "screenshotView": true,
+                "frames": false,
+                "elementScreenshots": "fail",
+                "elementScreenshotsMax": 50,
+                "elementScreenshotsPerRule": 0,
+                "includeBestPractice": false,
+                "findingsSource": "composite",
+                "applyDefaultStyle": true,
+                "preserveHover": false,
+                "engineMode": "auditorAssist",
+                "locale": "en",
+                "waitVisible": true,
+                "waitTimeout": 10000,
+                "includeMode": "and",
+                "stageTimeout": 60000,
+                "heavyNodeThreshold": 25000,
+                "pageReadyTimeout": 3000
+              },
+              {
+                "type": "setViewport",
+                "collapsed": true,
+                "preset": "mobile",
+                "zoom": "1",
+                "optional": false
+              },
+              {
+                "type": "a11yScan",
+                "collapsed": true,
+                "label": "Mobile",
+                "scanTags": [
+                  "mobile"
+                ],
+                "profile": "wcag22-aa",
+                "screenshotView": true,
+                "frames": false,
+                "elementScreenshots": "fail",
+                "elementScreenshotsMax": 50,
+                "elementScreenshotsPerRule": 0,
+                "includeBestPractice": false,
+                "findingsSource": "composite",
+                "applyDefaultStyle": true,
+                "preserveHover": false,
+                "engineMode": "auditorAssist",
+                "locale": "en",
+                "waitVisible": true,
+                "waitTimeout": 10000,
+                "includeMode": "and",
+                "stageTimeout": 60000,
+                "heavyNodeThreshold": 25000,
+                "pageReadyTimeout": 3000
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "scenarioName": "WDYC",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "sections": {
+    "batch": true,
+    "customSteps": true,
+    "workflow": true
+  }
+}
