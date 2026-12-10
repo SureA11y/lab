@@ -6,7 +6,6 @@
 import {createEl, iconButton, svgIcon} from './a11y-ui.utils.js';
 import {buildTagsInputControl} from './tags-input.js';
 import {buildProfilesControl} from './profiles-input.js';
-import {attachHttpsHint} from './https-hint.js';
 import {SELECT_TOKEN_SENTINEL, SHORTCUTS, clipboardAction, registerPasteButton} from './actions-builder.module.js';
 
 /**
@@ -299,10 +298,6 @@ export function createStepFields(builder) {
             wrapper.dataset.wide = "true";
         }
         wrapper.append(labelEl, controlEl, errorEl);
-        // An http:// address: a hint offering https://, which never makes the step invalid.
-        if (fieldDef.httpsHint === true && describedEl.tagName === "INPUT") {
-            attachHttpsHint(describedEl, {anchor: errorEl});
-        }
 
         // ---- History: track edits on this field (debounced) ----
         const editables = wrapper.querySelectorAll("input, select, textarea");

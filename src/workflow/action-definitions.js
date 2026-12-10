@@ -1380,8 +1380,6 @@ const ACTION_DEFINITIONS = {
                 alias: "URL",
                 description: "Absolute URL.",
                 placeholder: "https://example.com/checkout",
-                // An http:// address gets a hint offering https:// (https-hint.js).
-                httpsHint: true,
                 example: "https://shop.example.com/products"
             },
             waitUntil: {

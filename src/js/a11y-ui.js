@@ -1,7 +1,6 @@
 import {createActionsBuilder} from './actions-builder.module.js';
 import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {setupRunSettings} from './run-settings.js';
-import {attachHttpsHint} from './https-hint.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
 import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
@@ -314,8 +313,6 @@ function storeActiveMode(mode) {
     const form = $('#scan-form');
     const urlInput = $('#url-input');
     const urlInputHint = $('#url-error-hint');
-    // An http:// start address: a hint offering https://, which never stops a run.
-    const urlHttpsHint = urlInput ? attachHttpsHint(urlInput, {anchor: urlInputHint || urlInput}) : null;
     const rulesCatalog = setupRulesCatalogDialog({STATUS});
     const viewportSelect = $('#viewport-preset');
     // How the page is shown as the run starts, beside the viewport.
@@ -3178,7 +3175,6 @@ function storeActiveMode(mode) {
                 runWorkflowUi.syncRunLanguageOther();
                 runSettings.sync();
                 expectedScansField?.refresh();
-                urlHttpsHint?.refresh();
             },
             getLanguages: runWorkflowUi.runLanguageTags,
             getCustomSteps: customStepsUi.getCustomStepsForConfigState,

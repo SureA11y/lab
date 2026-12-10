@@ -505,11 +505,6 @@ button.run-setting-chip.is-warn {
     color: var(--text-muted);
 }
 
-/* An http:// address: advice, with its switch to https:// beside it. */
-.https-hint { max-width: 65ch; }
-.https-hint[hidden] { display: none; }
-.https-hint .https-hint-switch { margin-top: .2rem; }
-
 /* Notes on how a scan ran: they can explain a scan that looks clean. */
 .scan-notices {
     margin: .4rem 0;
