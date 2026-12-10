@@ -113,7 +113,7 @@
     --ok: #0b6e4c;
     --ok-soft: #e1f3ea;
     --ok-contrast: #ffffff;
-    --ok-deep: #3bc98f;
+    --ok-mid: #3a7426;
     --warn: #7a5a08;
     --warn-soft: #fbf3dc;
     --info-soft: #f4effb;
@@ -232,7 +232,7 @@
     --ok: #3bc98f;
     --ok-soft: #163c2e;
     --ok-contrast: #04150e;
-    --ok-deep: #0b6e4c;
+    --ok-mid: #9ed39a;
     --warn: #e8c15c;
     --warn-soft: #3a2f12;
     --info-soft: #241b33;
@@ -309,7 +309,7 @@
         --ok: #3bc98f;
         --ok-soft: #163c2e;
         --ok-contrast: #04150e;
-        --ok-deep: #0b6e4c;
+        --ok-mid: #9ed39a;
         --warn: #e8c15c;
         --warn-soft: #3a2f12;
         --info-soft: #241b33;

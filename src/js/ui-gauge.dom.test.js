@@ -177,6 +177,41 @@ describe('buildRatingGauge — accessibility invariants', () => {
     });
 });
 
+describe('buildRatingGauge — band colour and edges', () => {
+    const CONFIDENCE = [
+        {from: 0, to: 75, label: 'Low', key: 'bad'},
+        {from: 75, to: 85, label: 'Medium', key: 'warn'},
+        {from: 85, to: 100, label: 'High', key: 'good'},
+    ];
+    const confidence = (value) => buildRatingGauge({name: 'Confidence', value, intervals: CONFIDENCE});
+    const statusColour = (root) => root.querySelector('.scoreGauge__status').style.color;
+
+    test('each band keyed by meaning takes its own colour', () => {
+        for (const [value, colour] of [[10, '--danger'], [50, '--warn'], [72, '--ok-mid'], [95, '--ok']]) {
+            assert.equal(statusColour(rating({value})), `var(${colour})`, `value ${value}`);
+        }
+    });
+
+    test('a 3-band scale colours its middle band as a warning, not as a green', () => {
+        assert.equal(statusColour(confidence(80)), 'var(--warn)');
+        assert.equal(statusColour(confidence(90)), 'var(--ok)');
+    });
+
+    test('a band holds its lower edge, as the card around it does', () => {
+        assert.equal(confidence(75).querySelector('.scoreGauge__status').textContent, 'Medium');
+        assert.equal(confidence(85).querySelector('.scoreGauge__status').textContent, 'High');
+        assert.equal(confidence(100).querySelector('.scoreGauge__status').textContent, 'High');
+    });
+
+    test('bands without a key still run the whole ramp, low to good', () => {
+        const root = buildRatingGauge({
+            name: 'Unkeyed', value: 90,
+            intervals: [{from: 0, to: 50, label: 'Lower'}, {from: 50, to: 100, label: 'Upper'}]
+        });
+        assert.equal(statusColour(root), 'var(--ok)');
+    });
+});
+
 describe('gauge string output', () => {
     test('asText preserves the meter and the hidden drawing', () => {
         const html = buildRatingGauge({name: 'Risk', value: 72, intervals: BANDS, asText: true, unresolvedPct: 8});

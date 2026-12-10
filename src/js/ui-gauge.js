@@ -222,9 +222,13 @@ export function buildScoreGauge({
 
 /* ---------------- RatingGauge: the speedometer ---------------- */
 
-// Low to good. The two greens are the accent's own light- and dark-surface
-// tones, so "improving" is read as the accent getting brighter.
-const RAMP = ['var(--danger)', 'var(--warn)', 'var(--ok-deep)', 'var(--ok)'];
+// Low to good. Every step is a colour the band's word can be written in on the
+// card and on its own pill (4.5:1 or more, in both themes), and the band the
+// value sits in is drawn in it at full strength.
+const RAMP = ['var(--danger)', 'var(--warn)', 'var(--ok-mid)', 'var(--ok)'];
+// A band that says what it means takes that step, whatever its position: a
+// 3-band scale's middle band is "warn", not the ramp's third step.
+const RAMP_BY_KEY = { bad: RAMP[0], warn: RAMP[1], ok: RAMP[2], good: RAMP[3] };
 const STRIPE_EVEN = 'rgba(255,255,255,.22)';
 const STRIPE_ODD = 'rgba(0,0,0,.16)';
 
@@ -274,10 +278,13 @@ export function buildRatingGauge({
         to: clamp(b.to, min, max),
         label: b.label || `Band ${i + 1}`,
         key: b.key ? String(b.key) : slugify(b.label || `band-${i}`),
-        color: RAMP[rampIndexFor(i)]
+        color: RAMP_BY_KEY[b.key] || RAMP[rampIndexFor(i)]
     }));
 
-    const current = bands.find((b) => clamped >= b.from && clamped <= b.to) || bands[bands.length - 1];
+    // A band holds its lower edge, not its upper one, as the card's own band
+    // does (scoreBandClassByDef): 75 on a 0-75 / 75-85 scale is the second
+    // band. The top band keeps the scale's maximum.
+    const current = bands.find((b) => clamped >= b.from && clamped < b.to) || bands[bands.length - 1];
 
     const uid = `${idPrefix}-${Math.random().toString(36).slice(2, 9)}`;
     const labelId = `${uid}-label`;
@@ -332,7 +339,7 @@ export function buildRatingGauge({
         const dash = `${segLen} ${sweep * 2}`;
         const offset = -((sweep * from) / 100 + lead);
         const isCurrent = band === current;
-        const opacity = isCurrent ? 1 : 0.3;
+        const opacity = isCurrent ? 1 : 0.4;
 
         svg.appendChild(svgEl('path', {
             class: 'scoreGauge__band' + (isCurrent ? ' is-current' : ''),
