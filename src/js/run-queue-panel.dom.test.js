@@ -1179,7 +1179,7 @@ describe('run queue panel: a running run, and feedback while away', () => {
         label.hidden = true;
         const box = document.createElement('input');
         box.type = 'checkbox';
-        label.append(box, ' Notify me when a batch finishes');
+        label.append(box, ' Notify me when runs finish');
         document.body.append(label);
         return box;
     }
@@ -1239,6 +1239,48 @@ describe('run queue panel: a running run, and feedback while away', () => {
             delete document.hidden;
         }
         assert.equal(shown.length, 0, 'not chosen');
+    });
+
+    async function hiddenRefresh(p) {
+        Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
+        try {
+            await p.refresh();
+        } finally {
+            delete document.hidden;
+        }
+    }
+
+    test('notifies when a run of a batch still going finishes, with where the batch stands', async () => {
+        const box = notifyBox();
+        const {N, shown} = fakeNotifications('default', 'granted');
+        const {p} = panel([
+            running([live(), live({id: 'i2', name: 'Cart'})]),
+            running([baseItem(), live({id: 'i2', name: 'Cart'})]),
+            running([baseItem(), baseItem({id: 'i2', name: 'Cart', status: 'error'}), live({id: 'i3', name: 'Pay'})]),
+        ], {notifyToggle: box, notifications: N, storage: memoryStorage()});
+        await toggle(box);
+        await p.refresh();
+        await hiddenRefresh(p);
+        await hiddenRefresh(p);
+        assert.deepEqual(shown.map((n) => [n.title, n.body, n.tag]), [
+            ['“Product v2.3” done', 'Checkout: 1 of 2 finished', 'a11y-run-finished'],
+            ['“Cart” failed', 'Checkout: 2 of 3 finished', 'a11y-run-finished'],
+        ]);
+    });
+
+    test('runs that finish between two looks make one notification', async () => {
+        const box = notifyBox();
+        const {N, shown} = fakeNotifications('default', 'granted');
+        const {p} = panel([
+            running([live(), live({id: 'i2', name: 'Cart'}), live({id: 'i3', name: 'Pay'})]),
+            running([baseItem(), baseItem({id: 'i2', name: 'Cart', status: 'cancelled'}), live({id: 'i3', name: 'Pay'})]),
+        ], {notifyToggle: box, notifications: N, storage: memoryStorage()});
+        await toggle(box);
+        await p.refresh();
+        await hiddenRefresh(p);
+        assert.deepEqual(shown.map((n) => [n.title, n.body]), [
+            ['2 runs finished', 'Product v2.3 (done), Cart (cancelled). Checkout: 2 of 3 finished'],
+        ]);
     });
 });
 

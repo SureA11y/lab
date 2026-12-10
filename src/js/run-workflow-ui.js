@@ -8,6 +8,7 @@ import {fetchWorkflowResult, pollWorkflowUntilDone, runFailureMessage} from './a
 import {parseCustomStepsJson} from './custom-steps-data.js';
 import {setRunTabBadge, setRunTabSpinner} from './tab-indicators.js';
 import {PROGRESS_POLL_INTERVAL_MS, STATUS} from './ui-constants.js';
+import {getRunNotifier} from './run-notify.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
@@ -336,15 +337,21 @@ export function createRunWorkflowUi(app) {
 
         // Whether the run ended in an error, whose message the status keeps.
         let failed = false;
+        // How a run that went ended, for a notification while the page is not
+        // on screen: 'done' or 'failed'. None for one that never started, or
+        // that was cancelled here.
+        let outcome = null;
         try {
             const {ok, final} = await runWorkflow(payload);
             if (!ok) {
                 failed = true; // handleScanHttpError already set UI message
+                if (final) outcome = 'failed';
                 offerUntrustedRetry(final);
                 return;
             }
 
             failed = !final || final.status === 'error';
+            outcome = failed ? 'failed' : (final.status === 'done' ? 'done' : null);
             if (runConfig && final?.payload && typeof final.payload === 'object' && Array.isArray(final.payload.scans)) {
                 final.payload.config = runConfig;
             }
@@ -353,6 +360,7 @@ export function createRunWorkflowUi(app) {
             // The server could not be reached, or stopped answering: the run
             // is over here, and the log says why.
             failed = true;
+            if (app.currentRunId) outcome = 'failed';
             app.setUiState('error', runFailureMessage(e, {started: !!app.currentRunId}));
         } finally {
             // total time log, last message
@@ -367,6 +375,16 @@ export function createRunWorkflowUi(app) {
             }
 
             app.runStartedAtMs = null;
+
+            // Said as the status line says it: the result and its time, or why it failed.
+            if (outcome) {
+                const name = app.scenarioInput ? app.scenarioInput.value.trim() : '';
+                const said = document.getElementById('statusRun')?.textContent.trim() || '';
+                getRunNotifier().notify(
+                    outcome === 'done' ? 'Run finished' : 'Run failed',
+                    [name || url, said].filter(Boolean).join(': ')
+                );
+            }
 
             // The workflow has finished (done / cancelled / error) — hand the
             // floating scan-totals counter over to the user: its dismiss button

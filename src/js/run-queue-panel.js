@@ -1,6 +1,7 @@
 'use strict';
 
 import { setBusy } from './busy.js';
+import { createRunNotifier } from './run-notify.js';
 import { resultGlyphEl } from './result-glyph.js';
 import { estimateQueue, describeLeft, describeBatchLeft } from './queue-estimate.js';
 
@@ -31,7 +32,6 @@ const TERMINAL = new Set(['done', 'error', 'cancelled', 'interrupted']);
 // long wait, or stuck on a page.
 export const STALL_MS = 5 * 60 * 1000;
 
-const NOTIFY_STORAGE_KEY = 'a11y-queue-notify';
 
 export function formatDuration(ms) {
     if (!Number.isFinite(ms) || ms < 0) return '';
@@ -1098,7 +1098,11 @@ export function renderQueueSessions(doc, state, { isExpanded = () => true, compa
 }
 
 /** What to announce between two states: runs that have just finished. */
-export function describeChanges(prev, next) {
+/**
+ * The runs that finished (done, failed or cancelled) between two polls, each
+ * with its batch: [{item, session}]. A run cut short by a restart is not one.
+ */
+export function finishedRuns(prev, next) {
     if (!prev) return [];
     // A batch's runs as the queue gives them in summary (the ones going and
     // the last to finish), or all of them where it gives them.
@@ -1112,11 +1116,16 @@ export function describeChanges(prev, next) {
             if (said.has(i.id)) continue;
             said.add(i.id);
             const was = before.get(i.id);
-            if (was && was !== i.status && TERMINAL.has(i.status) && i.status !== 'interrupted') {
-                out.push(`${i.name}: ${(STATUS_LABELS[i.status] || i.status).toLowerCase()}`);
-            }
+            if (was && was !== i.status && TERMINAL.has(i.status) && i.status !== 'interrupted') out.push({item: i, session: s});
         }
     }
+    return out;
+}
+
+export function describeChanges(prev, next) {
+    if (!prev) return [];
+    const out = finishedRuns(prev, next)
+        .map(({item: i}) => `${i.name}: ${(STATUS_LABELS[i.status] || i.status).toLowerCase()}`);
     // The governor holding the next run, or letting it start: a batch that
     // ends drops its hold, which is no news.
     const running = (next.sessions || []).some((s) => s.state === 'running');
@@ -1142,8 +1151,10 @@ export function describeChanges(prev, next) {
  *   Asks for the hidden values interrupted runs need; null when dismissed.
  * @param {() => ({actions: object[], customSteps: object[]}|null)} [opts.getFormWorkflow]
  *   The editor's workflow with its passwords, for Resume to reuse them.
- * @param {HTMLInputElement} [opts.notifyToggle] "Notify me when a batch finishes":
+ * @param {HTMLInputElement} [opts.notifyToggle] "Notify me when runs finish":
  *   shown only where the browser can notify; the choice is kept in this browser.
+ * @param {object} [opts.notifier] The page's run notifier (run-notify.js), which
+ *   Run Workflow's switch shares; one is made from the two below when not given.
  * @param {object} [opts.notifications] The browser's Notification, for tests.
  * @param {object} [opts.activity] The activity panel (activity.js): Delete and
  *   Resume show there as they go.
@@ -1167,6 +1178,7 @@ export function createRunQueuePanel({
     notifyToggle = null,
     notifications = (typeof Notification === 'function' ? Notification : null),
     storage = (() => { try { return window.localStorage; } catch { return null; } })(),
+    notifier = null,
     pollMs = 1500,
     // While a batch runs and the tab is not shown: enough to keep its spinner
     // honest without polling at the visible rate.
@@ -1177,6 +1189,7 @@ export function createRunQueuePanel({
 } = {}) {
     if (!listEl) throw new Error('createRunQueuePanel: listEl is required');
     const doc = listEl.ownerDocument;
+    const runNotifier = notifier || createRunNotifier({doc, notifications, storage});
 
     let state = null;
     let lastJson = '';
@@ -1454,6 +1467,7 @@ export function createRunQueuePanel({
                     .map((s) => loadItems(s).catch(() => {})));
                 withPages(next);
                 const changes = describeChanges(state, next);
+                const ended = finishedRuns(state, next);
                 const json = JSON.stringify(next);
                 state = next;
                 unreachable = false;
@@ -1464,11 +1478,14 @@ export function createRunQueuePanel({
                 }
                 if (changes.length) setStatus(changes.join('. ') + '.');
                 const running = hasRunning();
+                const batchEnded = running !== wasRunning && !running;
                 if (running !== wasRunning) {
                     wasRunning = running;
                     if (!running) batchFinished();
                     onRunningChange(running);
                 }
+                // The batch's own notification says the last of them.
+                if (ended.length && !batchEnded) runsFinished(ended);
                 runningSessionId = state.sessions.find((s) => s.state === 'running')?.id || runningSessionId;
                 updateTitle();
             } catch (err) {
@@ -1789,66 +1806,38 @@ export function createRunQueuePanel({
         if (doc.title !== title) doc.title = title;
     }
 
-    function notifyChosen() {
-        try {
-            return storage?.getItem(NOTIFY_STORAGE_KEY) === 'on';
-        } catch {
-            return false;
-        }
-    }
-
     function batchFinished() {
         const session = state.sessions.find((s) => s.id === runningSessionId) || null;
         runningSessionId = null;
         // Seen already if the queue tab is on screen.
         finishedUnseen = !(visible && !doc.hidden);
-        if (!doc.hidden || !notifyChosen() || !notifications || notifications.permission !== 'granted') return;
-        try {
-            const name = session && session.name ? session.name : '';
-            const body = session
-                ? [describeSession(session), describeSummary(session)].filter(Boolean).join('. ')
-                : 'The batch has finished.';
-            // eslint-disable-next-line no-new
-            new notifications('Batch finished', { body: name ? `${name}: ${body}` : body, tag: 'a11y-queue-batch' });
-        } catch {
-            // A browser that refuses after all: the title still says so.
+        if (!runNotifier.wouldNotify()) return;
+        const name = session && session.name ? session.name : '';
+        const body = session
+            ? [describeSession(session), describeSummary(session)].filter(Boolean).join('. ')
+            : 'The batch has finished.';
+        runNotifier.notify('Batch finished', name ? `${name}: ${body}` : body);
+    }
+
+    /** Runs of a batch that is still going finished since the last poll: one notification for them. */
+    function runsFinished(ended) {
+        if (!runNotifier.wouldNotify()) return;
+        const {session} = ended[0];
+        const c = (session && session.counts) || {};
+        const finished = (c.done || 0) + (c.error || 0) + (c.cancelled || 0);
+        const where = [session && session.name, c.total ? `${finished} of ${c.total} finished` : '']
+            .filter(Boolean).join(': ');
+        if (ended.length === 1) {
+            const {item} = ended[0];
+            const word = (STATUS_LABELS[item.status] || item.status).toLowerCase();
+            runNotifier.notify(`“${item.name}” ${word}`, where);
+        } else {
+            const names = ended.map(({item}) => `${item.name} (${(STATUS_LABELS[item.status] || item.status).toLowerCase()})`);
+            runNotifier.notify(`${ended.length} runs finished`, [names.join(', '), where].filter(Boolean).join('. '));
         }
     }
 
-    if (notifyToggle) {
-        const label = notifyToggle.closest('label') || notifyToggle;
-        label.hidden = !notifications;
-        notifyToggle.checked = !!notifications && notifyChosen() && notifications.permission === 'granted';
-        notifyToggle.addEventListener('change', async () => {
-            const store = (on) => {
-                try {
-                    storage?.setItem(NOTIFY_STORAGE_KEY, on ? 'on' : 'off');
-                } catch {
-                }
-            };
-            if (!notifyToggle.checked) {
-                store(false);
-                setStatus('No notification when a batch finishes.');
-                return;
-            }
-            let permission = notifications.permission;
-            if (permission === 'default') {
-                try {
-                    permission = await notifications.requestPermission();
-                } catch {
-                    permission = 'denied';
-                }
-            }
-            if (permission !== 'granted') {
-                notifyToggle.checked = false;
-                store(false);
-                setStatus('The browser does not allow notifications for this page. You can allow them in its site settings.', 'error');
-                return;
-            }
-            store(true);
-            setStatus('You will be notified when a batch finishes while this page is not on screen.', 'ok');
-        });
-    }
+    runNotifier.bindToggle(notifyToggle, setStatus);
 
     /** How many runs are going right now, in the running batch. */
     function runningNow() {

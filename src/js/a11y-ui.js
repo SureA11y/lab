@@ -1,6 +1,7 @@
 import {createActionsBuilder} from './actions-builder.module.js';
 import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {setupRunSettings} from './run-settings.js';
+import {getRunNotifier} from './run-notify.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
 import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
@@ -341,6 +342,8 @@ function storeActiveMode(mode) {
     let cfgIO = null;
     let afterConfigLoaded = () => {};
     const statusRunEl = $('#statusRun');
+    // "Notify me when runs finish" in the run bar: the same choice as the Queue tab's.
+    getRunNotifier().bindToggle($('#run-notify'), (message, kind) => setStatusRun(message, kind === 'error' ? STATUS.ERROR : STATUS.OK));
     const statusReportEl = $('#statusReport');
     const summaryEl = $('#summary');
     const logsPanelEl = $('#log-panel');

@@ -592,6 +592,8 @@
                 <div class="inline-actions">
                     <div id="statusRun" class="status" role="status"></div>
                     <button type="button" id="retry-untrusted-certs" class="secondary-button" hidden>Run again, accepting this certificate</button>
+                    <!-- Shown only where the browser can notify; the same choice as the Queue tab's (run-notify.js). -->
+                    <label class="run-notify" hidden><input type="checkbox" id="run-notify"> Notify me when runs finish</label>
                     <button type="button" id="cancel-button" class="secondary-button">Cancel</button>
                     <button type="button" id="dry-run-button" class="secondary-button" aria-describedby="dry-run-hint">Dry run</button>
                     <span id="dry-run-hint" hidden>Takes every step but the scans, screenshots and evidence, to see that the workflow still fits the site.</span>
@@ -776,8 +778,8 @@
                     <option value="8">8</option>
                 </select>
                 <button type="button" id="queue-cancel-all" class="secondary-button" aria-disabled="true">Cancel all</button>
-                <!-- Shown only where the browser can notify (run-queue-panel.js). -->
-                <label class="queue-notify" hidden><input type="checkbox" id="queue-notify"> Notify me when a batch finishes</label>
+                <!-- Shown only where the browser can notify; the same choice as Run Workflow's (run-notify.js). -->
+                <label class="queue-notify run-notify" hidden><input type="checkbox" id="queue-notify"> Notify me when runs finish</label>
             </div>
 
             <div id="queue-status" class="status" role="status"></div>

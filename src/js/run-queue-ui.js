@@ -10,6 +10,7 @@ import {getActivity} from './activity.js';
 import {validateReportOrThrow} from './report-data.js';
 import {setQueueTabSpinner} from './tab-indicators.js';
 import {STATUS} from './ui-constants.js';
+import {getRunNotifier} from './run-notify.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
@@ -24,6 +25,7 @@ export function createRunQueueUi(app) {
         concurrencySelect: app.$('#queue-concurrency'),
         cancelAllButton: app.$('#queue-cancel-all'),
         notifyToggle: app.$('#queue-notify'),
+        notifier: getRunNotifier(),
         statusEl: app.$('#queue-status'),
         onOpen: openQueuedResult,
         onLoadWorkflow: loadQueuedWorkflow,

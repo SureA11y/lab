@@ -176,6 +176,19 @@ body.is-running #config-section .inline-actions {
 #config-section > .inline-actions.is-stuck {
     box-shadow: 0 -2px 8px rgb(0 0 0 / .12);
 }
+/* "Notify me when runs finish", in the run bar and the Queue tab's controls
+   (run-notify.js): a checkbox beside its words, on the buttons' line. */
+.run-notify {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    cursor: pointer;
+}
+.run-notify[hidden] { display: none; }
+.run-notify input { margin: 0; }
+#config-section > .inline-actions .run-notify { margin-right: var(--space-2); }
+
 /* Where the bar leaves its place; takes no room (run-bar.js). */
 .run-bar-sentinel {
     height: 1px;
