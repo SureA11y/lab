@@ -1,0 +1,87 @@
+const EPIC_LINK = "NS-9508";
+const FIELD_NAME = "Mobile Platform";
+const MOBILE_PLATFORM_VALUE = "Android";
+const DRY_RUN = true; // change to false after checking the listed issues
+
+(async () => {
+  try {
+    const fieldsResponse = await fetch("/rest/api/2/field", {
+      credentials: "same-origin"
+    });
+
+    const fields = await fieldsResponse.json();
+    const field = fields.find(f => f.name === FIELD_NAME);
+
+    if (!field) {
+      console.error(`Field not found: ${FIELD_NAME}`);
+      return;
+    }
+
+    const fieldId = field.id;
+    console.log(`Found field: ${FIELD_NAME} = ${fieldId}`);
+
+    const jql =
+      `creator = currentUser() ` +
+      `AND "Epic Link" = ${EPIC_LINK}`;
+
+    console.log(`Searching issues with JQL: ${jql}`);
+
+    const searchResponse = await fetch(
+      `/rest/api/2/search?jql=${encodeURIComponent(jql)}&maxResults=1000&fields=key,summary,${fieldId}`,
+      { credentials: "same-origin" }
+    );
+
+    const searchResult = await searchResponse.json();
+
+    if (!searchResponse.ok) {
+      console.error("Search failed", searchResponse.status, searchResult);
+      return;
+    }
+
+    const issues = searchResult.issues || [];
+
+    console.log(`Found ${issues.length} issues`);
+
+    for (const issue of issues) {
+      const issueKey = issue.key;
+      const currentValue = issue.fields[fieldId];
+
+      console.log(`${issueKey}: current ${FIELD_NAME}:`, currentValue);
+
+      if (DRY_RUN) {
+        console.log(`DRY RUN, would update ${issueKey} to ${MOBILE_PLATFORM_VALUE}`);
+        continue;
+      }
+
+      const updateResponse = await fetch(
+        `/rest/api/2/issue/${issueKey}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            fields: {
+              [fieldId]: [MOBILE_PLATFORM_VALUE]
+            }
+          })
+        }
+      );
+
+      if (updateResponse.ok) {
+        console.log(`✅ Updated ${issueKey}`);
+      } else {
+        console.error(
+          `❌ Failed to update ${issueKey}`,
+          updateResponse.status,
+          await updateResponse.text()
+        );
+      }
+    }
+
+    console.log("Finished.");
+  } catch (err) {
+    console.error("Unexpected error", err);
+  }
+})();

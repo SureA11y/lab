@@ -1,0 +1,165 @@
+const IMAGE_WIDTH = 360;
+
+const button = document.createElement("button");
+button.textContent = "Upload A11Y Attachments";
+button.style.position = "fixed";
+button.style.top = "20px";
+button.style.right = "20px";
+button.style.zIndex = "999999";
+button.style.padding = "12px";
+button.style.background = "white";
+button.style.border = "2px solid black";
+button.style.cursor = "pointer";
+
+document.body.appendChild(button);
+
+button.onclick = () => {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.multiple = true;
+
+  input.onchange = async () => {
+    for (const file of input.files) {
+      const filename = file.name;
+
+      const searchText = filename.startsWith("a11y_")
+        ? filename
+        : `a11y_${filename}`;
+
+      const jql =
+        `reporter = currentUser() ` +
+        `AND "Epic Link" = NS-9508 ` +
+        `AND text ~ "${searchText}"`;
+
+      console.log(`File: ${filename}`);
+      console.log(`Searching Jira text for: ${searchText}`);
+
+      try {
+        const searchResponse = await fetch(
+          `/rest/api/2/search?jql=${encodeURIComponent(jql)}`,
+          { credentials: "same-origin" }
+        );
+
+        const searchResult = await searchResponse.json();
+
+        if (!searchResponse.ok) {
+          console.error(`Search failed for ${filename}`, searchResponse.status, searchResult);
+          continue;
+        }
+
+        if (!searchResult.issues || searchResult.issues.length === 0) {
+          console.error(`No issue found for ${filename}`);
+          continue;
+        }
+
+        if (searchResult.issues.length > 1) {
+          console.error(
+            `Multiple issues found for ${filename}. Skipping.`,
+            searchResult.issues.map(i => i.key)
+          );
+          continue;
+        }
+
+        const issueKey = searchResult.issues[0].key;
+        console.log(`Found issue ${issueKey}`);
+
+        const data = new FormData();
+        data.append("file", file);
+
+        const uploadResponse = await fetch(
+          `/rest/api/2/issue/${issueKey}/attachments`,
+          {
+            method: "POST",
+            headers: {
+              "X-Atlassian-Token": "no-check"
+            },
+            body: data,
+            credentials: "same-origin"
+          }
+        );
+
+        if (!uploadResponse.ok) {
+          console.error(
+            `❌ Upload failed for ${filename}`,
+            issueKey,
+            uploadResponse.status,
+            await uploadResponse.text()
+          );
+          continue;
+        }
+
+        console.log(`✅ Uploaded ${filename} to ${issueKey}`);
+
+        const issueResponse = await fetch(
+          `/rest/api/2/issue/${issueKey}?fields=description`,
+          { credentials: "same-origin" }
+        );
+
+        const issueData = await issueResponse.json();
+
+        if (!issueResponse.ok) {
+          console.error(
+            `❌ Could not read description for ${issueKey}`,
+            issueResponse.status,
+            issueData
+          );
+          continue;
+        }
+
+        const currentDescription = issueData.fields.description || "";
+        const imageMarkup = `!${filename}|width=${IMAGE_WIDTH}!`;
+
+        if (currentDescription.includes(`!${filename}`)) {
+          console.log(`Image markup already present in ${issueKey}`);
+          continue;
+        }
+		
+		let cleanedDescription = currentDescription;
+
+        const escapedSearchText =
+          searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        cleanedDescription = cleanedDescription.replace(
+          new RegExp(`.*${escapedSearchText}.*\\n?`, "gi"),
+          ""
+        );
+
+        cleanedDescription = cleanedDescription.replace(/\n{3,}/g, "\n\n");
+
+        const updatedDescription = cleanedDescription + `\n\n${imageMarkup}`;
+
+        const updateResponse = await fetch(
+          `/rest/api/2/issue/${issueKey}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              fields: {
+                description: updatedDescription
+              }
+            })
+          }
+        );
+
+        if (updateResponse.ok) {
+          console.log(`🖼️ Added image markup to ${issueKey}`);
+        } else {
+          console.error(
+            `❌ Failed to update description for ${issueKey}`,
+            updateResponse.status,
+            await updateResponse.text()
+          );
+        }
+      } catch (err) {
+        console.error(`❌ Error processing ${filename}`, err);
+      }
+    }
+
+    console.log("Finished.");
+  };
+
+  input.click();
+};
