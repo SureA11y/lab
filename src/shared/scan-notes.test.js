@@ -23,3 +23,30 @@ test('a page its server answered with an error is noted, with the status; anothe
     assert.equal(httpErrorNotice({ url: 'https://x.test/a', status: 200 }, 'https://x.test/a'), null);
     assert.equal(httpErrorNotice(null, 'https://x.test/a'), null);
 });
+
+test('a public site opened over http is noted once per origin, from the address alone', () => {
+    const { plainHttpNotice } = require('./scan-notes.js');
+    const noted = new Set();
+    const note = plainHttpNotice('http://wdyc.ch/about', noted);
+    assert.equal(note.code, 'opened-over-http');
+    assert.deepEqual(note.params, { origin: 'http://wdyc.ch' });
+    assert.match(note.message, /^Opened over http: http:\/\/wdyc\.ch did not redirect to https/);
+    assert.match(note.message, /Earlier runs may have scanned its https version/);
+    assert.match(note.message, /Plain http addresses to Try https first/);
+    // The same origin again, another page of it: no second note.
+    assert.equal(plainHttpNotice('http://wdyc.ch/contact', noted), null);
+    // Another origin (a subdomain, another port) is its own.
+    assert.ok(plainHttpNotice('http://www.wdyc.ch/', noted));
+    assert.ok(plainHttpNotice('http://wdyc.ch:8080/', noted));
+    assert.deepEqual([...noted], ['http://wdyc.ch', 'http://www.wdyc.ch', 'http://wdyc.ch:8080']);
+});
+
+test('an https page, a local one or something that is not an address is not noted', () => {
+    const { plainHttpNotice, isPublicHost } = require('./scan-notes.js');
+    for (const url of ['https://wdyc.ch/', 'http://localhost:3000/', 'http://127.0.0.1/', 'http://[::1]/',
+        'http://intranet/', 'http://shop.test/', 'http://site.example/', 'http://printer.local/', 'about:blank', '', null]) {
+        assert.equal(plainHttpNotice(url, new Set()), null, String(url));
+    }
+    assert.equal(isPublicHost('wdyc.ch'), true);
+    assert.equal(isPublicHost('dev.localhost'), false);
+});

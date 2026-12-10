@@ -192,6 +192,44 @@
         };
     }
 
+    /**
+     * Whether Chrome would ever move this host to https on its own: never a
+     * local or private name (localhost, an IP address, a name with no dot, a
+     * reserved test name), so a page there scanned over http is no change.
+     */
+    function isPublicHost(hostname) {
+        const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+        if (!host || !host.includes('.')) return false;
+        if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':')) return false;
+        return !/(^|\.)(localhost|test|example|invalid|local|internal|home\.arpa)$/.test(host);
+    }
+
+    /**
+     * A page opened over http on a public site, the first time in a run that
+     * the site's origin was (`noted`, a Set the caller keeps for the run): the
+     * site did not send it to https. Chrome used to move such an address to
+     * https itself, now turned off (a11y-runner.js BROWSER_ARGS), so an
+     * earlier run may have scanned the https version. Read from the address
+     * the page ended at: no request is sent to find out about https. null for
+     * an https page, a local one, or an origin already noted.
+     */
+    function plainHttpNotice(pageUrl, noted) {
+        let u;
+        try { u = new URL(String(pageUrl || '')); } catch { return null; }
+        if (u.protocol !== 'http:' || !isPublicHost(u.hostname)) return null;
+        if (noted && noted.has(u.origin)) return null;
+        if (noted) noted.add(u.origin);
+        return {
+            engineId: null,
+            code: 'opened-over-http',
+            params: { origin: u.origin },
+            message: `Opened over http: ${u.origin} did not redirect to https, so its pages were scanned over http. `
+                + 'Earlier runs may have scanned its https version, as the browser used to move http addresses to https itself. '
+                + 'To scan the https version, start at an https:// address; to have the browser try https first again, '
+                + 'set Plain http addresses to Try https first in the run settings.'
+        };
+    }
+
     // ---- margins ----
 
     /**
@@ -223,6 +261,8 @@
         largePageNotice,
         httpErrorNotice,
         languageNotice,
+        isPublicHost,
+        plainHttpNotice,
         collectMargins,
     };
 }));

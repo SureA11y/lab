@@ -70,6 +70,7 @@ describe('parseCliArgs', () => {
             '--ignore-path-prefix', '/v2, /v1',
             '--debug-native',
             '--accept-untrusted-certs',
+            '--https-first',
             '--fail-on-lean',
             '--fail-on-failures',
             '--check',
@@ -97,6 +98,7 @@ describe('parseCliArgs', () => {
             dryRun: false,
             noBatch: false,
             acceptUntrustedCerts: true,
+            httpsFirst: true,
             help: false,
         });
     });

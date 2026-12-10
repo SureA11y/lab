@@ -15,6 +15,7 @@ const {
     stopLoading,
     waitForRenderSettle,
     gotoPage,
+    explainNavigationError,
     FRAME_GRACE_MS
 } = require('./nav');
 
@@ -562,6 +563,51 @@ describe('gotoPage', () => {
         await assert.rejects(() => gotoPage(failing, 'https://example.com/', { waitUntil: 'domcontentloaded' }), /ERR_CONNECTION_REFUSED/);
         const fine = makePage(async () => 'response');
         assert.equal(await gotoPage(fine, 'https://example.com/', { waitUntil: 'load' }), 'response');
+    });
+
+    // A page whose main-frame navigation request to `failedUrl` fails with
+    // `code`, as Chrome reports it, and whose goto then rejects.
+    function blockedPage(failedUrl, code) {
+        const mainFrame = {};
+        const page = makePage(async (p, url) => {
+            p.emit('requestfailed', { isNavigationRequest: () => true, frame: () => mainFrame, url: () => failedUrl });
+            throw new Error(`${code} at ${url}`);
+        });
+        page.mainFrame = () => mainFrame;
+        return page;
+    }
+
+    test('an http address Chrome blocked on its way to https says HTTPS-First blocked it', async () => {
+        const page = blockedPage('https://wdyc.ch/', 'net::ERR_BLOCKED_BY_CLIENT');
+        const err = await gotoPage(page, 'http://wdyc.ch/', { waitUntil: 'load' }).then(() => null, (e) => e);
+        assert.match(err.message, /^net::ERR_BLOCKED_BY_CLIENT at http:\/\/wdyc\.ch\//);
+        assert.match(err.message, /Chrome tried https:\/\/wdyc\.ch\/, the https form of the address, before http:\/\/wdyc\.ch\/ \(HTTPS-First mode\)/);
+        assert.match(err.message, /policy on this machine/);
+        assert.equal(err.cause.message, 'net::ERR_BLOCKED_BY_CLIENT at http://wdyc.ch/');
+        assert.equal(page.listenerCount('requestfailed'), 0);
+    });
+
+    test('any other address the browser blocked is named, with an extension or a policy as the cause', async () => {
+        const page = blockedPage('https://ads.example/x', 'net::ERR_BLOCKED_BY_CLIENT');
+        const err = await gotoPage(page, 'https://site.example/', { waitUntil: 'load' }).then(() => null, (e) => e);
+        assert.match(err.message, /The browser itself blocked https:\/\/ads\.example\/x/);
+        assert.match(err.message, /does not intercept or block/);
+        assert.match(err.message, /extension or a policy on this machine/);
+    });
+
+    test('a subframe\'s failed request is not the one named, and other failures pass through as they were', async () => {
+        const mainFrame = {};
+        const page = makePage(async (p, url) => {
+            p.emit('requestfailed', { isNavigationRequest: () => true, frame: () => ({}), url: () => 'https://frame.example/' });
+            throw new Error(`net::ERR_BLOCKED_BY_CLIENT at ${url}`);
+        });
+        page.mainFrame = () => mainFrame;
+        const err = await gotoPage(page, 'https://site.example/', { waitUntil: 'load' }).then(() => null, (e) => e);
+        assert.match(err.message, /blocked https:\/\/site\.example\//);
+        assert.doesNotMatch(err.message, /frame\.example/);
+
+        const other = new Error('net::ERR_NAME_NOT_RESOLVED at https://x.example/');
+        assert.equal(explainNavigationError(other, 'https://x.example/', null), other);
     });
 
     test('network-idle waits are left to goto alone', async () => {

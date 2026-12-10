@@ -310,6 +310,18 @@
                                     <div class="field-row">
                                         <p class="hint" id="run-untrusted-certs-hint">Some sites have a certificate the browser does not trust, such as a test server, or any site on a network that checks its traffic. Refuse untrusted stops the run at such a site and says why. Accept untrusted goes on, but the browser can no longer tell the real site from a fake one: only sign in there on a network you trust.</p>
                                     </div>
+                                    <div class="field-row field-inline field-inline-top">
+                                        <div class="field-narrow">
+                                            <label for="run-https-first">Plain http addresses</label>
+                                            <select id="run-https-first" name="httpsFirst" aria-describedby="run-https-first-hint">
+                                                <option value="off">Open as given</option>
+                                                <option value="on">Try https first</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="field-row">
+                                        <p class="hint" id="run-https-first-hint">Open as given opens an http:// address over http, and goes to https when the site sends it there; a site that stays on http gets a note in the log and the report. Try https first does what Chrome does on its own: it asks for the https version first, and when that is slow to answer, Chrome may show its "connection is not secure" warning in place of the page and the run fails (net::ERR_BLOCKED_BY_CLIENT).</p>
+                                    </div>
                                 </fieldset>
                             </div>
                             <div class="src-dialog-footer run-settings-footer">

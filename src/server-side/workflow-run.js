@@ -190,6 +190,7 @@ async function executeWorkflowRun(spec, hooks = {}) {
         highContrast,
         language,
         acceptUntrustedCerts,
+        httpsFirst,
         scenarioName,
         vars
     } = spec || {};
@@ -274,6 +275,7 @@ async function executeWorkflowRun(spec, hooks = {}) {
             highContrast,
             language,
             acceptUntrustedCerts: acceptsUntrusted,
+            httpsFirst: httpsFirst === true || httpsFirst === 'on',
             vars,
             progress,
             debugNative,

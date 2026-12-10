@@ -74,6 +74,9 @@ Options:
                      inspects HTTPS), as the spec's acceptUntrustedCerts does.
                      The browser cannot then tell a site from one pretending
                      to be it: sign in only where you trust the network.
+  --https-first      Have the browser try http:// addresses over https first,
+                     as Chrome does on its own and as the spec's httpsFirst
+                     does. Left out, an http address is opened as given.
   --format <list>    Also write surea11y's results as sarif, junit and/or
                      earl (comma-separated), into <out>/exports. Can be
                      repeated. Scans run without surea11y are left out.
@@ -247,7 +250,11 @@ function printComparison(comparison, baselinePayload, baselineLabel) {
  */
 // What the command line sets on every run, a batch's rows too.
 function withCliSettings(spec, options) {
-    return options.acceptUntrustedCerts ? { ...spec, acceptUntrustedCerts: true } : spec;
+    return {
+        ...spec,
+        ...(options.acceptUntrustedCerts ? { acceptUntrustedCerts: true } : null),
+        ...(options.httpsFirst ? { httpsFirst: true } : null),
+    };
 }
 
 async function runDry(spec, options) {

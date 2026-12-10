@@ -75,8 +75,9 @@ const FRAME_GRACE_MS = 3000;
  * navigation until it timed out (60 s, and the run failed). Once the page
  * fires its own `domcontentloaded` (or `load`, for waitUntil 'load'), frames
  * get FRAME_GRACE_MS more, then the step goes on. The network-idle waits are
- * left to goto. Rejects as goto does: a page that cannot be opened, or a
- * timeout before the page's own document loaded.
+ * left to goto. Rejects as goto does, Chrome's code explained where it says
+ * little: a page that cannot be opened, or a timeout before the page's own
+ * document loaded.
  */
 // A site whose certificate the browser does not trust fails with Chrome's code
 // alone (net::ERR_CERT_AUTHORITY_INVALID): say what it means, and how to open
@@ -91,9 +92,63 @@ function explainCertificateError(err) {
     return out;
 }
 
+function sameAddressOverHttps(asked, blocked) {
+    try {
+        const a = new URL(asked);
+        const b = new URL(blocked);
+        return a.protocol === 'http:' && b.protocol === 'https:' && a.hostname === b.hostname
+            && a.pathname === b.pathname && a.search === b.search;
+    } catch {
+        return false;
+    }
+}
+
+// net::ERR_BLOCKED_BY_CLIENT is the browser refusing an address itself: the
+// site never answered. The lab intercepts none of a run page's requests, so
+// say which address was refused and what in the browser refuses one. The case
+// seen: an http address Chrome tried over https first (HTTPS-First), the https
+// one did not answer in time, and Chrome showed its "connection is not secure"
+// warning page in place of the page. The lab's browser turns that off
+// (BROWSER_ARGS in a11y-runner.js) unless the run asks for it (httpsFirst),
+// which leaves that setting, a machine policy turning it back on, an
+// extension or a URL block list.
+function explainBlockedError(err, url, blockedUrl) {
+    const msg = String(err && (err.message || err) || '');
+    if (!/net::ERR_BLOCKED_BY_CLIENT/.test(msg)) return err;
+    const blocked = blockedUrl || url;
+    const why = sameAddressOverHttps(url, blocked)
+        ? `Chrome tried ${blocked}, the https form of the address, before ${url} (HTTPS-First mode), and when it `
+            + 'did not answer in time showed its "connection is not secure" warning in place of the page. The lab '
+            + 'turns HTTPS-First off unless the run settings set Plain http addresses to Try https first (httpsFirst); '
+            + 'with that off, a policy on this machine (HttpsOnlyMode, HttpsUpgradesEnabled) may be turning it back on. '
+            + 'Starting the workflow at the https address avoids it.'
+        : `The browser itself blocked ${blocked}, before the site answered. The lab does not intercept or block a page's `
+            + 'requests, so a browser extension or a policy on this machine (a URL block list) blocked it.';
+    const out = new Error(`${msg}. ${why}`);
+    out.cause = err;
+    return out;
+}
+
+/** Chrome's navigation error, explained where its code alone says little. */
+function explainNavigationError(err, url, blockedUrl) {
+    return explainBlockedError(explainCertificateError(err), url, blockedUrl);
+}
+
 async function gotoPage(page, url, { waitUntil = 'load', timeout } = {}) {
+    // The main frame's last navigation request that failed: after a redirect,
+    // or Chrome's own move to https, not the address asked for.
+    let failedUrl = null;
+    const onFailed = (req) => {
+        try {
+            if (req.isNavigationRequest() && req.frame() === page.mainFrame()) failedUrl = req.url();
+        } catch {}
+    };
+    const watching = typeof page.on === 'function' && typeof page.off === 'function';
+    if (watching) page.on('requestfailed', onFailed);
     const event = waitUntil === 'domcontentloaded' || waitUntil === 'load' ? waitUntil : null;
-    const navigation = page.goto(url, { waitUntil, timeout }).catch((err) => { throw explainCertificateError(err); });
+    const navigation = page.goto(url, { waitUntil, timeout })
+        .catch((err) => { throw explainNavigationError(err, url, failedUrl); })
+        .finally(() => { if (watching) page.off('requestfailed', onFailed); });
     if (!event || typeof page.once !== 'function') return navigation;
     // Settles later, or never; its outcome is the race's, or nobody's.
     navigation.catch(() => {});
@@ -305,6 +360,7 @@ module.exports = {
     normalizeWaitUntil,
     waitForRenderSettle,
     gotoPage,
+    explainNavigationError,
     FRAME_GRACE_MS,
     isContextDestroyedError,
     withNavResilience,

@@ -1,6 +1,7 @@
 import {createActionsBuilder} from './actions-builder.module.js';
 import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {setupRunSettings} from './run-settings.js';
+import {attachHttpsHint} from './https-hint.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
 import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
@@ -291,6 +292,7 @@ function storeActiveMode(mode) {
         get setConfigExpanded() { return setConfigExpanded; },
         get setRunPayload() { return setRunPayload; },
         get untrustedCertsSelect() { return untrustedCertsSelect; },
+        get httpsFirstSelect() { return httpsFirstSelect; },
         get expectedScansInput() { return expectedScansInput; },
         get validateRunInputs() { return validateRunInputs; },
         get viewportSelect() { return viewportSelect; },
@@ -312,12 +314,15 @@ function storeActiveMode(mode) {
     const form = $('#scan-form');
     const urlInput = $('#url-input');
     const urlInputHint = $('#url-error-hint');
+    // An http:// start address: a hint offering https://, which never stops a run.
+    const urlHttpsHint = urlInput ? attachHttpsHint(urlInput, {anchor: urlInputHint || urlInput}) : null;
     const rulesCatalog = setupRulesCatalogDialog({STATUS});
     const viewportSelect = $('#viewport-preset');
     // How the page is shown as the run starts, beside the viewport.
     const colorSchemeSelect = $('#run-color-scheme');
     const highContrastSelect = $('#run-high-contrast');
     const untrustedCertsSelect = $('#run-untrusted-certs');
+    const httpsFirstSelect = $('#run-https-first');
     // How many scans the run is expected to do, in the Workflow header.
     const expectedScansInput = $('#run-expected-scans');
     // The run settings' dialog, and a chip beside the URL for each one changed.
@@ -3161,6 +3166,7 @@ function storeActiveMode(mode) {
                 'run-color-scheme': '',
                 'run-high-contrast': 'off',
                 'run-untrusted-certs': 'off',
+                'run-https-first': 'off',
                 'run-expected-scans': '',
                 'run-language': '',
                 'run-language-other': '',
@@ -3169,6 +3175,7 @@ function storeActiveMode(mode) {
                 runWorkflowUi.syncRunLanguageOther();
                 runSettings.sync();
                 expectedScansField?.refresh();
+                urlHttpsHint?.refresh();
             },
             getLanguages: runWorkflowUi.runLanguageTags,
             getCustomSteps: customStepsUi.getCustomStepsForConfigState,

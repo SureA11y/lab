@@ -132,6 +132,7 @@ describe('buildRunSpec', () => {
             highContrast: false,
             language: null,
             acceptUntrustedCerts: false,
+            httpsFirst: false,
             scenarioName: 'Checkout',
         });
     });
@@ -153,6 +154,7 @@ describe('normalizeRunSpec', () => {
             highContrast: false,
             language: null,
             acceptUntrustedCerts: false,
+            httpsFirst: false,
             scenarioName: null,
         });
     });
@@ -165,6 +167,16 @@ describe('normalizeRunSpec', () => {
         const { ok, errors } = normalize(specWith({ acceptUntrustedCerts: 'yes' }));
         assert.equal(ok, false);
         assert.deepEqual(errors, ['acceptUntrustedCerts "yes" is not a setting: use true or false']);
+    });
+
+    test('tries https first only when the spec says so, refusing what is not a setting', () => {
+        assert.equal(normalize(specWith()).spec.httpsFirst, false);
+        assert.equal(normalize(specWith({ httpsFirst: true })).spec.httpsFirst, true);
+        assert.equal(normalize(specWith({ httpsFirst: 'on' })).spec.httpsFirst, true);
+        assert.equal(normalize(specWith({ httpsFirst: 'off' })).spec.httpsFirst, false);
+        const { ok, errors } = normalize(specWith({ httpsFirst: 'always' }));
+        assert.equal(ok, false);
+        assert.deepEqual(errors, ['httpsFirst "always" is not a setting: use true or false']);
     });
 
     test('reads how the page is shown as the run starts, refusing what is not a setting', () => {
@@ -572,6 +584,17 @@ describe('uiConfigFromRunSpec', () => {
         assert.equal(config.state['run-language'], '');
         const after = normalize(config).spec;
         assert.deepEqual([after.colorScheme, after.highContrast, after.language], [null, false, null]);
+    });
+
+    test('trying https first opens in the form, reads back and is written only when on', () => {
+        const on = uiConfigFromRunSpec(specWith({ httpsFirst: true }), { viewportPresets: VIEWPORT_PRESETS }).config;
+        assert.equal(on.state['run-https-first'], 'on');
+        assert.equal(normalize(on).spec.httpsFirst, true);
+        const off = uiConfigFromRunSpec(specWith(), { viewportPresets: VIEWPORT_PRESETS }).config;
+        assert.equal(off.state['run-https-first'], 'off');
+        assert.equal(normalize(off).spec.httpsFirst, false);
+        assert.equal(buildRunSpec({ url: 'https://x.test', actions: [{ type: 'a11yScan' }], httpsFirst: 'on' }).httpsFirst, true);
+        assert.equal('httpsFirst' in buildRunSpec({ url: 'https://x.test', actions: [{ type: 'a11yScan' }], httpsFirst: 'off' }), false);
     });
 
     test('accepting untrusted certificates opens in the form and reads back, off when the spec says nothing', () => {

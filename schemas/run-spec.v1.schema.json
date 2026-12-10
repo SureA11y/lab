@@ -113,6 +113,15 @@
       ],
       "description": "Open sites whose certificate the browser does not trust: a staging server's self-signed one, or any site through a network that inspects HTTPS. Left out, off, and such a site fails the run saying why. The browser cannot then tell a site from one pretending to be it, so a run that signs in should not use it on a network you do not trust. A run that uses it says so in its log and in runDiagnostics.untrustedCertsAccepted."
     },
+    "httpsFirst": {
+      "enum": [
+        true,
+        false,
+        "on",
+        "off"
+      ],
+      "description": "Have the browser try an http:// address over https first, as Chrome does on its own (HTTPS-First). Left out, off: the run opens the address it was given and goes to https when the site sends it there, and a public site that stays on http gets a note in the log and the report. On, a site whose https version is slow to answer can fail the run with net::ERR_BLOCKED_BY_CLIENT, as Chrome shows its \"connection is not secure\" warning in place of the page."
+    },
     "expectedScans": {
       "type": "integer",
       "minimum": 1,

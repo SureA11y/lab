@@ -33,6 +33,12 @@ const SETTINGS = [
         isDefault: ({ value }) => value !== 'on',
         warn: true,
     },
+    {
+        id: 'run-https-first',
+        name: 'Plain http addresses',
+        say: optionText,
+        isDefault: ({ value }) => value !== 'on',
+    },
 ];
 
 /**

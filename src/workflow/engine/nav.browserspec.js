@@ -134,3 +134,68 @@ describe('forEachElement in Chrome', () => {
         assert.ok(ms < 9000, `took ${ms}ms`);
     });
 });
+
+// Chrome tried https://wdyc.ch/ for http://wdyc.ch/ (HTTPS-First) and, when
+// the https one was slow to answer, showed its "connection is not secure"
+// page: the run failed with net::ERR_BLOCKED_BY_CLIENT. Here a public-looking
+// name points at a local http server, and its https port at a socket that
+// accepts and never answers, so the https try always times out.
+describe('an http address whose https form does not answer', () => {
+    const net = require('net');
+    const { gotoPage } = require('./nav');
+    const { BROWSER_ARGS, launchArgs } = require('../../server-side/a11y-runner');
+
+    const HOST = 'lab-https-first-check.ch';
+    let web;
+    let silent;
+    const held = [];
+    let rules;
+
+    before(async () => {
+        web = http.createServer((req, res) => {
+            res.setHeader('content-type', 'text/html');
+            res.end('<!doctype html><title>plain http</title>loaded');
+        });
+        silent = net.createServer((socket) => { held.push(socket); });
+        await new Promise((resolve) => web.listen(0, '127.0.0.1', resolve));
+        await new Promise((resolve) => silent.listen(0, '127.0.0.1', resolve));
+        rules = `--host-resolver-rules=MAP ${HOST}:80 127.0.0.1:${web.address().port}, `
+            + `MAP ${HOST}:443 127.0.0.1:${silent.address().port}`;
+    });
+
+    after(async () => {
+        for (const s of held) s.destroy();
+        await new Promise((resolve) => silent.close(resolve));
+        await new Promise((resolve) => web.close(resolve));
+    });
+
+    async function open(args) {
+        const b = await puppeteer.launch({ headless: 'new', args: [...args, rules] });
+        try {
+            const p = await b.newPage();
+            const t0 = Date.now();
+            const outcome = await gotoPage(p, `http://${HOST}/`, { waitUntil: 'load', timeout: 20000 })
+                .then(() => ({ ok: true }), (err) => ({ err }));
+            return { ...outcome, ms: Date.now() - t0, title: outcome.ok ? await p.title() : null };
+        } finally {
+            await b.close();
+        }
+    }
+
+    test('the lab\'s browser opens the http address it was given, without trying https first', async () => {
+        const got = await open(BROWSER_ARGS);
+        assert.equal(got.err, undefined, got.err && got.err.message);
+        assert.equal(got.title, 'plain http');
+        assert.ok(got.ms < 2500, `took ${got.ms}ms: an https try was waited out`);
+    });
+
+    // The run setting httpsFirst: Chrome's own behaviour, back.
+    test('a run that leaves HTTPS-First on (httpsFirst) fails there, and the error says what blocked the page', async () => {
+        const got = await open(launchArgs({ httpsFirst: true }));
+        assert.ok(got.err, 'Chrome showed its warning page');
+        assert.match(got.err.message, /net::ERR_BLOCKED_BY_CLIENT/);
+        assert.match(got.err.message, new RegExp(`Chrome tried https://${HOST.replace(/\./g, '\\.')}/, the https form of the address`));
+        assert.match(got.err.message, /HTTPS-First/);
+        assert.match(got.err.message, /Plain http addresses to Try https first \(httpsFirst\)/);
+    });
+});

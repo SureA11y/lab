@@ -31,7 +31,7 @@
 
     const KNOWN_SPEC_KEYS = new Set([
         '$schema', 'specVersion', 'version', 'type', 'url', 'scenarioName', 'actions', 'customSteps',
-        'viewport', 'colorScheme', 'highContrast', 'language', 'acceptUntrustedCerts',
+        'viewport', 'colorScheme', 'highContrast', 'language', 'acceptUntrustedCerts', 'httpsFirst',
         'metadata', 'groupScans', 'vars', 'expectedScans'
     ]);
 
@@ -65,6 +65,7 @@
         colorScheme: ['run-color-scheme'],
         highContrast: ['run-high-contrast'],
         acceptUntrustedCerts: ['run-untrusted-certs'],
+        httpsFirst: ['run-https-first'],
         expectedScans: ['run-expected-scans'],
     };
 
@@ -141,6 +142,7 @@
         const language = trimmedString(input.language);
         if (language && language !== 'default') spec.language = language;
         if (isOn(input.acceptUntrustedCerts)) spec.acceptUntrustedCerts = true;
+        if (isOn(input.httpsFirst)) spec.httpsFirst = true;
 
         if (isPlainObject(input.vars) && Object.keys(input.vars).length) spec.vars = { ...input.vars };
 
@@ -180,6 +182,10 @@
             if (isOn(spec.acceptUntrustedCerts)) spec.acceptUntrustedCerts = true;
             else delete spec.acceptUntrustedCerts;
         }
+        if (spec.httpsFirst !== undefined) {
+            if (isOn(spec.httpsFirst)) spec.httpsFirst = true;
+            else delete spec.httpsFirst;
+        }
 
         if (spec.url === undefined && raw && raw.url) spec.url = raw.url;
 
@@ -208,6 +214,7 @@
             [first('colorScheme')]: '',
             [first('highContrast')]: 'off',
             [first('acceptUntrustedCerts')]: 'off',
+            [first('httpsFirst')]: 'off',
             [LANGUAGE_STATE_KEY]: '',
             [LANGUAGE_OTHER_STATE_KEY]: '',
             [first('customSteps')]: '',
@@ -245,6 +252,7 @@
         if (colorScheme === 'light' || colorScheme === 'dark') state[first('colorScheme')] = colorScheme;
         if (spec.highContrast === true || trimmedString(spec.highContrast) === 'on') state[first('highContrast')] = 'on';
         if (isOn(spec.acceptUntrustedCerts)) state[first('acceptUntrustedCerts')] = 'on';
+        if (isOn(spec.httpsFirst)) state[first('httpsFirst')] = 'on';
         const expectedScans = expectedScansOf(spec.expectedScans);
         if (expectedScans) state[first('expectedScans')] = String(expectedScans);
         else if (spec.expectedScans != null && spec.expectedScans !== '') {
@@ -370,6 +378,20 @@
             errors.push(`acceptUntrustedCerts ${JSON.stringify(v)} is not a setting: use true or false`);
         }
         return { acceptUntrustedCerts: false };
+    }
+
+    /**
+     * Whether the browser tries an http address over https first, as Chrome
+     * does by default (HTTPS-First): off unless the spec says so, and the run
+     * opens the address it was given, going to https when the site sends it.
+     */
+    function normalizeHttpsFirst(source, errors) {
+        const v = source.httpsFirst;
+        if (isOn(v)) return { httpsFirst: true };
+        if (!(v == null || v === false || v === '' || v === 'off')) {
+            errors.push(`httpsFirst ${JSON.stringify(v)} is not a setting: use true or false`);
+        }
+        return { httpsFirst: false };
     }
 
     /** The number of scans a run is expected to do: null, or a whole number above zero. */
@@ -517,6 +539,7 @@
             viewport: normalizeViewport(source.viewport, buildViewportFromPreset, errors, warnings),
             ...normalizeRunConditions(source, errors),
             ...normalizeUntrustedCerts(source, errors),
+            ...normalizeHttpsFirst(source, errors),
             scenarioName: trimmedString(source.scenarioName),
         };
 

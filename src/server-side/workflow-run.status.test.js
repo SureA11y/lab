@@ -10,9 +10,10 @@ const assert = require('node:assert/strict');
 
 const runner = require('./a11y-runner');
 let answer = null;
+let lastOptions = null;
 require.cache[require.resolve('./a11y-runner')].exports = {
     ...runner,
-    runA11yWorkflow: async () => answer,
+    runA11yWorkflow: async (url, _unused, options) => { lastOptions = options; return answer; },
 };
 const { executeWorkflowRun } = require('./workflow-run');
 
@@ -54,4 +55,14 @@ test('a spec with no actions, or actions that are not a list, stops the run befo
         assert.equal(payload, null);
         assert.match(error.details, /has no actions/);
     }
+});
+
+test('the spec\'s httpsFirst reaches the runner, off unless it says so', async () => {
+    answer = { ...base };
+    const seen = [];
+    for (const spec of [SPEC, { ...SPEC, httpsFirst: true }, { ...SPEC, httpsFirst: 'on' }]) {
+        await executeWorkflowRun(spec, { stepsChecked: true });
+        seen.push(lastOptions.httpsFirst);
+    }
+    assert.deepEqual(seen, [false, true, true]);
 });

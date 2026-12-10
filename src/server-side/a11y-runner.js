@@ -58,7 +58,7 @@ const path = require('path');
 
 const { REPORTS_ROOT } = require('./report-paths');
 const { checkPageReady, readinessNotice } = require('./page-readiness');
-const { largePageNotice, httpErrorNotice } = require('../shared/scan-notes.js');
+const { largePageNotice, httpErrorNotice, plainHttpNotice } = require('../shared/scan-notes.js');
 const { languageNotice } = require('../shared/scan-notes.js');
 const { pageLanguage, canonicalLanguageTag } = require('../workflow/engine/page-language');
 const { interpolateVarTokensLoose } = require('../workflow/engine/vars');
@@ -67,11 +67,12 @@ const DEFAULT_SCAN_CSS = `{filter: opacity(.8) blur(5px);}`;
 
 /**
  * The shared browsers: the one every run uses, which refuses a certificate it
- * does not trust, and the one a run that accepts untrusted certificates uses
- * (acceptUntrustedCerts), launched the first time one asks. Whether a browser
- * accepts them is set when it launches, for all its pages, so runs that differ
- * on it cannot share one.
- * @type {{strict: import('puppeteer').Browser | null, untrusted: import('puppeteer').Browser | null}}
+ * does not trust and opens http addresses as given, and the others a run
+ * asks for, launched the first time one does: one that accepts untrusted
+ * certificates (acceptUntrustedCerts), one that leaves Chrome's HTTPS-First
+ * on (httpsFirst), or both. Each is set when the browser launches, for all
+ * its pages, so runs that differ on either cannot share one (browserKey).
+ * @type {Record<string, import('puppeteer').Browser | null>}
  */
 const browsers = {strict: null, untrusted: null};
 
@@ -81,9 +82,43 @@ const browsers = {strict: null, untrusted: null};
 // Twelve browsers were found running for four runs, all but one never closed.
 const launching = {strict: null, untrusted: null};
 
+/** The shared browser a run's settings ask for: 'strict', 'untrusted', and '+https-first' after either. */
+function browserKey({acceptUntrustedCerts = false, httpsFirst = false} = {}) {
+    return (acceptUntrustedCerts ? 'untrusted' : 'strict') + (httpsFirst ? '+https-first' : '');
+}
+
+/**
+ * The shared browsers' command-line flags, besides Puppeteer's own.
+ *  - No navigator.webdriver = true or automation banner, which WAFs
+ *    fingerprint on.
+ *  - No sandbox: it is unavailable in most CI and container runtimes, and
+ *    without these flags the launch itself fails there.
+ *  - No HTTPS-First (HttpsFirstBalancedMode) and no move of an http address to
+ *    https before it is asked for (HttpsUpgrades): Chrome tried
+ *    https://wdyc.ch/ for http://wdyc.ch/, and when the https one was slow to
+ *    answer it showed its "connection is not secure" warning page in place of
+ *    the page, and the run failed with net::ERR_BLOCKED_BY_CLIENT. A run opens
+ *    the address it was given, and goes to https when the site sends it there.
+ *    A run that sets httpsFirst leaves both on (launchArgs), as Chrome has
+ *    them. Puppeteer merges this list with its own --disable-features.
+ */
+const BROWSER_ARGS = Object.freeze([
+    '--disable-blink-features=AutomationControlled',
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-features=HttpsUpgrades,HttpsFirstBalancedMode'
+]);
+
+const HTTPS_FIRST_OFF = '--disable-features=HttpsUpgrades,HttpsFirstBalancedMode';
+
+/** The flags a shared browser launches with: BROWSER_ARGS, less the HTTPS-First ones for httpsFirst. */
+function launchArgs({httpsFirst = false} = {}) {
+    return httpsFirst ? BROWSER_ARGS.filter((a) => a !== HTTPS_FIRST_OFF) : [...BROWSER_ARGS];
+}
+
 /** Launches (once) or reuses the shared browser a run asks for. */
-async function getBrowser({acceptUntrustedCerts = false} = {}) {
-    const key = acceptUntrustedCerts ? 'untrusted' : 'strict';
+async function getBrowser({acceptUntrustedCerts = false, httpsFirst = false} = {}) {
+    const key = browserKey({acceptUntrustedCerts, httpsFirst});
     const existing = browsers[key];
     if (existing && existing.connected) return existing;
     if (launching[key]) return launching[key];
@@ -91,15 +126,7 @@ async function getBrowser({acceptUntrustedCerts = false} = {}) {
         const browser = await puppeteer.launch({
             headless: 'new',
             acceptInsecureCerts: !!acceptUntrustedCerts,
-            args: [
-                // Drop the "navigator.webdriver = true" / automation banner that
-                // WAFs fingerprint on.
-                '--disable-blink-features=AutomationControlled',
-                // Sandbox is unavailable in most CI/container runtimes; without
-                // these the launch itself fails there.
-                '--no-sandbox',
-                '--disable-setuid-sandbox'
-            ]
+            args: launchArgs({httpsFirst})
         });
         answerDialogs(browser);
         keepOpenersShown(browser);
@@ -176,6 +203,28 @@ async function closeBrowser() {
         } catch {
         }
     }
+}
+
+/**
+ * A public site's page scanned over http, the first of its origin in the run:
+ * the note goes on the scan (canonical.notices, which the results and the
+ * exported report show) and in the run's log, once. The site did not redirect
+ * to https, and the browser no longer moves it there itself, so an earlier run
+ * may have scanned its https version. Not called for a run with httpsFirst.
+ */
+function notePlainHttp(canonical, pageUrl, workflowCtx, progress) {
+    if (!canonical || !workflowCtx) return null;
+    if (!(workflowCtx.httpOriginsNoted instanceof Set)) workflowCtx.httpOriginsNoted = new Set();
+    const notice = plainHttpNotice(pageUrl, workflowCtx.httpOriginsNoted);
+    if (!notice) return null;
+    canonical.notices = [notice, ...(Array.isArray(canonical.notices) ? canonical.notices : [])];
+    if (typeof progress === 'function') {
+        try {
+            progress({time: new Date().toISOString(), type: 'warn', message: notice.message});
+        } catch {
+        }
+    }
+    return notice;
 }
 
 /** Creates a fresh diagnostics accumulator for a run. */
@@ -719,8 +768,8 @@ function getSuccessCriteria(tags) {
 /**
  * Open a page according to determinism hints.
  */
-async function openContextAndPage(determinism, {acceptUntrustedCerts = false} = {}) {
-    const browserInstance = await getBrowser({acceptUntrustedCerts});
+async function openContextAndPage(determinism, {acceptUntrustedCerts = false, httpsFirst = false} = {}) {
+    const browserInstance = await getBrowser({acceptUntrustedCerts, httpsFirst});
 
     let context = null;
     let usedIsolated = false;
@@ -1117,6 +1166,9 @@ async function runA11yWorkflow(url, tags, options = {}) {
         // Open sites whose certificate the browser does not trust (a staging
         // server's own, or any site through a network that inspects HTTPS).
         acceptUntrustedCerts = false,
+        // Leave Chrome's HTTPS-First on: an http address is tried over https
+        // first, as Chrome does (BROWSER_ARGS turns it off by default).
+        httpsFirst = false,
         vars,
         progress,
         isCancelled,
@@ -1154,7 +1206,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
         };
     }
 
-    const {context: ctx, page, usedIsolated} = await openContextAndPage(determinism, {acceptUntrustedCerts});
+    const {context: ctx, page, usedIsolated} = await openContextAndPage(determinism, {acceptUntrustedCerts, httpsFirst});
 
     const hardCancelWatch = hardCancel
         ? startHardCancelWatch({context: ctx, page, usedIsolated, isCancelled, progress})
@@ -1738,6 +1790,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
                     canonical.diagnostics.pageReadiness = pageReadiness;
                     const httpError = httpErrorNotice(pageRef.__a11yDocumentResponse, currentUrl || safeUrl(pageRef));
                     if (httpError) canonical.notices = [httpError, ...(Array.isArray(canonical.notices) ? canonical.notices : [])];
+                    if (!httpsFirst) notePlainHttp(canonical, currentUrl || safeUrl(pageRef), workflowCtx, progress);
                     const large = largePageNotice(estimatedNodes, threshold, canonical.diagnostics.durationMs);
                     if (large) canonical.notices = [...(Array.isArray(canonical.notices) ? canonical.notices : []), large];
                     const notReady = readinessNotice(pageReadiness);
@@ -2296,6 +2349,10 @@ module.exports = {
     closeBrowser,
     getBrowserPid,
     getBrowser,
+    BROWSER_ARGS,
+    browserKey,
+    launchArgs,
+    notePlainHttp,
     answerDialogs,
     endedByCancel,
     gotoWithFallback,

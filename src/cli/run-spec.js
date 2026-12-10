@@ -43,6 +43,7 @@ function parseCliArgs(argv) {
         dryRun: false,
         noBatch: false,
         acceptUntrustedCerts: false,
+        httpsFirst: false,
         help: false,
     };
     const errors = [];
@@ -65,6 +66,10 @@ function parseCliArgs(argv) {
         }
         if (arg === '--accept-untrusted-certs') {
             options.acceptUntrustedCerts = true;
+            continue;
+        }
+        if (arg === '--https-first') {
+            options.httpsFirst = true;
             continue;
         }
         if (arg === '--fail-on-lean') {

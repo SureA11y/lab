@@ -249,7 +249,11 @@ export function createConfigIO(deps) {
             }
         }
 
-        if (targetUrl) urlInput.value = targetUrl;
+        if (targetUrl) {
+            urlInput.value = targetUrl;
+            // For what reads the field as it changes (the http:// hint); not bubbled, so the form sees no edit.
+            urlInput.dispatchEvent(new Event('change'));
+        }
     }
 
     /**

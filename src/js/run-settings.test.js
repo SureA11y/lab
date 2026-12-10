@@ -18,13 +18,14 @@ const defaults = {
     'run-language': { value: '', text: 'Browser default' },
     'run-language-other': { value: '', text: '' },
     'run-untrusted-certs': { value: 'off', text: 'Refuse untrusted' },
+    'run-https-first': { value: 'off', text: 'Open as given' },
 };
 
 describe('the run settings, as their chips say them', () => {
     test('every one at its default, in the dialog\'s own words, and marked as such', () => {
         const summary = M.runSettingsSummary(defaults);
         assert.deepEqual(summary.map((s) => `${s.name}: ${s.label}`),
-            ['Viewport: Default (1280 × 720)', 'Colors: Browser default', 'High contrast: Off', 'Language: Browser default', 'Certificates: Refuse untrusted']);
+            ['Viewport: Default (1280 × 720)', 'Colors: Browser default', 'High contrast: Off', 'Language: Browser default', 'Certificates: Refuse untrusted', 'Plain http addresses: Open as given']);
         assert.ok(summary.every((s) => !s.changed && !s.warn));
     });
 
@@ -32,13 +33,14 @@ describe('the run settings, as their chips say them', () => {
         const summary = M.runSettingsSummary({
             ...defaults,
             'run-untrusted-certs': { value: 'on', text: 'Accept untrusted' },
+            'run-https-first': { value: 'on', text: 'Try https first' },
             'viewport-preset': { value: 'mobile', text: 'Mobile (375 × 812)' },
             'run-color-scheme': { value: 'dark', text: 'Dark' },
             'run-high-contrast': { value: 'on', text: 'On' },
             'run-language': { value: 'es-ES', text: 'Spanish (Spain)' },
         });
         assert.deepEqual(summary.map((s) => s.label),
-            ['Mobile (375 × 812)', 'Dark', 'On', 'Spanish (Spain)', 'Accept untrusted']);
+            ['Mobile (375 × 812)', 'Dark', 'On', 'Spanish (Spain)', 'Accept untrusted', 'Try https first']);
         assert.ok(summary.every((s) => s.changed));
         assert.deepEqual(summary.filter((s) => s.warn).map((s) => s.id), ['run-untrusted-certs']);
     });
