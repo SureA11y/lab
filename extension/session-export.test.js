@@ -36,8 +36,25 @@ describe('session export: CSV', () => {
 
     test('a header, a byte-order mark, and CRLF lines', () => {
         const csv = toCsv(payload);
-        assert.ok(csv.startsWith('﻿Scan,Page,Checked against,Outcome,Impact,Rule,Title,WCAG,Element,HTML,What is wrong,How to fix\r\n'));
+        assert.ok(csv.startsWith('﻿Scan,Page,Checked against,Outcome,Impact,Why this impact,Rule,Title,WCAG,Element,HTML,What is wrong,How to fix\r\n'));
         assert.equal(csv.trim().split('\r\n').length, 4);
+    });
+
+    test('each element its own impact where its rule grades them, and why; the rule\'s otherwise', () => {
+        const why = 'The word can usually still be read.';
+        const rows = csvRows({ scans: [{ url: 'https://shop.example/', canonical: { findings: [{
+            outcome: 'fail', severity: 'serious', ruleId: 'text-spacing-content-loss', title: 'Text spacing',
+            occurrences: [
+                { target: ['p.cut'], severity: 'moderate', severityBasis: { key: 'wordEnd', why } },
+                { target: ['p.lost'], severity: 'critical', ruleSeverity: 'moderate', severityBasis: { key: 'wordEnd', why } },
+                { target: ['p.other'] }
+            ]
+        }] } }] });
+        assert.deepEqual(rows.map((r) => [r.element, r.severity, r.severityWhy]), [
+            ['p.cut', 'Moderate', why],
+            ['p.lost', 'Critical', ''],
+            ['p.other', 'Serious', '']
+        ]);
     });
 
     test('quotes what needs quoting and keeps a formula as text', () => {
@@ -93,7 +110,7 @@ describe('session export: in the results language', () => {
 
     test('the spreadsheet\'s column names and outcomes in German', () => {
         const csv = toCsv(payload, { i18n: de });
-        assert.ok(csv.startsWith('﻿Scan,Seite,Geprüft nach,Ergebnis,Auswirkung,Regel,Titel,WCAG,Element,HTML,Was falsch ist,So beheben Sie es\r\n'));
+        assert.ok(csv.startsWith('﻿Scan,Seite,Geprüft nach,Ergebnis,Auswirkung,Warum diese Auswirkung,Regel,Titel,WCAG,Element,HTML,Was falsch ist,So beheben Sie es\r\n'));
         assert.match(csv, /,Nicht erfüllt,Schwerwiegend,/);
     });
 

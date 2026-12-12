@@ -565,7 +565,7 @@
         return `${pageUrl}::${hosts}::${target}::${html}::${tier}`;
     }
 
-    const CHECK_FIELDS = ['failureSummary', 'details', 'hint', 'uncertainty', 'lean', 'howToCheck'];
+    const CHECK_FIELDS = ['failureSummary', 'details', 'hint', 'uncertainty', 'lean', 'howToCheck', 'severity', 'ruleSeverity', 'severityBasis'];
 
     function checkEntryOf(occ, checkId) {
         const entry = { checkId };
@@ -748,6 +748,7 @@
         const notes = scanNotes();
         const details = notes ? notes.normalizeOccurrenceDetails(occ && occ.data && occ.data.details) : null;
         const shadowHostSelectors = notes ? notes.shadowHostsOf(occ) : null;
+        const ownSeverity = notes && notes.occurrenceSeverityOf ? notes.occurrenceSeverityOf(occ) : null;
         // The picture the background took of the element (element-
         // screenshots.js), or why there is none, as the lab's engine keeps
         // the binding's: its url a data URL, which the lab shows, merges and
@@ -765,6 +766,7 @@
             ...(lean ? { lean } : {}),
             ...(howToCheck ? { howToCheck } : {}),
             ...(details ? { details } : {}),
+            ...(ownSeverity || {}),
             ...(shadowHostSelectors ? { shadowHostSelectors } : {}),
             ...(elementScreenshot ? { elementScreenshot } : {}),
             // A scan of several profiles: what each makes of this element.
@@ -886,6 +888,7 @@
                     if (!base.checks) base.checks = [checkEntryOf(seen.first, base.atomicCheckId)];
                     base.checks.push(checkEntryOf(occ2, checkId));
                     base.sourceAtomicRules = base.sourceAtomicRules.concat(checkId);
+                    if (scanNotes()) scanNotes().mergeOccurrenceSeverity(base, occ2);
                     // A picture from a later check, where the first had none.
                     if (!(base.elementScreenshot && base.elementScreenshot.url) && occ2.elementScreenshot && occ2.elementScreenshot.url) {
                         base.elementScreenshot = occ2.elementScreenshot;

@@ -408,6 +408,7 @@
   "What this scan could not see ({count, plural, one {# note} other {# notes}})": "Ce que cette analyse n’a pas pu voir ({count, plural, one {# remarque} other {# remarques}})",
   "Where the failures are": "Où sont les échecs",
   "Why it is undecided:": "Pourquoi c’est indécis :",
+  "Why this impact": "Pourquoi cet impact",
   "Widespread": "Répandu",
   "Widespread (≥{share} of scans)": "Répandues (≥{share} des analyses)",
   "Widespread in a report": "Répandues dans un rapport",

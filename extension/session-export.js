@@ -51,13 +51,15 @@
 
     // ---- CSV -------------------------------------------------------------
 
-    const CSV_COLUMNS = ['scan', 'page', 'profile', 'outcome', 'severity', 'rule', 'title', 'wcag', 'element', 'html', 'summary', 'howToFix'];
+    const CSV_COLUMNS = ['scan', 'page', 'profile', 'outcome', 'severity', 'severityWhy', 'rule', 'title', 'wcag', 'element', 'html', 'summary', 'howToFix'];
     // Each column's name in the header row, for the person who opens it.
     const CSV_HEADINGS = {
         scan: msg('Scan'), page: msg('Page'), profile: msg('Checked against'), outcome: msg('Outcome'),
-        severity: msg('Impact'), rule: msg('Rule'), title: msg('Title'), wcag: msg('WCAG'), element: msg('Element'),
+        severity: msg('Impact'), severityWhy: msg('Why this impact'), rule: msg('Rule'), title: msg('Title'), wcag: msg('WCAG'), element: msg('Element'),
         html: msg('HTML'), summary: msg('What is wrong'), howToFix: msg('How to fix')
     };
+
+    const severityLabel = (s) => (SEVERITY_LABEL[String(s || '').toLowerCase()] ? t(SEVERITY_LABEL[String(s).toLowerCase()]) : (s || ''));
 
     // A cell a spreadsheet would read as a formula (=, +, -, @, tab, CR) is
     // kept as text, and quoted when it holds a comma, quote or line break.
@@ -76,7 +78,8 @@
                     scan: scanTitle(scan, i),
                     profile: profileOf(scan),
                     outcome: OUTCOME_LABEL[f.outcome] ? t(OUTCOME_LABEL[f.outcome]) : f.outcome,
-                    severity: SEVERITY_LABEL[String(f.severity || '').toLowerCase()] ? t(SEVERITY_LABEL[String(f.severity).toLowerCase()]) : (f.severity || ''),
+                    severity: severityLabel(f.severity),
+                    severityWhy: '',
                     rule: f.ruleId || f.id || '',
                     title: f.title || f.help || '',
                     wcag: wcagOf(f).join(' ')
@@ -90,7 +93,13 @@
                         element: selectorOf(o),
                         html: String(o.html || '').replace(/\s+/g, ' ').trim(),
                         summary: o.failureSummary || o.summary || '',
-                        howToFix: o.hint || ''
+                        howToFix: o.hint || '',
+                        // The element's own where its rule grades what it finds, and
+                        // why, unless a profile's severity replaced the one it explains.
+                        ...(o.severity ? {
+                            severity: severityLabel(o.severity),
+                            severityWhy: !o.ruleSeverity && o.severityBasis ? o.severityBasis.why || '' : ''
+                        } : {})
                     });
                 }
             }

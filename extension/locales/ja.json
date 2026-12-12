@@ -408,6 +408,7 @@
   "What this scan could not see ({count, plural, one {# note} other {# notes}})": "このスキャンで確認できなかったこと({count} 件の注記)",
   "Where the failures are": "不適合の分布",
   "Why it is undecided:": "判定できない理由:",
+  "Why this impact": "この影響度の理由",
   "Widespread": "広範囲",
   "Widespread (≥{share} of scans)": "広範囲(スキャンの ≥{share})",
   "Widespread in a report": "いずれかのレポートで広範囲",

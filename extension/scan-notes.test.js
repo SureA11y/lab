@@ -192,3 +192,28 @@ test('a page with frames says the extension did not scan them', async () => {
     const notice = canonical.notices.find((n) => n.code === 'frames-not-scanned');
     assert.match(notice.message, /This page has 1 frame \(iframe\), which the extension does not scan/);
 });
+
+test('a graded finding keeps its own severity and why, in a rollup too', () => {
+    const occ = (id, own) => ({ selector: `#${id}`, html: `<p id="${id}"></p>`, summary: id, occurrenceOutcome: 'fail', ...own });
+    const native = {
+        url: 'https://example.test/',
+        checksResults: [
+            { ruleId: 'check-a', outcome: 'fail', severity: 'serious', occurrences: [occ('one', { severity: 'moderate', severityBasis: { key: 'a', why: 'A.' } }), occ('two'), occ('three', { severity: 'minor', severityBasis: { key: 'a' } })] },
+            { ruleId: 'check-b', outcome: 'fail', severity: 'serious', occurrences: [occ('two', { severity: 'serious', severityBasis: { key: 'b' } }), occ('three', { severity: 'serious', ruleSeverity: 'moderate', severityBasis: { key: 'b' } })] },
+        ],
+        rulesResults: [{
+            ruleId: 'wcag-1.4.12-text-spacing', outcome: 'fail', severity: 'serious',
+            data: { details: { checksIds: ['check-a', 'check-b'], contributors: [{ testId: 'check-a', outcome: 'fail' }, { testId: 'check-b', outcome: 'fail' }] } },
+        }],
+    };
+    const atomic = SUREA11Y.canonicalize(native, { runOptions: { engineOptions: { findingsSource: 'atomic' } } });
+    const [one, two] = atomic.findings.find((f) => f.ruleId === 'check-a').occurrences;
+    assert.deepEqual([one.severity, one.severityBasis], ['moderate', { key: 'a', why: 'A.' }]);
+    assert.equal('severity' in two, false);
+
+    const rollup = SUREA11Y.canonicalize(native, {}).findings.find((f) => f.ruleId === 'wcag-1.4.12-text-spacing');
+    const byTarget = Object.fromEntries(rollup.occurrences.map((o) => [o.target[0], o]));
+    assert.equal(byTarget['#one'].severity, 'moderate');
+    assert.equal('severity' in byTarget['#two'], false, 'one check grades none: the finding\'s applies');
+    assert.deepEqual([byTarget['#three'].severity, byTarget['#three'].ruleSeverity], ['serious', 'moderate']);
+});
