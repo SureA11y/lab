@@ -10,7 +10,8 @@
  *    that looks clean: a scope that matched nothing, a page still loading;
  *  - margins (canonical.margins): how close each measuring rule's closest
  *    pass came to its threshold;
- *  - an occurrence's details (data.details), kept for display only.
+ *  - an occurrence's details (data.details), kept for display only, and its
+ *    own severity where its rule grades its findings.
  *
  * Browser: available as globalThis.A11Y_SCAN_NOTES.
  * Node:    module.exports.
@@ -71,6 +72,42 @@
         return occ && Array.isArray(occ.shadowHostSelectors) && occ.shadowHostSelectors.length
             ? occ.shadowHostSelectors.map(String)
             : null;
+    }
+
+    // ---- a finding's own severity ----
+
+    const SEVERITY_RANK = { minor: 1, moderate: 2, serious: 3, critical: 4 };
+
+    /**
+     * A graded finding's own severity (core 1.20): `severity`, its rule's own
+     * as `ruleSeverity` where a profile gave another, and the criterion it
+     * meets as `severityBasis` { key, why }. Null where the rule grades none.
+     */
+    function occurrenceSeverityOf(occ) {
+        const severity = occ && SEVERITY_RANK[occ.severity] ? occ.severity : null;
+        if (!severity) return null;
+        const out = { severity };
+        if (SEVERITY_RANK[occ.ruleSeverity] && occ.ruleSeverity !== severity) out.ruleSeverity = occ.ruleSeverity;
+        const basis = occ.severityBasis;
+        if (basis && typeof basis === 'object' && typeof basis.key === 'string' && basis.key.trim()) {
+            out.severityBasis = { key: basis.key.trim() };
+            if (typeof basis.why === 'string' && basis.why.trim()) out.severityBasis.why = basis.why.trim();
+        }
+        return out;
+    }
+
+    /**
+     * An element two checks of a rollup flagged: the higher of their own
+     * severities, or none, so the finding's applies, where either has none.
+     */
+    function mergeOccurrenceSeverity(base, other) {
+        const own = occurrenceSeverityOf(base);
+        const theirs = occurrenceSeverityOf(other);
+        delete base.severity;
+        delete base.ruleSeverity;
+        delete base.severityBasis;
+        if (!own || !theirs) return base;
+        return Object.assign(base, SEVERITY_RANK[theirs.severity] > SEVERITY_RANK[own.severity] ? theirs : own);
     }
 
     // ---- notes on how a scan ran ----
@@ -256,6 +293,8 @@
     return {
         normalizeOccurrenceDetails,
         shadowHostsOf,
+        occurrenceSeverityOf,
+        mergeOccurrenceSeverity,
         contextMatchNotices,
         readinessNotice,
         largePageNotice,

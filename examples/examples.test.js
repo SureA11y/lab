@@ -57,10 +57,10 @@ function run(runId, timestamp, origin, failures) {
         profile: { id: 'wcag22-aa', label: 'WCAG 2.2 AA' },
         wcag: { version: '2.2', level: 'AA' },
         canonical: {
-            findings: failures.map(([ruleId, title, target]) => ({
+            findings: failures.map(([ruleId, title, target, own]) => ({
                 id: ruleId, uid: `surea11y:fail:${ruleId}:${target}`, ruleId, title, severity: 'serious', outcome: 'fail',
                 wcag: { sc: [{ ref: '4.1.2', level: 'A' }] },
-                occurrences: [{ pageUrl: `${origin}/cart.html`, target: [target] }],
+                occurrences: [{ pageUrl: `${origin}/cart.html`, target: [target], ...own }],
             })),
         },
     });
@@ -113,9 +113,29 @@ describe('the integration scripts', () => {
     test('findings-to-csv gives a row per element, quoting what needs it', () => {
         const csv = toCsv(rows(release2));
         const lines = csv.trim().split('\n');
-        assert.equal(lines[0], 'run,timestamp,scan,profile,page,rule,title,severity,wcag,element,occurrenceId');
+        assert.equal(lines[0], 'run,timestamp,scan,profile,page,rule,title,severity,severityWhy,wcag,element,occurrenceId');
         assert.equal(lines.length, 3);
         assert.match(lines[2], /"Name, role, value: accessible name"/);
+    });
+
+    const graded = run('r4', '2026-03-22T10:00:00Z', 'http://localhost:8781', [
+        ['text-spacing', 'Text spacing', 'p.cut', { severity: 'moderate', severityBasis: { key: 'wordEnd', why: 'The word can usually still be read.' } }],
+        ['text-spacing-2', 'Text spacing', 'p.lost', { severity: 'serious', ruleSeverity: 'moderate', severityBasis: { key: 'wordEnd', why: 'The word can usually still be read.' } }],
+        ['wcag-4.1.2-name', 'Name, role, value: accessible name', 'p > button'],
+    ]);
+
+    test('findings-to-csv gives each element its own severity where its rule grades them, and why', () => {
+        const byElement = Object.fromEntries(rows(graded).map((r) => [r.element, [r.severity, r.severityWhy]]));
+        assert.deepEqual(byElement['p.cut'], ['moderate', 'The word can usually still be read.']);
+        assert.deepEqual(byElement['p.lost'], ['serious', ''], 'a profile\'s severity: the why explains another');
+        assert.deepEqual(byElement['p > button'], ['serious', ''], 'the rule\'s, where it grades none');
+    });
+
+    test('new-issues gives each issue its element\'s own severity, the rule\'s otherwise', () => {
+        const fresh = JSON.parse(JSON.stringify(diffDocument(compareToBaseline(release1, graded))));
+        const issues = newIssues(fresh);
+        assert.deepEqual(issues.map((i) => [i.element, i.severity]).sort(), [['p > button', 'serious'], ['p.cut', 'moderate'], ['p.lost', 'serious']]);
+        assert.match(markdown(issues, fresh), /## Text spacing: p\.cut\n\n- \*\*Severity:\*\* moderate/);
     });
 });
 

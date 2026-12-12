@@ -25,7 +25,7 @@ const { profileId, targetLabel, CONFORMANCE_TARGETS, selectionFromRunOnly, tagsB
 const { toSafeId } = require('../shared-utils');
 const { elementTarget } = require('../../shared/report-format.js');
 const { renderHtmlReport } = require('@surea11y/core/report');
-const { normalizeOccurrenceDetails, shadowHostsOf, contextMatchNotices, collectMargins: collectResultMargins } = require('../../shared/scan-notes.js');
+const { normalizeOccurrenceDetails, shadowHostsOf, occurrenceSeverityOf, mergeOccurrenceSeverity, contextMatchNotices, collectMargins: collectResultMargins } = require('../../shared/scan-notes.js');
 
 // surea11y public API (modular DOM rules)
 const core = require('@surea11y/core');
@@ -607,7 +607,7 @@ function ownVerdict(verdicts, profiles) {
 
 // What one check of a rollup said about an element: an entry of the
 // occurrence's `checks` when more than one check flagged that element.
-const CHECK_FIELDS = ['failureSummary', 'details', 'hint', 'uncertainty', 'lean', 'howToCheck'];
+const CHECK_FIELDS = ['failureSummary', 'details', 'hint', 'uncertainty', 'lean', 'howToCheck', 'severity', 'ruleSeverity', 'severityBasis'];
 
 function checkEntryOf(occ, checkId) {
     const entry = { checkId };
@@ -718,6 +718,7 @@ function attachCompositeOccurrencesFromAtomicFindings(compositeFindings, atomicF
                 if (!base.checks) base.checks = [checkEntryOf(seen.first, base.atomicCheckId)];
                 base.checks.push(checkEntryOf(occ2, checkId));
                 base.sourceAtomicRules = base.sourceAtomicRules.concat(checkId);
+                mergeOccurrenceSeverity(base, occ2);
                 // A picture from a later check, where the first had none.
                 if (!base.elementScreenshot && occ2.elementScreenshot) base.elementScreenshot = occ2.elementScreenshot;
             }
@@ -1401,6 +1402,7 @@ async function runOnPage(
                 const lean = occurrenceOutcome === 'cantTell' ? normalizeLean(occ && occ.lean) : null;
                 const howToCheck = occurrenceOutcome === 'cantTell' ? normalizeHowToCheck(occ && occ.howToCheck) : null;
                 const details = normalizeOccurrenceDetails(occ && occ.data && occ.data.details);
+                const ownSeverity = occurrenceSeverityOf(occ);
                 // The shadow hosts leading to an element in a shadow tree,
                 // outermost first: its selector only holds inside its own root.
                 const shadowHostSelectors = shadowHostsOf(occ);
@@ -1426,6 +1428,7 @@ async function runOnPage(
                     ...(lean ? { lean } : {}),
                     ...(howToCheck ? { howToCheck } : {}),
                     ...(details ? { details } : {}),
+                    ...(ownSeverity || {}),
                     ...(shadowHostSelectors ? { shadowHostSelectors } : {}),
                     // An element in one of the page's iframes: the frame's
                     // address, and the iframes that lead to it from the page.

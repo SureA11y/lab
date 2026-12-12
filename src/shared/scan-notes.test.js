@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { largePageNotice } = require('./scan-notes.js');
+const { largePageNotice, occurrenceSeverityOf, mergeOccurrenceSeverity } = require('./scan-notes.js');
 
 test('a page past the threshold is noted as large, with how long its scan took and how to make it faster', () => {
     const note = largePageNotice(100006, 25000, 20522);
@@ -49,4 +49,26 @@ test('an https page, a local one or something that is not an address is not note
     }
     assert.equal(isPublicHost('wdyc.ch'), true);
     assert.equal(isPublicHost('dev.localhost'), false);
+});
+
+const WORD_END = { key: 'wordEnd', why: 'The word can usually still be read.', i18n: { whyKey: 'k' } };
+
+test('a graded finding keeps its own severity, its rule\'s under a profile, and the criterion it meets', () => {
+    assert.deepEqual(occurrenceSeverityOf({ severity: 'moderate', severityBasis: WORD_END }), {
+        severity: 'moderate', severityBasis: { key: 'wordEnd', why: 'The word can usually still be read.' },
+    });
+    assert.deepEqual(occurrenceSeverityOf({ severity: 'critical', ruleSeverity: 'moderate', severityBasis: { key: 'wordEnd' } }), {
+        severity: 'critical', ruleSeverity: 'moderate', severityBasis: { key: 'wordEnd' },
+    });
+    assert.equal(occurrenceSeverityOf({ severity: 'severe' }), null);
+    assert.equal(occurrenceSeverityOf({ summary: 'x' }), null);
+    assert.equal(occurrenceSeverityOf(null), null);
+});
+
+test('an element two checks flagged takes the higher own severity, or none where one check grades none', () => {
+    const merged = mergeOccurrenceSeverity({ severity: 'moderate', severityBasis: WORD_END }, { severity: 'serious', severityBasis: { key: 'lost', why: 'Text is lost.' } });
+    assert.deepEqual(merged, { severity: 'serious', severityBasis: { key: 'lost', why: 'Text is lost.' } });
+    const kept = mergeOccurrenceSeverity({ severity: 'serious', severityBasis: { key: 'lost' } }, { severity: 'minor' });
+    assert.deepEqual(kept, { severity: 'serious', severityBasis: { key: 'lost' } });
+    assert.deepEqual(mergeOccurrenceSeverity({ severity: 'serious', target: ['p'] }, { target: ['p'] }), { target: ['p'] });
 });

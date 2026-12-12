@@ -617,6 +617,39 @@
             "type": "string"
           },
           "description": "For an element in an iframe: the selectors of the iframe elements that lead to it from the page, outermost first."
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "serious",
+            "moderate",
+            "minor"
+          ],
+          "description": "The element's own severity, where its rule grades what it finds (surea11y 1.20 and later). Where it has none, the finding's severity is the element's."
+        },
+        "ruleSeverity": {
+          "enum": [
+            "critical",
+            "serious",
+            "moderate",
+            "minor"
+          ],
+          "description": "With severity: the rule's own severity for the element, where the profile it was checked against gave the rule another."
+        },
+        "severityBasis": {
+          "type": "object",
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "description": "With severity: which of its rule's severities the element meets (key), and why that one has its severity (why). It explains ruleSeverity where that is given."
         }
       },
       "description": "One element a finding concluded on."

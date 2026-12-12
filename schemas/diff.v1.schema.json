@@ -212,6 +212,15 @@
                     },
                     "target": {
                       "type": "string"
+                    },
+                    "severity": {
+                      "enum": [
+                        "critical",
+                        "serious",
+                        "moderate",
+                        "minor"
+                      ],
+                      "description": "The element's own severity, where its rule grades what it finds; the row's severity otherwise."
                     }
                   }
                 }

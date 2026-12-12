@@ -37,7 +37,7 @@ function newIssues(doc, { tag = 'new' } = {}) {
                 title: `${row.title}: ${occ.target}`,
                 rule: row.ruleId,
                 wcag: row.wcag || null,
-                severity: row.severity,
+                severity: occ.severity || row.severity,
                 page: occ.pageUrl,
                 element: occ.target,
             });
