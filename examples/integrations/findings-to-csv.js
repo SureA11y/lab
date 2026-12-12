@@ -3,7 +3,8 @@
 
 /**
  * A report's failures as CSV, one row per element, for a spreadsheet or a
- * dashboard: what was checked against, where, what failed, and its id.
+ * dashboard: what was checked against, where, what failed, how severe, and
+ * its id.
  *
  *   node examples/integrations/findings-to-csv.js <payload.json> [--outcome fail|cantTell|pass] > failures.csv
  *
@@ -12,7 +13,7 @@
 
 const fs = require('fs');
 
-const COLUMNS = ['run', 'timestamp', 'scan', 'profile', 'page', 'rule', 'title', 'severity', 'wcag', 'element', 'occurrenceId'];
+const COLUMNS = ['run', 'timestamp', 'scan', 'profile', 'page', 'rule', 'title', 'severity', 'severityWhy', 'wcag', 'element', 'occurrenceId'];
 
 function csvCell(value) {
     const text = value == null ? '' : String(value);
@@ -35,7 +36,10 @@ function rows(report, outcome = 'fail') {
                     page: o.pageUrl || scan.url,
                     rule: f.ruleId || f.id,
                     title: f.title,
-                    severity: f.severity,
+                    // The element's own where its rule grades what it finds, else the rule's.
+                    severity: o.severity || f.severity,
+                    // Why, unless a profile's severity replaced the one it explains.
+                    severityWhy: o.severity && !o.ruleSeverity && o.severityBasis ? o.severityBasis.why : '',
                     wcag,
                     element: Array.isArray(o.target) ? o.target.join(' ') : '',
                     occurrenceId: o.occurrenceId,

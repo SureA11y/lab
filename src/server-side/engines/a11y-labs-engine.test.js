@@ -228,6 +228,49 @@ describe('a11y-labs-engine: occurrence hint and uncertainty', () => {
     });
 });
 
+describe('a11y-labs-engine: a finding\'s own severity', () => {
+    const WHY = 'The word can usually still be read from what shows.';
+    const page = (checksResults, rulesResults = []) => ({
+        url: async () => 'https://example.test/',
+        title: async () => 'Example',
+        evaluate: async () => ({ url: 'https://example.test/', title: 'Example', timestamp: null, checksResults, rulesResults }),
+    });
+    const graded = (ruleId, occurrences) => ({ ruleId, outcome: 'fail', severity: 'serious', confidence: 'medium', occurrences });
+
+    test('keeps a graded finding\'s severity and the criterion it meets; an ungraded one has none', async () => {
+        const { canonical } = await runOnPage(page([graded('text-spacing-content-loss', [
+            { selector: '#cut', html: '<p id="cut"></p>', summary: 'cut', occurrenceOutcome: 'fail', severity: 'moderate', severityBasis: { key: 'wordEnd', why: WHY, i18n: { whyKey: 'x' } } },
+            { selector: '#lost', html: '<p id="lost"></p>', summary: 'lost', occurrenceOutcome: 'fail', severity: 'critical', ruleSeverity: 'serious', severityBasis: { key: 'textLost', why: 'Text is lost.' } },
+            { selector: '#old', html: '<p id="old"></p>', summary: 'old', occurrenceOutcome: 'fail' },
+        ])]), { runOnly: { includeRuleIds: ['text-spacing-content-loss'] }, engineOptions: { findingsSource: 'atomic' } });
+        const finding = canonical.findings.find((f) => f.ruleId === 'text-spacing-content-loss');
+        const [cut, lost, old] = finding.occurrences;
+        assert.equal(finding.severity, 'serious');
+        assert.deepEqual([cut.severity, cut.severityBasis, 'ruleSeverity' in cut], ['moderate', { key: 'wordEnd', why: WHY }, false]);
+        assert.deepEqual([lost.severity, lost.ruleSeverity, lost.severityBasis.key], ['critical', 'serious', 'textLost']);
+        assert.equal(['severity', 'ruleSeverity', 'severityBasis'].some((k) => k in old), false);
+        const { validateCanonical } = require('../canonical/validate-canonical');
+        assert.deepEqual(validateCanonical(canonical).errors, []);
+    });
+
+    test('a rollup\'s element keeps its check\'s severity; flagged by two checks, the higher, or none where one grades none', async () => {
+        const occ = (id, own) => ({ selector: `#${id}`, html: `<p id="${id}"></p>`, summary: id, occurrenceOutcome: 'fail', ...own });
+        const { canonical } = await runOnPage(page([
+            graded('check-a', [occ('one', { severity: 'moderate', severityBasis: { key: 'a', why: 'A.' } }), occ('two', { severity: 'moderate', severityBasis: { key: 'a' } }), occ('three')]),
+            graded('check-b', [occ('two', { severity: 'serious', severityBasis: { key: 'b', why: 'B.' } }), occ('three', { severity: 'minor', severityBasis: { key: 'b' } })]),
+        ], [{
+            ruleId: 'wcag-1.4.12-text-spacing', outcome: 'fail', severity: 'serious', title: 'Text spacing',
+            data: { details: { checksIds: ['check-a', 'check-b'], contributors: [{ testId: 'check-a', outcome: 'fail' }, { testId: 'check-b', outcome: 'fail' }] } },
+        }]), { runOnly: { includeRuleIds: ['wcag-1.4.12-text-spacing'] }, engineOptions: { findingsSource: 'composite' } });
+        const finding = canonical.findings.find((f) => f.ruleId === 'wcag-1.4.12-text-spacing');
+        const byTarget = Object.fromEntries(finding.occurrences.map((o) => [o.target[0], o]));
+        assert.deepEqual([byTarget['#one'].severity, byTarget['#one'].severityBasis], ['moderate', { key: 'a', why: 'A.' }]);
+        assert.deepEqual([byTarget['#two'].severity, byTarget['#two'].severityBasis], ['serious', { key: 'b', why: 'B.' }]);
+        assert.deepEqual(byTarget['#two'].checks.map((c) => c.severity), ['moderate', 'serious']);
+        assert.equal('severity' in byTarget['#three'], false, 'the finding\'s severity applies');
+    });
+});
+
 describe('a11y-labs-engine: composite occurrence provenance', () => {
     test('keeps source atomic rule ids on composite occurrences', async () => {
         const fakePage = {

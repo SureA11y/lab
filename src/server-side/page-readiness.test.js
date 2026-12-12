@@ -31,6 +31,10 @@ describe('page readiness', () => {
     test('runs core\'s check for real in a jsdom page', async () => {
         const { JSDOM } = require('jsdom');
         const dom = new JSDOM('<!doctype html><html><body><img src="x.png" loading="lazy"></body></html>');
+        // jsdom finishes parsing after the constructor returns.
+        if (dom.window.document.readyState !== 'complete') {
+            await new Promise((resolve) => dom.window.addEventListener('load', resolve, {once: true}));
+        }
         const page = { evaluate: async (fn, opts) => fn({ ...opts, document: dom.window.document }) };
         const r = await checkPageReady(page, { timeoutMs: 0 });
         assert.equal(r.ready, true, 'jsdom loads nothing, and a lazy image does not count');

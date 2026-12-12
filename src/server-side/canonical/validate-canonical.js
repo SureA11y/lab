@@ -17,6 +17,8 @@ const ALLOWED_OUTCOMES = new Set(['fail', 'cantTell', 'pass', 'notApplicable']);
 // Includes 'info', since canonical-shared.js's normalizeSeverity() can emit it
 // for an impact of "info"/"informational", which older reports may hold.
 const ALLOWED_SEVERITIES = new Set(['critical', 'serious', 'moderate', 'minor', 'info', 'unknown']);
+// A graded finding's own severity: one of the four core gives.
+const OCCURRENCE_SEVERITIES = new Set(['critical', 'serious', 'moderate', 'minor']);
 
 function isObject(x) {
     return x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -93,6 +95,16 @@ function validateOccurrence(occ, i, errors, basePath) {
         } else if (!Array.isArray(occ.howToCheck.steps) || occ.howToCheck.steps.some((s) => typeof s !== 'string')) {
             pushErr(errors, `${p}.howToCheck.steps`, 'howToCheck.steps must be an array of strings.');
         }
+    }
+
+    for (const key of ['severity', 'ruleSeverity']) {
+        if (key in occ && occ[key] !== null && !OCCURRENCE_SEVERITIES.has(occ[key])) {
+            pushErr(errors, `${p}.${key}`, `${key} must be one of: ${Array.from(OCCURRENCE_SEVERITIES).join(', ')} (or omitted/null).`);
+        }
+    }
+
+    if ('severityBasis' in occ && occ.severityBasis !== null && (!isObject(occ.severityBasis) || !isNonEmptyString(occ.severityBasis.key))) {
+        pushErr(errors, `${p}.severityBasis`, 'severityBasis must be an object with a non-empty key (or omitted/null).');
     }
 
     if ('evidence' in occ && occ.evidence !== null && !isObject(occ.evidence)) {

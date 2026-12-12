@@ -41,6 +41,15 @@ The first public release.
   as line-clamped text, text scrolled out of view and the labels of
   disabled controls. The binding takes core as a peer dependency, so the
   lab, its packs and the binding scan with one core.
+- **A severity per element**, where a rule grades what it finds (from
+  surea11y core 1.20: text spacing rates a line cut off only at the end of
+  its last word moderate, other lost text serious). The extension's
+  spreadsheet and `findings-to-csv.js` give each row its element's severity
+  and why (*Why this impact*, `severityWhy`), and `new-issues.js` files each
+  issue with its element's severity. A report keeps them on each occurrence
+  (`severity`, `severityBasis`), and `diff.json` on each of its elements.
+  Where a rule grades nothing, and in counts by rule, the rule's severity
+  applies as before.
 - **A better time left in loops**: a run's time left is now the scans it has
   left at the pace its scans have gone, wherever the count comes from. In a
   loop, the scans each item took, the items to come and the steps after the

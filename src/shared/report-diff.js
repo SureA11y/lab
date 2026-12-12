@@ -58,6 +58,7 @@
 
     const SEV_RANK = { critical: 0, serious: 1, moderate: 2, minor: 3, unknown: 4 };
     const SEV_ORDER = ['critical', 'serious', 'moderate', 'minor', 'unknown'];
+    const OWN_SEVERITIES = ['critical', 'serious', 'moderate', 'minor'];
 
     function sevRank(s) { return SEV_RANK[s] == null ? 4 : SEV_RANK[s]; }
     function moreSevere(a, b) { return sevRank(a) <= sevRank(b) ? a : b; }
@@ -188,6 +189,8 @@
                             occurrenceId: occurrenceIdOf(ruleId, o, scanUrl),
                             pageUrl: (o && o.pageUrl) ? o.pageUrl : scanUrl,
                             target: Array.isArray(o && o.target) ? o.target.join(' ') : '',
+                            // Its own, where its rule grades what it finds.
+                            ...(o && OWN_SEVERITIES.includes(o.severity) ? { severity: o.severity } : {}),
                         });
                     }
                 }
@@ -222,7 +225,7 @@
             if (mode === 'ab') tag = (oa && ob) ? 'both' : (oa ? 'aonly' : 'bonly');
             else tag = (oa && ob) ? 'still' : (oa ? 'fixed' : 'new');
             const src = ob || oa;
-            rows.push({ key: k, occurrenceId: src.occurrenceId, tag, pageUrl: src.pageUrl, target: src.target });
+            rows.push({ key: k, occurrenceId: src.occurrenceId, tag, pageUrl: src.pageUrl, target: src.target, ...(src.severity ? { severity: src.severity } : {}) });
         }
         const tagRank = mode === 'ab'
             ? { bonly: 0, aonly: 1, both: 2 }

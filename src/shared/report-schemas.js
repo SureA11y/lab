@@ -40,6 +40,8 @@
 
     const OUTCOMES = ['fail', 'cantTell', 'pass', 'notApplicable'];
     const SEVERITIES = ['critical', 'serious', 'moderate', 'minor', 'info', 'unknown'];
+    // A graded finding's own severity, as surea11y gives it.
+    const OWN_SEVERITIES = ['critical', 'serious', 'moderate', 'minor'];
     const LEVELS = ['A', 'AA', 'AAA'];
 
     const text = { type: 'string' };
@@ -270,6 +272,12 @@
                 shadowHostSelectors: { type: 'array', items: text, description: 'For an element in a shadow tree: the selectors of the hosts that lead to it from the document, outermost first; its target holds only inside the last one\'s shadow root.' },
                 frameUrl: { ...text, description: 'For an element in one of the page\'s iframes: the iframe\'s address.' },
                 frameSelectors: { type: 'array', items: text, description: 'For an element in an iframe: the selectors of the iframe elements that lead to it from the page, outermost first.' },
+                severity: { enum: OWN_SEVERITIES, description: 'The element\'s own severity, where its rule grades what it finds (surea11y 1.20 and later). Where it has none, the finding\'s severity is the element\'s.' },
+                ruleSeverity: { enum: OWN_SEVERITIES, description: 'With severity: the rule\'s own severity for the element, where the profile it was checked against gave the rule another.' },
+                severityBasis: {
+                    ...open({ key: text, why: text }, ['key']),
+                    description: 'With severity: which of its rule\'s severities the element meets (key), and why that one has its severity (why). It explains ruleSeverity where that is given.',
+                },
             });
         }
         return schema;
@@ -354,6 +362,7 @@
                                         tag: { enum: rowTags },
                                         pageUrl: text,
                                         target: text,
+                                        severity: { enum: OWN_SEVERITIES, description: 'The element\'s own severity, where its rule grades what it finds; the row\'s severity otherwise.' },
                                     }, ['occurrenceId', 'tag']),
                                 },
                             }, ['ruleId', 'category', 'occ']),
