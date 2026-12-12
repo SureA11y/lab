@@ -24,9 +24,13 @@ before(() => {
 const BUNDLE = fs.readFileSync(path.join(__dirname, 'engines', 'vendor', 'surea11y.browser.min.js'), 'utf8');
 
 // A page with the real bundle loaded, and an execInTab that runs the
-// adapter's page-side function in it, as chrome.scripting would.
-function pageWith(html) {
+// adapter's page-side function in it, as chrome.scripting would. jsdom
+// finishes parsing after the constructor returns, so this waits for load.
+async function pageWith(html) {
     const dom = new JSDOM(html, {runScripts: 'outside-only', url: 'https://example.test/'});
+    if (dom.window.document.readyState !== 'complete') {
+        await new Promise((resolve) => dom.window.addEventListener('load', resolve, {once: true}));
+    }
     dom.window.eval(BUNDLE);
     const execInTab = async (_tabId, details) => {
         const run = dom.window.eval(`(${details.func.toString()})`);
@@ -40,7 +44,7 @@ const PAGE = '<!doctype html><html lang="en"><body style="background:#fff;color:
 
 describe('extension surea11y adapter: notes, margins and details', () => {
     test('names the core release, checks readiness, and keeps margins', async () => {
-        const {execInTab, page} = pageWith(PAGE);
+        const {execInTab, page} = await pageWith(PAGE);
         // jsdom never loads the image, so the page is not ready.
         const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0}, {execInTab});
         // The release of the bundle that ran, whichever core is installed
@@ -61,7 +65,7 @@ describe('extension surea11y adapter: notes, margins and details', () => {
     });
 
     test('notes a scope that matched nothing', async () => {
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, {contextSelector: '#missing', pageReadyTimeoutMs: 0}, {execInTab});
         const canonical = SUREA11Y.canonicalize(native, {});
         assert.deepEqual(JSON.parse(JSON.stringify(native.contextMatch)), {elementCount: 0, unmatchedSelectors: ['#missing']});
@@ -69,7 +73,7 @@ describe('extension surea11y adapter: notes, margins and details', () => {
     });
 
     test('keeps what the engine found for an occurrence', async () => {
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0}, {execInTab});
         const canonical = SUREA11Y.canonicalize(native, {runOptions: {engineOptions: {findingsSource: 'atomic'}}});
         const alt = canonical.findings.find((f) => f.ruleId === 'img-alt-quality');
@@ -84,7 +88,7 @@ describe('extension surea11y adapter: notes, margins and details', () => {
     });
 
     test('applies a standard the bundle has, and records it', async () => {
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, standard('en301549-v3.2.1'), {execInTab});
         assert.equal(native.engine.profile, 'en301549-v3.2.1');
         assert.equal(native.profileUnavailable, null);
@@ -106,7 +110,7 @@ describe('extension surea11y adapter: notes, margins and details', () => {
         };
         t.after(() => { globalThis.A11Y_CONFORMANCE_TARGETS = real; });
 
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, standard('example-1.0'), {execInTab});
         assert.equal(native.profileUnavailable, 'example-1.0');
         assert.equal(native.engine.wcagVersion, '2.1', 'WCAG 2.1 A and AA, not every rule');
@@ -122,7 +126,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
     const ruleIdsOf = (native) => new Set((native.checksResults || []).map((r) => r && r.ruleId));
 
     test('the tags of one WCAG version at one level go to core as that target', async () => {
-        const {execInTab} = pageWith(DUP);
+        const {execInTab} = await pageWith(DUP);
         const warned = [];
         const warn = console.warn;
         console.warn = (...a) => warned.push(a.join(' '));
@@ -144,7 +148,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
     });
 
     test('the scan\'s level applies before the tags become a target, and 2.1 keeps 4.1.1', async () => {
-        const {execInTab} = pageWith(DUP);
+        const {execInTab} = await pageWith(DUP);
         const native = await SUREA11Y.runInTab(1, {
             runOnly: {tags: ['wcag2a', 'wcag21a']}, wcagLevel: 'AA', pageReadyTimeoutMs: 0
         }, {execInTab});
@@ -153,7 +157,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
     });
 
     test('the scan\'s selection goes to core as its target, best-practices beside it', async () => {
-        const {execInTab} = pageWith(DUP);
+        const {execInTab} = await pageWith(DUP);
         const native = await SUREA11Y.runInTab(1, {
             selection: {version: '2.0', level: 'A', profile: null, bestPractices: true}, pageReadyTimeoutMs: 0
         }, {execInTab});
@@ -163,7 +167,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
     });
 
     test('best-practices add to a standard', async () => {
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, {
             selection: {version: '2.0', level: 'AA', profile: 'section508', bestPractices: true}, pageReadyTimeoutMs: 0
         }, {execInTab});
@@ -172,7 +176,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
     });
 
     test('a standard in the selection goes to core as its profile', async () => {
-        const {execInTab} = pageWith(PAGE);
+        const {execInTab} = await pageWith(PAGE);
         const native = await SUREA11Y.runInTab(1, {
             selection: {version: '2.1', level: 'AA', profile: 'en301549-v3.2.1', bestPractices: false}, pageReadyTimeoutMs: 0
         }, {execInTab});
@@ -182,7 +186,7 @@ describe('extension surea11y adapter: the scan\'s selection', () => {
 });
 
 test('a page with frames says the extension did not scan them', async () => {
-    const {execInTab} = pageWith('<!doctype html><html lang="en"><body><main><h1>T</h1><iframe title="x" srcdoc="<img src=a.png>"></iframe></main></body></html>');
+    const {execInTab} = await pageWith('<!doctype html><html lang="en"><body><main><h1>T</h1><iframe title="x" srcdoc="<img src=a.png>"></iframe></main></body></html>');
     const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0}, {execInTab});
     const canonical = SUREA11Y.canonicalize(native, {});
     const notice = canonical.notices.find((n) => n.code === 'frames-not-scanned');

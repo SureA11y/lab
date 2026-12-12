@@ -1498,6 +1498,7 @@ describe('changing a finished batch', () => {
             confirmDelete: (msg) => { asked.push(msg); return true; },
         });
         await p.refresh();
+        document.querySelector('.queue-session-toggle').click(); // open the batch, to reach its rows
         const toggle = button('2 versions');
         assert.equal(toggle.getAttribute('aria-expanded'), 'false');
         assert.equal(toggle.querySelector('.visually-hidden').textContent, ' of Product v2.3');
@@ -1618,6 +1619,7 @@ describe('changing a finished batch', () => {
             confirmDelete: (msg) => { asked.push(msg); return answers.shift(); },
         });
         await p.refresh();
+        document.querySelector('.queue-session-toggle').click(); // open the batch, to reach its rows
         const del = document.querySelector('tr[data-item-id="i1"] [title="Delete"]');
         assert.equal(del.querySelector('.visually-hidden').textContent, 'Delete Product v2.3');
         del.click();
