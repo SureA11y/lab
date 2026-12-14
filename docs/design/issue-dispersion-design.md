@@ -500,10 +500,17 @@ exported comparison:
   above the rail says its pages and how many fail in the last run and the
   first. The rail is a toolbar, one stop on Tab: the arrow keys, Home and
   End go along it, picking out each area as it gets the focus, so an area
-  one page wide is reached like a wide one. A click, Enter or Space keeps
-  the area picked out (`aria-pressed`, `data-dsp-area-pin` on the set, so
-  an exported copy keeps it); again, or Escape, lets it go. The strips drawn
-  again for another height or rule filter keep it.
+  one page wide is reached like a wide one. Pointer and arrows do the same
+  thing; only a keyboard focus picks out (`:focus-visible`), so the focus a
+  click leaves behind does not.
+  A click, Enter or Space keeps the area picked out (`aria-pressed`,
+  `data-dsp-area-pin` on the set, so an exported copy keeps it). While one
+  is kept, the pointer (on the rail or the table) and the arrow keys change
+  nothing; a click on another area keeps that one instead. Clicking it again,
+  Enter, Space or Escape lets it go: after a click it stays picked out only
+  while the pointer is on it, after a key while it has the focus, and then
+  the pointer and arrows work again. The strips drawn again for another
+  height or rule filter keep it.
 - **Each page over the runs** that scanned it (two or more): failing in
   every one, fixed and stayed fixed, started failing and still fails, or back
   and forth. Each lists its pages, and a page opens its dialog.

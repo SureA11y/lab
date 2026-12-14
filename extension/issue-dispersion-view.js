@@ -1081,9 +1081,13 @@
         return text;
     }
 
-    // Draw the set's chosen area: the pointer's, else the focus's, else the
-    // one kept. Called again whenever the strips are drawn again.
+    // Draw the set's chosen area: the one kept, while there is one; else the
+    // pointer's, else the keyboard focus's. Called again whenever the
+    // strips are drawn again.
     const SVG_NS = 'http://www.w3.org/2000/svg';
+    function focusVisible(el) {
+        try { return el.matches(':focus-visible'); } catch (e) { return true; }
+    }
     function areaState(set) {
         if (!set.__dspArea) set.__dspArea = { hover: -1, focus: -1 };
         return set.__dspArea;
@@ -1100,7 +1104,7 @@
         try { areas = JSON.parse(set.getAttribute('data-dsp-areas') || '[]'); } catch (e) { areas = []; }
         const st = areaState(set);
         const pin = areaPin(set);
-        const k = st.hover >= 0 ? st.hover : st.focus >= 0 ? st.focus : pin;
+        const k = pin >= 0 ? pin : st.hover >= 0 ? st.hover : st.focus;
         const ar = areas[k] || null;
         set.classList.toggle('dsp-set--area', !!ar);
         set.querySelectorAll('.dsp-s-area').forEach((g) => g.remove());
@@ -1841,6 +1845,11 @@
                 const set = areaBtn.closest('[data-dsp-set="aligned"]');
                 const k = Number(areaBtn.getAttribute('data-dsp-area'));
                 if (set) {
+                    // Enter or Space (no pointer: detail 0) leaves a keyboard
+                    // focus on it; a pointer's click does not.
+                    areaState(set).focus = e.detail === 0 ? k : -1;
+                    // Tab comes back to the area last clicked.
+                    areaBtn.parentElement.querySelectorAll('[data-dsp-area]').forEach((b) => b.setAttribute('tabindex', b === areaBtn ? '0' : '-1'));
                     if (areaPin(set) === k) set.removeAttribute('data-dsp-area-pin');
                     else set.setAttribute('data-dsp-area-pin', String(k));
                     paintArea(set);
@@ -1898,7 +1907,9 @@
             const area = t.closest('[data-dsp-area]');
             if (area) {
                 const set = area.closest('[data-dsp-set="aligned"]');
-                if (set) { areaState(set).focus = Number(area.getAttribute('data-dsp-area')); paintArea(set); }
+                // Only a keyboard focus picks out: a click leaves the focus on
+                // the button, and the area should go when the pointer does.
+                if (set && focusVisible(area)) { areaState(set).focus = Number(area.getAttribute('data-dsp-area')); paintArea(set); }
                 return;
             }
             const strip = t.closest('[data-dsp-strip]');
@@ -1939,7 +1950,12 @@
             if (area && area === t) {
                 const set = area.closest('[data-dsp-set="aligned"]');
                 if (e.key === 'Escape') {
-                    if (set && areaPin(set) >= 0) { e.preventDefault(); set.removeAttribute('data-dsp-area-pin'); paintArea(set); }
+                    if (set && areaPin(set) >= 0) {
+                        e.preventDefault();
+                        set.removeAttribute('data-dsp-area-pin');
+                        areaState(set).focus = Number(area.getAttribute('data-dsp-area'));
+                        paintArea(set);
+                    }
                     return;
                 }
                 const all = Array.from(area.parentElement.querySelectorAll('[data-dsp-area]'));
@@ -1947,6 +1963,8 @@
                 const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
                 if (to === undefined) return;
                 e.preventDefault();
+                // An area kept stays put: let it go first (Enter or Escape).
+                if (set && areaPin(set) >= 0) return;
                 const next = all[Math.max(0, Math.min(all.length - 1, to))];
                 all.forEach((b) => b.setAttribute('tabindex', b === next ? '0' : '-1'));
                 next.focus();

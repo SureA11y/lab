@@ -218,6 +218,57 @@ test('the areas rail picks an area out in every strip: pointer, keys, kept by a 
     assert.equal(set.getAttribute('data-dsp-area-pin'), null);
 });
 
+test('a kept area holds: pointer and arrows wait until it is let go; a click that lets go leaves with the pointer', () => {
+    const dom = mount(areaHTML('trend'));
+    const {document: doc, MouseEvent, KeyboardEvent} = dom.window;
+    const set = doc.querySelector('[data-dsp-set="aligned"]');
+    const [shop, help] = set.querySelectorAll('[data-dsp-area]');
+    const on = () => (set.querySelector('.dsp-area--on') || {}).textContent || null;
+    const hover = (el) => el.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+    const leave = (el) => el.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: doc.body}));
+    const click = (el) => el.dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}));
+    const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true}));
+
+    // Mouse: kept, the pointer elsewhere changes nothing.
+    hover(shop); click(shop); leave(shop);
+    assert.equal(on(), 'Shop');
+    hover(help);
+    assert.equal(on(), 'Shop', 'hovering another area waits');
+    hover(set.querySelector('[data-dsp-area-row="1"]'));
+    assert.equal(on(), 'Shop', 'and so does its table row');
+    leave(help);
+    // Clicking another area moves what is kept.
+    hover(help); click(help);
+    assert.equal(on(), 'Help');
+    assert.deepEqual([shop.getAttribute('aria-pressed'), help.getAttribute('aria-pressed')], ['false', 'true']);
+    assert.deepEqual([shop.tabIndex, help.tabIndex], [-1, 0], 'Tab comes back to it');
+    // Let go by a click: still under the pointer, gone with it, focus or not.
+    click(help);
+    assert.equal(help.getAttribute('aria-pressed'), 'false');
+    assert.equal(on(), 'Help', 'the pointer is still on it');
+    leave(help);
+    assert.equal(on(), null);
+    assert.equal(set.querySelectorAll('.dsp-s-area').length, 0);
+
+    // Keyboard: Enter keeps, the arrows wait; Escape lets go and they move again.
+    shop.focus();
+    assert.equal(on(), 'Shop');
+    shop.click(); // Enter or Space on a button: a click with no pointer
+    key(shop, 'ArrowRight');
+    assert.equal(doc.activeElement, shop, 'the arrows wait while it is kept');
+    assert.equal(on(), 'Shop');
+    key(shop, 'Escape');
+    assert.equal(shop.getAttribute('aria-pressed'), 'false');
+    assert.equal(on(), 'Shop', 'still the focused one');
+    key(shop, 'ArrowRight');
+    assert.equal(doc.activeElement, help);
+    assert.equal(on(), 'Help');
+    // Enter again on a kept one lets go too, the focus still picking out.
+    help.click(); help.click();
+    assert.equal(help.getAttribute('aria-pressed'), 'false');
+    assert.equal(on(), 'Help');
+});
+
 test('each page over the runs, the summary, and the change rows between neighbouring runs', () => {
     const {window: {document: doc}} = mount(areaHTML('trend'));
     const set = doc.querySelector('[data-dsp-set="aligned"]');
