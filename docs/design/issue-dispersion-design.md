@@ -501,12 +501,18 @@ exported comparison:
   first. The rail is a toolbar, one stop on Tab: the arrow keys, Home and
   End go along it, picking out each area as it gets the focus, so an area
   one page wide is reached like a wide one. Pointer and arrows do the same
-  thing; only a keyboard focus picks out (`:focus-visible`), so the focus a
-  click leaves behind does not.
+  thing, and whichever moved last wins: the pointer moving onto an area
+  takes over from the focus, the focus moving takes over from a pointer
+  resting on one; when the winner leaves, the other picks out again. Only a
+  keyboard focus picks out (`:focus-visible`), so the focus a click leaves
+  behind does not, and only a real pointer move counts, not a mousemove the
+  browser sends where the pointer already is.
   A click, Enter or Space keeps the area picked out (`aria-pressed`,
   `data-dsp-area-pin` on the set, so an exported copy keeps it). While one
-  is kept, the pointer (on the rail or the table) and the arrow keys change
-  nothing; a click on another area keeps that one instead. Clicking it again,
+  is kept, it alone is picked out: the pointer (on the rail or the table)
+  changes nothing, and the arrow keys move the focus along the rail without
+  moving what is picked out. A click, Enter or Space on another area keeps
+  that one instead; Escape anywhere on the rail lets go. Clicking it again,
   Enter, Space or Escape lets it go: after a click it stays picked out only
   while the pointer is on it, after a key while it has the focus, and then
   the pointer and arrows work again. The strips drawn again for another

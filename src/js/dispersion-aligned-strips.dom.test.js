@@ -218,7 +218,7 @@ test('the areas rail picks an area out in every strip: pointer, keys, kept by a 
     assert.equal(set.getAttribute('data-dsp-area-pin'), null);
 });
 
-test('a kept area holds: pointer and arrows wait until it is let go; a click that lets go leaves with the pointer', () => {
+test('a kept area holds: the pointer and the focus move without changing it until it is let go; a click that lets go leaves with the pointer', () => {
     const dom = mount(areaHTML('trend'));
     const {document: doc, MouseEvent, KeyboardEvent} = dom.window;
     const set = doc.querySelector('[data-dsp-set="aligned"]');
@@ -255,17 +255,59 @@ test('a kept area holds: pointer and arrows wait until it is let go; a click tha
     assert.equal(on(), 'Shop');
     shop.click(); // Enter or Space on a button: a click with no pointer
     key(shop, 'ArrowRight');
-    assert.equal(doc.activeElement, shop, 'the arrows wait while it is kept');
-    assert.equal(on(), 'Shop');
+    assert.equal(doc.activeElement, help, 'the focus moves while it is kept');
+    assert.equal(on(), 'Shop', 'what is picked out does not');
+    key(help, 'ArrowLeft');
     key(shop, 'Escape');
     assert.equal(shop.getAttribute('aria-pressed'), 'false');
     assert.equal(on(), 'Shop', 'still the focused one');
     key(shop, 'ArrowRight');
     assert.equal(doc.activeElement, help);
     assert.equal(on(), 'Help');
+    // Kept, then the focus moved on: Enter there keeps that one, Escape lets go.
+    help.click();
+    key(help, 'ArrowLeft');
+    assert.equal(on(), 'Help');
+    shop.click();
+    assert.equal(on(), 'Shop');
+    assert.equal(shop.getAttribute('aria-pressed'), 'true');
+    key(shop, 'ArrowRight');
+    key(help, 'Escape');
+    assert.equal(shop.getAttribute('aria-pressed'), 'false');
+    assert.equal(on(), 'Help', 'let go, the focused one picks out');
+    key(help, 'ArrowLeft');
     // Enter again on a kept one lets go too, the focus still picking out.
     help.click(); help.click();
     assert.equal(help.getAttribute('aria-pressed'), 'false');
+    assert.equal(on(), 'Help');
+});
+
+test('pointer and keyboard: whichever moved last picks out, the other when it goes', () => {
+    const dom = mount(areaHTML('trend'));
+    const {document: doc, MouseEvent, KeyboardEvent, FocusEvent} = dom.window;
+    const set = doc.querySelector('[data-dsp-set="aligned"]');
+    const [shop, help] = set.querySelectorAll('[data-dsp-area]');
+    const on = () => (set.querySelector('.dsp-area--on') || {}).textContent || null;
+    const move = (el, x) => el.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: x, clientY: 5}));
+
+    shop.focus();
+    assert.equal(on(), 'Shop', 'the keyboard');
+    move(help, 300);
+    assert.equal(on(), 'Help', 'the pointer moved last');
+    shop.dispatchEvent(new KeyboardEvent('keydown', {key: 'End', bubbles: true}));
+    assert.equal(doc.activeElement, help);
+    help.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home', bubbles: true}));
+    assert.equal(doc.activeElement, shop);
+    assert.equal(on(), 'Shop', 'the keyboard moved last, over the pointer resting on Help');
+    move(help, 300);
+    assert.equal(on(), 'Shop', 'a mousemove where the pointer already was is not a move');
+    move(help, 302);
+    assert.equal(on(), 'Help', 'a real one is');
+    help.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: doc.body}));
+    assert.equal(on(), 'Shop', 'the pointer gone, the focus again');
+    move(help, 310);
+    shop.blur();
+    shop.dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: null}));
     assert.equal(on(), 'Help');
 });
 
