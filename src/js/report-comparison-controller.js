@@ -241,8 +241,10 @@ export function createComparisonController({ setHTML, onState } = {}) {
         });
         const source = series.ordering && Array.isArray(series.ordering.source)
             ? series.ordering.source : list.map((_, i) => i);
+        const compared = series.compared || source.map((i) => list[i].report);
         return comparisonSeriesHTML(series, {
-            dispersion: seriesDispersion(series.compared || source.map((i) => list[i].report)),
+            dispersion: seriesDispersion(compared),
+            alignment: seriesAlignment(compared),
             mergedNote: mergedNote(list.map((e) => e.report)),
         });
     }
@@ -260,6 +262,16 @@ export function createComparisonController({ setHTML, onState } = {}) {
         if (!dispersionApi()) return null;
         const [a, b] = [analyse(first), analyse(second)];
         return anyFailing([a, b]) ? dispersionApi().compareDispersion(a, b) : null;
+    }
+    // The reports' scans lined up page by page (scan-alignment.js), for the
+    // strips that show the same page in the same column. The same scans, in
+    // the same order, as the dispersion analysis places. Null without the
+    // modules.
+    function seriesAlignment(reports) {
+        const align = globalThis.A11Y_SCAN_ALIGNMENT;
+        if (!align || !dispersionApi()) return null;
+        const { isAnalyzed } = dispersionApi();
+        return align.alignRuns(reports.map((r) => ({ scans: (r && Array.isArray(r.scans) ? r.scans : []).filter(isAnalyzed) })));
     }
     function seriesDispersion(reports) {
         if (!dispersionApi()) return null;

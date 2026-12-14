@@ -213,10 +213,28 @@
     // A strip's scans as its markup carries them, for the interaction layer:
     // [label, widespread rules, other rules, failing elements, rule list,
     //  scanId, [[ruleId, failing elements, widespread 0|1], ...]].
+    // A strip lined up by page (alignedRows) adds two: [..., gap 0|1, the
+    // scan's own number in its run (0 in a gap)].
     function stripRows(r) {
         const wide = new Set(r.rules.filter((x) => x.band === 'widespread').map((x) => x.ruleId));
         return r.perScan.map((p) => [p.label, p.widespread, p.other, p.elements, p.ruleIds.join(', '), p.scanId,
             p.ruleIds.map((id, k) => [id, p.ruleElements[k], wide.has(id) ? 1 : 0])]);
+    }
+    const isAligned = (row) => row.length > 7;
+    const isGap = (row) => row[7] === 1;
+
+    /**
+     * A run's rows on the columns of an alignment (scan-alignment.js): its
+     * scans in the columns they sit in, and a gap, named after the page,
+     * where it scanned no page.
+     */
+    function alignedRows(r, placement, columns) {
+        const own = stripRows(r);
+        const rows = columns.map((c) => [c.label || c.path || '', 0, 0, 0, '', null, [], 1, 0]);
+        (placement || []).forEach((col, i) => {
+            if (own[i] && rows[col]) rows[col] = own[i].concat([0, i + 1]);
+        });
+        return rows;
     }
 
     // What the strips count: every failing rule unless some are picked, and
@@ -259,6 +277,10 @@
         let rects = '';
         rows.forEach((row, i) => {
             const x = i * CW;
+            if (isGap(row)) {
+                rects += `<rect class="dsp-s-gap" x="${x}" y="0" width="${CW - 1}" height="${H}"/>`;
+                return;
+            }
             const c = countRow(row, v);
             const a = byEl ? c.wideEl : c.wide, b = byEl ? c.otherEl : c.other;
             if (!a && !b) {
@@ -278,7 +300,9 @@
 
     function scanTipText(rows, i, v) {
         const label = rows[i][0];
-        const head = tr('Scan {n} of {total}', { n: i + 1, total: rows.length }) + (label ? ` · ${label}` : '');
+        const head = (isAligned(rows[i]) ? `Page ${i + 1} of ${rows.length}` : tr('Scan {n} of {total}', { n: i + 1, total: rows.length }))
+            + (label ? ` · ${label}` : '');
+        if (isGap(rows[i])) return `${head}: not scanned in this run`;
         const c = countRow(rows[i], v);
         if (!c.rules.length) return `${head}: ${v.sel ? tr('none of the selected rules fail') : tr('no automatic failures')}`;
         const vals = { count: c.rules.length, wide: c.wide, other: c.other, elements: tr('{count, plural, one {# failing element} other {# failing elements}}', { count: c.wideEl + c.otherEl }) };
@@ -295,11 +319,12 @@
      */
     function stripHTML(r, opts) {
         const o = opts || {};
-        const N = r.scansAnalyzed;
-        if (!N) return '';
+        // `rows` from alignedRows put the strip on an alignment's columns.
+        const rows = o.rows || stripRows(r);
+        const N = rows.length;
+        if (!N || !r.scansAnalyzed) return '';
         const H = o.height || 96;
         const v = prepView(null);
-        const rows = stripRows(r);
         const rects = stripBars(rows, H, Math.max(1, o.max || r.maxRulesInScan), v);
         // Each hotspot's label has a line of its own, the leftmost on top, so
         // two can never run into each other however long their scan names.
@@ -318,7 +343,7 @@
             return `<div class="dsp-hot" style="left:${left.toFixed(3)}%;width:${(right - left).toFixed(3)}%"></div>`
                 + `<span class="dsp-hot-label" style="${anchor};bottom:${10 + (shown.length - 1 - i) * 16}px" title="${esc(text)}">${esc(text)}</span>`;
         }).join('');
-        const first = Math.max(0, r.perScan.findIndex((p) => p.ruleIds.length));
+        const first = Math.max(0, rows.findIndex((row) => row[6].length));
         const label = o.label || tr('Scan strip: {count} scans in report order, {affected} with automatic failures', { count: N, affected: r.affectedScans });
         const ticks = [0, 0.25, 0.5, 0.75].filter((t) => Math.floor(t * N) < N)
             .map((t) => {
@@ -333,6 +358,8 @@
             + ` data-dsp-strip="${esc(JSON.stringify(rows))}"${o.name ? ` data-dsp-name="${esc(o.name)}"` : ''}${o.linkScans ? ' data-dsp-link="1"' : ''}>`
             + `<svg viewBox="0 0 ${N * CW} ${H}" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true" focusable="false">`
             + `${rects}<rect class="dsp-s-cursor" x="-10" y="0" width="${CW}" height="${H}"/></svg></div>`
+            // Lined up by page: the change from the run above (changeRects).
+            + (o.change !== undefined ? `<div class="dsp-runchange" data-dsp-change aria-hidden="true"><svg viewBox="0 0 ${N * CW} ${CHANGE_H}" preserveAspectRatio="none" focusable="false">${o.change}</svg></div>` : '')
             + `<div class="dsp-strip-axis" aria-hidden="true">${ticks}</div>`
             + `</div>`;
     }
@@ -922,24 +949,339 @@
     }
 
     /**
+     * Lined up by page (docs/design/issue-dispersion-design.md §10.1): what
+     * the strips show beside the columns. Everything is worked out from the
+     * rows the strips carry, so it follows the rule filter and the height,
+     * and works the same in an exported comparison. `all` is every strip's
+     * rows, in strip order, on the same columns.
+     */
+    const PAGE_TERM = { one: 'page', many: 'pages' };
+    // A page's count in one run, as the strips count it; null where the run
+    // did not scan it.
+    function alignedMeasure(row, v) {
+        return !row || isGap(row) ? null : measureOf(countRow(row, v), v);
+    }
+
+    // The change from the run above, column by column: worse or better.
+    // Nothing where either run did not scan the page, or nothing changed.
+    const CHANGE_H = 6;
+    function changeRects(prev, rows, v) {
+        let out = '';
+        rows.forEach((row, i) => {
+            const a = alignedMeasure(prev[i], v), b = alignedMeasure(row, v);
+            if (a == null || b == null || a === b) return;
+            // Worse fills the row, better its lower half: told apart without colour too.
+            out += b > a
+                ? `<rect class="dsp-c-worse" x="${i * CW}" y="0" width="${CW - 1}" height="${CHANGE_H}"/>`
+                : `<rect class="dsp-c-better" x="${i * CW}" y="${CHANGE_H / 2}" width="${CW - 1}" height="${CHANGE_H / 2}"/>`;
+        });
+        return out;
+    }
+
+    // Areas: stretches of neighbouring pages that belong together, from the
+    // first part of the page names ("Libraries - Cypress") or else the first
+    // folder of the addresses that tells them apart. Only when that gives a
+    // real structure: a few areas, most pages in an area of several, each
+    // area in one stretch rather than scattered. [] otherwise.
+    function areasOf(columns) {
+        const n = columns.length;
+        if (n < 6) return [];
+        const stretches = (keys) => {
+            const out = [];
+            keys.forEach((k, i) => {
+                const last = out[out.length - 1];
+                if (last && last.name === k) last.to = i;
+                else out.push({ name: k, from: i, to: i });
+            });
+            return out;
+        };
+        const fits = (list, keys) => {
+            if (list.length < 2 || list.length > 40 || list.some((s) => !s.name)) return false;
+            const inLarger = list.filter((s) => s.to > s.from).reduce((t, s) => t + s.to - s.from + 1, 0);
+            const largest = Math.max(...list.map((s) => s.to - s.from + 1));
+            return inLarger >= 0.7 * n && largest < 0.9 * n && list.length <= new Set(keys).size * 1.5;
+        };
+        const byName = columns.map((c) => {
+            const l = String(c.label || '').trim();
+            const k = l.indexOf(' - ');
+            return k > 0 ? l.slice(0, k).trim() : l;
+        });
+        let list = stretches(byName);
+        if (fits(list, byName)) return list;
+        const routes = columns.map((c) => {
+            const p = String(c.path || '');
+            const h = p.indexOf('#/');
+            return (h >= 0 ? p.slice(h + 2) : p.replace(/^[^/]*\/?/, '')).split(/[/?#]/).filter(Boolean);
+        });
+        let lead = 0;
+        while (routes.every((r) => r.length > lead + 1 && r[lead] === routes[0][lead])) lead++;
+        const byFolder = routes.map((r) => (r.length > lead + 1 ? r[lead] : ''));
+        list = stretches(byFolder);
+        return fits(list, byFolder) ? list : [];
+    }
+
+    // Per area and run: pages scanned, pages failing, and what fails there
+    // as the strips count it.
+    function areaCounts(areas, all, v) {
+        return areas.map((ar) => all.map((rows) => {
+            let scanned = 0, failing = 0, value = 0;
+            for (let i = ar.from; i <= ar.to; i++) {
+                const m = alignedMeasure(rows[i], v);
+                if (m == null) continue;
+                scanned++;
+                if (m > 0) failing++;
+                value += m;
+            }
+            return { scanned, failing, value };
+        }));
+    }
+    const shareOf = (c) => (c && c.scanned ? c.failing / c.scanned : null);
+    function firstLast(cells) {
+        const seen = cells.filter((c) => c.scanned);
+        return seen.length >= 2 ? [seen[0], seen[seen.length - 1]] : null;
+    }
+
+    function areasBandHTML(areas, n) {
+        if (!areas.length) return '';
+        const spans = areas.map((ar, k) => {
+            const left = (ar.from / n) * 100, width = ((ar.to - ar.from + 1) / n) * 100;
+            const range = ar.from === ar.to ? `Page ${ar.from + 1}` : `Pages ${ar.from + 1}–${ar.to + 1}`;
+            return `<span class="dsp-area${k % 2 ? ' dsp-area--alt' : ''}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%"`
+                + ` data-dsp-tip="${esc(`<b>${esc(ar.name)}</b><br>${esc(range)}`)}">${esc(ar.name)}</span>`;
+        }).join('');
+        return `<div class="dsp-strip-row dsp-areas-row" aria-hidden="true"><div class="dsp-strip-who"><b>Areas</b></div><div class="dsp-areas">${spans}</div></div>`;
+    }
+
+    function areasTableInner(areas, all, names, v, trend) {
+        if (!areas.length) return '';
+        const counts = areaCounts(areas, all, v);
+        const byEl = v.mode === 'elements';
+        const head = `<tr><th scope="col">Area</th><th scope="col" class="dsp-num">Pages</th>`
+            + names.map((nm, k) => `<th scope="col" class="dsp-num" title="${esc(nm)}">${k + 1}</th>`).join('')
+            + (trend ? '<th scope="col">First to last</th>' : '') + '</tr>';
+        const body = areas.map((ar, a) => {
+            const cells = counts[a].map((c) => `<td class="dsp-num">${!c.scanned ? '–' : byEl ? c.value : `${c.failing}/${c.scanned}`}</td>`).join('');
+            let move = '';
+            if (trend) {
+                const fl = firstLast(counts[a]);
+                if (!fl) move = '<td>–</td>';
+                else {
+                    const [x, y] = byEl ? [fl[0].value, fl[1].value] : [shareOf(fl[0]), shareOf(fl[1])];
+                    const word = y < x ? 'better' : y > x ? 'worse' : 'same';
+                    const show = (val) => (byEl ? String(val) : pct(val));
+                    move = `<td class="dsp-move dsp-move--${word}">${{ better: '↓', worse: '↑', same: '→' }[word]} ${esc(`${show(x)} → ${show(y)}`)}</td>`;
+                }
+            }
+            return `<tr><th scope="row">${esc(ar.name)}</th><td class="dsp-num">${ar.to - ar.from + 1}</td>${cells}${move}</tr>`;
+        }).join('');
+        const caption = byEl
+            ? 'Failing elements in each area, run by run.'
+            : 'Pages with failures out of the pages scanned, in each area, run by run.';
+        return `<h5 class="dsp-h5">Areas</h5><div class="dsp-table-wrap dsp-table-wrap--scroll"><table class="dsp-areas-table">`
+            + `<caption>${esc(caption + (v.sel ? ' Counting the selected rules.' : ''))}</caption>`
+            + `<thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    // What each page did over the runs that scanned it (two or more):
+    // failing in all, fixed for good, failing for good from some run on, or
+    // back and forth. A page that never fails is left out.
+    const HISTORY = [
+        ['always', 'Fail in every run that scanned them'],
+        ['fixed', 'Fixed, and stayed fixed'],
+        ['started', 'Started failing, and still fail'],
+        ['flips', 'Fail in some runs and not in others'],
+    ];
+    function historyOf(all, v) {
+        const n = all.length ? all[0].length : 0;
+        const out = { always: [], fixed: [], started: [], flips: [], seen: 0 };
+        for (let i = 0; i < n; i++) {
+            const seq = all.map((rows) => alignedMeasure(rows[i], v)).filter((m) => m != null).map((m) => m > 0);
+            if (seq.length < 2) continue;
+            out.seen++;
+            if (seq.every(Boolean)) { out.always.push(i); continue; }
+            if (!seq.some(Boolean)) continue;
+            let turns = 0;
+            for (let k = 1; k < seq.length; k++) if (seq[k] !== seq[k - 1]) turns++;
+            const last = seq[seq.length - 1];
+            out[turns === 1 ? (last ? 'started' : 'fixed') : 'flips'].push(i);
+        }
+        return out;
+    }
+    function pageName(all, i) {
+        for (const rows of all) if (rows[i] && rows[i][0]) return rows[i][0];
+        return '';
+    }
+    function historyInner(all, v) {
+        const h = historyOf(all, v);
+        const groups = HISTORY.filter(([key]) => h[key].length).map(([key, title]) => `<details class="dsp-history-group dsp-history-group--${key}">`
+            + `<summary>${esc(title)} <span class="dsp-history-n">${h[key].length}</span></summary><ul>`
+            + h[key].map((i) => `<li><button type="button" class="dsp-link" data-dsp-page="${i}">${esc(`Page ${i + 1}`)}</button> ${esc(pageName(all, i))}</li>`).join('')
+            + `</ul></details>`).join('');
+        return `<h5 class="dsp-h5">Each page over the runs</h5>`
+            + (groups || `<p class="dsp-help">${esc(v.sel ? 'The selected rules fail on no page scanned twice or more.' : 'No page scanned twice or more has automatic failures.')}</p>`);
+    }
+
+    // A few sentences on where things moved, from the pages' histories and
+    // the areas: only what the numbers clearly say.
+    function alignedSummaryInner(areas, all, names, v) {
+        const h = historyOf(all, v);
+        const out = [];
+        if (h.seen) {
+            const parts = [];
+            if (h.fixed.length) parts.push(`${plural(h.fixed.length, PAGE_TERM.one, PAGE_TERM.many)} fixed for good`);
+            if (h.started.length) parts.push(`${plural(h.started.length, PAGE_TERM.one, PAGE_TERM.many)} started failing for good`);
+            if (h.flips.length) parts.push(`${h.flips.length} back and forth`);
+            if (h.always.length) parts.push(`${h.always.length} failing in every run`);
+            out.push(`Of the ${plural(h.seen, PAGE_TERM.one, PAGE_TERM.many)} scanned in two runs or more: `
+                + (parts.length ? parts.join(', ') : 'none has automatic failures') + '.');
+        }
+        if (areas.length) {
+            const counts = areaCounts(areas, all, v);
+            const moves = areas.map((ar, a) => {
+                const fl = firstLast(counts[a]);
+                // Three pages or more: in a smaller area one page is a third or more.
+                return fl && ar.to - ar.from >= 2 ? { ar, from: shareOf(fl[0]), to: shareOf(fl[1]) } : null;
+            }).filter(Boolean);
+            const best = moves.filter((m) => m.from - m.to >= 0.1).sort((x, y) => (y.from - y.to) - (x.from - x.to))[0];
+            const worst = moves.filter((m) => m.to - m.from >= 0.1).sort((x, y) => (y.to - y.from) - (x.to - x.from))[0];
+            if (best) out.push(`${best.ar.name} improved most: ${pct(best.from)} of its pages failed in the first run that scanned it, ${pct(best.to)} in the last.`);
+            if (worst) out.push(`${worst.ar.name} got worse: ${pct(worst.from)} of its pages failed in the first run that scanned it, ${pct(worst.to)} in the last.`);
+            // The area with the highest share in every run, when one is.
+            const multi = areas.map((ar, a) => ({ ar, a })).filter((x) => x.ar.to - x.ar.from >= 2);
+            if (multi.length >= 2 && all.length >= 2) {
+                const tops = all.map((_, r) => {
+                    let top = null, second = -1;
+                    for (const x of multi) {
+                        const s = shareOf(counts[x.a][r]);
+                        if (s == null) continue;
+                        if (!top || s > top.s) { second = top ? top.s : second; top = { name: x.ar.name, s }; } else if (s > second) second = s;
+                    }
+                    return top && top.s > 0 && top.s > second ? top.name : null;
+                });
+                if (tops.every((t) => t && t === tops[0])) out.push(`${tops[0]} has the highest share of failing pages in every run.`);
+            }
+        }
+        if (!out.length) return '';
+        return `<p class="dsp-explain-line">${esc((v.sel ? 'Counting the selected rules. ' : '') + out.join(' '))}</p>`;
+    }
+
+    // Where the checker itself changed between two neighbouring runs, and a
+    // rule that started or stopped failing on many pages at once there:
+    // that may come from the checker rather than the site.
+    function checkerNote(all, names, engines) {
+        if (!Array.isArray(engines) || engines.length !== all.length) return '';
+        const v = prepView(null);
+        const out = [];
+        for (let k = 1; k < all.length; k++) {
+            const a = engines[k - 1], b = engines[k];
+            if (!a || !b || a === b) continue;
+            let s = `The checker changed between ${names[k - 1]} and ${names[k]} (${a} → ${b}).`;
+            const shared = [];
+            all[k].forEach((row, i) => { if (!isGap(row) && all[k - 1][i] && !isGap(all[k - 1][i])) shared.push(i); });
+            const ids = new Set();
+            for (const i of shared) for (const r of [all[k - 1][i], all[k][i]]) for (const x of countRow(r, v).rules) ids.add(x[0]);
+            const jumps = [];
+            for (const id of ids) {
+                const fails = (row) => countRow(row, v).rules.some((x) => x[0] === id);
+                const before = shared.filter((i) => fails(all[k - 1][i])).length;
+                const after = shared.filter((i) => fails(all[k][i])).length;
+                const many = Math.max(5, 0.5 * shared.length), few = 0.1 * shared.length;
+                if (after >= many && before <= few) jumps.push(`${id} started failing on ${after} pages at once`);
+                else if (before >= many && after <= few) jumps.push(`${id} stopped failing on ${before} pages at once`);
+            }
+            if (jumps.length) s += ` There, ${jumps.slice(0, 3).join('; ')}: that may come from the checker rather than the site.`;
+            out.push(s);
+        }
+        return out.length ? `<p class="dsp-note">${esc(out.join(' '))}</p>` : '';
+    }
+
+    // What an alignment did, in a sentence or two: how many pages the runs
+    // were lined up on, what of the addresses was left out, and whether it
+    // is worth reading.
+    function alignmentNote(a) {
+        const s = a.stats;
+        const parts = a.ignored.map((x) => {
+            const values = [...new Set(x.values)];
+            return values.length > 3 ? `${values[0]}, ${values[1]} … ${values[values.length - 1]}` : values.join(', ');
+        });
+        let text = `Lined up on ${plural(s.columns, 'page')}, ${s.inEvery} of them in every run. A gap is a page that run did not scan.`;
+        if (parts.length) text += ` The part of the address that changes from run to run is left out (${parts.join('; ')}).`;
+        const moved = s.byName + s.byAddress;
+        if (moved) text += ` ${plural(moved, 'page')} matched although ${moved === 1 ? 'its' : 'their'} address or name changed.`;
+        const warn = a.fits ? '' : `<p class="dsp-note">These runs share few pages, or scanned them in a different order: lined up, the columns say little.</p>`;
+        return `<p class="dsp-help dsp-align-note">${esc(text)}</p>${warn}`;
+    }
+
+    /**
+     * The series' scan strips, one per report on one height scale. Given
+     * `ctx.alignment` (scan-alignment.js, over the same scans), a switch
+     * shows them lined up by page as well: the same page in the same column,
+     * a gap where a run did not scan it.
+     */
+    function seriesStripsHTML(series, ctx) {
+        const c = ctx || {};
+        const res = series.results;
+        const labels = c.labels || res.map((_, i) => `Report ${i + 1}`);
+        const max = Math.max(1, ...res.map((r) => r.maxRulesInScan));
+        const a = c.alignment && Array.isArray(c.alignment.placement) && c.alignment.placement.length === res.length ? c.alignment : null;
+        // Runs over time are in order, so a change from the run above, a
+        // page fixed or started failing, mean something; variants are not.
+        const trend = c.mode !== 'matrix';
+        const all = a ? res.map((r, i) => alignedRows(r, a.placement[i], a.columns)) : null;
+        const v0 = prepView(null);
+        const stripsOf = (aligned) => res.map((r, i) => `<div class="dsp-strip-row"><div class="dsp-strip-who"><b>${i + 1} · ${esc(shortLabel(labels[i], 28))}</b>`
+            + `<span>${esc(PATTERN[r.pattern].label)}</span></div>`
+            + stripHTML(r, { height: 44, max, compact: true, hotspots: false, name: labels[i],
+                rows: aligned ? all[i] : null,
+                change: aligned && trend && i > 0 ? changeRects(all[i - 1], all[i], v0) : undefined,
+                label: aligned
+                    ? `Scan strip for ${labels[i]}, lined up by page: ${a.columns.length} pages, ${r.scansAnalyzed} scanned, ${r.affectedScans} with automatic failures`
+                    : `Scan strip for ${labels[i]}: ${r.scansAnalyzed} scans, ${r.affectedScans} with automatic failures` })
+            + `</div>`).join('');
+        let inner = stripLegendHTML();
+        if (a) {
+            const areas = areasOf(a.columns);
+            const name = uid('dsp-order');
+            const start = c.order === 'aligned' ? 'aligned' : 'run';
+            const opt = (value, text) => `<label><input type="radio" name="${name}" value="${value}"${value === start ? ' checked' : ''}>${esc(text)}</label>`;
+            inner += `<fieldset class="dsp-order-seg" data-dsp-order-switch><legend>Columns</legend>`
+                + opt('run', 'As each run scanned') + opt('aligned', 'Lined up by page') + `</fieldset>`
+                + `<div data-dsp-set="run"${start === 'run' ? '' : ' hidden'}>${stripsOf(false)}</div>`
+                + `<div data-dsp-set="aligned"${start === 'aligned' ? '' : ' hidden'} data-dsp-trend="${trend ? 1 : 0}"`
+                + ` data-dsp-areas="${esc(JSON.stringify(areas.map((x) => ({ name: x.name, from: x.from, to: x.to }))))}">`
+                + alignmentNote(a) + checkerNote(all, labels, c.engines)
+                + `<div data-dsp-aligned-summary>${trend ? alignedSummaryInner(areas, all, labels, v0) : ''}</div>`
+                + (trend ? `<div class="dsp-legend dsp-change-legend"><span><i class="dsp-sw dsp-sw--worse"></i>Worse than the run above</span>`
+                    + `<span><i class="dsp-sw dsp-sw--better"></i>Better than the run above</span><span><i class="dsp-sw dsp-sw--gap"></i>Not scanned in that run</span></div>`
+                    : `<div class="dsp-legend dsp-change-legend"><span><i class="dsp-sw dsp-sw--gap"></i>Not scanned in that run</span></div>`)
+                + areasBandHTML(areas, a.columns.length) + stripsOf(true)
+                + `<p class="dsp-help">Hover a column to see that page in every run; click it, or press Enter on a strip, to see what fails there run by run.</p>`
+                + `<div data-dsp-areas-table>${areasTableInner(areas, all, labels, v0, trend)}</div>`
+                + (trend ? `<div class="dsp-history" data-dsp-history>${historyInner(all, v0)}</div>` : '')
+                + `</div>`;
+        } else {
+            inner += stripsOf(false);
+        }
+        return `<div class="dsp-block"><h4 class="dsp-h">Scan strips</h4>${stripsGroupHTML(res, labels, inner)}`
+            + `<p class="dsp-help">One strip per report, on the same height scale. ${c.mode === 'matrix'
+                ? 'Read down to compare where each variant fails.'
+                : 'Read down to see a band disappear, a hotspot shrink or a problem spread.'}</p></div>`;
+    }
+
+    /**
      * Body of the N-report dispersion panel. `ctx.labels` names the columns in
-     * order; `ctx.mode` is 'trend' or 'matrix'.
+     * order; `ctx.mode` is 'trend' or 'matrix'; `ctx.alignment`,
+     * `ctx.order` and `ctx.engines` go to the strips (seriesStripsHTML).
      */
     function seriesBodyHTML(series, ctx) {
         const c = ctx || {};
         const res = series.results;
         const labels = c.labels || res.map((_, i) => `Report ${i + 1}`);
-        const max = Math.max(1, ...res.map((r) => r.maxRulesInScan));
         const paras = seriesParagraphs(series, { ...c, labels }).map((p) => `<p>${p}</p>`).join('');
         const few = res.some((r) => !r.enoughData)
             ? `<p class="dsp-note">Some reports have fewer than ${T.minScans} scans; their percentages are shown but mean little.</p>` : '';
         const badges = res.map((r, i) => `<span class="dsp-series-badge"><span class="dsp-series-n">${i + 1}</span>${badgeHTML(r.pattern)}</span>`)
             .join(c.mode === 'matrix' ? '' : '<span class="dsp-shift-arrow" aria-hidden="true">\u2192</span>');
-        const strips = res.map((r, i) => `<div class="dsp-strip-row"><div class="dsp-strip-who"><b>${i + 1} \u00b7 ${esc(shortLabel(labels[i], 28))}</b>`
-            + `<span>${esc(PATTERN[r.pattern].label)}</span></div>`
-            + stripHTML(r, { height: 44, max, compact: true, hotspots: false, name: labels[i],
-                label: `Scan strip for ${labels[i]}: ${r.scansAnalyzed} scans, ${r.affectedScans} with automatic failures` })
-            + `</div>`).join('');
         const head = labels.map((l, i) => `<th scope="col" class="dsp-num" title="${esc(l)}">${i + 1}</th>`).join('');
         const rows = series.rows.map((row) => `<tr><td><code>${esc(row.ruleId)}</code></td><td>${sparkHTML(row.reach)}</td>`
             + row.reach.map((v) => `<td class="dsp-num">${v ? pct(v) : '\u2013'}</td>`).join('')
@@ -949,10 +1291,7 @@
             + `<div class="dsp-shift"><span class="dsp-shift-label">${c.mode === 'matrix' ? 'Pattern per variant' : 'Pattern over time'}</span>${badges}</div>`
             + `<div class="dsp-explain">${paras}${few}</div>`
             + `<ol class="dsp-series-key">${key}</ol>`
-            + `<div class="dsp-block"><h4 class="dsp-h">Scan strips</h4>${stripsGroupHTML(res, labels, stripLegendHTML() + strips)}`
-            + `<p class="dsp-help">One strip per report, on the same height scale. ${c.mode === 'matrix'
-                ? 'Read down to compare where each variant fails.'
-                : 'Read down to see a band disappear, a hotspot shrink or a problem spread.'}</p></div>`
+            + seriesStripsHTML(series, { ...c, labels })
             + `<div class="dsp-cols">`
             + lineChartHTML('Scans with automatic failures', labels, res.map((r) => r.affectedRate))
             + lineChartHTML('Failing elements in the worst 10% of scans', labels, res.map((r) => r.top10Share))
@@ -1089,6 +1428,66 @@
             if (cap) cap.textContent = caption;
             if (tbody) tbody.innerHTML = stripTableBodyHTML(body);
         }
+        redrawAligned(group, v);
+    }
+
+    // The lined-up set's change rows, summary, areas table and page history,
+    // for the group's view.
+    function alignedOf(set) {
+        const strips = Array.from(set.querySelectorAll('[data-dsp-strip]'));
+        let areas = [];
+        try { areas = JSON.parse(set.getAttribute('data-dsp-areas') || '[]'); } catch (e) { areas = []; }
+        return {
+            strips, areas,
+            all: strips.map((s) => stripData(s).rows),
+            names: strips.map((s, k) => s.getAttribute('data-dsp-name') || `Report ${k + 1}`),
+            trend: set.getAttribute('data-dsp-trend') === '1',
+        };
+    }
+    function redrawAligned(group, v) {
+        group.querySelectorAll('[data-dsp-set="aligned"]').forEach((set) => {
+            const { strips, areas, all, names, trend } = alignedOf(set);
+            if (trend) {
+                strips.forEach((s, k) => {
+                    const svg = k && s.parentElement ? s.parentElement.querySelector('[data-dsp-change] svg') : null;
+                    if (svg) svg.innerHTML = changeRects(all[k - 1], all[k], v);
+                });
+            }
+            const sum = set.querySelector('[data-dsp-aligned-summary]');
+            if (sum && trend) sum.innerHTML = alignedSummaryInner(areas, all, names, v);
+            const table = set.querySelector('[data-dsp-areas-table]');
+            if (table) table.innerHTML = areasTableInner(areas, all, names, v, trend);
+            const hist = set.querySelector('[data-dsp-history]');
+            if (hist) hist.innerHTML = historyInner(all, v);
+        });
+    }
+
+    // One page in every run, for the page dialog: what fails there, rule by
+    // rule, every rule counted whatever the strips' filter.
+    function pageDialogInner(set, i) {
+        const { all, names, trend } = alignedOf(set);
+        const v = prepView(null);
+        const n = all.length ? all[0].length : 0;
+        const rows = all.map((rows, k) => {
+            const row = rows[i];
+            const run = `${k + 1} · ${names[k]}`;
+            if (!row || isGap(row)) return `<tr><th scope="row">${esc(run)}</th><td class="dsp-tip-gap">Not scanned</td><td></td></tr>`;
+            const c = countRow(row, v);
+            let change = '';
+            if (trend && k) {
+                const a = alignedMeasure(all[k - 1][i], v), b = measureOf(c, v);
+                if (a != null && a !== b) change = ` <span class="dsp-move dsp-move--${b > a ? 'worse' : 'better'}">${b > a ? '\u2191 worse' : '\u2193 better'}</span>`;
+            }
+            const result = c.rules.length
+                ? `${esc(plural(c.rules.length, 'failing rule'))}, ${esc(plural(c.wideEl + c.otherEl, 'failing element'))}${change}`
+                : `No automatic failures${change}`;
+            const rules = c.rules.map(([id, el]) => `<code>${esc(id)}</code> (${el})`).join(', ');
+            return `<tr><th scope="row">${esc(run)}</th><td>${result}</td><td>${rules}</td></tr>`;
+        }).join('');
+        const name = pageName(all, i);
+        return `<h2 class="dsp-page-title" id="dsp-page-title">${esc(`Page ${i + 1} of ${n}`)}${name ? ` · ${esc(name)}` : ''}</h2>`
+            + `<div class="dsp-table-wrap dsp-table-wrap--scroll"><table class="dsp-page-table"><caption>This page in every run, every failing rule with its failing elements.</caption>`
+            + `<thead><tr><th scope="col">Run</th><th scope="col">Result</th><th scope="col">Failing rules</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
 
     function setGroupView(group, view) {
@@ -1144,6 +1543,65 @@
         }
         function hideTip() { if (tip) tip.hidden = true; }
 
+        // On strips lined up by page, a column is one page in every run: the
+        // tip says how it fared in each, the run under the pointer marked,
+        // counting what the strips count (the rule filter, the height).
+        function alignedTipHTML(strip, i) {
+            const set = strip.closest('[data-dsp-set="aligned"]');
+            const strips = Array.from(set.querySelectorAll('[data-dsp-strip]'));
+            const v = viewOf(strip);
+            const own = stripData(strip).rows;
+            const label = own[i] ? own[i][0] : '';
+            let scanned = 0, failing = 0;
+            const lines = strips.map((s, k) => {
+                const row = stripData(s).rows[i];
+                const name = `${k + 1} · ${shortLabel(s.getAttribute('data-dsp-name') || `Report ${k + 1}`, 26)}`;
+                const me = s === strip ? ' class="dsp-tip-me"' : '';
+                if (!row || isGap(row)) {
+                    return `<tr${me}><th scope="row">${esc(name)}</th><td colspan="2" class="dsp-tip-gap">${esc('not scanned')}</td></tr>`;
+                }
+                scanned++;
+                const c = countRow(row, v);
+                if (c.rules.length) failing++;
+                const cells = c.rules.length
+                    ? `<td class="dsp-num">${esc(plural(c.rules.length, 'rule'))}</td><td class="dsp-num">${esc(plural(c.wideEl + c.otherEl, 'element'))}</td>`
+                    : `<td colspan="2" class="dsp-tip-clean">${esc(v.sel ? 'selected rules pass' : 'no failures')}</td>`;
+                let change = '<td></td>';
+                const prev = k && set.getAttribute('data-dsp-trend') === '1' ? alignedMeasure(stripData(strips[k - 1]).rows[i], v) : null;
+                const now = measureOf(c, v);
+                if (prev != null && prev !== now) change = `<td class="dsp-move dsp-move--${now > prev ? 'worse' : 'better'}">${now > prev ? '\u2191' : '\u2193'}</td>`;
+                return `<tr${me}><th scope="row">${esc(name)}</th>${cells}${change}</tr>`;
+            }).join('');
+            const sum = `Scanned in ${scanned} of ${strips.length} runs` + (scanned
+                ? `; ${v.sel ? 'the selected rules fail' : 'fails'} in ${failing}` : '');
+            const mine = own[i] && !isGap(own[i]) ? countRow(own[i], v).rules : [];
+            const name = strip.getAttribute('data-dsp-name') || '';
+            return `<b>${esc(`Page ${i + 1} of ${own.length}`)}</b>${label ? ` · ${esc(label)}` : ''}`
+                + `<span class="dsp-tip-meta">${esc(sum)}</span>`
+                + `<table class="dsp-tip-runs"><tbody>${lines}</tbody></table>`
+                + (mine.length ? `<span class="dsp-tip-meta">${esc(`${name}: ${mine.map(([id, el]) => `${id} (${el})`).join(', ')}`)}</span>` : '')
+                + '<span class="dsp-tip-meta">Click to see this page run by run</span>';
+        }
+
+        // The page dialog: one page in every run (pageDialogInner).
+        let pageDialog = null;
+        function openPage(set, i) {
+            if (!set || i < 0) return;
+            if (!pageDialog || !pageDialog.isConnected) {
+                pageDialog = d.createElement('dialog');
+                pageDialog.className = 'dsp-page-dialog';
+                pageDialog.setAttribute('aria-labelledby', 'dsp-page-title');
+                d.body.appendChild(pageDialog);
+                pageDialog.addEventListener('click', (e) => {
+                    if (e.target === pageDialog || (e.target.closest && e.target.closest('[data-dsp-page-close]'))) pageDialog.close();
+                });
+            }
+            pageDialog.innerHTML = '<button type="button" class="dsp-page-close" data-dsp-page-close aria-label="Close">\u00d7</button>' + pageDialogInner(set, i);
+            hideTip();
+            if (typeof pageDialog.showModal === 'function') pageDialog.showModal();
+            else pageDialog.setAttribute('open', '');
+        }
+
         function indexAt(el, clientX) {
             const b = el.getBoundingClientRect();
             const n = stripData(el).rows.length;
@@ -1167,6 +1625,11 @@
             if (strip) {
                 setIndex(strip, indexAt(strip, e.clientX));
                 const st = stripData(strip);
+                lineUp(strip, st.index);
+                if (strip.closest('[data-dsp-set="aligned"]')) {
+                    showTip(alignedTipHTML(strip, st.index), e.clientX, e.clientY);
+                    return;
+                }
                 showTip(rowHTML(st.rows, st.index, strip.getAttribute('data-dsp-link') === '1', viewOf(strip)), e.clientX, e.clientY);
                 return;
             }
@@ -1183,7 +1646,19 @@
             if (to && typeof to.closest === 'function' && (to.closest('[data-dsp-strip]') === strip && strip)) return;
             hideTip();
             if (strip && d.activeElement !== strip) clearCursor(strip);
+            if (strip) lineUp(strip, -1);
         });
+        // Strips lined up by page share a column: the cursor on one stands on
+        // the same page in the others. -1 takes it off them.
+        function lineUp(strip, i) {
+            const set = strip.closest('[data-dsp-set="aligned"]');
+            if (!set) return;
+            set.querySelectorAll('[data-dsp-strip]').forEach((other) => {
+                if (other === strip) return;
+                const cur = other.querySelector('.dsp-s-cursor');
+                if (cur) cur.setAttribute('x', i < 0 ? '-10' : String(i * CW));
+            });
+        }
         // The strip controls: the height switch, the rule filter and its chips.
         function panelOf(group) { return group.querySelector('.dsp-filter-panel'); }
         function openPanel(group) {
@@ -1226,6 +1701,12 @@
             if (!t || typeof t.closest !== 'function') return;
             const group = t.closest('[data-dsp-strips]');
             if (!group) return;
+            if (t.type === 'radio' && t.closest('[data-dsp-order-switch]')) {
+                group.querySelectorAll('[data-dsp-set]').forEach((set) => { set.hidden = set.getAttribute('data-dsp-set') !== t.value; });
+                // In the markup too, so an exported copy opens on this order.
+                t.closest('[data-dsp-order-switch]').querySelectorAll('input').forEach((b) => { b.defaultChecked = b.checked; });
+                return;
+            }
             const v = groupView(group);
             if (t.type === 'radio' && t.closest('.dsp-seg')) {
                 setGroupView(group, { mode: t.value, rules: v.rules });
@@ -1247,6 +1728,18 @@
                 const filter = panel.closest('.dsp-filter');
                 if (filter && !filter.contains(t)) closePanel(panel.closest('[data-dsp-strips]'), false);
             });
+            // Lined up by page: a page in the history list, or a column.
+            const pageBtn = t.closest('[data-dsp-page]');
+            if (pageBtn) {
+                openPage(pageBtn.closest('[data-dsp-set="aligned"]'), Number(pageBtn.getAttribute('data-dsp-page')));
+                return;
+            }
+            const lined = t.closest('[data-dsp-set="aligned"] [data-dsp-strip]');
+            if (lined) {
+                setIndex(lined, indexAt(lined, e.clientX));
+                openPage(lined.closest('[data-dsp-set="aligned"]'), stripData(lined).index);
+                return;
+            }
             const group = t.closest('[data-dsp-strips]');
             if (group) {
                 if (t.closest('[data-dsp-filter-toggle]')) {
@@ -1292,7 +1785,7 @@
             const t = e.target;
             if (!t || typeof t.closest !== 'function') return;
             const strip = t.closest('[data-dsp-strip]');
-            if (strip) { clearCursor(strip); hideTip(); }
+            if (strip) { clearCursor(strip); lineUp(strip, -1); hideTip(); }
         });
         d.addEventListener('keydown', (e) => {
             const t = e.target;
@@ -1318,11 +1811,14 @@
             if (e.key in moves) {
                 e.preventDefault();
                 setIndex(strip, moves[e.key]);
+                lineUp(strip, stripData(strip).index);
                 return;
             }
             if (e.key === 'Enter') {
                 e.preventDefault();
-                openScan(strip);
+                const set = strip.closest('[data-dsp-set="aligned"]');
+                if (set) openPage(set, i);
+                else openScan(strip);
             }
         });
     }
@@ -1339,6 +1835,7 @@
         compareMapHTML,
         seriesParagraphs,
         seriesBodyHTML,
+        seriesStripsHTML,
         installDispersionInteractions,
         selectStripScan,
         stripScanId,

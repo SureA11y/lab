@@ -1500,12 +1500,18 @@ function marginsSection(d) {
 
 // "Where the failures are" across the columns (docs/design/issue-dispersion-design.md
 // §10). The caller computes it, in column order; absent, the section is left out.
-function dispersionSection(d, dispersion) {
+function dispersionSection(d, dispersion, alignment) {
     const view = globalThis.A11Y_ISSUE_DISPERSION_VIEW;
     if (!dispersion || !view) return '';
     return `<section class="cmp2-sec"><div class="sec-head"><h3>Where the failures are</h3>`
         + `<span class="layer">by scan</span></div>`
-        + view.seriesBodyHTML(dispersion, { labels: d.columns.map((c) => c.label), mode: d.mode })
+        // Lined up by page from the start when the reports scanned much the
+        // same pages in much the same order; as each run scanned otherwise.
+        + view.seriesBodyHTML(dispersion, { labels: d.columns.map((c) => c.label), mode: d.mode,
+            alignment, order: alignment && alignment.fits ? 'aligned' : 'run',
+            // Each report's checker, to say where it changed between runs.
+            engines: d.columns.map((c) => ((c.identity && c.identity.engines) || [])
+                .map((e) => (e.version ? `${e.name} ${e.version}` : e.name)).join(', ')) })
         + `</section>`;
 }
 
@@ -1513,7 +1519,7 @@ function dispersionSection(d, dispersion) {
 // table at the foot, which has every detail of every report.
 const SOURCES_ID = 'cmp-sources';
 
-export function comparisonSeriesHTML(d, { dispersion, mergedNote } = {}) {
+export function comparisonSeriesHTML(d, { dispersion, alignment, mergedNote } = {}) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.columns)) {
         return '<div class="cmp2"><p>No comparison data.</p></div>';
     }
@@ -1538,7 +1544,7 @@ export function comparisonSeriesHTML(d, { dispersion, mergedNote } = {}) {
         + (mergedNote ? `<p class="cmp2-note">${esc(mergedNote)}</p>` : '')
         + hero + numbers + trustCards(d) + change
         + seriesProfilesHTML(d.profiles, { labels: d.columns.map((c) => label(c)) })
-        + dispersionSection(d, dispersion)
+        + dispersionSection(d, dispersion, alignment)
         + (d.mode === 'matrix' ? '' : flowSection(d))
         + conformanceSection(d) + fixFirst(d) + ruleGrid(d)
         + marginsSection(d)

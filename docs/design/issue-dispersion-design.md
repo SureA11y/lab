@@ -441,6 +441,77 @@ whose scans were moved, put the same stretch at different scan numbers. Each
 report's strip uses that report's own scan order (D6), and the explanation
 names what is left in the latest report by its scan range and scan names.
 
+### 10.1 Strips lined up by page
+
+Runs of one site often scan almost the same pages in almost the same order,
+with a few added or left out. In report order, every page one run adds shifts
+the columns after it, so reading down a column compares different pages.
+With three or more reports, a **Columns** switch above the strips shows them
+**lined up by page** instead: one column per page any run scanned, the same
+page in the same column in every strip, and a faint full-height gap where a
+run did not scan it.
+
+The alignment (`src/shared/scan-alignment.js`, computed by the comparison
+controller over the same scans the analysis places):
+
+- **What a page is.** Its address and its name. Parts of the address that
+  differ between runs but are fixed within each run (a version folder such as
+  `/ui-sdk/22.0.0/`, a staging host) are left out first, found from the
+  addresses themselves; the note above the strips names them. One address
+  scanned as several states is several pages, told apart by name.
+- **Moved or renamed.** A page left over is matched by its name, then by its
+  address, only where that value picks exactly one page on each side. A page
+  whose address and name both changed stays two pages.
+- **Order.** The first run's order; a page another run adds goes after the
+  page that run scanned before it.
+- **When it fits.** At least half the columns are pages every run scanned,
+  and every run scanned at least 80% of its pages in the columns' order. Then
+  the strips open lined up; otherwise they open in report order, and lined
+  up they carry a note that the columns say little.
+
+Hovering a lined-up column puts the cursor on it in every strip, and the tip
+lists every run: how many rules and elements fail there, "no failures", or
+"not scanned", counting what the strips count (§8.2), the run under the
+pointer marked. The switch is kept in the markup, so an exported comparison
+opens on the order the reader left it in.
+
+Beside the lined-up strips, all worked out from the rows the strips carry,
+so they follow the rule filter and the height and work the same in an
+exported comparison:
+
+- **Change from the run above**: a thin row under each strip but the first,
+  a mark wherever that page got worse (full height, red) or better (lower
+  half, green) than in the run above. Nothing where either run did not scan
+  the page.
+- **Areas**: stretches of neighbouring pages that belong together, from the
+  first part of the page names ("Libraries - Cypress") or else the first
+  folder of the addresses that tells them apart. Only when that gives a real
+  structure (two to 40 areas, most pages in an area of several, no area over
+  90% of the pages, each area in one stretch); otherwise there are none. A
+  band above the strips names them, and a table gives, per area and run, the
+  pages with failures out of the pages scanned (or the failing elements),
+  with the change from the first run that scanned it to the last.
+- **Each page over the runs** that scanned it (two or more): failing in
+  every one, fixed and stayed fixed, started failing and still fails, or back
+  and forth. Each lists its pages, and a page opens its dialog.
+- **A summary** from those: how many pages moved which way, the area that
+  improved most and the one that got worse most (by 10 points of its pages
+  or more), and an area with the highest share of failing pages in every run.
+- **The checker**: where the engines named differ between two neighbouring
+  reports, a note says so, and names a rule that started or stopped failing
+  on at least half the pages both scanned (five at least) from at most a
+  tenth: that may come from the checker rather than the site. With one
+  checker throughout such a jump is the site's, and is not flagged.
+- **One page in every run**: a click on a lined-up column, or Enter on a
+  strip, opens a dialog with that page in every run: its result, the change
+  from the run above, and every failing rule with its failing elements.
+
+Variants (the matrix framing) have no order in time: they get the areas and
+the page dialog, but no change rows, no page histories and no summary.
+
+Two reports keep their strips in report order: the pair's own diff already
+matches pages, and two strips are read side by side rather than down.
+
 ## 11. Rejected
 
 - **Storing dispersion in the JSON.** It would be stale after any exclude,

@@ -72,5 +72,30 @@ describe('renderers place the dispersion section when given one', () => {
         assert.match(html, /<h3>Where the failures are<\/h3>/);
         assert.match(html, /failing rules went 1 → 1 → 0/);
         assert.equal((html.match(/data-dsp-strip=/g) || []).length, 3);
+        assert.doesNotMatch(html, /data-dsp-order-switch/);
+    });
+
+    test('series: given an alignment, the strips open lined up by page when the reports fit, as scanned when not', () => {
+        const ALIGN = require('../shared/scan-alignment.js');
+        const list = [clean(), wide(), conc()];
+        const s = M.diffReportSeries(list, { mode: 'trend' });
+        const ordered = s.ordering.source.map((i) => list[i]);
+        const dsp = DSP.seriesDispersion(ordered.map((r) => DSP.analyseDispersion(r.scans)));
+        const runsOf = (reports) => reports.map((r) => ({ scans: r.scans.filter(DSP.isAnalyzed) }));
+        const fit = ALIGN.alignRuns(runsOf(ordered));
+        assert.equal(fit.fits, true);
+        const html = series.comparisonSeriesHTML(s, { dispersion: dsp, alignment: fit });
+        assert.match(html, /data-dsp-order-switch/);
+        assert.match(html, /<div data-dsp-set="aligned" data-dsp-trend="1"/);
+        assert.match(html, /<div data-dsp-set="run" hidden>/);
+        // Three reports, each over pages of its own (not one site under three
+        // folders, which would line up): lined up, the columns say little.
+        const apart = ordered.map((r, k) => ({ ...r, scans: r.scans.map((sc) => ({ ...sc, url: `https://x/page-${k}-${sc.id}`, label: `${k} ${sc.label}` })) }));
+        const misfit = ALIGN.alignRuns(runsOf(apart));
+        assert.equal(misfit.fits, false);
+        const html2 = series.comparisonSeriesHTML(s, { dispersion: dsp, alignment: misfit });
+        assert.match(html2, /<div data-dsp-set="run">/);
+        assert.match(html2, /<div data-dsp-set="aligned" hidden/);
+        assert.match(html2, /These runs share few pages/);
     });
 });
