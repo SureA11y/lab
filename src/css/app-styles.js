@@ -25,13 +25,27 @@ const APP_STYLESHEETS = [
     'conformance-review.css'
 ];
 
+// Stylesheets the lab shares with the extension (src/shared, copied into it by
+// build:extension-shared), each linked just before the app's part named here,
+// so that part can lay out what it styles. The report takes them whole.
+const SHARED_STYLESHEETS = { 'overview.css': 'results.css' };
+const SHARED_DIR = path.join(__dirname, '..', 'shared');
+
 // The stylesheets of the lab's other pages, by page: not parts of the app's.
 const PAGE_STYLESHEETS = {
     'guide.html': ['guide.css']
 };
 
+/** The app's stylesheets in the order index.html links them: shared ones and the app's parts. */
+function appStylesheetPaths() {
+    return APP_STYLESHEETS.flatMap((name) => [
+        ...Object.keys(SHARED_STYLESHEETS).filter((shared) => SHARED_STYLESHEETS[shared] === name).map((shared) => path.join(SHARED_DIR, shared)),
+        path.join(__dirname, name)
+    ]);
+}
+
 function readAppCss() {
-    return APP_STYLESHEETS.map((name) => fs.readFileSync(path.join(__dirname, name), 'utf8')).join('\n');
+    return appStylesheetPaths().map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 }
 
 // The rules the exported report shares with the app are written once, in the
@@ -52,8 +66,9 @@ function sharedBlocks(css) {
 
 /** The rules the app and the report share, as written in the app's stylesheet. */
 function readSharedCss() {
-    return APP_STYLESHEETS
-        .flatMap((name) => sharedBlocks(fs.readFileSync(path.join(__dirname, name), 'utf8')))
+    const whole = Object.keys(SHARED_STYLESHEETS).map((name) => fs.readFileSync(path.join(SHARED_DIR, name), 'utf8').trim());
+    return whole.concat(APP_STYLESHEETS
+        .flatMap((name) => sharedBlocks(fs.readFileSync(path.join(__dirname, name), 'utf8'))))
         .join('\n\n');
 }
 
@@ -63,4 +78,4 @@ function readReportCss() {
     return readSharedCss() + '\n\n' + own;
 }
 
-module.exports = {APP_STYLESHEETS, PAGE_STYLESHEETS, readAppCss, readSharedCss, readReportCss, sharedBlocks};
+module.exports = {APP_STYLESHEETS, SHARED_STYLESHEETS, PAGE_STYLESHEETS, readAppCss, readSharedCss, readReportCss, sharedBlocks};

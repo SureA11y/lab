@@ -13,7 +13,7 @@ const path = require('path');
 
 const EXT = path.join(__dirname, '..', '..', 'extension');
 const MARKUP = ['ui.html', 'popup.html', 'panel.html'];
-const SCRIPTS = ['main.js', 'main-issues-table.js', 'theme-toggle.js', 'screenshot-dialog.js', 'session-export.js', 'issue-dispersion-view.js'];
+const SCRIPTS = ['main.js', 'main-issues-table.js', 'theme-toggle.js', 'screenshot-dialog.js', 'session-export.js', 'issue-dispersion-view.js', 'overview-view.js'];
 
 function markupKeys() {
     const { JSDOM } = require('jsdom');

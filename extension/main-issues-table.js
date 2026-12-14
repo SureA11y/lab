@@ -140,11 +140,6 @@
     // A finding's impact as a pill: the word, in the impact's colour, never
     // the colour alone. Unknown impacts get no pill.
     const IMPACT_LABELS = { critical: msg('Critical'), serious: msg('Serious'), moderate: msg('Moderate'), minor: msg('Minor'), info: msg('Info') };
-    // The severity legend's counts: "3 serious".
-    const SEVERITY_COUNTS = {
-        critical: msg('{count} critical'), serious: msg('{count} serious'), moderate: msg('{count} moderate'),
-        minor: msg('{count} minor'), info: msg('{count} info'), other: msg('{count} other')
-    };
     // An impact as a word in the sentence it is in: 'serious', or 'unknown'.
     const impactWord = (impact) => (IMPACT_LABELS[impact] ? t(IMPACT_LABELS[impact]).toLowerCase() : t('unknown'));
     function impactPillHtml(impact) {
@@ -1197,80 +1192,25 @@
         };
     }
 
-    // The share of checked criteria that passed, as a ring: a fact about
-    // this scan, not a score, and never a claim that the page conforms.
-    let ringSeq = 0;
-    function ringHtml({ fail, cantTell, pass }) {
-        const total = fail + cantTell + pass;
-        if (!total) return '';
-        const r = 26, c = 2 * Math.PI * r;
-        const seg = (n) => (n / total) * c;
-        // A thin gap between segments, so each reads as its own without its
-        // colour: a real gap, showing the card behind. As the lab's ring.
-        const parts = [['pass', seg(pass)], ['cantTell', seg(cantTell)], ['fail', seg(fail)]].filter((p) => p[1] > 0);
-        const gap = parts.length > 1 ? 1.3 : 0;
-        // Needs review is striped, as in the lab: its pattern in this ring's own id.
-        const hatch = 'ring-hatch-' + (++ringSeq);
-        let offset = 0;
-        const arcs = parts.map(([cls, len]) => {
-            const shown = Math.max(len - gap, Math.min(len, 0.8));
-            const out = '<circle class="ring-arc ring-arc--' + cls + '" cx="32" cy="32" r="' + r + '" stroke-dasharray="' +
-                shown.toFixed(2) + ' ' + (c - shown).toFixed(2) + '" stroke-dashoffset="' + (-(offset + (len - shown) / 2)).toFixed(2) + '"' +
-                (cls === 'cantTell' ? ' style="stroke:url(#' + hatch + ')"' : '') + '/>';
-            offset += len;
-            return out;
-        }).join('');
-        const defs = cantTell
-            ? '<defs><pattern id="' + hatch + '" patternUnits="userSpaceOnUse" width="2.6" height="2.6" patternTransform="rotate(45)">' +
-              '<rect class="ring-hatch-bg" width="2.6" height="2.6"/><rect class="ring-hatch-line" width="1" height="2.6"/></pattern></defs>'
-            : '';
-        const stack = String(pass).length + String(total).length > 6;
-        const len = stack
-            ? Math.max(String(pass).length, 0.6 * (String(total).length + 1))
-            : String(pass).length + 0.7 * (1 + String(total).length);
-        return (
-            '<div class="ring" role="img" aria-label="' + escapeAttr(t('{pass} of {total} checked criteria passed', { pass, total })) + '">' +
-            '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + defs +
-            '<g transform="rotate(-90 32 32)">' + arcs + '</g></svg>' +
-            // Long values stack "/total" under the number; --len is the widest line in em,
-            // so big numbers shrink to stay inside the hole, not over the arc.
-            '<span class="ring-text" aria-hidden="true"><span class="ring-value' + (stack ? ' ring-value--stack' : '') + '" style="--len:' + len.toFixed(1) + '">' + pass + '<span class="ring-of">/' + total + '</span></span>' +
-            '<span class="ring-label">' + escapeHtml(t('passed')) + '</span></span>' +
-            '</div>'
-        );
-    }
+    // The ring, the tiles and the bar: the view the lab draws its report's
+    // with (overview-view.js, copied from src/shared; its looks in overview.css).
+    const overviewView = () => globalThis.A11Y_OVERVIEW_VIEW;
 
     function buildScanOverviewHtml(scan, { fail, cantTell }) {
         const counts = scanCounts(scan);
         overviewCount += 1;
         const id = 'ov' + overviewCount;
         const profilesLabel = globalThis.A11Y_REPORT_SCAN?.scanProfilesLabel(scan);
-        const tile = (key, n, label, glyph) =>
-            '<div class="stat-tile stat-tile--' + key + (n ? '' : ' is-zero') + '">' +
-            '<span class="stat-tile-head">' + resultGlyphHtml(glyph, 'sm') + '<span class="stat-tile-label">' + escapeHtml(t(label)) + '</span></span>' +
-            '<span class="stat-tile-value">' + n + '</span>' +
-            '</div>';
+        const view = overviewView();
+        const tile = (key, n, label) => view.tileHtml(key, n, label, { glyph: resultGlyphHtml(key, 'sm') });
 
         // Failures by impact: each impact's share of the failing findings.
-        const byImpact = new Map();
+        const byImpact = {};
         for (const r of fail || []) {
             const k = IMPACT_LABELS[r?.impact] ? r.impact : 'other';
-            byImpact.set(k, (byImpact.get(k) || 0) + 1);
+            byImpact[k] = (byImpact[k] || 0) + 1;
         }
-        const totalFail = (fail || []).length;
-        const order = ['critical', 'serious', 'moderate', 'minor', 'info', 'other'];
-        const severityHtml = totalFail
-            ? '<div class="severity">' +
-              '<div class="severity-bar" aria-hidden="true">' +
-              order.filter((k) => byImpact.get(k)).map((k) =>
-                  '<span class="severity-seg severity-seg--' + k + '" style="flex-grow:' + byImpact.get(k) + '"></span>').join('') +
-              '</div>' +
-              '<ul class="severity-legend" aria-label="' + escapeAttr(t('Failures by impact')) + '">' +
-              order.filter((k) => byImpact.get(k)).map((k) =>
-                  '<li><span class="severity-dot severity-seg--' + k + '" aria-hidden="true"></span>' +
-                  escapeHtml(t(SEVERITY_COUNTS[k] || SEVERITY_COUNTS.other, { count: byImpact.get(k) })) + '</li>').join('') +
-              '</ul></div>'
-            : '';
+        const severityHtml = view.severityHtml(byImpact);
 
         const nFail = (fail || []).length;
         const nReview = (cantTell || []).length;
@@ -1306,11 +1246,11 @@
             (profilesLabel ? '<span class="scan-overview-profile">' + escapeHtml(String(profilesLabel)) + '</span>' : '') +
             (scan?.context ? '<span class="scan-overview-profile">' + escapeHtml(t('Within {selector}', { selector: scan.context })) + '</span>' : '') +
             '</div>' +
-            '<div class="overview-grid">' + ringHtml(counts) +
+            '<div class="overview-grid">' + view.ringHtml(counts) +
             '<div class="stat-tiles">' +
-            tile('fail', counts.fail, msg('Failures'), 'fail') +
-            tile('cantTell', counts.cantTell, msg('Needs review'), 'cantTell') +
-            tile('pass', counts.pass, msg('Passed'), 'pass') +
+            tile('fail', counts.fail, t('Failures')) +
+            tile('cantTell', counts.cantTell, t('Needs review')) +
+            tile('pass', counts.pass, t('Passed')) +
             // The page's picture, small, filled in by the panel (main.js).
             '</div><div class="overview-shot" hidden></div></div>' +
             severityHtml +

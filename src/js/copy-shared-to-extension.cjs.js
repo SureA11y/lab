@@ -26,6 +26,12 @@ const SRC_DISPERSION_VIEW = path.join(PROJECT_ROOT, 'src', 'shared', 'issue-disp
 const DEST_DISPERSION_VIEW = path.join(PROJECT_ROOT, 'extension', 'issue-dispersion-view.js');
 
 // Notes, margins and details read from a surea11y result, shared with the server adapter
+// A scan at a glance (the ring, the count tiles, failures by impact) and its looks
+const SRC_OVERVIEW_VIEW = path.join(PROJECT_ROOT, 'src', 'shared', 'overview-view.js');
+const DEST_OVERVIEW_VIEW = path.join(PROJECT_ROOT, 'extension', 'overview-view.js');
+const SRC_OVERVIEW_CSS = path.join(PROJECT_ROOT, 'src', 'shared', 'overview.css');
+const DEST_OVERVIEW_CSS = path.join(PROJECT_ROOT, 'extension', 'overview.css');
+
 const SRC_SCAN_NOTES = path.join(PROJECT_ROOT, 'src', 'shared', 'scan-notes.js');
 const DEST_SCAN_NOTES = path.join(PROJECT_ROOT, 'extension', 'scan-notes.js');
 
@@ -432,6 +438,8 @@ function writePacks() {
         copyFile(SRC_WORKFLOW_DEPS, DEST_WORKFLOW_DEPS);
         copyFile(SRC_DISPERSION, DEST_DISPERSION);
         copyFile(SRC_DISPERSION_VIEW, DEST_DISPERSION_VIEW);
+        copyFile(SRC_OVERVIEW_VIEW, DEST_OVERVIEW_VIEW);
+        copyFile(SRC_OVERVIEW_CSS, DEST_OVERVIEW_CSS);
         copyFile(SRC_SCAN_NOTES, DEST_SCAN_NOTES);
         copyFile(SRC_CONFORMANCE_TARGETS, DEST_CONFORMANCE_TARGETS);
         copyFile(SRC_REPORT_SCAN, DEST_REPORT_SCAN);

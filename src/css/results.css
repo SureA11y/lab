@@ -1587,50 +1587,13 @@ main.page .scan-summary-list > li:hover { background: var(--surface-hover); }
 main.page .report-overview { margin: var(--space-3) 0 var(--space-4); padding: var(--space-4); animation: card-rise var(--duration-base) var(--ease-standard); }
 main.page .summary .report-overview { box-shadow: none; background: var(--surface-1); }
 .ov-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: center; }
-.ov-ring { --ring-size: 104px; position: relative; width: var(--ring-size); height: var(--ring-size); }
-.ov-ring svg { display: block; width: 100%; height: 100%; }
-.ov-ring-track { fill: none; stroke: var(--surface-0); stroke-width: 7; }
-.ov-ring-arc { fill: none; stroke-width: 7; }
-.ov-ring-arc--pass { stroke: var(--ok); }
-.ov-ring-arc--cantTell { stroke: var(--warn); }
-/* Needs review's stripes: its amber, and a lighter amber between. */
-.ov-ring-hatch-bg { fill: var(--warn); }
-.ov-ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
-.ov-ring-arc--fail { stroke: var(--danger); }
-.ov-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-/* The hole is ~70% of the ring; keep the text inside it (never over the arc, where it
-   would lose contrast), shrinking with the length of "pass/total". */
-.ov-ring-value { --fit: calc(var(--ring-size) * 0.62 / (var(--len, 4) * 0.6)); font: 700 min(1.35rem, max(.6rem, var(--fit))) var(--font-display); letter-spacing: -.02em; color: var(--text-main); white-space: nowrap; }
-.ov-ring-value--stack { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.ov-ring-value--stack .ov-ring-of { font-size: .6em; }
-.ov-ring-of { font-size: .65em; font-weight: 500; color: var(--text-soft); }
-.ov-ring-label { font-size: var(--fs-xxs); color: var(--text-soft); }
-.ov-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.ov-tile { display: grid; gap: 2px; padding: var(--space-3); border-radius: 10px; background: var(--surface-0); border: 1px solid transparent; }
-.ov-tile-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
-.ov-tile-value { font: 700 2rem/1.05 var(--font-display); letter-spacing: -.03em; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.ov-tile-sub { font-size: var(--fs-xs); color: var(--text-soft); }
-.ov-tile--fail:not(.is-zero) { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
-.ov-tile--fail:not(.is-zero) .ov-tile-value { color: var(--danger); }
-.ov-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
-.ov-tile--cantTell:not(.is-zero) .ov-tile-value { color: var(--warn); }
-.ov-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
-.ov-tile--pass:not(.is-zero) .ov-tile-value { color: var(--ok); }
-.ov-tile.is-zero .ov-tile-value { color: var(--text-soft); }
-.ov-severity { margin-top: var(--space-4); }
-.ov-severity-bar { display: flex; gap: 3px; height: 8px; }
-.ov-severity-bar > span { flex-basis: 0; min-width: 6px; border-radius: 4px; }
-.ov-severity-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--text-muted); }
-.ov-severity-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.ov-sev-dot { width: 8px; height: 8px; border-radius: 50%; }
-.ov-sev--critical { background: var(--danger); }
-.ov-sev--serious { background: color-mix(in srgb, var(--danger) 62%, var(--warn)); }
-.ov-sev--moderate { background: var(--warn); }
-.ov-sev--minor { background: var(--na, var(--border-strong)); }
-.ov-sev--info, .ov-sev--other { background: var(--border-strong); }
+/* The ring, tiles and bar are the extension's (shared/overview.css); here,
+   their size in the report and, at the end, the scans as a fourth tile. */
+.report-overview .ring { --ring-size: 104px; }
+.report-overview .stat-tile-value { font-size: 2rem; line-height: 1.05; }
 @media (max-width: 760px) {
     .ov-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-    .ov-tiles { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .report-overview .stat-tiles { width: 100%; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- A scan: a card with its header, picture and findings ---------------- */
@@ -1907,10 +1870,6 @@ main.page .example-node { border-radius: 10px; border-color: var(--card-border);
     main.page .results-table tbody tr { border-bottom: 1px solid CanvasText; }
     main.page .results-table tbody tr.fail,
     main.page .results-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
-    .ov-severity-bar > span, .ov-sev-dot { forced-color-adjust: none; background: CanvasText; }
-    .ov-ring-arc { stroke: CanvasText; }
-    .ov-ring-hatch-bg { fill: CanvasText; }
-    .ov-ring-hatch-line { fill: Canvas; }
 }
 /* report:shared:end */
 

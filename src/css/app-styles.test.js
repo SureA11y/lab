@@ -8,12 +8,23 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { APP_STYLESHEETS, PAGE_STYLESHEETS, readAppCss } = require('./app-styles');
+const { APP_STYLESHEETS, SHARED_STYLESHEETS, PAGE_STYLESHEETS, readAppCss } = require('./app-styles');
 
 test('index.html links every part of the stylesheet, in order', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const linked = [...html.matchAll(/<link rel="stylesheet" href="css\/([^"]+)">/g)].map((m) => m[1]);
     assert.deepEqual(linked, APP_STYLESHEETS);
+});
+
+test('index.html links each shared stylesheet just before the part that lays it out', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const linked = [...html.matchAll(/<link rel="stylesheet" href="((?:css|shared)\/[^"]+)">/g)].map((m) => m[1]);
+    for (const [shared, before] of Object.entries(SHARED_STYLESHEETS)) {
+        const at = linked.indexOf('shared/' + shared);
+        assert.ok(at >= 0, `index.html links shared/${shared}`);
+        assert.equal(linked[at + 1], 'css/' + before);
+        assert.ok(readAppCss().includes(fs.readFileSync(path.join(__dirname, '..', 'shared', shared), 'utf8')));
+    }
 });
 
 test('every stylesheet beside it is a listed part, or another page\'s', () => {

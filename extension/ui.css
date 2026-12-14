@@ -2216,58 +2216,9 @@ body.popup .empty-key-scan { display: none; }
 .overview-shot-btn:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .resultsRow.has-overview-shot > .shotWrap { display: none; }
 
-.ring { --ring-size: 92px; position: relative; width: var(--ring-size); height: var(--ring-size); }
-.ring svg { width: 100%; height: 100%; display: block; }
-.ring-track { fill: none; stroke: var(--surface-0); stroke-width: 7; }
-.ring-arc { fill: none; stroke-width: 7; stroke-linecap: butt; animation: ring-in .7s var(--ease-standard) both; }
-.ring-arc--pass { stroke: var(--ok); }
-.ring-arc--cantTell { stroke: var(--warn); }
-.ring-hatch-bg { fill: var(--warn); }
-.ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
-.ring-arc--fail { stroke: var(--danger); }
-@keyframes ring-in { from { opacity: 0; } to { opacity: 1; } }
-.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-/* The hole is ~70% of the ring; keep the text inside it (never over the arc, where it
-   would lose contrast), shrinking with the length of "pass/total". */
-.ring-value { --fit: calc(var(--ring-size) * 0.62 / (var(--len, 4) * 0.6)); font: 700 min(1.25rem, max(.6rem, var(--fit))) var(--font-display); color: var(--text-main); letter-spacing: -0.02em; white-space: nowrap; }
-.ring-value--stack { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.ring-value--stack .ring-of { font-size: .6em; }
-.ring-of { font-size: .7em; font-weight: 500; color: var(--text-soft); }
-.ring-label { font-size: var(--fs-xxs); color: var(--text-soft); }
-
-.stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.stat-tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3) var(--space-3);
-    border-radius: 10px;
-    background: var(--surface-0);
-    border: 1px solid transparent;
-}
-.stat-tile-head { display: flex; align-items: center; gap: 6px; }
-.stat-tile-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); overflow-wrap: break-word; hyphens: auto; }
-.stat-tile-value { font: 700 1.75rem/1 var(--font-display); letter-spacing: -0.03em; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.stat-tile--fail:not(.is-zero) { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
-.stat-tile--fail:not(.is-zero) .stat-tile-value { color: var(--danger); }
-.stat-tile--cantTell:not(.is-zero) { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 22%, transparent); }
-.stat-tile--cantTell:not(.is-zero) .stat-tile-value { color: var(--warn); }
-.stat-tile--pass:not(.is-zero) { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
-.stat-tile--pass:not(.is-zero) .stat-tile-value { color: var(--ok); }
-.stat-tile.is-zero .stat-tile-value { color: var(--text-soft); }
-
-.severity { margin-top: var(--space-4); }
-.severity-bar { display: flex; gap: 3px; height: 8px; }
-.severity-bar > span { flex-basis: 0; border-radius: 4px; min-width: 6px; animation: grow .6s var(--ease-standard) both; transform-origin: left; }
-@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.severity-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--text-muted); }
-.severity-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.severity-dot { width: 8px; height: 8px; border-radius: 50%; }
-.severity-seg--critical { background: var(--danger); }
-.severity-seg--serious { background: color-mix(in srgb, var(--danger) 62%, var(--warn)); }
-.severity-seg--moderate { background: var(--warn); }
-.severity-seg--minor { background: var(--na); }
-.severity-seg--info, .severity-seg--other { background: var(--line-strong); }
+/* The ring, the count tiles and the bar are the lab's too (overview.css,
+   linked before this); here, their place in the panel. */
+.scan-overview .stat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* A narrow panel: the ring and, beside it, the counts as pills, each its
    glyph and number, its word kept for screen readers; no picture. */
@@ -2859,12 +2810,9 @@ body.popup .empty-key-scan { display: none; }
 
 /* ---- High contrast -------------------------------------------------------- */
 @media (forced-colors: active) {
-    .issues-table tbody tr, .scan-bar, .scan-overview, .settings-group, .session-item, .stat-tile { border: 1px solid CanvasText; }
+    .issues-table tbody tr, .scan-bar, .scan-overview, .settings-group, .session-item { border: 1px solid CanvasText; }
     .issues-table tbody tr.fail, .issues-table tbody tr.cantTell { border-left: 4px solid CanvasText; }
-    .btn-scan, .tab[aria-selected="true"]::after, .severity-bar > span, .severity-dot { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-    .ring-arc--pass, .ring-arc--cantTell, .ring-arc--fail { stroke: CanvasText; }
-    .ring-hatch-bg { fill: CanvasText; }
-    .ring-hatch-line { fill: Canvas; }
+    .btn-scan, .tab[aria-selected="true"]::after { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
 /* A question's lean ("likely fails") over the finding's title, so the

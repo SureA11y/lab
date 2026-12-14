@@ -60,6 +60,7 @@ before(() => {
     // Loaded before it, as panel.html and popup.html do.
     globalThis.A11Y_REPORT_SCAN = require('./report-scan.js');
     globalThis.A11Y_UI_I18N = require('../src/shared/ui-i18n.js');
+    globalThis.A11Y_OVERVIEW_VIEW = require('../src/shared/overview-view.js');
     require('./main-issues-table.js');
     ISSUES_TABLE = globalThis.A11Y_ISSUES_TABLE;
 });

@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 
 let mod;
 async function load() {
+    // The view the page loads before the app's modules.
+    globalThis.A11Y_OVERVIEW_VIEW = require('../shared/overview-view.js');
     if (!mod) mod = await import('./report-overview.js');
     return mod;
 }
@@ -40,7 +42,7 @@ describe('report overview', () => {
         const { overviewHtml } = await load();
         const html = overviewHtml([scan([f('fail', 'serious', 3), f('cantTell', 'minor'), f('pass'), f('pass')])]);
         assert.match(html, /aria-label="2 of 4 checked criteria passed"/);
-        assert.match(html, /Failures<\/span><span class="ov-tile-value">1<\/span><span class="ov-tile-sub">in 3 elements/);
+        assert.match(html, /Failures<\/span><\/span><span class="stat-tile-value">1<\/span><span class="stat-tile-sub">in 3 elements/);
         assert.match(html, /aria-label="Failures by impact"/);
         assert.match(html, /1 serious<\/li>/);
     });
