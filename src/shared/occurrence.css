@@ -1,0 +1,32 @@
+/* A finding's elements: the parts occurrence-view.js draws that the lab and
+   the extension style alike. One stylesheet for both (the extension's copy
+   comes from npm run build:extension-shared); how each lays an element out
+   stays in its own. It reads the tokens both pages define. */
+
+/* An element's own impact, beside its name: the finding's impact pill, as
+   small as the lean badge it sits with. The word says it; the colour only
+   repeats it. */
+.occ-severity {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font: 600 var(--fs-xxs)/18px var(--font-ui, inherit);
+    letter-spacing: .02em;
+    text-transform: none;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.occ-severity--critical { background: var(--danger); color: var(--card); }
+.occ-severity--serious { background: var(--danger-soft); color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent); }
+.occ-severity--moderate { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent); }
+.occ-severity--minor { background: var(--na-soft, var(--surface-0)); color: var(--text-muted); }
+
+/* Why it has that impact: a line as the lean's. */
+.node-severity { padding: 4px 8px; border-left: 3px solid var(--border-subtle, var(--line)); }
+
+@media (forced-colors: active) {
+    .occ-severity { border: 1px solid CanvasText; forced-color-adjust: auto; }
+    .node-severity { border-left-color: CanvasText; }
+}

@@ -182,7 +182,7 @@ describe('element screenshots', () => {
         assert.equal(nodes[0].querySelectorAll('.node-screenshot img').length, 1);
         assert.deepEqual(text(nodes[1]), ['No picture of the page as it is: the element has no width or height.']);
         assert.equal(nodes[1].querySelector('.node-screenshot figcaption').textContent.startsWith('With the WCAG text spacing applied'), true);
-        assert.deepEqual(text(nodes[2]), ["No picture with the WCAG text spacing: this version of surea11y can't apply it."]);
+        assert.deepEqual(text(nodes[2]), ['No picture with the WCAG text spacing: this version of surea11y can’t apply it.']);
         assert.deepEqual(text(nodes[3]), ['No picture with the WCAG text spacing: this rule reached its limit of 2 pictures.']);
         // A state this version of the lab doesn't know is named as it is.
         assert.equal(nodes[4].querySelectorAll('.node-screenshot figcaption')[1].textContent, 'In the state "zoom" the rule put the page in, where the finding shows.');

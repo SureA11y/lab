@@ -453,29 +453,14 @@
         return html;
     }
 
-    // An element several checks of a rollup flagged (the occurrence's
-    // `checks`) is listed once per check, each with what that check said:
-    // one instance per element and check.
-    function occurrencesByCheck(occ) {
-        const list = (Array.isArray(occ?.checks) ? occ.checks : [])
-            .filter((c) => c && typeof c === 'object' && String(c.checkId || '').trim());
-        if (list.length < 2) return [occ];
-        return list.map((c) => {
-            const {checks, summary, ...rest} = occ;
-            const checkId = String(c.checkId).trim();
-            return {
-                ...rest,
-                failureSummary: typeof c.failureSummary === 'string' ? c.failureSummary : '',
-                hint: typeof c.hint === 'string' ? c.hint : '',
-                uncertainty: c.uncertainty && typeof c.uncertainty === 'object' ? c.uncertainty : null,
-                lean: c.lean && (c.lean.toward === 'fail' || c.lean.toward === 'pass') ? c.lean : null,
-                howToCheck: c.howToCheck && Array.isArray(c.howToCheck.steps) ? c.howToCheck : null,
-                details: c.details && typeof c.details === 'object' ? c.details : null,
-                atomicCheckId: checkId,
-                sourceAtomicRules: [checkId]
-            };
-        });
-    }
+    // An element's parts, as the lab shows them too: its impact and why, a
+    // question's lean and steps, what the engine found, its picture
+    // (occurrence-view.js, copied from src/shared; its looks in occurrence.css).
+    const {
+        langAttr, withLang, reviewGroupOfNode, REVIEW_GROUP_RANK, leanBadgeHtml, severityOf, severityChipHtml,
+        buildHowToCheckHtml, sharedHowToCheck, buildOccurrenceGuidanceHtml, buildOccurrenceDetailsHtml,
+        elementTagOf, buildElementScreenshotHtml, shortenAttrValues, occurrencesByCheck, orderNodes
+    } = globalThis.A11Y_OCCURRENCE_VIEW;
 
     function findingToIssueRow(f, fallbackUrl = '', targetId = null) {
         const occurrences = Array.isArray(f?.occurrences) ? f.occurrences : [];
@@ -536,6 +521,9 @@
                 lean: occ?.lean && (occ.lean.toward === 'fail' || occ.lean.toward === 'pass') ? occ.lean : null,
                 howToCheck: occ?.howToCheck && Array.isArray(occ.howToCheck.steps) ? occ.howToCheck : null,
                 details: occ?.details && typeof occ.details === 'object' ? occ.details : null,
+                // The element's own impact and why, where its rule grades
+                // what it finds (core 1.20).
+                ...(severityOf(occ) || {}),
                 shadowHostSelectors: Array.isArray(occ?.shadowHostSelectors) ? occ.shadowHostSelectors : null,
                 // Its element's picture, or why there is none.
                 elementScreenshot: occ?.elementScreenshot && typeof occ.elementScreenshot === 'object' ? occ.elementScreenshot : null,
@@ -592,48 +580,6 @@
         return Array.from(map.values());
     }
 
-    // Engine text written in another language than the page around it gets
-    // its own lang, so a screen reader pronounces it correctly. English, the
-    // page's language, needs none.
-    function langAttr(lang) {
-        const l = typeof lang === 'string' ? lang.trim() : '';
-        return l && l.toLowerCase() !== 'en' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(l) ? ' lang="' + l + '"' : '';
-    }
-
-    function withLang(html, lang) {
-        const attr = langAttr(lang);
-        return attr ? '<span' + attr + '>' + html + '</span>' : html;
-    }
-
-    // Plain wording for the engine's reasons a can't-tell occurrence was left
-    // open. An unknown code still shows, just without the explanation.
-    const UNCERTAINTY_LABELS = {
-        'not-computable': msg('The engine could not read what it needed to measure this here.'),
-        'runtime-dependent': msg('Script decides this at runtime, so the markup alone cannot settle it.'),
-        'spec-only': msg('The markup breaks the specification, but the name, role and value still come through.'),
-        'equivalence-unknown': msg('These may or may not do the same job; the page does not make it clear.'),
-        'judgement-required': msg('This needs a person to decide.'),
-        'out-of-scope': msg('Real, but outside the WCAG version this scan targets.')
-    };
-
-    // The review group of a question, as the app and core's own report group
-    // them: its lean points to a failure, to a pass, or nowhere.
-    function reviewGroupOfNode(n) {
-        const toward = n?.lean?.toward;
-        return toward === 'fail' ? 'leanFail' : toward === 'pass' ? 'leanPass' : 'open';
-    }
-
-    const REVIEW_GROUP_WORDS = { leanFail: msg('Likely fails'), leanPass: msg('Likely passes'), open: msg('Needs a person') };
-    // As a badge, inside a sentence's flow: in lower case where a language has it.
-    const LEAN_BADGE_WORDS = { leanFail: msg('likely fails'), leanPass: msg('likely passes') };
-    const REVIEW_GROUP_RANK = { leanFail: 0, leanPass: 1, open: 2 };
-
-    function leanBadgeHtml(group) {
-        if (group !== 'leanFail' && group !== 'leanPass') return '';
-        return '<span class="lean-badge lean-badge-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            escapeHtml(t(LEAN_BADGE_WORDS[group])) + '</span>';
-    }
-
     // A review row's group: likely fails when any of its questions does,
     // likely passes when all of them do, else it needs a person.
     function reviewGroupOfIssue(issue) {
@@ -652,182 +598,11 @@
             .map((x) => x.issue);
     }
 
-    function buildLeanHtml(n) {
-        const lean = n?.lean;
-        if (!lean) return '';
-        const group = reviewGroupOfNode(n);
-        const why = typeof lean.why === 'string' ? lean.why.trim() : '';
-        const caution = typeof lean.caution === 'string' ? lean.caution.trim() : '';
-        const m = lean.measured;
-        const measured = m && Number.isInteger(m.agreed) && Number.isInteger(m.cases) && m.cases > 0
-            ? t('right in {agreed} of {cases} known cases', { agreed: m.agreed, cases: m.cases })
-            : '';
-        return '<div class="node-detail node-lean node-lean-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            '<strong>' + escapeHtml(t(REVIEW_GROUP_WORDS[group])) + ':</strong> ' +
-            (why ? withLang(escapeHtml(why), n.lang) : '') +
-            (measured ? ' <span class="node-lean-measured">(' + escapeHtml(measured) + ')</span>' : '') +
-            (caution ? '<br><strong>' + escapeHtml(t('Caution:')) + '</strong> ' + withLang(escapeHtml(caution), n.lang) : '') +
-            '</div>';
-    }
-
-    // The steps that answer a question, and what a person sees if it passes
-    // and if it fails, collapsed behind "How to check (3 steps)", as in the
-    // lab's app. `forAll` says they stand for every instance listed.
-    function buildHowToCheckHtml(h, { lang = '', forAll = false } = {}) {
-        if (!h) return '';
-        const steps = (Array.isArray(h.steps) ? h.steps : []).filter((x) => typeof x === 'string' && x.trim());
-        const passWhen = typeof h.passWhen === 'string' ? h.passWhen.trim() : '';
-        const failWhen = typeof h.failWhen === 'string' ? h.failWhen.trim() : '';
-        if (!steps.length && !passWhen && !failWhen) return '';
-        const summary = steps.length
-            ? (forAll ? t('How to check ({count, plural, one {# step} other {# steps}}), for every instance', { count: steps.length }) : t('How to check ({count, plural, one {# step} other {# steps}})', { count: steps.length }))
-            : (forAll ? t('How to check, for every instance') : t('How to check'));
-        return '<div class="node-detail node-how-to-check"><details>' +
-            '<summary>' + escapeHtml(summary) + '</summary>' +
-            '<div' + langAttr(lang) + '>' +
-            (steps.length ? '<ol>' + steps.map((x) => '<li>' + escapeHtml(x.trim()) + '</li>').join('') + '</ol>' : '') +
-            (passWhen ? '<p><strong>' + escapeHtml(t('Passes when:')) + '</strong> ' + escapeHtml(passWhen) + '</p>' : '') +
-            (failWhen ? '<p><strong>' + escapeHtml(t('Fails when:')) + '</strong> ' + escapeHtml(failWhen) + '</p>' : '') +
-            '</div></details></div>';
-    }
-
-    // The steps every listed question shares, when they all have the same:
-    // shown once, above the instances. Null otherwise.
-    function sharedHowToCheck(nodes) {
-        const list = Array.isArray(nodes) ? nodes : [];
-        if (list.length < 2 || !list.every((n) => n?.howToCheck)) return null;
-        const key = JSON.stringify(list[0].howToCheck);
-        return list.every((n) => JSON.stringify(n.howToCheck) === key) ? list[0].howToCheck : null;
-    }
-
-    function buildOccurrenceGuidanceHtml(n, { stepsShown = false } = {}) {
-        const hint = typeof n?.hint === 'string' ? n.hint.trim() : '';
-        const u = n?.uncertainty && typeof n.uncertainty === 'object' ? n.uncertainty : null;
-        const code = u && typeof u.code === 'string' ? u.code.trim() : '';
-        const needed = u && typeof u.needed === 'string' ? u.needed.trim() : '';
-
-        let out = buildLeanHtml(n);
-        if (code) {
-            const why = UNCERTAINTY_LABELS[code] || '';
-            out += '<div class="node-detail node-uncertainty"><strong>' + escapeHtml(t('Why it is undecided:')) + '</strong> ' +
-                (why ? escapeHtml(t(why)) + ' ' : '') + '<code>' + escapeHtml(code) + '</code>' +
-                (needed ? '<br><strong>' + escapeHtml(t('To settle it:')) + '</strong> ' + withLang(escapeHtml(needed), n.lang) : '') +
-                '</div>';
-        }
-        if (!stepsShown) out += buildHowToCheckHtml(n.howToCheck, { lang: n.lang });
-        if (hint) {
-            out += '<div class="node-detail node-hint"><strong>' + escapeHtml(t('How to fix:')) + '</strong> ' + withLang(escapeHtml(hint), n.lang) + '</div>';
-        }
-        return out;
-    }
-
-    // "contrastRatio" -> "Contrast ratio": the engine's field names, read as words.
-    function detailLabel(key) {
-        const words = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
-        return words.charAt(0).toUpperCase() + words.slice(1);
-    }
-
-    function detailValue(v) {
-        if (Array.isArray(v)) return v.map(detailValue).join(', ');
-        if (typeof v === 'boolean') return v ? t('yes') : t('no');
-        if (typeof v === 'number') return String(Math.round(v * 100) / 100);
-        return String(v);
-    }
-
-    // What the rule measured or resolved for this element (data.details),
-    // and, for an element in a shadow tree, the hosts that lead to it. As in
-    // the lab's results view (src/js/a11y-ui.rendering.js).
-    function buildOccurrenceDetailsHtml(n) {
-        let out = '';
-        const hosts = Array.isArray(n?.shadowHostSelectors) ? n.shadowHostSelectors.filter(Boolean) : [];
-        if (hosts.length) {
-            out += '<div class="node-detail node-shadow"><strong>' + escapeHtml(t('Inside the shadow DOM of:')) + '</strong> ' +
-                hosts.map((h) => '<code>' + escapeHtml(String(h)) + '</code>').join(' › ') + '</div>';
-        }
-        const entries = n?.details && typeof n.details === 'object' ? Object.entries(n.details) : [];
-        if (entries.length) {
-            out += '<div class="node-detail node-measured"><strong>' + escapeHtml(t('What the engine found:')) + '</strong><dl class="node-details-list">' +
-                entries.map(([k, v]) => '<div><dt>' + escapeHtml(detailLabel(k)) + '</dt><dd>' + escapeHtml(detailValue(v)) + '</dd></div>').join('') +
-                '</dl></div>';
-        }
-        return out;
-    }
-
-    // Why an element has no picture, as the lab says it
-    // (src/js/a11y-ui.rendering.js).
-    const SCREENSHOT_SKIP_LABELS = {
-        'no-element': msg('the finding names no element, or it is no longer in the page.'),
-        'page-level': msg('the finding is about the whole page.'),
-        'not-rendered': msg('the element is not rendered (hidden by CSS, for instance).'),
-        'zero-size': msg('the element has no width or height.'),
-        'off-screen': msg('the element is outside the page.'),
-        'max-reached': msg('the scan reached its limit of pictures.'),
-        'capture-failed': msg('the picture could not be taken.'),
-        'store-failed': msg('the picture was taken but could not be saved.'),
-        'time-limit': msg('the scan ran out of time for pictures.'),
-        // Pictures the extension takes without scrolling the page.
-        'hidden-in-container': msg('the element is scrolled out of sight inside its container.'),
-        'outside-view': msg('the element is outside the visible part of the page, which this browser can’t picture without scrolling it.')
-    };
-
-    function screenshotSkipText(shot) {
-        const why = shot.skipped === 'max-reached' && shot.max
-            ? t('the scan reached its limit of {count, plural, one {# picture} other {# pictures}}.', { count: shot.max })
-            : (SCREENSHOT_SKIP_LABELS[shot.skipped] ? t(SCREENSHOT_SKIP_LABELS[shot.skipped]) : String(shot.skipped));
-        const detail = shot.error ? ' (' + String(shot.error).replace(/\.$/, '') + ')' : '';
-        return detail ? why.replace(/\.$/, '') + detail + '.' : why;
-    }
-
-    function elementTagOf(html) {
-        const m = /^\s*<([a-zA-Z][a-zA-Z0-9-]*)/.exec(String(html || ''));
-        return m ? m[1].toLowerCase() : '';
-    }
-
-    // A picture's address the dialog shows: a picture's data URL (the
-    // extension's own), or a link (a report's, the lab's).
-    const PICTURE_SRC = /^(data:image\/|blob:|https?:|\/)/i;
-
-    // The picture of an occurrence's element, as the lab shows it: the
-    // element framed with some of the page around it, a box drawn around it;
-    // or why there is none. `name` is the occurrence's heading, so the text
-    // alternative says whose picture it is.
-    function buildElementScreenshotHtml(n, name = '') {
-        const shot = n?.elementScreenshot;
-        if (!shot) return '';
-        const src = typeof shot.url === 'string' && PICTURE_SRC.test(shot.url) ? shot.url : '';
-        if (!src) {
-            return shot.skipped
-                ? '<div class="node-detail node-screenshot-none"><strong>' + escapeHtml(t('No picture:')) + '</strong> ' + escapeHtml(screenshotSkipText(shot)) + '</div>'
-                : '';
-        }
-        const tag = elementTagOf(n.html);
-        const alt = name
-            ? (tag ? t('{name}: the flagged {tag} element, with a box drawn around it', { name, tag }) : t('{name}: the flagged element, with a box drawn around it', { name }))
-            : (tag ? t('The flagged {tag} element, with a box drawn around it', { tag }) : t('The flagged element, with a box drawn around it'));
-        return '<figure class="node-screenshot">' +
-            '<img src="' + escapeAttr(src) + '" alt="' + escapeAttr(alt) + '" loading="lazy">' +
-            (shot.cropped ? '<figcaption>' + escapeHtml(t('Only part of the element fits in the picture.')) + '</figcaption>' : '') +
-            '</figure>';
-    }
-
-    // An element's markup as shown: an attribute value too long to read (a
-    // picture's data: address, a long inline style) cut to its start.
-    function shortenAttrValues(html) {
-        return String(html).replace(/=(["'])([^"']{60,})\1/g, (m, q, v) => {
-            const head = /^data:/i.test(v) && v.indexOf(',') > 0 && v.indexOf(',') < 60 ? v.slice(0, v.indexOf(',') + 1) : v.slice(0, 40);
-            return '=' + q + head + '\u2026' + q;
-        });
-    }
-
     // A finding's elements in the order its card lists them, and the page
-    // numbers them: a review's likely failures first.
+    // numbers them: a review's likely failures first, then those of most
+    // impact.
     function orderedNodesOf(nodes, type = 'fail') {
-        const list = dedupeWithUrlMerge(Array.isArray(nodes) ? nodes : []);
-        return type === 'cantTell'
-            ? list.map((n, i) => ({ n, i }))
-                .sort((a, b) => (REVIEW_GROUP_RANK[reviewGroupOfNode(a.n)] - REVIEW_GROUP_RANK[reviewGroupOfNode(b.n)]) || (a.i - b.i))
-                .map((x) => x.n)
-            : list;
+        return orderNodes(dedupeWithUrlMerge(Array.isArray(nodes) ? nodes : []), type);
     }
 
     // Each element of a finding, as its card shows it: one at a time (the
@@ -869,6 +644,7 @@
                     '<h3 class="el-title"><span class="el-num" aria-hidden="true">' + (nodeIndex + 1) + '</span>' +
                     '<span class="el-name visually-hidden">' + escapeHtml(name) + '</span>' +
                     (tag ? '<code class="el-tag" translate="no">&lt;' + escapeHtml(tag) + '&gt;</code>' : '') +
+                    severityChipHtml(n) +
                     (n.lean ? ' ' + leanBadgeHtml(reviewGroupOfNode(n)) : '') +
                     '</h3>' + actions + '</div>';
 

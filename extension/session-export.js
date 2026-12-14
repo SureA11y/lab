@@ -31,6 +31,9 @@
         try { return write(); } finally { t = before; }
     }
     const SEVERITY_ORDER = ['critical', 'serious', 'moderate', 'minor', 'info'];
+    // An element's impact and why, as the panel shows them
+    // (occurrence-view.js, from src/shared, loaded before this file).
+    const occurrenceView = () => globalThis.A11Y_OCCURRENCE_VIEW || (typeof require === 'function' ? require('./occurrence-view.js') : null);
 
     const scansOf = (payload) => (Array.isArray(payload?.scans) ? payload.scans.filter(Boolean) : []);
     const findingsOf = (scan) => (Array.isArray(scan?.canonical?.findings) ? scan.canonical.findings.filter(Boolean) : []);
@@ -137,13 +140,19 @@
         const sev = String(f.severity || '').toLowerCase();
         const wcag = wcagOf(f);
         const help = safeHref(f.helpUrl);
-        const items = occ.map((o, i) => {
+        const view = occurrenceView();
+        // The elements of most impact first, as the panel lists them.
+        const ordered = view ? view.orderNodes(occ, f.outcome) : occ;
+        const items = ordered.map((o, i) => {
             const shot = safeImg(o.elementScreenshot && o.elementScreenshot.dataUrl);
+            const own = view ? view.severityOf(o) : null;
             return '<li class="occ">' +
                 '<div class="occ-head"><span class="occ-n">' + (i + 1) + '</span>' +
-                (selectorOf(o) ? '<code class="sel">' + esc(selectorOf(o)) + '</code>' : '<span class="muted">' + esc(t('No selector')) + '</span>') + '</div>' +
+                (selectorOf(o) ? '<code class="sel">' + esc(selectorOf(o)) + '</code>' : '<span class="muted">' + esc(t('No selector')) + '</span>') +
+                (own ? view.severityChipHtml(o, { t, className: 'pill sev-' + own.severity }) : '') + '</div>' +
                 (o.html ? '<pre class="snippet">' + esc(String(o.html).replace(/\s+/g, ' ').trim().slice(0, 600)) + '</pre>' : '') +
                 (o.failureSummary || o.summary ? '<p class="summary">' + esc(o.failureSummary || o.summary) + '</p>' : '') +
+                (own ? view.buildSeverityHtml(o, { t }) : '') +
                 (o.hint ? '<p class="fix"><strong>' + esc(t('How to fix:')) + '</strong> ' + esc(o.hint) + '</p>' : '') +
                 (shot ? '<img class="el-shot" alt="' + esc(t('The element as it looked when scanned')) + '" src="' + shot + '">' : '') +
                 '</li>';
@@ -230,7 +239,7 @@ details{margin:8px 0 0 30px}summary{cursor:pointer;font-weight:600;font-size:13p
 .occ{padding:10px 12px;border-radius:8px;background:var(--code)}
 .occ-head{display:flex;gap:8px;align-items:baseline}.occ-n{font-weight:700;font-size:12px;color:var(--muted)}
 .sel{overflow-wrap:anywhere}.snippet{margin:6px 0 0;padding:8px;border-radius:6px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
-.summary,.fix{margin:6px 0 0;font-size:13px}.fix{padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:4px}
+.summary,.fix,.node-severity{margin:6px 0 0;font-size:13px}.occ-head .pill{margin-left:auto}.fix{padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:4px}
 .el-shot{display:block;max-width:100%;max-height:160px;margin-top:8px;border-radius:6px;border:1px solid var(--line)}
 .clean{padding:12px 16px;border-radius:10px;background:var(--ok-soft)}
 .muted{color:var(--muted)}footer{color:var(--muted);font-size:12px;text-align:center}

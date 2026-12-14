@@ -152,3 +152,15 @@ describe('finding details dialog', () => {
         assert.equal(button.getAttribute('aria-label'), 'Copy selector of Occurrence 1');
     });
 });
+
+describe('each occurrence\'s own impact', () => {
+    test('shows beside its name, says why, and the occurrences of most impact come first', () => {
+        const graded = (target, severity, why) => occurrence(target, A, {severity, severityBasis: {key: severity, why}});
+        const dialog = render([graded('#a', 'moderate', 'Only the end of a word is cut off.'), graded('#b', 'serious', 'Whole words are cut off.'), occurrence('#c', A)]);
+        const nodes = Array.from(dialog.querySelectorAll('.example-node')).filter((n) => n.querySelector('.copy-selector-btn'));
+        assert.deepEqual(nodes.map((n) => n.querySelector('.copy-selector-btn').getAttribute('data-selector')), ['#b', '#a', '#c']);
+        assert.equal(nodes[0].querySelector('h3 .occ-severity--serious').textContent, 'Impact: Serious');
+        assert.equal(nodes[0].querySelector('.node-severity').textContent, 'Why this impact: Whole words are cut off.');
+        assert.equal(nodes[2].querySelector('.occ-severity, .node-severity'), null, 'none of its own, none shown');
+    });
+});

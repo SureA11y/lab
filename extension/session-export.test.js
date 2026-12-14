@@ -118,3 +118,19 @@ describe('session export: in the results language', () => {
         assert.match(toHtml(payload), /<html lang="en">/);
     });
 });
+
+describe('session export: each element\'s own impact', () => {
+    test('the report lists the elements of most impact first, each with its impact and why, in the file\'s language', () => {
+        const graded = JSON.parse(JSON.stringify(payload));
+        graded.scans[0].canonical.findings[0].occurrences[1] = {
+            ...graded.scans[0].canonical.findings[0].occurrences[1], severity: 'serious', severityBasis: {key: 's', why: 'It names a product.'}
+        };
+        const html = toHtml(graded);
+        assert.ok(html.indexOf('img.shoe') < html.indexOf('img.bag'), 'the graded element first');
+        assert.match(html, /<code class="sel">img\.shoe<\/code><span class="pill sev-serious"><span class="visually-hidden">Impact: <\/span>Serious<\/span>/);
+        assert.match(html, /<div class="node-detail node-severity"><strong>Why this impact:<\/strong> It names a product\.<\/div>/);
+        const I18N = require('../src/shared/ui-i18n.js');
+        const de = I18N.createI18n({ locale: 'de', catalogs: { de: require('./locales/de.json') } });
+        assert.match(toHtml(graded, { i18n: de }), /Warum diese Auswirkung:<\/strong> It names a product\./);
+    });
+});

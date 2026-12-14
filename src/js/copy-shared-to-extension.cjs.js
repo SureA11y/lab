@@ -32,6 +32,12 @@ const DEST_OVERVIEW_VIEW = path.join(PROJECT_ROOT, 'extension', 'overview-view.j
 const SRC_OVERVIEW_CSS = path.join(PROJECT_ROOT, 'src', 'shared', 'overview.css');
 const DEST_OVERVIEW_CSS = path.join(PROJECT_ROOT, 'extension', 'overview.css');
 
+// A finding's elements, the parts each is shown with, and their looks
+const SRC_OCCURRENCE_VIEW = path.join(PROJECT_ROOT, 'src', 'shared', 'occurrence-view.js');
+const DEST_OCCURRENCE_VIEW = path.join(PROJECT_ROOT, 'extension', 'occurrence-view.js');
+const SRC_OCCURRENCE_CSS = path.join(PROJECT_ROOT, 'src', 'shared', 'occurrence.css');
+const DEST_OCCURRENCE_CSS = path.join(PROJECT_ROOT, 'extension', 'occurrence.css');
+
 const SRC_SCAN_NOTES = path.join(PROJECT_ROOT, 'src', 'shared', 'scan-notes.js');
 const DEST_SCAN_NOTES = path.join(PROJECT_ROOT, 'extension', 'scan-notes.js');
 
@@ -440,6 +446,8 @@ function writePacks() {
         copyFile(SRC_DISPERSION_VIEW, DEST_DISPERSION_VIEW);
         copyFile(SRC_OVERVIEW_VIEW, DEST_OVERVIEW_VIEW);
         copyFile(SRC_OVERVIEW_CSS, DEST_OVERVIEW_CSS);
+        copyFile(SRC_OCCURRENCE_VIEW, DEST_OCCURRENCE_VIEW);
+        copyFile(SRC_OCCURRENCE_CSS, DEST_OCCURRENCE_CSS);
         copyFile(SRC_SCAN_NOTES, DEST_SCAN_NOTES);
         copyFile(SRC_CONFORMANCE_TARGETS, DEST_CONFORMANCE_TARGETS);
         copyFile(SRC_REPORT_SCAN, DEST_REPORT_SCAN);

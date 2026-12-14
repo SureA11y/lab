@@ -61,6 +61,7 @@ before(() => {
     globalThis.A11Y_REPORT_SCAN = require('./report-scan.js');
     globalThis.A11Y_UI_I18N = require('../src/shared/ui-i18n.js');
     globalThis.A11Y_OVERVIEW_VIEW = require('../src/shared/overview-view.js');
+    globalThis.A11Y_OCCURRENCE_VIEW = require('../src/shared/occurrence-view.js');
     require('./main-issues-table.js');
     ISSUES_TABLE = globalThis.A11Y_ISSUES_TABLE;
 });
@@ -776,5 +777,22 @@ describe('the picture of an occurrence\'s element', () => {
     test('takes no address but a picture\'s', () => {
         render(scanWithShot({url: 'javascript:alert(1)'}));
         assert.equal(outEl.querySelector('.node-screenshot'), null);
+    });
+});
+
+describe('each element\'s own impact', () => {
+    test('a card lists its elements of most impact first, each with its impact and why', () => {
+        const scan = scanWith(['img.a']);
+        scan.canonical.findings[0].occurrences = [
+            {target: ['img.a'], html: '<img>', failureSummary: 'A', severity: 'moderate', severityBasis: {key: 'm', why: 'Decorative.'}},
+            {target: ['img.b'], html: '<img>', failureSummary: 'B', severity: 'critical', ruleSeverity: 'serious', severityBasis: {key: 's', why: 'It is a link.'}}
+        ];
+        render(scan);
+        const views = Array.from(outEl.querySelectorAll('.el-view'));
+        assert.deepEqual(views.map((v) => v.querySelector('.copy-selector-btn').getAttribute('data-selector')), ['img.b', 'img.a']);
+        assert.equal(views[0].querySelector('.el-title .occ-severity--critical').textContent, 'Impact: Critical');
+        assert.equal(views[0].querySelector('.node-severity').textContent,
+            'Impact set by the profile: Critical. The rule rates this element serious: It is a link.');
+        assert.equal(views[1].querySelector('.node-severity').textContent, 'Why this impact: Decorative.');
     });
 });

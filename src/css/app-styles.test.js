@@ -22,7 +22,7 @@ test('index.html links each shared stylesheet just before the part that lays it 
     for (const [shared, before] of Object.entries(SHARED_STYLESHEETS)) {
         const at = linked.indexOf('shared/' + shared);
         assert.ok(at >= 0, `index.html links shared/${shared}`);
-        assert.equal(linked[at + 1], 'css/' + before);
+        assert.equal(linked.slice(at + 1).find((l) => l.startsWith('css/')), 'css/' + before);
         assert.ok(readAppCss().includes(fs.readFileSync(path.join(__dirname, '..', 'shared', shared), 'utf8')));
     }
 });

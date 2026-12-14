@@ -19,10 +19,10 @@ const {readAppCss} = require('../src/css/app-styles');
 
 // The app's stylesheet is in parts (src/css/app-styles.js), read as one.
 const APP = 'the app stylesheet';
-// The extension's, as its pages link it: the look it shares with the lab
-// (overview.css, from src/shared), then its own.
+// The extension's, as its pages link it: the looks it shares with the lab
+// (overview.css and occurrence.css, from src/shared), then its own.
 const EXT = 'the extension stylesheet';
-const readExtCss = () => ['overview.css', 'ui.css'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+const readExtCss = () => ['overview.css', 'occurrence.css', 'ui.css'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 const cssOf = (file) => (file === APP ? readAppCss() : file === EXT ? readExtCss() : fs.readFileSync(file, 'utf8'));
 
 function tokens(file, selectors, atContext) {

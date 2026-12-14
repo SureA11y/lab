@@ -9,6 +9,8 @@ import {generateA11yMetricsContents} from './a11y-metrics-renderer.js';
 import {iconButton, scanTagChipsHtml, untitledLabel, svgIcon} from './a11y-ui.utils.js';
 import {buildTagsInputControl} from './tags-input.js';
 import {resultGlyphHtml} from './result-glyph.js';
+// Sets globalThis.A11Y_OCCURRENCE_VIEW, in the page and in Node.
+import '../shared/occurrence-view.js';
 import {summarizeTopic, topicBadgeText} from './coverage-topics.js';
 import {isFailureFreeScan} from './scan-failures.js';
 import {optInRulesLabel} from './report-fields.js';
@@ -451,6 +453,9 @@ export function createRenderer({
                 lean: occ?.lean && (occ.lean.toward === 'fail' || occ.lean.toward === 'pass') ? occ.lean : null,
                 howToCheck: occ?.howToCheck && Array.isArray(occ.howToCheck.steps) ? occ.howToCheck : null,
                 details: occ?.details && typeof occ.details === 'object' ? occ.details : null,
+                // The element's own impact and why, where its rule grades
+                // what it finds (core 1.20).
+                ...(severityOf(occ) || {}),
                 shadowHostSelectors: Array.isArray(occ?.shadowHostSelectors) ? occ.shadowHostSelectors : null,
                 frameUrl: typeof occ?.frameUrl === 'string' ? occ.frameUrl : null,
                 frameSelectors: Array.isArray(occ?.frameSelectors) ? occ.frameSelectors : null,
@@ -506,30 +511,6 @@ export function createRenderer({
             .filter(([, target]) => Array.isArray(target) && target.length)
             .map(([context, target]) => [String(context), target.map(String).join(', ')]);
         return out.length ? out : null;
-    }
-
-    // An element several checks of a rollup flagged (the occurrence's
-    // `checks`) is listed once per check, each with what that check said:
-    // one instance per element and check.
-    function occurrencesByCheck(occ) {
-        const list = (Array.isArray(occ?.checks) ? occ.checks : [])
-            .filter((c) => c && typeof c === 'object' && String(c.checkId || '').trim());
-        if (list.length < 2) return [occ];
-        return list.map((c) => {
-            const {checks, summary, ...rest} = occ;
-            const checkId = String(c.checkId).trim();
-            return {
-                ...rest,
-                failureSummary: typeof c.failureSummary === 'string' ? c.failureSummary : '',
-                hint: typeof c.hint === 'string' ? c.hint : '',
-                uncertainty: c.uncertainty && typeof c.uncertainty === 'object' ? c.uncertainty : null,
-                lean: c.lean && (c.lean.toward === 'fail' || c.lean.toward === 'pass') ? c.lean : null,
-                howToCheck: c.howToCheck && Array.isArray(c.howToCheck.steps) ? c.howToCheck : null,
-                details: c.details && typeof c.details === 'object' ? c.details : null,
-                atomicCheckId: checkId,
-                sourceAtomicRules: [checkId]
-            };
-        });
     }
 
     function buildHelpLinkHtml(v) {
@@ -597,197 +578,15 @@ export function createRenderer({
         return total > 1 && list.length >= total ? `In all ${total} contexts` : `In: ${list.join(', ')}`;
     }
 
-    // Engine text written in another language than the page around it gets
-    // its own lang, so a screen reader pronounces it correctly. English, the
-    // page's language, needs none.
-    function langAttr(lang) {
-        const l = typeof lang === 'string' ? lang.trim() : '';
-        return l && l.toLowerCase() !== 'en' && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(l) ? ' lang="' + l + '"' : '';
-    }
-
-    function withLang(html, lang) {
-        const attr = langAttr(lang);
-        return attr ? '<span' + attr + '>' + html + '</span>' : html;
-    }
-
-    // Plain wording for the engine's reasons a can't-tell occurrence was left
-    // open. An unknown code still shows, just without the explanation.
-    const UNCERTAINTY_LABELS = {
-        'not-computable': 'The engine could not read what it needed to measure this here.',
-        'runtime-dependent': 'Script decides this at runtime, so the markup alone cannot settle it.',
-        'spec-only': 'The markup breaks the specification, but the name, role and value still come through.',
-        'equivalence-unknown': 'These may or may not do the same job; the page does not make it clear.',
-        'judgement-required': 'This needs a person to decide.',
-        'out-of-scope': 'Real, but outside the WCAG version this scan targets.'
-    };
-
-    // The review group of a question, as core's own report groups them:
-    // its lean points to a failure, to a pass, or nowhere.
-    function reviewGroupOfNode(n) {
-        const toward = n?.lean?.toward;
-        return toward === 'fail' ? 'leanFail' : toward === 'pass' ? 'leanPass' : 'open';
-    }
-
-    const REVIEW_GROUP_WORDS = {leanFail: 'Likely fails', leanPass: 'Likely passes', open: 'Needs a person'};
-    // Likely failures first, then likely passes, then the open questions.
-    const REVIEW_GROUP_RANK = {leanFail: 0, leanPass: 1, open: 2};
-
-    // "right in 9 of 10 known cases": how often a lean of its kind agreed
-    // with the W3C ACT test cases, once core counted it on enough of them.
-    function leanMeasuredText(lean) {
-        const m = lean?.measured;
-        return m && Number.isInteger(m.agreed) && Number.isInteger(m.cases) && m.cases > 0
-            ? `right in ${m.agreed} of ${m.cases} known cases`
-            : '';
-    }
-
-    // Which way a question leans and why, with what could make that wrong.
-    function buildLeanHtml(n) {
-        const lean = n?.lean;
-        if (!lean) return '';
-        const group = reviewGroupOfNode(n);
-        const why = typeof lean.why === 'string' ? lean.why.trim() : '';
-        const caution = typeof lean.caution === 'string' ? lean.caution.trim() : '';
-        const measured = leanMeasuredText(lean);
-        return '<div class="node-detail node-lean node-lean-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            '<strong>' + escapeHtml(REVIEW_GROUP_WORDS[group]) + ':</strong> ' +
-            (why ? withLang(escapeHtml(why), n.lang) : '') +
-            (measured ? ' <span class="node-lean-measured">(' + escapeHtml(measured) + ')</span>' : '') +
-            (caution ? '<br><strong>Caution:</strong> ' + withLang(escapeHtml(caution), n.lang) : '') +
-            '</div>';
-    }
-
-    // The steps that answer a question, and what a person sees if it passes
-    // and if it fails, collapsed behind "How to check (3 steps)": they are
-    // the same for every question of a rule and reason, and long. `forAll`
-    // says, in the summary, that they stand for every instance listed.
-    function buildHowToCheckHtml(h, {lang = '', forAll = false} = {}) {
-        if (!h) return '';
-        const steps = (Array.isArray(h.steps) ? h.steps : []).filter((x) => typeof x === 'string' && x.trim());
-        const passWhen = typeof h.passWhen === 'string' ? h.passWhen.trim() : '';
-        const failWhen = typeof h.failWhen === 'string' ? h.failWhen.trim() : '';
-        if (!steps.length && !passWhen && !failWhen) return '';
-        const count = steps.length ? ' (' + steps.length + ' ' + (steps.length === 1 ? 'step' : 'steps') + ')' : '';
-        return '<div class="node-detail node-how-to-check"><details>' +
-            '<summary>How to check' + count + (forAll ? ', for every instance' : '') + '</summary>' +
-            '<div' + langAttr(lang) + '>' +
-            (steps.length ? '<ol>' + steps.map((x) => '<li>' + escapeHtml(x.trim()) + '</li>').join('') + '</ol>' : '') +
-            (passWhen ? '<p><strong>Passes when:</strong> ' + escapeHtml(passWhen) + '</p>' : '') +
-            (failWhen ? '<p><strong>Fails when:</strong> ' + escapeHtml(failWhen) + '</p>' : '') +
-            '</div></details></div>';
-    }
-
-    // The steps every listed question shares, when they all have the same:
-    // shown once, above the instances, instead of under each. Null otherwise.
-    function sharedHowToCheck(nodes) {
-        const list = Array.isArray(nodes) ? nodes : [];
-        if (list.length < 2 || !list.every((n) => n?.howToCheck)) return null;
-        const key = JSON.stringify(list[0].howToCheck);
-        return list.every((n) => JSON.stringify(n.howToCheck) === key) ? list[0].howToCheck : null;
-    }
-
-    function buildOccurrenceGuidanceHtml(n, {stepsShown = false} = {}) {
-        const hint = typeof n?.hint === 'string' ? n.hint.trim() : '';
-        const u = n?.uncertainty && typeof n.uncertainty === 'object' ? n.uncertainty : null;
-        const code = u && typeof u.code === 'string' ? u.code.trim() : '';
-        const needed = u && typeof u.needed === 'string' ? u.needed.trim() : '';
-
-        let out = buildLeanHtml(n);
-        if (code) {
-            const why = UNCERTAINTY_LABELS[code] || '';
-            out += '<div class="node-detail node-uncertainty"><strong>Why it is undecided:</strong> ' +
-                (why ? escapeHtml(why) + ' ' : '') + '<code>' + escapeHtml(code) + '</code>' +
-                (needed ? '<br><strong>To settle it:</strong> ' + withLang(escapeHtml(needed), n.lang) : '') +
-                '</div>';
-        }
-        if (!stepsShown) out += buildHowToCheckHtml(n.howToCheck, {lang: n.lang});
-        if (hint) {
-            out += '<div class="node-detail node-hint"><strong>How to fix:</strong> ' + withLang(escapeHtml(hint), n.lang) + '</div>';
-        }
-        return out;
-    }
-
-    // "contrastRatio" -> "Contrast ratio": the engine's field names, read as words.
-    function detailLabel(key) {
-        const words = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
-        return words.charAt(0).toUpperCase() + words.slice(1);
-    }
-
-    function detailValue(v) {
-        if (Array.isArray(v)) return v.map(detailValue).join(', ');
-        if (typeof v === 'boolean') return v ? 'yes' : 'no';
-        if (typeof v === 'number') return String(Math.round(v * 100) / 100);
-        return String(v);
-    }
-
-    // What the rule measured or resolved for this element (data.details),
-    // and, for an element in a shadow tree, the hosts that lead to it, since
-    // its selector only holds inside its own shadow root.
-    function buildOccurrenceDetailsHtml(n) {
-        let out = '';
-        // An element in one of the page's iframes: which, and its address.
-        const frames = Array.isArray(n?.frameSelectors) ? n.frameSelectors.filter(Boolean) : [];
-        if (frames.length || n?.frameUrl) {
-            out += '<div class="node-detail node-frame"><strong>Inside the iframe:</strong> ' +
-                frames.map((f) => '<code>' + escapeHtml(String(f)) + '</code>').join(' › ') +
-                (n.frameUrl ? ' <span class="node-frame-url">(' + escapeHtml(String(n.frameUrl)) + ')</span>' : '') + '</div>';
-        }
-        const hosts = Array.isArray(n?.shadowHostSelectors) ? n.shadowHostSelectors.filter(Boolean) : [];
-        if (hosts.length) {
-            out += '<div class="node-detail node-shadow"><strong>Inside the shadow DOM of:</strong> ' +
-                hosts.map((h) => '<code>' + escapeHtml(String(h)) + '</code>').join(' › ') + '</div>';
-        }
-        // evidenceState names the state of the second picture, which says it.
-        const entries = n?.details && typeof n.details === 'object'
-            ? Object.entries(n.details).filter(([k]) => k !== 'evidenceState')
-            : [];
-        if (entries.length) {
-            out += '<div class="node-detail node-measured"><strong>What the engine found:</strong><dl class="node-details-list">' +
-                entries.map(([k, v]) => '<div><dt>' + escapeHtml(detailLabel(k)) + '</dt><dd>' + escapeHtml(detailValue(v)) + '</dd></div>').join('') +
-                '</dl></div>';
-        }
-        return out;
-    }
-
-    // Why an occurrence has no picture of its element (the binding's reasons).
-    const SCREENSHOT_SKIP_LABELS = {
-        'no-element': 'the finding names no element, or it is no longer in the page.',
-        'page-level': 'the finding is about the whole page.',
-        'not-rendered': 'the element is not rendered (hidden by CSS, for instance).',
-        'zero-size': 'the element has no width or height.',
-        'off-screen': 'the element is outside the page.',
-        'max-reached': 'the scan reached its limit of pictures.',
-        'rule-limit': 'this rule reached its limit of pictures.',
-        'capture-failed': 'the picture could not be taken.',
-        'store-failed': 'the picture was taken but could not be saved.',
-        'time-limit': 'the scan ran out of time for pictures.',
-        // Pictures the extension takes without scrolling the page.
-        'hidden-in-container': 'the element is scrolled out of sight inside its container.',
-        'outside-view': 'the element is outside the visible part of the page, which this browser can\'t picture without scrolling it.',
-        // A picture in a state (the text spacing).
-        'state-not-applied': 'the page kept it from being applied.',
-        'state-unavailable': 'this version of surea11y can\'t apply it.',
-        // A report's JSON taken out of the zip that holds its pictures
-        // (report-package.js).
-        'not-included': 'it is not included with this copy of the report.'
-    };
-
-    // The states a finding can be pictured in: what the second picture
-    // shows, in its caption and its text alternative.
-    const STATE_LABELS = {
-        'text-spacing': {
-            name: 'the WCAG text spacing',
-            caption: 'With the WCAG text spacing applied, where the finding shows.',
-            alt: 'with the WCAG text spacing applied'
-        }
-    };
-    function stateLabelOf(state) {
-        return STATE_LABELS[state] || {
-            name: 'the state "' + state + '"',
-            caption: 'In the state "' + state + '" the rule put the page in, where the finding shows.',
-            alt: 'in the state "' + state + '"'
-        };
-    }
+    // An element's parts, as the extension shows them too: its impact and
+    // why, a question's lean and steps, what the engine found, its picture
+    // (shared/occurrence-view.js, imported above; its looks in
+    // shared/occurrence.css).
+    const {
+        langAttr, withLang, reviewGroupOfNode, REVIEW_GROUP_RANK, leanBadgeHtml, severityOf, severityChipHtml,
+        buildHowToCheckHtml, sharedHowToCheck, buildOccurrenceGuidanceHtml, buildOccurrenceDetailsHtml,
+        screenshotSkipText, buildElementScreenshotHtml, pictureNoteOf, shortenAttrValues, occurrencesByCheck, orderNodes
+    } = globalThis.A11Y_OCCURRENCE_VIEW;
 
     // The pictures of the flagged element in the state its finding was made
     // in, each as elementScreenshotOf() gives one, with its state; null for
@@ -831,90 +630,10 @@ export function createRenderer({
         return null;
     }
 
-    // The element's tag, from its markup, for the picture's text alternative.
-    function elementTagOf(html) {
-        const m = /^\s*<([a-zA-Z][a-zA-Z0-9-]*)/.exec(String(html || ''));
-        return m ? m[1].toLowerCase() : '';
-    }
-
-    // Why there is no picture, as a sentence.
-    function screenshotSkipText(shot) {
-        const why = shot.skipped === 'max-reached' && shot.max
-            ? `the scan reached its limit of ${shot.max} pictures.`
-            : shot.skipped === 'rule-limit' && shot.max
-                ? `this rule reached its limit of ${shot.max} ${shot.max === 1 ? 'picture' : 'pictures'}.`
-                : (SCREENSHOT_SKIP_LABELS[shot.skipped] || shot.skipped);
-        const detail = shot.error ? ' (' + shot.error.replace(/\.$/, '') + ')' : '';
-        return detail ? why.replace(/\.$/, '') + detail + '.' : why;
-    }
-
-    // One picture as a figure: `alt` its text alternative, `lead` a sentence
-    // the caption starts with.
-    function screenshotFigureHtml(n, shot, alt, lead = '') {
-        // Which context the picture shows, when the occurrence is in more than one.
-        const inContext = shot.context && Array.isArray(n.contexts) && n.contexts.length > 1
-            ? 'Pictured in ' + shot.context + '.'
-            : '';
-        const caption = [lead, inContext, shot.cropped ? 'Only part of the element fits in the picture.' : ''].filter(Boolean).join(' ');
-        return '<figure class="node-screenshot">' +
-            '<img src="' + escapeAttr(shot.url) + '" alt="' + escapeAttr(alt) + '" loading="lazy">' +
-            (caption ? '<figcaption>' + escapeHtml(caption) + '</figcaption>' : '') +
-            '</figure>';
-    }
-
-    // `name` is the occurrence's heading ("Occurrence 2"), so each picture's
-    // text alternative says which occurrence it belongs to. A finding made in
-    // a state (the text spacing) shows its element as the page shows it and,
-    // beside it, in that state, where the finding shows.
-    function buildElementScreenshotHtml(n, name = '') {
-        const shot = n?.elementScreenshot;
-        const inStates = Array.isArray(n?.elementStateScreenshots) ? n.elementStateScreenshots : [];
-        if (!shot && !inStates.length) return '';
-        const tag = elementTagOf(n.html);
-        const element = (name ? name + ': the' : 'The') + ' flagged ' + (tag ? tag + ' element' : 'element');
-        if (!inStates.length) {
-            if (shot.url) return screenshotFigureHtml(n, shot, element + ', with a box drawn around it');
-            return '<div class="node-detail node-screenshot-none"><strong>No picture:</strong> ' + escapeHtml(screenshotSkipText(shot)) + '</div>';
-        }
-        const parts = [];
-        if (shot && shot.url) {
-            parts.push(screenshotFigureHtml(n, shot, element + ' as the page shows it, with a box drawn around it', 'As the page shows it.'));
-        } else if (shot) {
-            parts.push('<div class="node-detail node-screenshot-none"><strong>No picture of the page as it is:</strong> ' + escapeHtml(screenshotSkipText(shot)) + '</div>');
-        }
-        for (const inState of inStates) {
-            const label = stateLabelOf(inState.state);
-            if (inState.url) {
-                parts.push(screenshotFigureHtml(n, inState, element + ' ' + label.alt + ', with a box drawn around it', label.caption));
-            } else {
-                parts.push('<div class="node-detail node-screenshot-none"><strong>No picture with ' + escapeHtml(label.name) + ':</strong> ' + escapeHtml(screenshotSkipText(inState)) + '</div>');
-            }
-        }
-        return '<div class="node-screenshots">' + parts.join('') + '</div>';
-    }
-
-    // Why an occurrence has no picture, when that is all its picture part
-    // says: the same note on many occurrences ("the scan reached its limit")
-    // is said once, above them. '' when it has a picture, or more than one.
-    function pictureNoteOf(n) {
-        const shot = n?.elementScreenshot;
-        const inStates = Array.isArray(n?.elementStateScreenshots) ? n.elementStateScreenshots : [];
-        return shot && !shot.url && !inStates.length ? screenshotSkipText(shot) : '';
-    }
-
     // The part every one of `parts` has, alike, or '' (with fewer than two,
     // there is nothing to say once for all).
     function sharedPart(parts) {
         return parts.length > 1 && parts[0] && parts.every((x) => x === parts[0]) ? parts[0] : '';
-    }
-
-    // An element's markup as shown: an attribute value too long to read (a
-    // picture's data: address, a long inline style) cut to its start.
-    function shortenAttrValues(html) {
-        return String(html).replace(/=(["'])([^"']{60,})\1/g, (m, q, v) => {
-            const head = /^data:/i.test(v) && v.indexOf(',') > 0 && v.indexOf(',') < 60 ? v.slice(0, v.indexOf(',') + 1) : v.slice(0, 40);
-            return '=' + q + head + '\u2026' + q;
-        });
     }
 
     // The occurrences of a finding, as its "View details" dialog lists them.
@@ -927,13 +646,9 @@ export function createRenderer({
     // page) is read without the top. Shared steps to check and the reason for
     // no picture are said once.
     function buildInstancesListHtml(nodes, type = 'fail') {
-        const list = dedupeWithUrlMerge(nodes);
-        // Questions in the order a review takes them: likely failures first.
-        const ordered = type === 'cantTell'
-            ? list.map((n, i) => ({n, i}))
-                .sort((a, b) => (REVIEW_GROUP_RANK[reviewGroupOfNode(a.n)] - REVIEW_GROUP_RANK[reviewGroupOfNode(b.n)]) || (a.i - b.i))
-                .map((x) => x.n)
-            : list;
+        // Questions in the order a review takes them (likely failures
+        // first), and the elements of most impact first.
+        const ordered = orderNodes(dedupeWithUrlMerge(nodes), type);
         const instanceLabel = type === 'fail' ? 'Occurrence' : 'Instance';
         const plural = type === 'fail' ? 'occurrences' : 'instances';
 
@@ -1014,6 +729,7 @@ export function createRenderer({
             const header = '<div class="example-node-header">' +
                 '<h3>' + escapeHtml(name) +
                 (inContexts ? ' <span class="node-contexts">' + escapeHtml(inContexts) + '</span>' : '') +
+                severityChipHtml(n) +
                 (n.lean ? ' ' + leanBadgeHtml(reviewGroupOfNode(n)) : '') + '</h3>' +
                 '</div>';
 
@@ -1131,12 +847,6 @@ export function createRenderer({
             (notSelected ? '<div class="node-detail"><strong>Not selected:</strong><ul>' + notSelected + '</ul></div>' : '') +
             '</div>'
         );
-    }
-
-    function leanBadgeHtml(group) {
-        if (group !== 'leanFail' && group !== 'leanPass') return '';
-        return '<span class="lean-badge lean-badge-' + (group === 'leanFail' ? 'fail' : 'pass') + '">' +
-            escapeHtml(REVIEW_GROUP_WORDS[group].toLowerCase()) + '</span>';
     }
 
     // How a review row's questions lean: { leanFail, leanPass, open }.

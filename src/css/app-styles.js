@@ -28,7 +28,7 @@ const APP_STYLESHEETS = [
 // Stylesheets the lab shares with the extension (src/shared, copied into it by
 // build:extension-shared), each linked just before the app's part named here,
 // so that part can lay out what it styles. The report takes them whole.
-const SHARED_STYLESHEETS = { 'overview.css': 'results.css' };
+const SHARED_STYLESHEETS = { 'overview.css': 'results.css', 'occurrence.css': 'results.css' };
 const SHARED_DIR = path.join(__dirname, '..', 'shared');
 
 // The stylesheets of the lab's other pages, by page: not parts of the app's.
