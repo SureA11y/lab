@@ -253,7 +253,8 @@ describe('Compare holds everything that changes it while a load is under way', (
 
         await press('#compare-reports [data-remove-key]');
         assert.equal(await chips(), 3, 'nothing removed');
-        await press('#compare-reports [data-move-key]:not([disabled])');
+        await press('#compare-reorder');
+        assert.equal(await page.$eval('#compare-reorder-bar', (b) => b.hidden), true, 'the order is not opened');
         await press('#compare-clear');
         assert.equal(await chips(), 3, 'nothing cleared');
 

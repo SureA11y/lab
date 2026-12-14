@@ -703,8 +703,33 @@
                     <button type="button" id="compare-load" class="secondary-button">Load reports…</button>
                     <input type="file" id="compare-input" multiple accept=".a11y-report.json,.json,application/json,.zip,application/zip" class="visually-hidden" tabindex="-1" aria-hidden="true" />
                 </div>
+                <!-- Opens the order's own mode (compare-reorder.js): drag or
+                     move the reports, then apply the order once. -->
+                <button type="button" id="compare-reorder" class="secondary-button" aria-controls="compare-reports" hidden>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 2v11M2 10l3 3 3-3M11 14V3M8 6l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Reorder
+                </button>
                 <button type="button" id="compare-clear" class="secondary-button" hidden>Remove all</button>
             </div>
+
+            <!-- The Reorder mode's bar, over the chips while it is open. -->
+            <div id="compare-reorder-bar" class="compare-reorder-bar" role="group" aria-labelledby="compare-reorder-title" hidden>
+                <p class="compare-reorder-intro"><b id="compare-reorder-title">Arrange the reports</b>
+                    Drag a report to its place, or move it with its arrows. The comparison stays as it is until you apply the new order.</p>
+                <div class="compare-reorder-tools">
+                    <span class="compare-reorder-label">Quick order</span>
+                    <button type="button" class="compare-reorder-chip" data-reorder-sort="name" aria-pressed="false">By name</button>
+                    <button type="button" class="compare-reorder-chip" data-reorder-sort="date" aria-pressed="false">By date</button>
+                    <button type="button" class="compare-reorder-chip" data-reorder-sort="reset">As it was</button>
+                    <span class="compare-reorder-count" data-reorder-count></span>
+                    <span class="compare-reorder-actions">
+                        <button type="button" class="secondary-button" data-reorder-cancel>Cancel</button>
+                        <button type="button" class="secondary-button compare-reorder-apply" data-reorder-apply>Apply order</button>
+                    </span>
+                </div>
+            </div>
+            <span id="compare-reorder-keys" hidden>Arrow keys move it one place, Home and End to the start or the end.</span>
+            <div id="compare-reorder-live" class="visually-hidden" aria-live="polite"></div>
 
             <ul id="compare-reports" class="compare-reports" aria-label="Reports loaded for comparison"></ul>
 

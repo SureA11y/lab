@@ -6,6 +6,7 @@
 import {escapeHtml} from './a11y-ui.utils.js';
 import {enginesHTML} from './engine-brand.js';
 import {MAX_REPORTS as MAX_COMPARE_REPORTS, createComparisonController} from './report-comparison-controller.js';
+import {createCompareReorder} from './compare-reorder.js';
 import {formatReportTimestamp} from './report-timestamp.js';
 import {reportMetaField} from './report-meta-fields.js';
 import {mountReportMetaEditors} from './report-meta-edit.js';
@@ -28,6 +29,9 @@ export function createCompareTab(app) {
     // over the whole series at three or more. Nothing here touches the live
     // run/report view.
     let comparisonController = null;
+    // The Reorder mode (compare-reorder.js) and the button that opens it.
+    let reorder = null;
+    const reorderBtn = document.getElementById('compare-reorder');
 
     // One load into Compare at a time. A load (files, a dropped zip, a queue
     // batch) adds its reports over many frames, so anything else that changed
@@ -80,6 +84,8 @@ export function createCompareTab(app) {
             else control.removeAttribute('aria-disabled');
         };
         hold(app.compareClearBtn);
+        hold(reorderBtn);
+        hold(document.querySelector('#compare-reorder-bar [data-reorder-apply]'));
         // Drawn again when a load or an update ends, so a switch held now
         // gets back its own state (the last one on stays disabled).
         if (held) app.compareProfilesEl?.querySelectorAll('button').forEach(hold);
@@ -234,6 +240,27 @@ export function createCompareTab(app) {
         if (!app.compareReportsEl || !comparisonController) return;
 
         const list = comparisonController.list();
+        // While the order is being arranged, its mode draws the chips, the
+        // reports added or removed meanwhile taken into its draft.
+        if (!(reorder && reorder.sync())) drawChips(list);
+        if (reorderBtn) reorderBtn.hidden = list.length < 2 || !!(reorder && reorder.isEditing());
+
+        if (app.compareClearBtn) app.compareClearBtn.hidden = list.length === 0;
+        foldCompareSettings(list.length >= 2);
+        // Nothing to name until there is a comparison: an empty tab asking for a
+        // title is a form to fill in before anything has happened.
+        // Written after the view, because the name the line reads is the one
+        // the rendered document settled on.
+        writeComparisonData();
+        renderCompareContext();
+        renderCompareProfiles();
+        renderComparePaths();
+    }
+
+    // The chips outside the Reorder mode: position, name and date, and a
+    // button to remove the report. Moving them is the mode's.
+    function drawChips(list = comparisonController.list()) {
+        app.compareReportsEl.classList.remove('compare-reports--editing');
         app.compareReportsEl.replaceChildren();
 
         for (const entry of list) {
@@ -253,21 +280,6 @@ export function createCompareTab(app) {
             ].filter(Boolean).join(' · ');
             if (!entry.dated) item.classList.add('compare-report--undated');
 
-            // Per-report and keyboard-operable, which drag-and-drop would not be.
-            const moves = document.createElement('span');
-            moves.className = 'compare-report-move';
-            for (const [delta, glyph, word] of [[-1, '←', 'earlier'], [1, '→', 'later']]) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'compare-report-arrow';
-                button.dataset.moveKey = String(entry.key);
-                button.dataset.moveDelta = String(delta);
-                button.setAttribute('aria-label', `Move ${entry.columnName} ${word}`);
-                button.textContent = glyph;
-                button.disabled = delta < 0 ? entry.position === 1 : entry.position === list.length;
-                moves.append(button);
-            }
-
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'compare-report-x';
@@ -275,20 +287,9 @@ export function createCompareTab(app) {
             remove.setAttribute('aria-label', `Remove ${entry.columnName}`);
             remove.textContent = '×';
 
-            item.append(position, meta, moves, remove);
+            item.append(position, meta, remove);
             app.compareReportsEl.append(item);
         }
-
-        if (app.compareClearBtn) app.compareClearBtn.hidden = list.length === 0;
-        foldCompareSettings(list.length >= 2);
-        // Nothing to name until there is a comparison: an empty tab asking for a
-        // title is a form to fill in before anything has happened.
-        // Written after the view, because the name the line reads is the one
-        // the rendered document settled on.
-        writeComparisonData();
-        renderCompareContext();
-        renderCompareProfiles();
-        renderComparePaths();
     }
 
     // The setup above the comparison (what the reports are, profiles, path
@@ -537,9 +538,9 @@ export function createCompareTab(app) {
         const parts = byDate
             ? ['Columns run oldest scan first.',
                 'A timestamp says when a report was produced, not which version it covers —'
-                + ' use the arrows to arrange them yourself.']
+                + ' use Reorder to arrange them yourself.']
             : ['Columns run in the order below.',
-                'Use the arrows on a report to move it.'];
+                'Use Reorder to change it.'];
 
         if (undated) {
             parts.push(`${undated} report${undated === 1 ? ' has' : 's have'} no date`
@@ -1004,6 +1005,47 @@ export function createCompareTab(app) {
             onState: (state) => { compareState = state; syncCompareDownload(); }
         });
 
+        // Arranging the reports: the order changes in the mode, and the
+        // comparison is drawn once, when it is applied.
+        const reorderBar = document.getElementById('compare-reorder-bar');
+        if (app.compareReportsEl && reorderBar && reorderBtn) {
+            reorder = createCompareReorder({
+                listEl: app.compareReportsEl,
+                barEl: reorderBar,
+                liveEl: document.getElementById('compare-reorder-live'),
+                keysHintId: 'compare-reorder-keys',
+                getList: () => comparisonController.list(),
+                renderNormal: () => drawChips(),
+                formatDate: fmtCompareDate,
+                canApply: () => !compareUpdate && !refuseWhileCompareLoads(setCompareStatus),
+                onChange: (editing, { focusButton = true } = {}) => {
+                    reorderBtn.hidden = editing || comparisonController.count() < 2;
+                    reorderBtn.setAttribute('aria-expanded', String(editing));
+                    if (!editing && focusButton && !reorderBtn.hidden) reorderBtn.focus();
+                },
+                onApply: (keys) => {
+                    const before = comparisonController.getContext();
+                    return updateComparison({
+                        title: 'Apply the new order',
+                        control: reorderBtn,
+                        change: () => comparisonController.setArrangement(keys),
+                        said: (changed) => {
+                            if (!changed) return null;
+                            return before === 'time' && comparisonController.getContext() !== 'time'
+                                ? 'Order applied. The reports are now compared as versions, in this order.'
+                                : 'Order applied.';
+                        },
+                        after: () => { if (!reorderBtn.hidden) reorderBtn.focus(); },
+                    });
+                },
+            });
+            reorderBtn.setAttribute('aria-expanded', 'false');
+            reorderBtn.addEventListener('click', () => {
+                if (compareUpdate || refuseWhileCompareLoads(setCompareStatus)) return;
+                reorder.open();
+            });
+        }
+
         // What these reports are. One choice, because framing and column order
         // are not independent decisions from the reader's side.
         if (app.compareContextSeg) {
@@ -1095,7 +1137,7 @@ export function createCompareTab(app) {
             app.compareReportsEl.addEventListener('click', (event) => {
                 const target = event.target.closest && event.target.closest('button');
                 if (!target) return;
-                if ((target.dataset.removeKey || target.dataset.moveKey) && (compareUpdate || refuseWhileCompareLoads(setCompareStatus))) return;
+                if (target.dataset.removeKey && (compareUpdate || refuseWhileCompareLoads(setCompareStatus))) return;
 
                 if (target.dataset.removeKey) {
                     const key = target.dataset.removeKey;
@@ -1118,26 +1160,6 @@ export function createCompareTab(app) {
                         },
                     });
                     return;
-                }
-
-                if (target.dataset.moveKey) {
-                    const key = target.dataset.moveKey;
-                    const delta = Number(target.dataset.moveDelta);
-                    updateComparison({
-                        title: target.getAttribute('aria-label') || 'Move the report',
-                        control: target,
-                        change: () => comparisonController.moveReport(key, delta),
-                        said: (moved) => (moved ? 'Report moved.' : null),
-                        after: () => {
-                            // Follow the moved report, so a second press moves the
-                            // same one rather than whatever landed under the cursor.
-                            const again = app.compareReportsEl.querySelector(
-                                `[data-move-key="${key}"][data-move-delta="${delta}"]`
-                            );
-                            if (again && !again.disabled) again.focus();
-                            else if (again) again.parentElement.querySelector('button:not([disabled])')?.focus();
-                        },
-                    });
                 }
             });
         }

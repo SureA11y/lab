@@ -417,6 +417,29 @@ export function createComparisonController({ setHTML, onState } = {}) {
         },
 
         /**
+         * The reader's whole arrangement at once (the Reorder mode's Apply):
+         * the reports in the order of `keys`, any not named after them, and
+         * that order shown from now on, as a move by hand makes it. Under
+         * "Runs over time" this makes the comparison one of versions, in this
+         * order. Returns whether the order changed.
+         */
+        setArrangement(keys) {
+            const before = displayEntries().map((e) => e.key).join(',');
+            const wanted = (keys || []).map(Number);
+            const picked = wanted.map((k) => entries.find((e) => e.key === k)).filter(Boolean);
+            const rest = displayEntries().filter((e) => !wanted.includes(e.key));
+            entries.length = 0;
+            entries.push(...picked, ...rest);
+            const changed = entries.map((e) => e.key).join(',') !== before;
+            if (changed) {
+                arranged = true;
+                orderChoice = 'given';
+            }
+            refresh();
+            return changed;
+        },
+
+        /**
          * What the tab shows as chips, in the order the columns will appear.
          * `dated` is false for a report with no timestamp — it cannot take part
          * in a chronological sort, and the chip should say so.

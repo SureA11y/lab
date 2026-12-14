@@ -180,6 +180,21 @@ describe('comparison controller — column order', () => {
         assert.equal(names(ctrl), 'c.json a.json b.json');
     });
 
+    test('a whole arrangement is set at once; unknown keys are dropped and the rest keep their place', async () => {
+        const { ctrl } = await loaded();
+        const key = (n) => ctrl.list().find((e) => e.name === n).key;
+        const [a, b, c] = [key('a.json'), key('b.json'), key('c.json')];
+
+        assert.equal(ctrl.setArrangement([a, b, c]), false, 'the order on screen is not a change');
+
+        assert.equal(ctrl.setArrangement([c, 999, a]), true);
+        assert.equal(names(ctrl), 'c.json a.json b.json', 'b, left out, follows');
+        assert.equal(ctrl.getOrder(), 'given', 'the arrangement is explicit');
+
+        assert.equal(ctrl.setArrangement([String(b), String(c), String(a)]), true, 'keys may come as strings, from data attributes');
+        assert.equal(names(ctrl), 'b.json c.json a.json');
+    });
+
     test('a report cannot be moved off either end', async () => {
         const { ctrl } = await loaded();
         const first = ctrl.list()[0];

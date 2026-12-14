@@ -380,6 +380,52 @@ body.queue-mode-active #screenshots-container { display: none; }
 .compare-report-x { font: inherit; font-size: var(--fs-md); line-height: 1; color: var(--text-soft); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 2px 7px; cursor: pointer; }
 .compare-report-x:hover { color: var(--danger); background: var(--danger-soft); }
 .compare-report-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Reorder (compare-reorder.js): a button opens a mode where the reports are
+   dragged or moved, and the order applied once. */
+/* The general button rule sets display, which would show it while hidden. */
+#compare-reorder[hidden] { display: none; }
+.compare-reorder-bar { margin: 0; padding: var(--space-3); border: 1px solid var(--accent-border); border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.compare-reorder-intro { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--text-muted); max-width: 90ch; }
+.compare-reorder-intro b { color: var(--text-main); margin-right: 6px; }
+.compare-reorder-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.compare-reorder-label { font-size: var(--fs-xs); color: var(--text-soft); }
+.compare-reorder-bar .compare-reorder-chip { min-height: 28px; font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text-muted); }
+.compare-reorder-bar .compare-reorder-chip:hover:not(:disabled) { background: var(--surface-3); border-color: var(--accent-border); color: var(--text-main); }
+.compare-reorder-bar .compare-reorder-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text-main); font-weight: 600; }
+/* A tick, so the order shown does not rest on colour alone. */
+.compare-reorder-bar .compare-reorder-chip[aria-pressed="true"]::before { content: "\2713"; margin-right: 2px; }
+.compare-reorder-bar .compare-reorder-chip:disabled { opacity: .4; cursor: default; }
+.compare-reorder-count { margin-left: auto; font-size: var(--fs-xs); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.compare-reorder-actions { display: inline-flex; gap: var(--space-2); }
+.compare-reorder-apply:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--surface-0); }
+.compare-reorder-apply:not(:disabled):hover { filter: brightness(1.08); background: var(--accent); color: var(--surface-0); }
+.compare-reorder-apply:disabled { opacity: .5; cursor: default; }
+/* The list while arranged: a panel under the bar. */
+.compare-reports.compare-reports--editing { padding: var(--space-3); border: 1px dashed var(--accent-border); border-radius: 0 0 var(--radius-md) var(--radius-md); background: color-mix(in srgb, var(--accent) 3%, transparent); }
+.compare-report--draft { cursor: grab; user-select: none; touch-action: none; padding-left: 4px; transition: box-shadow var(--duration-fast, .12s) ease, border-color var(--duration-fast, .12s) ease; }
+.compare-report--draft:hover { border-color: var(--accent-border); }
+.compare-report-grip { display: inline-flex; align-items: center; justify-content: center; min-height: 0; width: 22px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-soft); cursor: grab; touch-action: none; }
+.compare-report-grip svg { fill: currentColor; }
+.compare-report-grip:hover, .compare-report-grip:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.compare-report--moved .compare-report-n { background: var(--accent-soft); color: var(--text-main); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Where the dragged report will land, and the copy that follows the pointer. */
+.compare-report--slot { border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: none; }
+.compare-report--slot > * { visibility: hidden; }
+.compare-report--ghost { cursor: grabbing; border-color: var(--accent); background: var(--surface-5); box-shadow: var(--shadow-overlay); transform-origin: center; rotate: -1.5deg; scale: 1.03; }
+.compare-reorder-grabbing, .compare-reorder-grabbing * { cursor: grabbing !important; }
+.compare-reports--dragging .compare-report--draft:not(.compare-report--slot) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+    .compare-report--ghost { rotate: none; scale: none; }
+    .compare-report--draft { transition: none; }
+}
+@media (forced-colors: active) {
+    .compare-reorder-bar, .compare-reports--editing { border-color: CanvasText; }
+    .compare-report--slot { border: 2px dashed Highlight; }
+    .compare-report--ghost { border: 2px solid Highlight; }
+    .compare-report--moved .compare-report-n { outline: 1px solid Highlight; box-shadow: none; }
+    .compare-reorder-chip[aria-pressed="true"], .compare-reorder-apply:not(:disabled) { border: 2px solid Highlight; }
+}
 /* What the comparison calls itself: the report's own metadata line, in the
    Compare tab. The rows and their edit controls are the shared ones
    (report-meta-edit.js), so only the spacing and the two states a report's line
