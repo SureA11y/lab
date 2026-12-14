@@ -1587,7 +1587,7 @@ main.page .scan-summary-list > li:hover { background: var(--surface-hover); }
 main.page .report-overview { margin: var(--space-3) 0 var(--space-4); padding: var(--space-4); animation: card-rise var(--duration-base) var(--ease-standard); }
 main.page .summary .report-overview { box-shadow: none; background: var(--surface-1); }
 .ov-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: center; }
-.ov-ring { position: relative; width: 104px; height: 104px; }
+.ov-ring { --ring-size: 104px; position: relative; width: var(--ring-size); height: var(--ring-size); }
 .ov-ring svg { display: block; width: 100%; height: 100%; }
 .ov-ring-track { fill: none; stroke: var(--surface-0); stroke-width: 7; }
 .ov-ring-arc { fill: none; stroke-width: 7; }
@@ -1598,7 +1598,11 @@ main.page .summary .report-overview { box-shadow: none; background: var(--surfac
 .ov-ring-hatch-line { fill: color-mix(in srgb, var(--warn) 45%, var(--card)); }
 .ov-ring-arc--fail { stroke: var(--danger); }
 .ov-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-.ov-ring-value { font: 700 1.35rem var(--font-display); letter-spacing: -.02em; color: var(--text-main); }
+/* The hole is ~70% of the ring; keep the text inside it (never over the arc, where it
+   would lose contrast), shrinking with the length of "pass/total". */
+.ov-ring-value { --fit: calc(var(--ring-size) * 0.62 / (var(--len, 4) * 0.6)); font: 700 min(1.35rem, max(.6rem, var(--fit))) var(--font-display); letter-spacing: -.02em; color: var(--text-main); white-space: nowrap; }
+.ov-ring-value--stack { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.ov-ring-value--stack .ov-ring-of { font-size: .6em; }
 .ov-ring-of { font-size: .65em; font-weight: 500; color: var(--text-soft); }
 .ov-ring-label { font-size: var(--fs-xxs); color: var(--text-soft); }
 .ov-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }

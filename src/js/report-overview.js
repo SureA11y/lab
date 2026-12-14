@@ -81,10 +81,18 @@ function ringHtml({ fail, cantTell, pass }) {
         ? `<defs><pattern id="${hatch}" patternUnits="userSpaceOnUse" width="2.6" height="2.6" patternTransform="rotate(45)">`
             + '<rect class="ov-ring-hatch-bg" width="2.6" height="2.6"/><rect class="ov-ring-hatch-line" width="1" height="2.6"/></pattern></defs>'
         : '';
-    return `<div class="ov-ring" role="img" aria-label="${num(pass)} of ${num(total)} checked criteria passed">`
+    // Long values stack "/total" under the number; --len is the widest line in
+    // em, so big numbers shrink to stay inside the hole, not over the arc.
+    const passText = num(pass);
+    const totalText = num(total);
+    const stack = passText.length + totalText.length > 6;
+    const textLen = stack
+        ? Math.max(passText.length, 0.6 * (totalText.length + 1))
+        : passText.length + 0.65 * (1 + totalText.length);
+    return `<div class="ov-ring" role="img" aria-label="${passText} of ${totalText} checked criteria passed">`
         + '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
         + `${defs}<g transform="rotate(-90 32 32)">${arcs}</g></svg>`
-        + `<span class="ov-ring-text" aria-hidden="true"><span class="ov-ring-value">${num(pass)}<span class="ov-ring-of">/${num(total)}</span></span>`
+        + `<span class="ov-ring-text" aria-hidden="true"><span class="ov-ring-value${stack ? ' ov-ring-value--stack' : ''}" style="--len:${textLen.toFixed(1)}">${passText}<span class="ov-ring-of">/${totalText}</span></span>`
         + '<span class="ov-ring-label">passed</span></span></div>';
 }
 
