@@ -1479,9 +1479,24 @@ main.page .queue-empty__title { font: 600 var(--fs-lg) var(--font-display); }
 .dsp-sw--gap { background: var(--dsp-clean); opacity: .4; }
 .dsp-change-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dsp-areas-row .dsp-strip-who { padding-bottom: 0; }
-.dsp-areas { position: relative; height: 22px; }
-.dsp-area { position: absolute; top: 0; bottom: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 4px 0; font-size: .7rem; line-height: 1.3; color: var(--text-muted); background: var(--na-soft); border-left: 1px solid var(--dsp-axis); box-sizing: border-box; }
-.dsp-area--alt { background: transparent; }
+/* The areas rail: one button per area. A name too long for its area wraps
+   onto a second line, which is cut off, so only names that fit whole show. */
+.dsp-areas { position: relative; height: 24px; }
+.dsp-areas .dsp-area { position: absolute; top: 0; bottom: 0; box-sizing: border-box; margin: 0; min-height: 0; min-width: 0; padding: 0 5px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 0; overflow: hidden; border: 0; border-left: 1px solid var(--dsp-axis); border-radius: 0; background: var(--na-soft); color: var(--text-muted); font: inherit; font-size: .72rem; font-weight: 400; line-height: 24px; text-align: left; cursor: pointer; box-shadow: none; transition: opacity .12s ease, background-color .12s ease; }
+.dsp-areas .dsp-area::before { content: ""; width: 0; height: 24px; }
+.dsp-areas .dsp-area--alt { background: transparent; }
+.dsp-area-name { flex: none; white-space: nowrap; }
+.dsp-areas .dsp-area:hover, .dsp-areas .dsp-area--on { background: color-mix(in srgb, var(--accent) 26%, transparent); color: var(--text-main); box-shadow: inset 0 -2px 0 var(--accent); }
+.dsp-areas .dsp-area[aria-pressed="true"] { color: var(--text-main); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent), inset 0 2px 0 var(--accent); }
+.dsp-areas .dsp-area:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
+.dsp-set--area .dsp-areas .dsp-area:not(.dsp-area--on) { opacity: .5; }
+.dsp-area-now-row { margin-bottom: 2px; }
+.dsp-area-now { margin: 0; min-height: 1.4em; font-size: .78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dsp-set--area .dsp-area-now { color: var(--text-main); }
+/* The area picked out in every strip: the other pages veiled, its edges drawn. */
+.dsp-s-veil { fill: var(--dsp-halo, var(--bg, #fff)); opacity: .78; pointer-events: none; }
+.dsp-s-edge { stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.dsp-areas-table tr.dsp-area-row--on > * { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .dsp-h5 { font-size: .9rem; margin: 14px 0 4px; color: var(--text-main); }
 .dsp-explain-line { margin: 0 0 8px; color: var(--text-main); }
 .dsp-areas-table caption { caption-side: top; text-align: left; font-size: .8rem; color: var(--text-muted); padding-bottom: 4px; }
@@ -1512,6 +1527,10 @@ main.page .queue-empty__title { font: 600 var(--fs-lg) var(--font-display); }
     .dsp-order-seg label:has(input:checked) { border: 2px solid Highlight; }
     .dsp-c-worse, .dsp-c-better { fill: CanvasText; }
     .dsp-sw--worse, .dsp-sw--better { background: CanvasText; forced-color-adjust: none; }
-    .dsp-area { border-left-color: CanvasText; }
+    .dsp-areas .dsp-area { border-left-color: CanvasText; }
+    .dsp-areas .dsp-area--on, .dsp-areas .dsp-area:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+    .dsp-s-veil { fill: Canvas; }
+    .dsp-s-edge { stroke: Highlight; }
+    .dsp-areas-table tr.dsp-area-row--on > * { outline: 1px solid Highlight; }
 }
 /* report:shared:end */

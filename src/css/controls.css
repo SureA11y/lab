@@ -242,12 +242,12 @@ button {
     box-shadow: none;
 }
 
-button:hover:not(:disabled, [aria-disabled=true], .screenshot-btn, .legend-toggle, .config-header-row, .collapse-all-toggle, .section-end-toggle, .link-button, .dsp-filter-btn, .dsp-chip, .steps-panel__chip, .roadmap__row, .roadmap__twisty, .steps-panel__select, .steps-panel__done, .steps-panel-bar__btn, .steps-panel-bar__edit, .steps-panel-edit__more, .steps-panel-edit__clear, .steps-panel-edit__apply, .runcustomstep-open, .dsp-link, .run-setting-chip, .scan-filmstrip__page, .sr-tree-toggle, .sr-twisty) {
+button:hover:not(:disabled, [aria-disabled=true], .screenshot-btn, .legend-toggle, .config-header-row, .collapse-all-toggle, .section-end-toggle, .link-button, .dsp-filter-btn, .dsp-chip, .steps-panel__chip, .roadmap__row, .roadmap__twisty, .steps-panel__select, .steps-panel__done, .steps-panel-bar__btn, .steps-panel-bar__edit, .steps-panel-edit__more, .steps-panel-edit__clear, .steps-panel-edit__apply, .runcustomstep-open, .dsp-link, .run-setting-chip, .scan-filmstrip__page, .sr-tree-toggle, .sr-twisty, .dsp-area) {
     background: var(--surface-5);
     border-color: var(--accent-border);
 }
 
-button:active:not(:disabled, [aria-disabled=true], .screenshot-btn, .collapse-all-toggle, .section-end-toggle, .link-button, .dsp-link) {
+button:active:not(:disabled, [aria-disabled=true], .screenshot-btn, .collapse-all-toggle, .section-end-toggle, .link-button, .dsp-link, .dsp-area) {
     /* Press deepens the surface — colour only, no translate. */
     background: var(--surface-3);
     border-color: var(--accent-border);

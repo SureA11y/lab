@@ -1041,15 +1041,106 @@
         return seen.length >= 2 ? [seen[0], seen[seen.length - 1]] : null;
     }
 
+    // The areas over the lined-up strips: a rail of one button per area, its
+    // name shown only where it fits whole (CSS), and a caption above it that
+    // says what the area under the pointer or the focus is. Pointing at an
+    // area, or moving through the rail with the arrow keys, dims the other
+    // pages in every strip (paintArea); a click or Enter keeps it so.
+    let areaSeq = 0;
+    const AREA_IDLE = 'Point at an area, or Tab to the areas and use the arrow keys, to pick out its pages in every run. Click it, or press Enter, to keep it.';
+    function areaRange(ar) {
+        return ar.from === ar.to ? `page ${ar.from + 1}` : `pages ${ar.from + 1}–${ar.to + 1}`;
+    }
     function areasBandHTML(areas, n) {
         if (!areas.length) return '';
-        const spans = areas.map((ar, k) => {
+        const id = `dsp-areas-${++areaSeq}`;
+        const buttons = areas.map((ar, k) => {
             const left = (ar.from / n) * 100, width = ((ar.to - ar.from + 1) / n) * 100;
-            const range = ar.from === ar.to ? `Page ${ar.from + 1}` : `Pages ${ar.from + 1}–${ar.to + 1}`;
-            return `<span class="dsp-area${k % 2 ? ' dsp-area--alt' : ''}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%"`
-                + ` data-dsp-tip="${esc(`<b>${esc(ar.name)}</b><br>${esc(range)}`)}">${esc(ar.name)}</span>`;
+            return `<button type="button" class="dsp-area${k % 2 ? ' dsp-area--alt' : ''}" data-dsp-area="${k}" tabindex="${k ? -1 : 0}" aria-pressed="false"`
+                + ` aria-label="${esc(`${ar.name}, ${areaRange(ar)}`)}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%"><span class="dsp-area-name">${esc(ar.name)}</span></button>`;
         }).join('');
-        return `<div class="dsp-strip-row dsp-areas-row" aria-hidden="true"><div class="dsp-strip-who"><b>Areas</b></div><div class="dsp-areas">${spans}</div></div>`;
+        return `<div class="dsp-strip-row dsp-area-now-row"><div></div><p class="dsp-area-now" id="${id}-now" data-dsp-area-now aria-live="polite">${esc(AREA_IDLE)}</p></div>`
+            + `<div class="dsp-strip-row dsp-areas-row"><div class="dsp-strip-who"><b id="${id}">Areas</b></div>`
+            + `<div class="dsp-areas" role="toolbar" aria-labelledby="${id}" aria-describedby="${id}-now">${buttons}</div></div>`;
+    }
+
+    // What the caption says of an area: its pages, and how many fail in the
+    // last run that scanned them, and in the first, over time.
+    function areaNowText(set, ar, trend) {
+        const { all } = alignedOf(set);
+        const v = groupView(set.closest('[data-dsp-strips]'));
+        const cells = areaCounts([ar], all, v)[0].map((c, k) => ({ ...c, run: k + 1 })).filter((c) => c.scanned);
+        const size = ar.to - ar.from + 1;
+        let text = `${ar.name} · ${areaRange(ar)}${size > 1 ? ` (${size})` : ''}`;
+        if (!cells.length) return text;
+        const byEl = v.mode === 'elements';
+        const say = (c) => (byEl ? plural(c.value, 'failing element') : `${c.failing} of ${c.scanned} ${c.scanned === 1 ? 'page' : 'pages'} failing`);
+        const last = cells[cells.length - 1];
+        text += ` · run ${last.run}: ${say(last)}`;
+        if (trend && cells.length > 1) text += `; run ${cells[0].run}: ${say(cells[0])}`;
+        return text;
+    }
+
+    // Draw the set's chosen area: the pointer's, else the focus's, else the
+    // one kept. Called again whenever the strips are drawn again.
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function areaState(set) {
+        if (!set.__dspArea) set.__dspArea = { hover: -1, focus: -1 };
+        return set.__dspArea;
+    }
+    function areaPin(set) {
+        const p = set.getAttribute('data-dsp-area-pin');
+        return p == null || p === '' ? -1 : Number(p);
+    }
+    function paintArea(set) {
+        if (!set || typeof set.querySelectorAll !== 'function') return;
+        const rail = set.querySelector('.dsp-areas');
+        if (!rail) return;
+        let areas = [];
+        try { areas = JSON.parse(set.getAttribute('data-dsp-areas') || '[]'); } catch (e) { areas = []; }
+        const st = areaState(set);
+        const pin = areaPin(set);
+        const k = st.hover >= 0 ? st.hover : st.focus >= 0 ? st.focus : pin;
+        const ar = areas[k] || null;
+        set.classList.toggle('dsp-set--area', !!ar);
+        set.querySelectorAll('.dsp-s-area').forEach((g) => g.remove());
+        if (ar) {
+            const doc = set.ownerDocument;
+            set.querySelectorAll('[data-dsp-strip] svg, [data-dsp-change] svg').forEach((svg) => {
+                const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+                const W = vb[2] || 0, H = vb[3] || 0;
+                const x0 = ar.from * CW, x1 = (ar.to + 1) * CW;
+                const g = doc.createElementNS(SVG_NS, 'g');
+                g.setAttribute('class', 'dsp-s-area');
+                const rect = (x, w) => { const r = doc.createElementNS(SVG_NS, 'rect'); r.setAttribute('class', 'dsp-s-veil'); r.setAttribute('x', String(x)); r.setAttribute('y', '0'); r.setAttribute('width', String(Math.max(0, w))); r.setAttribute('height', String(H)); g.appendChild(r); };
+                rect(0, x0);
+                rect(x1, W - x1);
+                if (svg.closest('[data-dsp-strip]')) {
+                    for (const x of [x0, x1]) {
+                        const l = doc.createElementNS(SVG_NS, 'line');
+                        l.setAttribute('class', 'dsp-s-edge');
+                        l.setAttribute('x1', String(x)); l.setAttribute('x2', String(x));
+                        l.setAttribute('y1', '0'); l.setAttribute('y2', String(H));
+                        g.appendChild(l);
+                    }
+                }
+                svg.insertBefore(g, svg.querySelector('.dsp-s-cursor'));
+            });
+        }
+        rail.querySelectorAll('[data-dsp-area]').forEach((b) => {
+            const i = Number(b.getAttribute('data-dsp-area'));
+            b.classList.toggle('dsp-area--on', i === k);
+            b.setAttribute('aria-pressed', String(i === pin));
+        });
+        set.querySelectorAll('[data-dsp-area-row]').forEach((tr) => {
+            tr.classList.toggle('dsp-area-row--on', Number(tr.getAttribute('data-dsp-area-row')) === k);
+        });
+        const now = set.querySelector('[data-dsp-area-now]');
+        if (now) {
+            const text = ar ? areaNowText(set, ar, set.getAttribute('data-dsp-trend') === '1')
+                + (k === pin ? ' · Kept: click it again or press Escape to let go.' : '') : AREA_IDLE;
+            if (now.textContent !== text) now.textContent = text;
+        }
     }
 
     function areasTableInner(areas, all, names, v, trend) {
@@ -1072,7 +1163,7 @@
                     move = `<td class="dsp-move dsp-move--${word}">${{ better: '↓', worse: '↑', same: '→' }[word]} ${esc(`${show(x)} → ${show(y)}`)}</td>`;
                 }
             }
-            return `<tr><th scope="row">${esc(ar.name)}</th><td class="dsp-num">${ar.to - ar.from + 1}</td>${cells}${move}</tr>`;
+            return `<tr data-dsp-area-row="${a}"><th scope="row">${esc(ar.name)}</th><td class="dsp-num">${ar.to - ar.from + 1}</td>${cells}${move}</tr>`;
         }).join('');
         const caption = byEl
             ? 'Failing elements in each area, run by run.'
@@ -1459,6 +1550,7 @@
             if (table) table.innerHTML = areasTableInner(areas, all, names, v, trend);
             const hist = set.querySelector('[data-dsp-history]');
             if (hist) hist.innerHTML = historyInner(all, v);
+            paintArea(set);
         });
     }
 
@@ -1633,12 +1725,27 @@
                 showTip(rowHTML(st.rows, st.index, strip.getAttribute('data-dsp-link') === '1', viewOf(strip)), e.clientX, e.clientY);
                 return;
             }
+            const area = t.closest('[data-dsp-area], [data-dsp-area-row]');
+            if (area) {
+                const set = area.closest('[data-dsp-set="aligned"]');
+                const k = Number(area.getAttribute(area.hasAttribute('data-dsp-area') ? 'data-dsp-area' : 'data-dsp-area-row'));
+                if (set && areaState(set).hover !== k) { areaState(set).hover = k; paintArea(set); }
+                return;
+            }
             const tipped = t.closest('[data-dsp-tip]');
             if (tipped) showTip(tipped.getAttribute('data-dsp-tip'), e.clientX, e.clientY);
         });
         d.addEventListener('mouseout', (e) => {
             const t = e.target;
             if (!t || typeof t.closest !== 'function') return;
+            const area = t.closest('[data-dsp-area], [data-dsp-area-row]');
+            if (area) {
+                const to = e.relatedTarget;
+                const next = to && typeof to.closest === 'function' ? to.closest('[data-dsp-area], [data-dsp-area-row]') : null;
+                const set = area.closest('[data-dsp-set="aligned"]');
+                if (set && !(next && next.closest('[data-dsp-set="aligned"]') === set)) { areaState(set).hover = -1; paintArea(set); }
+                return;
+            }
             const strip = t.closest('[data-dsp-strip]');
             const tipped = t.closest('[data-dsp-tip]');
             if (!strip && !tipped) return;
@@ -1728,6 +1835,18 @@
                 const filter = panel.closest('.dsp-filter');
                 if (filter && !filter.contains(t)) closePanel(panel.closest('[data-dsp-strips]'), false);
             });
+            // An area kept picked out, or let go.
+            const areaBtn = t.closest('[data-dsp-area]');
+            if (areaBtn) {
+                const set = areaBtn.closest('[data-dsp-set="aligned"]');
+                const k = Number(areaBtn.getAttribute('data-dsp-area'));
+                if (set) {
+                    if (areaPin(set) === k) set.removeAttribute('data-dsp-area-pin');
+                    else set.setAttribute('data-dsp-area-pin', String(k));
+                    paintArea(set);
+                }
+                return;
+            }
             // Lined up by page: a page in the history list, or a column.
             const pageBtn = t.closest('[data-dsp-page]');
             if (pageBtn) {
@@ -1776,6 +1895,12 @@
         d.addEventListener('focusin', (e) => {
             const t = e.target;
             if (!t || typeof t.closest !== 'function') return;
+            const area = t.closest('[data-dsp-area]');
+            if (area) {
+                const set = area.closest('[data-dsp-set="aligned"]');
+                if (set) { areaState(set).focus = Number(area.getAttribute('data-dsp-area')); paintArea(set); }
+                return;
+            }
             const strip = t.closest('[data-dsp-strip]');
             if (!strip) return;
             const st = stripData(strip);
@@ -1784,6 +1909,16 @@
         d.addEventListener('focusout', (e) => {
             const t = e.target;
             if (!t || typeof t.closest !== 'function') return;
+            const area = t.closest('[data-dsp-area]');
+            if (area) {
+                const to = e.relatedTarget;
+                const set = area.closest('[data-dsp-set="aligned"]');
+                if (set && !(to && typeof to.closest === 'function' && to.closest('[data-dsp-area]') && set.contains(to))) {
+                    areaState(set).focus = -1;
+                    paintArea(set);
+                }
+                return;
+            }
             const strip = t.closest('[data-dsp-strip]');
             if (strip) { clearCursor(strip); lineUp(strip, -1); hideTip(); }
         });
@@ -1798,6 +1933,24 @@
                     closePanel(group, true);
                     return;
                 }
+            }
+            // The areas rail: one stop on Tab, the arrow keys go along it.
+            const area = t.closest('[data-dsp-area]');
+            if (area && area === t) {
+                const set = area.closest('[data-dsp-set="aligned"]');
+                if (e.key === 'Escape') {
+                    if (set && areaPin(set) >= 0) { e.preventDefault(); set.removeAttribute('data-dsp-area-pin'); paintArea(set); }
+                    return;
+                }
+                const all = Array.from(area.parentElement.querySelectorAll('[data-dsp-area]'));
+                const i = all.indexOf(area);
+                const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+                if (to === undefined) return;
+                e.preventDefault();
+                const next = all[Math.max(0, Math.min(all.length - 1, to))];
+                all.forEach((b) => b.setAttribute('tabindex', b === next ? '0' : '-1'));
+                next.focus();
+                return;
             }
             const strip = t.closest('[data-dsp-strip]');
             if (!strip || strip !== t) return;

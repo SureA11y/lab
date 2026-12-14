@@ -488,9 +488,22 @@ exported comparison:
   folder of the addresses that tells them apart. Only when that gives a real
   structure (two to 40 areas, most pages in an area of several, no area over
   90% of the pages, each area in one stretch); otherwise there are none. A
-  band above the strips names them, and a table gives, per area and run, the
-  pages with failures out of the pages scanned (or the failing elements),
-  with the change from the first run that scanned it to the last.
+  table gives, per area and run, the pages with failures out of the pages
+  scanned (or the failing elements), with the change from the first run that
+  scanned it to the last.
+- **The areas rail** above the strips: one button per area, as wide as its
+  pages. A name shows only where it fits whole: a name too long wraps onto a
+  second line of the button, which is cut off (CSS, so it holds in the
+  exported file and at any width). Pointing at an area, or at its row in the
+  table, picks it out: the other pages are veiled in every strip and change
+  row, its edges drawn across them, its table row marked, and a caption
+  above the rail says its pages and how many fail in the last run and the
+  first. The rail is a toolbar, one stop on Tab: the arrow keys, Home and
+  End go along it, picking out each area as it gets the focus, so an area
+  one page wide is reached like a wide one. A click, Enter or Space keeps
+  the area picked out (`aria-pressed`, `data-dsp-area-pin` on the set, so
+  an exported copy keeps it); again, or Escape, lets it go. The strips drawn
+  again for another height or rule filter keep it.
 - **Each page over the runs** that scanned it (two or more): failing in
   every one, fixed and stayed fixed, started failing and still fails, or back
   and forth. Each lists its pages, and a page opens its dialog.

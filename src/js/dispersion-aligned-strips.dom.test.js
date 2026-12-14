@@ -155,11 +155,67 @@ test('areas come from the page names, with a band above the strips and a table r
     const set = doc.querySelector('[data-dsp-set="aligned"]');
     assert.deepEqual(JSON.parse(set.getAttribute('data-dsp-areas')), [{name: 'Shop', from: 0, to: 3}, {name: 'Help', from: 4, to: 7}]);
     assert.deepEqual([...set.querySelectorAll('.dsp-area')].map((a) => a.textContent), ['Shop', 'Help']);
+    assert.deepEqual([...set.querySelectorAll('.dsp-areas-table tbody tr')].map((tr) => tr.getAttribute('data-dsp-area-row')), ['0', '1']);
     const rows = [...set.querySelectorAll('.dsp-areas-table tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent));
     assert.deepEqual(rows, [
         ['Shop', '4', '4/4', '0/4', '0/4', '↓ 100% → 0%'],
         ['Help', '4', '1/4', '0/4', '2/4', '↑ 25% → 50%'],
     ]);
+});
+
+test('the areas rail picks an area out in every strip: pointer, keys, kept by a click, let go by Escape', () => {
+    const dom = mount(areaHTML('trend'));
+    const {document: doc, MouseEvent, KeyboardEvent, FocusEvent} = dom.window;
+    const set = doc.querySelector('[data-dsp-set="aligned"]');
+    const rail = set.querySelector('.dsp-areas');
+    const [shop, help] = rail.querySelectorAll('[data-dsp-area]');
+    const now = () => set.querySelector('[data-dsp-area-now]').textContent;
+    const veils = () => [...set.querySelectorAll('[data-dsp-strip] .dsp-s-area')].map((g) => [...g.querySelectorAll('.dsp-s-veil')].map((r) => [r.getAttribute('x'), r.getAttribute('width')]));
+
+    assert.equal(rail.getAttribute('role'), 'toolbar');
+    assert.deepEqual([shop.tabIndex, help.tabIndex], [0, -1], 'one stop on Tab');
+    assert.equal(shop.getAttribute('aria-label'), 'Shop, pages 1–4');
+    assert.match(now(), /^Point at an area/);
+
+    // The pointer: the other pages veiled in every strip, the change rows too.
+    help.dispatchEvent(new MouseEvent('mousemove', {bubbles: true}));
+    assert.ok(set.classList.contains('dsp-set--area'));
+    const cw = Number(set.querySelector('[data-dsp-strip] svg').getAttribute('viewBox').split(' ')[2]) / 8;
+    assert.deepEqual(veils(), Array(3).fill([['0', String(4 * cw)], [String(8 * cw), '0']]));
+    assert.equal(set.querySelectorAll('[data-dsp-change] .dsp-s-area').length, 2);
+    assert.equal(set.querySelectorAll('[data-dsp-strip] .dsp-s-edge').length, 6);
+    assert.equal(now(), 'Help · pages 5–8 (4) · run 3: 2 of 4 pages failing; run 1: 1 of 4 pages failing');
+    assert.ok(set.querySelector('[data-dsp-area-row="1"]').classList.contains('dsp-area-row--on'), 'the table row too');
+    // The cursor stays on top of the veil.
+    const svg = set.querySelector('[data-dsp-strip] svg');
+    assert.ok(svg.lastElementChild.classList.contains('dsp-s-cursor'));
+    help.dispatchEvent(new MouseEvent('mouseout', {bubbles: true, relatedTarget: doc.body}));
+    assert.equal(set.classList.contains('dsp-set--area'), false);
+    assert.equal(set.querySelectorAll('.dsp-s-area').length, 0);
+
+    // The keyboard: the focus picks out, the arrows move along the rail.
+    shop.focus();
+    assert.match(now(), /^Shop · pages 1–4 \(4\) · run 3: 0 of 4 pages failing; run 1: 4 of 4 pages failing$/);
+    shop.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+    assert.equal(doc.activeElement, help);
+    assert.deepEqual([shop.tabIndex, help.tabIndex], [-1, 0]);
+    assert.ok(help.classList.contains('dsp-area--on'));
+
+    // Kept: a click (Enter on a button) keeps it after the focus leaves.
+    help.click();
+    assert.equal(help.getAttribute('aria-pressed'), 'true');
+    assert.match(now(), /Kept: click it again or press Escape to let go\.$/);
+    help.blur();
+    help.dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: null}));
+    assert.ok(set.classList.contains('dsp-set--area'), 'still picked out');
+    // Redrawn for another height, the area stays picked out, its words follow.
+    V.setStripsView(doc.querySelector('[data-dsp-strips]'), {mode: 'elements', rules: []});
+    assert.equal(set.querySelectorAll('[data-dsp-strip] .dsp-s-area').length, 3);
+    assert.match(now(), /^Help · pages 5–8 \(4\) · run 3: \d+ failing elements?; run 1: \d+ failing elements?/);
+    help.focus();
+    help.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    assert.equal(help.getAttribute('aria-pressed'), 'false');
+    assert.equal(set.getAttribute('data-dsp-area-pin'), null);
 });
 
 test('each page over the runs, the summary, and the change rows between neighbouring runs', () => {
