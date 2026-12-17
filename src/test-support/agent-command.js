@@ -56,7 +56,7 @@ async function main() {
         const what = message.includes('add') && {
             why: 'Opens the menu and scans it.',
             customSteps: [{ id: 'open-menu', name: 'Open the menu', inputs: [{ name: 'button', label: 'Menu button', required: true }], actions: [{ type: 'click', selector: '{var:button}' }, { type: 'a11yScan', label: 'Menu' }] }],
-            steps: [{ ...(message.includes('instead') ? { do: 'replace', step: '1' } : { do: 'insert', into: '' }), steps: [{ type: 'group', label: 'Menu', actions: [{ type: 'runCustomStep', customStepId: 'open-menu', argsJson: { button: '{ask:The button that opens the menu}' } }] }] }],
+            steps: [{ ...(message.includes('instead') ? { do: 'replace', step: '1' } : { do: 'insert', into: '' }), steps: [...(message.includes('elsewhere') ? [{ type: 'navigate', url: 'https://elsewhere.example/' }] : []), { type: 'group', label: 'Menu', actions: [{ type: 'runCustomStep', customStepId: 'open-menu', argsJson: { button: '{ask:The button that opens the menu}' } }] }] }],
         };
         const told = what ? (await call('tools/call', { name: 'propose_changes', arguments: what })).content[0].text : '';
         const text = `It starts with [a step](#step:1).\n\n${told}\n\n\`\`\`\n${JSON.stringify(parts.slice(1).map((part) => part.text))}\n\`\`\``;

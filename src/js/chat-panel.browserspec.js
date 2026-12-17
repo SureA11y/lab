@@ -426,9 +426,27 @@ test('a token in a report\'s addresses is not sent', async () => {
     assert.ok(!sent.some((body) => body.includes('abc12345')));
 });
 
+const typePassword = () => page.$eval('#actionsContainer input[type="password"]', (el) => { el.value = 'hunter2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+
+test('a proposal that goes to another site says so, and leaves the passwords to type', async () => {
+    await openWorkflow({ withPassword: true });
+    await typePassword();
+    await ask('add elsewhere');
+    await statusIs('with changes to look at');
+    assert.match(await textOf('.chat-proposal'), /an address that is not in the workflow now: https:\/\/elsewhere\.example\. Check it/);
+    await page.type('.chat-gap input', '#menu');
+    await press('Apply to the workflow');
+    await statusIs('A password has to be typed in its step before a run');
+    assert.match(await textOf('.chat-proposal'), /A password has to be typed/);
+    assert.equal(await page.$eval('#actionsContainer input[type="password"]', (el) => el.value), '');
+    await press('Undo');
+    await statusIs('The workflow is as it was');
+    assert.equal(await page.$eval('#actionsContainer input[type="password"]', (el) => el.value), 'hunter2');
+});
+
 test('a password is not sent, and stays in its step when others change', async () => {
     await openWorkflow({ withPassword: true });
-    await page.$eval('#actionsContainer input[type="password"]', (el) => { el.value = 'hunter2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await typePassword();
     const sent = [];
     page.on('request', (request) => { if (request.url().includes('/api/chat/')) sent.push(request.postData() || ''); });
     await ask('add instead');

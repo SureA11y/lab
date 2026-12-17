@@ -32,8 +32,9 @@ make in words, not part of the proposal.
 - **`:ctx`** means the element of the loop around it.
 - **The page.** A Repeat starts each turn where the last one ended. If the
   steps went back by address before, keep that inside the loop.
-- **Passwords.** A value shown as `{hidden}` is copied as `{hidden}` and stays
-  with its step.
+- **Passwords.** Leave their steps where they are when you can. One that moves
+  to another place or a custom step keeps `{hidden}`, and the person types it
+  again: say so.
 
 ## The proposal
 

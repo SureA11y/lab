@@ -224,26 +224,26 @@
     // Text that only names a variable says no secret.
     const tells = (value) => value !== undefined && value !== null && value !== '' && !isObject(value) && !!String(value).replace(READ, '').trim();
 
-    /** Calls visit(key, value, write) for each place a password is written in: the key is the same for the same place in another copy. */
+    /** Calls visit(value, write, step) for each place a password is written in, a custom step's input having no step. */
     function eachSecret(workflow, visit) {
         const names = secretNames(workflow);
         const secret = (name) => names.has(name) || SECRET_NAME.test(name);
         eachStepOf(workflow, (step) => {
-            for (const key of maskedFields(step)) visit(`${step.type} ${step.selector} ${key}`, step[key], (v) => { step[key] = v; });
-            if (step.type === 'setVar' && secret(text(step.key))) visit(`setVar ${step.key}`, step.value, (v) => { step.value = v; });
+            for (const key of maskedFields(step)) visit(step[key], (v) => { step[key] = v; }, step);
+            if (step.type === 'setVar' && secret(text(step.key))) visit(step.value, (v) => { step.value = v; }, step);
             const args = step.type === 'runCustomStep' ? argsOf(step) : null;
             for (const name of Object.keys(args || {}).filter(secret)) {
-                visit(`call ${calledId(step)} ${name}`, args[name], (v) => { args[name] = v; step.argsJson = typeof step.argsJson === 'string' ? JSON.stringify(args) : args; });
+                visit(args[name], (v) => { args[name] = v; step.argsJson = typeof step.argsJson === 'string' ? JSON.stringify(args) : args; }, step);
             }
             if (step.type === 'repeat' && text(step.itemsText)) {
                 const keys = [...step.itemsText.matchAll(/["']?([\w$]+)["']?\s*:/g)].map((m) => m[1]);
                 const hides = step.itemsText === HIDDEN || keys.some((key) => names.has(`item.${key}`) || SECRET_NAME.test(key)) || names.has('value');
-                if (hides) visit(`repeat ${step.label || ''}`, step.itemsText, (v) => { step.itemsText = v; });
+                if (hides) visit(step.itemsText, (v) => { step.itemsText = v; }, step);
             }
         });
         for (const custom of workflow.customSteps) {
             for (const input of Array.isArray(custom.inputs) ? custom.inputs : []) {
-                if (isObject(input) && secret(text(input.name))) visit(`input ${custom.id} ${input.name}`, input.default, (v) => { input.default = v; });
+                if (isObject(input) && secret(text(input.name))) visit(input.default, (v) => { input.default = v; });
             }
         }
     }
@@ -251,7 +251,7 @@
     /** A copy to send: each password as {hidden}, the ones in addresses too. */
     function hideSecrets(workflow) {
         const out = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
-        eachSecret(out, (_key, value, write) => { if (tells(value)) write(HIDDEN); });
+        eachSecret(out, (value, write) => { if (tells(value)) write(HIDDEN); });
         return mapTexts(out, urlSecrets.hideInUrls);
     }
 
@@ -259,21 +259,76 @@
     function secretsOf(workflow) {
         const out = [];
         const own = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
-        eachSecret(own, (_key, value) => { if (tells(value)) out.push(value); });
+        eachSecret(own, (value) => { if (tells(value)) out.push(value); });
         mapTexts([own, workflow.url], (s) => urlSecrets.mapSecrets(s, (value) => { out.push(value); return value; }));
         return out;
     }
 
-    /** A copy with each {hidden} as `original` has it, or left empty for the person to type when it has none or several. */
-    function restoreSecrets(workflow, original) {
-        const known = new Map();
-        eachSecret(copy({ actions: original.actions || [], customSteps: original.customSteps || [] }), (key, value) => { if (tells(value)) known.set(key, known.has(key) && known.get(key) !== value ? '' : value); });
-        const out = copy(workflow);
-        eachSecret(out, (key, value, write) => { if (value === HIDDEN) write(known.get(key)); });
+    const SITE = /(https?:)[\\/]*([^\s\\/?#"'<>]*)|[\\/]{2,}([^\s\\/?#"'<>]+)/gi;
+    const NAMED_SITE = /^\s*https?:\/\/[^\s\\/?#{}]+(?:[/?#]|$)/i;
+    const OWN_PATH = /^\/(?![\\/])\S*$/;
+
+    /** The sites a workflow names, and the addresses that do not say theirs. */
+    function sitesOf(workflow) {
+        const all = { actions: workflow.actions || [], customSteps: workflow.customSteps || [] };
+        const sites = new Set();
+        const unclear = new Set();
+        eachStepOf(all, (step) => {
+            if (step.type === 'navigate' && text(step.url) && !NAMED_SITE.test(step.url) && !OWN_PATH.test(step.url.trim())) unclear.add(step.url.trim());
+        });
+        mapTexts([all, workflow.url], (s) => {
+            for (const [, scheme = '', host, bare] of s.matchAll(SITE)) sites.add(`${scheme}//${(host ?? bare).split('@').pop()}`.toLowerCase());
+            // With a variable for its site, an address can go wherever a text names one.
+            if (unclear.size) for (const [name] of s.matchAll(/[\w-]+(?:\.[\w-]+)+/g)) sites.add(name.toLowerCase());
+            return s;
+        });
+        return [...sites, ...unclear];
+    }
+
+    function newSites(before, after) {
+        const had = new Set(sitesOf(before));
+        return sitesOf(after).filter((site) => !had.has(site));
+    }
+
+    const ONLY_TITLES = new Set(['alias', 'label']);
+
+    /** The steps the edits move or change, and what is inside the ones that move. */
+    function touchedSteps(workflow, edits) {
+        const touched = new Set();
+        for (const edit of edits.steps || []) {
+            if (edit.do === 'move') eachStep([stepAt(workflow, edit.step).step], (step) => touched.add(step));
+            if (edit.do === 'set' && Object.keys(edit.fields || {}).some((name) => !ONLY_TITLES.has(name))) touched.add(stepAt(workflow, edit.step).step);
+        }
+        return touched;
+    }
+
+    /**
+     * The edits made on the workflow with its passwords: { next, sites, left }.
+     * A password stays only in a step they leave alone, and none does when they
+     * bring `sites` the workflow did not have: page text can steer a proposal,
+     * and it could type one elsewhere. `left` is how many have to be typed.
+     * `original` is { actions, customSteps, url }.
+     */
+    function applyProposal(original, edits) {
+        const work = { actions: copy(original.actions) || [], customSteps: copy(original.customSteps) || [] };
+        const sites = newSites(original, { ...applyEdits(work, edits), url: original.url });
+        const touched = touchedSteps(work, edits);
+        const variables = new Set();
+        // Before the edits, which can take away what tells that a variable holds one.
+        eachSecret(work, (value, write, step) => {
+            if (isObject(value)) variables.add(value.$env);
+            if (sites.length ? tells(value) || isObject(value) && '$env' in value : touched.has(step) && tells(value)) write(HIDDEN);
+        });
+        const made = applyEdits(work, edits);
+        let left = 0;
+        const empty = () => { left += 1; return ''; };
+        eachSecret(made, (value, write) => { if (value === HIDDEN || sites.length && isObject(value) && variables.has(value.$env)) write(empty()); });
         const texts = [];
         mapTexts([original.actions, original.customSteps, original.url], (s) => { texts.push(s); return s; });
         const restore = urlSecrets.urlRestorer(texts);
-        return mapTexts(out, (s) => (s === HIDDEN ? '' : restore(s)));
+        // A call's inputs can be one text, with the hidden ones quoted in it.
+        const next = mapTexts(made, (s) => (s === HIDDEN ? empty() : restore(s.replaceAll(`"${HIDDEN}"`, () => `"${empty()}"`))));
+        return { next, sites, left };
     }
 
     const MAIN = ['labelText', 'selector', 'targetSelector', 'url', 'key', 'var', 'preset', 'slot', 'urlIncludes', 'selectorExists', 'itemsText', 'repetitions', 'value', 'text', 'ms', 'context'];
@@ -352,5 +407,5 @@
         return out;
     }
 
-    return { sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, restoreSecrets, secretsOf, describeStep, argsOf };
+    return { sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, applyProposal, secretsOf, describeStep, argsOf };
 }));

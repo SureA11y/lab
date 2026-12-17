@@ -93,7 +93,9 @@ step and to its calls, or explain what one needs. How it chooses is in
 - It is **checked** as a run checks it before you see it. A problem it could not
   put right is listed.
 - **Passwords** are not sent: you type them in their step. One that a step
-  already has stays there when the steps around it change.
+  already has stays there when only the steps around it change. You type it again
+  when the proposal moves or changes its step, or goes to a site that the
+  workflow did not have, which the proposal names.
 - **After a run or a dry run that failed**, ask what went wrong: it has the
   steps that failed and why.
 

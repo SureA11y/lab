@@ -81,6 +81,8 @@ export function proposalNote({proposal}) {
     return `<app>${words}: ${why}${state === 'open' ? `\n${JSON.stringify(edits)}` : ''}</app>\n`;
 }
 
+const passwordsToType = (n) => `${n === 1 ? 'A password has' : `${n} passwords have`} to be typed in ${n === 1 ? 'its step' : 'their steps'} before a run.`;
+
 /**
  * The card under an answer. `proposal` is { why, edits, gaps, problems }, and
  * keeps in itself what was typed and decided, as the card is drawn again.
@@ -116,13 +118,13 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
             return;
         }
         const edits = edit().fillGaps(proposal.edits, proposal.answers);
-        const next = edit().restoreSecrets(edit().applyEdits(before, edits), {...before, url: view.startUrl()});
+        const {next, left: toType} = edit().applyProposal({...before, url: view.startUrl()}, edits);
         view.write(next);
         // The editor writes fields its own way, so what it holds now is what an undo compares with.
-        Object.assign(proposal, {state: 'applied', before, after: view.asShown(), first: edit().firstNewStep(before, next)});
+        Object.assign(proposal, {state: 'applied', toType, before, after: view.asShown(), first: edit().firstNewStep(before, next)});
         draw();
         card.querySelector('button').focus();
-        say('The changes are in the workflow');
+        say(`The changes are in the workflow${toType ? `. ${passwordsToType(toType)}` : ''}`);
         if (proposal.first) view.goTo(proposal.first, {focus: false});
     }
 
@@ -167,6 +169,8 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
         if (state === 'open' || state === 'applied') card.append(list);
         if (state === 'open') {
             if (problems.length) card.append(el('p', {className: 'chat-note chat-note--problem', textContent: 'The checks found, if these are applied:'}), el('ul', {className: 'chat-problems'}, problems.map((p) => el('li', {textContent: p}))));
+            const {sites, left} = edit().applyProposal({...asked, url: digest.url}, proposal.edits);
+            if (sites.length && left) card.append(el('p', {className: 'chat-note chat-note--problem', textContent: `It brings an address that is not in the workflow now: ${sites.join(', ')}. Check it. The workflow's passwords will have to be typed again.`}));
             if (gaps.length && !stale) card.append(el('div', {className: 'chat-gaps', role: 'group', 'aria-label': 'Values to give'}, [el('p', {textContent: 'To fill in:'}), ...gaps.map(gapField)]));
             const actions = stale
                 ? [button('Ask for it again', onAskAgain)]
@@ -175,6 +179,7 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
             card.append(el('div', {className: 'chat-proposal__row'}, [...actions, button('Discard', () => { proposal.state = 'discarded'; draw(); say('Discarded'); onGone(); })]));
         }
         if (state === 'applied') {
+            if (proposal.toType) card.append(el('p', {className: 'chat-note', textContent: passwordsToType(proposal.toType)}));
             if (proposal.changedSince) card.append(el('p', {className: 'chat-note', textContent: 'The workflow has changed since, so this cannot undo it. The editor has its own undo.'}));
             card.append(el('div', {className: 'chat-proposal__row'}, [
                 button('Undo', undo, 'secondary-button', `Undo: ${proposal.why}`),

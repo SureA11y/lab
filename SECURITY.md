@@ -81,6 +81,12 @@ secrets, of four characters or more, in the errors of its last run.
 A secret hidden in an address goes back, when a proposal is applied, only in an
 address of the same site. In any other it is asked for.
 
+A password stays, when a proposal is applied, only in a step that the proposal
+leaves alone. In one that it adds, moves or changes, it has to be typed again.
+When the proposal brings an address of a site that the workflow did not have,
+the card says which, and every password has to be typed again, with the ones
+read from environment variables.
+
 Passwords in a workflow are replaced too: the ones in **Set
 password value** steps, in fields whose selector names a password, secret,
 token or key, and in variables, inputs and data that reach one or are named like
@@ -146,7 +152,9 @@ Keep these true, or change this page with them:
 - Workflows go through `hideSecrets` (`src/shared/workflow-edits.js`) before they
   are sent, and everything else through `scrubAll` (`src/shared/url-secrets.js`).
   A new kind of step that holds a secret is covered there, with a test.
-- A secret from an address is never put back in another site's.
+- A secret from an address is never put back in another site's, and a password
+  never in a step that a proposal wrote (`applyProposal` in
+  `src/shared/workflow-edits.js`).
 - Answers are never drawn through `innerHTML` (`src/js/chat-markdown.js`).
 
 ### Still open
@@ -154,9 +162,12 @@ Keep these true, or change this page with them:
 - The terms of each agent's plan for an app that others install. The chat is on
   by default, so settle it before a public release.
 - A login for the chat's calls, which would keep out other programs and proxies.
-- A password hidden in a **Set password value** step goes back by its selector,
-  whatever page the step is on. A proposal could move it to another site: the
-  reader sees the steps first, and nothing else stops it.
+- A proposal can still change where an untouched password is typed without a new
+  address: with a click on a link before it, or by going to another site that the
+  workflow already has. The same goes for a step that reads a variable holding
+  one, for passwords that come from the Batch rows, and for a proposed step that
+  names an environment variable the workflow did not read. The reader sees the
+  steps first, and nothing else stops it.
 
 ## Secrets
 
