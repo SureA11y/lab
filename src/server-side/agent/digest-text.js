@@ -121,6 +121,7 @@ function findingText(digest, f) {
             : [`Scan: ${f.scan}, ${scan?.label || ''}, ${f.page || scan?.url || ''}`]),
         `Element: ${f.target || 'the page'}`,
         `HTML: ${textOf(f.html)}`,
+        ...(f.picture ? ['There is a picture of it.'] : []),
         `What is wrong: ${textOf(f.what)}`,
         `How to fix it: ${textOf(f.hint)}`,
         `Why this severity: ${textOf(f.why)}`,

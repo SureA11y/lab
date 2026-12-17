@@ -536,7 +536,7 @@ export async function downloadManualChecklist(payload) {
     return fileName;
 }
 
-function downloadBlob(blob, fileName) {
+export function downloadBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
 

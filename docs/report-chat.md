@@ -1,7 +1,7 @@
-# Asking about a report
+# The chat: reports and workflows
 
-A chat at the right of the app, where an agent answers about the report or the
-comparison in view: what to fix first, which failures are one fix, how to check what needs a
+A chat at the right of the app, where an agent builds workflows with you, and
+answers about the report or the comparison in view: what to fix first, which failures are one fix, how to check what needs a
 person, how to put it to someone new to accessibility. It works from what the
 report already says, and links to the findings it names.
 
@@ -37,7 +37,8 @@ to ask about it.
 
 Counts, criteria and severities come from the report. Priorities, groupings and
 advice are the agent's opinion, and can be wrong: check them before acting on
-them. It does not see the page or its screenshots, only what the report says.
+them. It does not see the page, only what the report says and, when the HTML
+cannot settle something, the pictures of the elements it asks for.
 
 ### About a comparison
 
@@ -49,6 +50,56 @@ one fails, with no better or worse.
 
 Elements are matched by rule, page and selector, as in the comparison: one
 whose markup moved reads as fixed and new.
+
+### A plan of what to fix
+
+Ask for a plan, a roadmap or a list of issues. The agent decides what goes
+together, in what order and why; the counts, pages, elements and criteria are
+the report's. Every failure is in an item, or listed as left out.
+
+**Open the plan** shows it in the page, with the chat beside it to go on
+asking ("move the contrast ones to Next"). As a **Roadmap** it is for whoever
+decides, and as a **List of issues** for whoever fixes, with where, the fix and
+how to tell it is done. **Edit** changes any text or phase. What you wrote
+stays when the agent writes the plan again: its new text is shown beside yours.
+
+It downloads as Markdown, HTML, or JSON with one issue per item for a script
+that files them. **The plan, to open later** saves it whole: with a newer
+report or a comparison in view, **Open a saved plan** in an empty chat says
+which of its failures are fixed. One that is gone counts as fixed only when its
+page was scanned.
+
+## Build a workflow
+
+In the **Run Workflow** tab, say what the workflow has to do, with the
+selectors, texts and addresses you know:
+
+> Create a custom step that opens a section of the menu by its name and scans
+> it on desktop and mobile, and use it for Account, Cart and Help. The links are
+> inside #main-menu.
+
+It knows every kind of step, and uses the custom steps you have before it adds
+others. It can also shorten a workflow that repeats, add an input to a custom
+step and to its calls, or explain what one needs. How it chooses is in
+[Choosing steps](choosing-steps.md).
+
+- **The proposal** lists what it adds, changes and removes. Nothing changes
+  until **Apply to the workflow**. **Undo** then puts back the workflow and the
+  custom steps together, as long as nothing else has changed since.
+- **What it was not told** it asks for, in a box of the proposal. It has not
+  seen the site, and does not make up a selector. Left empty, it stays marked in
+  its step, and the run waits for it.
+- It is **checked** as a run checks it before you see it. A problem it could not
+  put right is listed.
+- **Passwords** are not sent: you type them in their step. One that a step
+  already has stays there when the steps around it change.
+- **After a run or a dry run that failed**, ask what went wrong: it has the
+  steps that failed and why.
+
+With results in the tab, **Workflow** and **Results** at the top of the panel
+choose what to talk about, each with its own conversation.
+
+It does not start runs, or change the address, the batch or the run settings.
 
 ## Settings
 
@@ -86,17 +137,21 @@ To use less:
 
 Nothing until you send a message. Then the agent's provider gets your message,
 the conversation so far, an outline of the report and the findings the agent
-looks up, with their HTML. A report can hold personal data or a client's work:
+looks up, with their HTML and the pictures it asks for. For a workflow, it
+gets the steps, with their selectors, addresses and texts but no passwords, and
+what failed in the last run. A report can hold personal data or a client's work:
 the account in use is named under the message box, so check it is the right
 one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
 may have its content used for training, which its Data controls turn off.
 
-The agent can only read the report and the folder below. It has no access to
-your other files, a shell or the web.
+The agent can only read what is in view and the folder below, and propose. It has no
+access to your other files, a shell or the web.
 
 ## Your own skills and documents
 
-Put them in a folder of your own, outside the lab:
+The lab has skills of its own for building workflows. One of yours with the same
+name is used in its place: `design-custom-steps`, `repeat-over-data`,
+`tidy-a-workflow`, `sign-in-and-state` or `scan-well`. Put yours in a folder of your own, outside the lab:
 
 ```
 ~/.config/surea11y-lab/agent/

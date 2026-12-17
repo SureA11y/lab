@@ -36,7 +36,7 @@ So:
 - The container image listens on all of its own interfaces, as it must to be
   reached through a published port: publish it as `-p 127.0.0.1:3000:3000`.
 
-## The report chat
+## The chat
 
 Off unless `A11Y_AGENT=1` ([how it works](docs/report-chat.md)).
 
@@ -44,13 +44,17 @@ Off unless `A11Y_AGENT=1` ([how it works](docs/report-chat.md)).
   while the server listens on `127.0.0.1` or `localhost`, and answers only the
   lab's own page, not the extension or `A11Y_ALLOWED_ORIGINS`.
 - What you ask, an outline of the report and the findings it looks up, HTML
-  included, go to the agent's provider.
+  and pictures included, go to the agent's provider. For a workflow, its steps
+  and what failed in its last run go, with each password left out: the ones in
+  password fields, and those in variables, inputs and data that reach one or are
+  named like one.
 - A sign-in to ChatGPT is kept in `~/.config/surea11y-lab/chatgpt.json`
   (`%APPDATA%` on Windows), which only you can read. **Sign out** ends it there
   and here. The lab keeps no sign-in to Claude: Claude Code has its own.
 - A scanned page can hold text written to instruct an agent. The agent is told
   to treat it as data, and has only tools that read the report and your skills
-  folder. Its answers are drawn with no HTML, pictures or outside links.
+  folder, or propose steps, which change nothing until you apply them. Its
+  answers are drawn with no HTML, pictures or outside links.
 
 ## Secrets
 

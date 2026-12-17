@@ -147,4 +147,14 @@ function readLibrary(folder = libraryFolder()) {
     return { folder, instructions: (readText(path.join(folder, 'instructions.md')) || '').trim(), skills, references, readSkill, search };
 }
 
-module.exports = { userFolder, libraryFolder, readLibrary, readHeader };
+/** The person's library with the lab's own skills of a folder after theirs, which go first where the names meet. */
+function withSkills(library, folder) {
+    const own = readLibrary(folder);
+    const added = own.skills.filter(({ id }) => !library.skills.some((s) => s.id === id));
+    return {
+        ...library, skills: [...library.skills, ...added],
+        readSkill: (id, file) => (added.some((s) => s.id === id) ? own : library).readSkill(id, file),
+    };
+}
+
+module.exports = { withSkills, userFolder, libraryFolder, readLibrary, readHeader };

@@ -6,17 +6,19 @@
  * the account signed in here, and the server has no login.
  */
 
-const { createHash } = require('crypto');
+const { createHash, randomUUID } = require('crypto');
 const { hostnameOf } = require('../request-guard');
 const { createAgents } = require('./agents');
 const { answer, carried } = require('./chat');
 const { readLibrary } = require('./library');
 const { checkDigest } = require('./digest-text');
+const { checkWorkflow } = require('./workflow-text');
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1']);
 const MAX_REPORTS = 6;
 const MAX_AT_ONCE = 3;
 const MAX_MESSAGES = 200;
+const PICTURE_WAIT_MS = 15_000;
 
 /** Why the chat is off, or null when it is on. */
 function offReason({ wanted, host }) {
@@ -43,6 +45,8 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
     // The last reports the page sent, by what they hold.
     const reports = new Map();
     let running = 0;
+    // The pictures an answer is waiting for the page to send.
+    const awaited = new Map();
 
     app.use('/api/chat', (req, res, next) => {
         const { origin, host: asked } = req.headers;
@@ -82,7 +86,7 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
 
     app.post('/api/chat/report', (req, res) => {
         let digest;
-        try { digest = checkDigest(req.body); } catch (error) { return res.status(400).json({ error: error.message }); }
+        try { digest = req.body?.kind === 'workflow' ? checkWorkflow(req.body) : checkDigest(req.body); } catch (error) { return res.status(400).json({ error: error.message }); }
         const id = createHash('sha256').update(JSON.stringify(digest)).digest('hex').slice(0, 24);
         reports.delete(id);
         reports.set(id, digest);
@@ -90,9 +94,30 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
         return res.json({ reportId: id });
     });
 
+    /** Asks the page for a finding's picture, which has the report's images. */
+    const pictureFrom = (send, signal) => (id) => new Promise((resolve, reject) => {
+        const request = randomUUID();
+        const end = () => { awaited.delete(request); clearTimeout(timer); signal.removeEventListener('abort', stopped); };
+        const stopped = () => { end(); reject(new Error('Stopped')); };
+        const timer = setTimeout(() => { end(); reject(new Error('its picture could not be read')); }, PICTURE_WAIT_MS);
+        signal.addEventListener('abort', stopped);
+        awaited.set(request, (image) => { end(); if (image) resolve(image); else reject(new Error('its picture could not be read')); });
+        send({ type: 'picture', request, id });
+    });
+
+    // { request, image: 'data:image/png;base64,…' }, or no image when the page has none.
+    app.post('/api/chat/picture', (req, res) => {
+        const given = awaited.get(req.body?.request);
+        if (!given) return res.status(404).json({ error: 'Nobody is waiting for this picture' });
+        const [, mimeType, data] = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(req.body.image || '') || [];
+        given(data ? { mimeType, data } : null);
+        return res.json({ ok: true });
+    });
+
     // Answers with a line of JSON per event: { type: "use", words },
-    // { type: "text", text } (the whole text so far), then
-    // { type: "done", text, skills, documents, usage } or
+    // { type: "text", text } (the whole text so far), { type: "picture",
+    // request, id } (to answer at /api/chat/picture), then
+    // { type: "done", text, skills, documents, usage } (proposal or plan too, when it made one) or
     // { type: "failed", problem, text, usage }.
     app.post('/api/chat/message', async (req, res) => {
         const { reportId, messages } = req.body || {};
@@ -113,10 +138,11 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
                 agent, digest, messages, model, effort, library: library(), signal: stop.signal,
                 onText: (text) => send({ type: 'text', text }),
                 onUse: (words) => send({ type: 'use', words }),
+                getPicture: pictureFrom(send, stop.signal),
             });
-            const { ok, text, problem, skills, documents } = reply;
+            const { ok, text, problem, skills, documents, proposal, plan } = reply;
             const usage = reply.usage?.steps ? { ...reply.usage, seconds: Math.round((Date.now() - started) / 100) / 10 } : undefined;
-            send(ok ? { type: 'done', text, skills, documents, usage } : { type: 'failed', problem, text, usage });
+            send(ok ? { type: 'done', text, skills, documents, usage, proposal, plan } : { type: 'failed', problem, text, usage });
         } catch (error) {
             send({ type: 'failed', problem: error.message, text: '' });
         } finally {

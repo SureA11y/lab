@@ -4,7 +4,7 @@
  * Offers the chat's tools to an agent over MCP (JSON-RPC on HTTP), on this
  * computer only and with a token, so that no page or other program can call
  * them. A tool is { name, description, input (a JSON Schema), run(input) },
- * run returning text.
+ * run returning text, or { text, images: [{ data, mimeType }] } with base64 data.
  */
 
 const { randomBytes } = require('crypto');
@@ -61,7 +61,8 @@ async function reply({ method, params }, tools) {
             const tool = tools.find((t) => t.name === params?.name);
             if (!tool) return { error: { code: -32602, message: 'Unknown tool' } };
             try {
-                return { result: { content: [{ type: 'text', text: await callTool(tool, params.arguments ?? {}) }] } };
+                const { text, images } = withImages(await callTool(tool, params.arguments ?? {}));
+                return { result: { content: [{ type: 'text', text }, ...images.map((image) => ({ type: 'image', ...image }))] } };
             } catch (error) {
                 return { result: { isError: true, content: [{ type: 'text', text: error.message }] } };
             }
@@ -71,10 +72,12 @@ async function reply({ method, params }, tools) {
     }
 }
 
+const withImages = (output) => (typeof output === 'string' ? { text: output, images: [] } : output);
+
 async function callTool(tool, input) {
     const problems = checkAgainstSchema(tool.input, input);
     if (problems.length) throw new Error(problems.map((p) => `${p.path}: ${p.message}`).join('; '));
     return tool.run(input);
 }
 
-module.exports = { startToolServer, callTool };
+module.exports = { startToolServer, callTool, withImages };

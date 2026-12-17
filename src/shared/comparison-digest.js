@@ -20,7 +20,7 @@
     }
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (reportFormat, reportDigest) {
 
-    const { rank, textKeeper, detailsOf, standardsOf } = reportDigest;
+    const { pictureOf, rank, textKeeper, detailsOf, standardsOf } = reportDigest;
     const list = (v) => (Array.isArray(v) ? v : []);
     const ran = (scan) => scan && !scan.skipped && !scan.skipInfo;
 
@@ -73,7 +73,7 @@
         return states.slice(0, first).every((s) => s === 'unscanned') ? 'on a new page' : 'new';
     }
 
-    function elementsOf(reports, ordered, keep) {
+    function elementsOf(reports, ordered, keep, pictures) {
         const elements = new Map();
         const pagesIn = reports.map(() => new Set());
         reports.forEach((report, at) => {
@@ -104,6 +104,7 @@
             let id = reportFormat.occurrenceIdOf(rule, occ, scan.url);
             while (seen.has(id)) id = `${id}-2`;
             seen.add(id);
+            if (pictureOf(occ)) pictures.set(id, pictureOf(occ));
             const full = reports.map((_, at) => states[at] ?? (pagesIn[at].has(page) ? 'clear' : 'unscanned'));
             found.push({ id, rule, outcome: 'fail', page, states: full, change: changeOf(full, ordered), ...detailsOf(occ, finding, keep) });
         }
@@ -126,9 +127,10 @@
 
     /**
      * `result` is what diffReports or diffReportSeries gave, as it is on
-     * screen; `context` what the reports are: "time", "versions" or "variants".
+     * screen; `context` what the reports are: "time", "versions" or "variants";
+     * `pictures`, a Map, gets the address of each picture by finding id.
      */
-    function buildComparisonDigest(result, { context = 'time' } = {}) {
+    function buildComparisonDigest(result, { context = 'time' } = {}, pictures = new Map()) {
         const ordered = context !== 'variants';
         const { texts, keep } = textKeeper();
         const columns = columnsOf(result);
@@ -140,7 +142,7 @@
                 }
             }
         }
-        const findings = reportFormat.withPathPrefixes(result.document.pathPrefixes || [], () => elementsOf(result.compared, ordered, keep))
+        const findings = reportFormat.withPathPrefixes(result.document.pathPrefixes || [], () => elementsOf(result.compared, ordered, keep, pictures))
             .sort((a, b) => rank(a.severity) - rank(b.severity));
         const rules = result.rows.map((row) => ({
             id: row.ruleId, title: row.title, severity: row.severity, standards: standards.get(row.ruleId) || [],

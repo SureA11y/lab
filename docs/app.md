@@ -60,7 +60,8 @@ pages, changing the window size or colour scheme, and scanning; and steps
 that hold others: a group, a condition, a loop over the elements a selector
 finds or a list of values, a crawl that follows links, and a **Merged scan**,
 whose scans are reported as one. [The step reference](step-definitions.html)
-lists every step and field.
+lists every step and field, and [Choosing steps](choosing-steps.md) says which
+to use.
 
 - A step can be folded, switched off without removing it, and given its own
   title. Every card shows its kind in small letters above its title

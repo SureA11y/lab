@@ -58,6 +58,9 @@
 
     const severityOf = (occ, finding) => text(occ.severity) || text(finding.severity) || 'unknown';
 
+    /** The address of the element's picture, or ''. */
+    const pictureOf = (occ) => text(occ.elementScreenshot?.url);
+
     /** What an occurrence says of its element. */
     function detailsOf(occ, finding, keep) {
         const html = text(occ.html);
@@ -70,11 +73,15 @@
             why: keep(text(occ.severityBasis?.why)),
             ...(occ.howToCheck ? { check: keep(JSON.stringify(occ.howToCheck)) } : {}),
             ...(text(occ.lean?.toward) ? { lean: occ.lean.toward } : {}),
+            ...(pictureOf(occ) ? { picture: true } : {}),
         };
     }
 
-    /** `scans` are the ones in view, as they are shown; `about` is { title, url, date }. */
-    function buildReportDigest(scans, about = {}) {
+    /**
+     * `scans` are the ones in view, as they are shown; `about` is { title, url,
+     * date }; `pictures`, a Map, gets the address of each picture by finding id.
+     */
+    function buildReportDigest(scans, about = {}, pictures = new Map()) {
         const { texts, keep } = textKeeper();
         const seen = new Map();
         const uniqueId = (id) => {
@@ -108,9 +115,10 @@
                     if (outcome !== 'fail' && outcome !== 'cantTell') continue;
                     add(outcome, severityOf(occ, finding), 1);
                     const page = text(occ.pageUrl);
+                    const findingId = uniqueId(text(occ.occurrenceId) || `occ_${findings.length + 1}`);
+                    if (pictureOf(occ)) pictures.set(findingId, pictureOf(occ));
                     findings.push({
-                        id: uniqueId(text(occ.occurrenceId) || `occ_${findings.length + 1}`),
-                        rule: ruleId, outcome, scan: id,
+                        id: findingId, rule: ruleId, outcome, scan: id,
                         ...(page && page !== text(scan.url) ? { page } : {}),
                         ...detailsOf(occ, finding, keep),
                     });
@@ -149,5 +157,5 @@
         };
     }
 
-    return { buildReportDigest, rank, textKeeper, detailsOf, standardsOf };
+    return { pictureOf, buildReportDigest, rank, textKeeper, detailsOf, standardsOf };
 }));

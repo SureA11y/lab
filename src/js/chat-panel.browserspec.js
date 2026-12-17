@@ -281,3 +281,173 @@ test('the queue has no chat, and leaving it brings back the one left open', asyn
     await page.waitForSelector('.chat-button[hidden]');
     assert.deepEqual(await shown(), [false, false]);
 });
+
+const stepTitles = (box) => page.$$eval(`${box} .line[data-action-type]`, (all) => all.map((line) => line.dataset.actionType));
+const press = (text) => page.$$eval('#chat-panel button', (all, t) => {
+    const button = all.filter((b) => b.getClientRects().length).find((b) => b.textContent === t);
+    if (!button) throw new Error(`no button ${t}`);
+    button.focus();
+    button.click();
+}, text);
+
+async function openWorkflow({ withPassword = false } = {}) {
+    await page.goto(withChat);
+    await page.waitForSelector('.chat-button');
+    await page.click('#mode-run');
+    const actions = [{ type: 'a11yScan', label: 'Home' }, ...(withPassword ? [{ type: 'setPassword', selector: '#p', valueMasked: true }] : [])];
+    const file = path.join(folder, 'workflow.a11y-config.json');
+    fs.writeFileSync(file, JSON.stringify({ type: 'a11y-ui-src-config', version: 1, state: { 'url-input': `http://127.0.0.1:${site.address().port}/`, 'scenario-name': 'Built here', 'actions-workflow': actions } }));
+    await (await page.$('#config-file')).uploadFile(file);
+    await page.waitForFunction((n) => document.querySelectorAll('#actionsContainer .line[data-action-type]').length === n, {}, actions.length);
+    await page.click('.chat-button');
+}
+
+test('changes proposed for a workflow ask for what is missing, are made, and undone', async () => {
+    await openWorkflow();
+    assert.equal(await textOf('#chat-title'), 'Build the workflow');
+    const before = await stepTitles('#actionsContainer');
+    await ask('add a menu');
+    await statusIs('with changes to look at');
+    assert.match(await textOf('.chat-proposal'), /New custom step Open the menu\. Inputs: Menu button[\s\S]*Add at the end of the workflow/);
+
+    await press('Apply to the workflow');
+    await statusIs('A value is missing');
+    assert.match(await page.evaluate(() => document.activeElement.labels[0].textContent), /The button that opens the menu/);
+    assert.deepEqual(await stepTitles('#actionsContainer'), before);
+    await page.keyboard.type('#menu');
+    await press('Apply without them');
+    await statusIs('The changes are in the workflow');
+    assert.deepEqual(await stepTitles('#actionsContainer'), [...before, 'group', 'runCustomStep']);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Undo');
+    const sent = await page.evaluate(() => document.querySelector('#custom-steps-json')?.value || '');
+    assert.match(sent, /open-menu/);
+
+    await press('Undo');
+    await statusIs('The workflow is as it was');
+    assert.deepEqual(await stepTitles('#actionsContainer'), before);
+    await ask('And now?');
+    await page.waitForFunction(() => document.querySelectorAll('.chat-answer').length === 2);
+    await statusIs('The answer is ready');
+    assert.match(await page.$$eval('.chat-answer', (all) => all[1].textContent), /<app>The reader made the changes you proposed and then undid them/);
+    assert.deepEqual(errors, []);
+});
+
+test('a proposal for a workflow that has changed since is not applied', async () => {
+    await openWorkflow();
+    await ask('add instead');
+    await statusIs('with changes to look at');
+    await page.type('.chat-gap input', '#menu');
+    await page.$eval('#actionsContainer [data-field-name="label"] input', (el) => { el.value = 'Other'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await press('Apply to the workflow');
+    await statusIs('Not applied');
+    assert.deepEqual(await stepTitles('#actionsContainer'), ['a11yScan']);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Ask for it again');
+    await press('Discard');
+    await statusIs('Discarded');
+    assert.equal(await focused(), 'chat-message');
+});
+
+test('a password is not sent, and stays in its step when others change', async () => {
+    await openWorkflow({ withPassword: true });
+    await page.$eval('#actionsContainer input[type="password"]', (el) => { el.value = 'hunter2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    const sent = [];
+    page.on('request', (request) => { if (request.url().includes('/api/chat/')) sent.push(request.postData() || ''); });
+    await ask('add instead');
+    await statusIs('with changes to look at');
+    await page.type('.chat-gap input', '#menu');
+    await press('Apply to the workflow');
+    await statusIs('The changes are in the workflow');
+    assert.ok(sent.some((body) => body.includes('{hidden}')));
+    assert.ok(!sent.some((body) => body.includes('hunter2')));
+    assert.equal(await page.$eval('#actionsContainer input[type="password"]', (el) => el.value), 'hunter2');
+});
+
+test('a link goes to its step, and a run that ends brings its results', async () => {
+    await openWorkflow();
+    await ask('What is this?');
+    await statusIs('The answer is ready');
+    await page.click('.chat-ref');
+    await page.waitForFunction(() => document.activeElement.dataset.actionType === 'a11yScan');
+    assert.equal(await page.$eval('.chat-switch', (el) => el.getClientRects().length), 0);
+
+    await page.click('#scan-button');
+    await page.waitForFunction(() => document.querySelector('#chat-title').textContent === 'Ask about the report', { timeout: 30000 });
+    assert.equal(await page.$('.chat-answer'), null);
+    await press('Workflow');
+    assert.equal(await page.$$eval('.chat-answer', (all) => all.length), 1);
+    assert.equal(await page.$eval('.chat-switch [aria-pressed="true"]', (el) => el.textContent), 'Workflow');
+    assert.deepEqual(errors, []);
+});
+
+test('a dry run that fails is what the chat suggests to ask about', async () => {
+    await openWorkflow();
+    await ask('add it');
+    await statusIs('with changes to look at');
+    await page.type('.chat-gap input', '#not-there');
+    await press('Apply to the workflow');
+    await statusIs('The changes are in the workflow');
+    await press('New chat');
+    await page.click('#dry-run-button');
+    await page.waitForFunction(() => /What went wrong in the last run/.test(document.querySelector('.chat-suggestions')?.textContent), { timeout: 40000 });
+    await page.$$eval('.chat-suggestions button', (all) => all[0].click());
+    await statusIs('The answer is ready');
+    assert.match(await textOf('.chat-answer'), /What went wrong in the last dry run:[\s\S]*not-there/);
+});
+
+test('a plan opens, is edited, keeps the edit when written again, and says what a later report has fixed', async () => {
+    await openReport();
+    await page.click('.chat-button');
+    await ask('Make a plan');
+    await statusIs('with a plan to open');
+    await press('Open the plan');
+    await page.waitForSelector('.plan-view');
+    assert.equal(await focused(), 'plan-title');
+    assert.equal(await page.$eval('#pane-open', (el) => el.getClientRects().length), 0);
+    assert.match(await textOf('.plan-item'), /Name the image[\s\S]*Clears \d+ failures? on/);
+
+    await page.click('.plan-item__edit');
+    await page.$eval('.plan-edit textarea', (el) => { el.value = 'My reason'; });
+    await page.$eval('.plan-edit', (el) => el.requestSubmit());
+    assert.match(await textOf('.plan-item'), /My reason/);
+    assert.match(await focused(), /plan-item__edit/);
+
+    await ask('Write the plan again');
+    await page.waitForFunction(() => /A new reason/.test(document.querySelector('.plan-suggested')?.textContent));
+    assert.match(await textOf('.plan-item > p'), /My reason/);
+
+    const plan = await page.evaluate(async () => {
+        const make = URL.createObjectURL;
+        const saved = new Promise((resolve) => { URL.createObjectURL = (blob) => { resolve(blob.text()); return make(blob); }; });
+        [...document.querySelectorAll('.plan-view button')].find((b) => b.textContent === 'The plan, to open later').click();
+        return saved;
+    });
+    fs.writeFileSync(path.join(folder, 'shop.a11y-plan.json'), plan);
+    await page.$$eval('.plan-view button', (all) => all.find((b) => b.textContent === 'Close the plan').click());
+    assert.equal(await page.$('.plan-view'), null);
+
+    await openComparison('small', 'latest');
+    await page.click('.chat-button');
+    const [chooser] = await Promise.all([page.waitForFileChooser(), press('Open a saved plan')]);
+    await chooser.accept([path.join(folder, 'shop.a11y-plan.json')]);
+    await page.waitForSelector('.plan-item__state');
+    assert.match(await textOf('.plan-item__state'), /fixed|to review/);
+    await page.click('#mode-open');
+    assert.equal(await page.$('.plan-view'), null);
+    assert.deepEqual(errors, []);
+});
+
+test('the agent gets the picture of a finding from the page', async () => {
+    const one = JSON.parse(fs.readFileSync(path.join(folder, 'small.a11y-report.json'), 'utf8'));
+    const red = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    for (const scan of one.scans) for (const finding of scan.canonical.findings) for (const occ of finding.occurrences || []) occ.elementScreenshot = { url: red };
+    fs.writeFileSync(path.join(folder, 'pictured.a11y-report.json'), JSON.stringify(one));
+    await page.goto(withChat);
+    await page.waitForSelector('.chat-button');
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(path.join(folder, 'pictured.a11y-report.json'));
+    await page.waitForSelector('.scan-results-wrapper[data-scan-id="scan-2"] .finding-open');
+    await page.click('.chat-button');
+    await ask('look');
+    await statusIs('The answer is ready');
+    assert.match(await textOf('.chat-answer'), /the picture below\. image\/png of (some|no) size/);
+});

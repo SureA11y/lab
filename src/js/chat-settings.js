@@ -11,7 +11,8 @@ const POLL_MS = 1000;
 const USUAL = {id: '', name: 'The account\'s usual one'};
 const EFFORTS = [{id: '', name: 'The usual one'}, {id: 'low', name: 'Low: faster, uses less'}, {id: 'medium', name: 'Medium'}, {id: 'high', name: 'High: thinks longer, uses more'}];
 const PART_NAMES = {
-    report: 'What is in view: its outline, and its findings where they are few',
+    steps: 'For a workflow: every kind of step, and how to choose between them',
+    report: 'What is in view: its outline, and its findings or steps where they are few',
     rules: 'The lab\'s rules for the agent',
     instructions: 'Your instructions.md',
     lists: 'The list of your skills and documents',

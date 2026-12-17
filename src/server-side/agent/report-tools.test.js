@@ -68,13 +68,41 @@ test('the steps to check a criterion come from the installed procedures', async 
 
 test('skills and documents have tools only when there are some, and their use is told', async () => {
     const names = (library) => reportTools(digest, library).map((t) => t.name);
-    assert.deepEqual(names(none), ['list_findings', 'read_finding', 'read_procedure']);
+    assert.deepEqual(names(none), ['list_findings', 'read_finding', 'read_procedure', 'write_plan']);
     const library = { skills: [{ id: 'triage' }], references: ['policy.md'], readSkill: () => 'Text', search: () => [{ name: 'policy.md', heading: 'Scope', text: 'All' }] };
     const uses = [];
     const onUse = (_words, what) => uses.push(what);
     assert.equal(await run('read_skill', { skill: 'triage' }, library, { onUse }), 'Text');
     assert.match(await run('search_documents', { query: 'scope' }, library, { onUse }), /From policy\.md, "Scope"/);
     assert.deepEqual(uses, [{ skill: 'triage' }, { documents: ['policy.md'] }]);
+});
+
+test('pictures are asked for only where there are some, and come with what they are of', async () => {
+    const names = (given, options) => reportTools(given, none, options).map((t) => t.name);
+    const id = digest.findings[0].id;
+    const pictured = { ...digest, findings: digest.findings.map((f) => (f.id === id ? { ...f, picture: true } : f)) };
+    const getPicture = async () => ({ data: 'AAAA', mimeType: 'image/png' });
+    assert.ok(!names(digest, { getPicture }).includes('look_at'));
+    assert.ok(!names(pictured).includes('look_at'));
+    const look = reportTools(pictured, none, { getPicture }).find((t) => t.name === 'look_at');
+    assert.deepEqual(await callTool(look, { ids: [id, 'occ_none'] }), { text: `${id}: the picture below.\nocc_none: there is no picture of it.`, images: [{ data: 'AAAA', mimeType: 'image/png' }] });
+    const broken = reportTools(pictured, none, { getPicture: async () => { throw new Error('its picture could not be read'); } }).find((t) => t.name === 'look_at');
+    assert.deepEqual(await callTool(broken, { ids: [id] }), { text: `${id}: its picture could not be read`, images: [] });
+});
+
+test('a plan is sent back while it loses a failure, and then shown as it is', async () => {
+    const shown = [];
+    const tools = reportTools(digest, none, { onPlan: (plan) => shown.push(plan) });
+    const write = (items) => callTool(tools.find((t) => t.name === 'write_plan'), { title: 'Plan', summary: 'All', items });
+    const item = { title: 'Fix it', phase: 'now', why: 'x', fix: 'y', doneWhen: 'z' };
+    const failing = [...new Set(digest.findings.filter((f) => f.outcome === 'fail').map((f) => f.rule))];
+    assert.match(await write([{ ...item, findings: ['occ_none'] }]), /Not shown yet[\s\S]*no failure occ_none[\s\S]*in no item and not in leftOut/);
+    assert.equal(shown.length, 0);
+    assert.match(await write([{ ...item, rules: failing }]), /The reader sees it/);
+    assert.equal(shown.length, 1);
+    await write([{ ...item, findings: ['occ_none'] }]);
+    assert.match(await write([{ ...item, findings: ['occ_none'] }]), /still has these problems/);
+    assert.equal(shown.length, 2);
 });
 
 test('something that is not a digest is refused', () => {

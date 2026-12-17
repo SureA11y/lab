@@ -5,6 +5,10 @@
 // same stream of JSON lines. The message says what to do:
 //   "wait"   starts an answer and never ends it
 //   "fail"   ends with an error
+//   "add"    for a workflow, proposes a custom step with a value to give, and
+//            a call of it in step 1's place when it says "instead"
+//   "look"   for a report, what it gets as the first finding's picture
+//   "plan"   for a report, a plan of one item with every rule
 //   others   answer with a link to the first failure and what it was given
 
 const fs = require('fs');
@@ -48,7 +52,39 @@ async function main() {
     }
     const offered = (await call('tools/list')).tools;
     const tools = offered.map((t) => t.name);
+    if (tools.includes('propose_changes')) {
+        const what = message.includes('add') && {
+            why: 'Opens the menu and scans it.',
+            customSteps: [{ id: 'open-menu', name: 'Open the menu', inputs: [{ name: 'button', label: 'Menu button', required: true }], actions: [{ type: 'click', selector: '{var:button}' }, { type: 'a11yScan', label: 'Menu' }] }],
+            steps: [{ ...(message.includes('instead') ? { do: 'replace', step: '1' } : { do: 'insert', into: '' }), steps: [{ type: 'group', label: 'Menu', actions: [{ type: 'runCustomStep', customStepId: 'open-menu', argsJson: { button: '{ask:The button that opens the menu}' } }] }] }],
+        };
+        const told = what ? (await call('tools/call', { name: 'propose_changes', arguments: what })).content[0].text : '';
+        const text = `It starts with [a step](#step:1).\n\n${told}\n\n\`\`\`\n${JSON.stringify(parts.slice(1).map((part) => part.text))}\n\`\`\``;
+        write(text);
+        say({ type: 'result', is_error: false, result: text, usage: { input_tokens: 200, output_tokens: 80 } });
+        return;
+    }
     const byOutcome = 'outcome' in offered.find((t) => t.name === 'list_findings').inputSchema.properties;
+    if (message.includes('plan')) {
+        const failing = parts[0].text.split('by rule: a person')[0];
+        const rules = [...new Set([...failing.matchAll(/^- (\S+) \((?:critical|serious|moderate|minor)\): /gm)].map((m) => m[1]))];
+        const plan = {
+            title: 'Shop plan', summary: 'Images first.',
+            items: [{ id: 'item-1', title: 'Name the image', phase: 'now', why: message.includes('<app>') ? 'A new reason' : 'Everyone meets it', fix: 'Add alt', doneWhen: 'It is read', rules }],
+        };
+        const told = (await call('tools/call', { name: 'write_plan', arguments: plan })).content[0].text;
+        write(told);
+        say({ type: 'result', is_error: false, result: told, usage: { input_tokens: 200, output_tokens: 80 } });
+        return;
+    }
+    if (message.includes('look')) {
+        const id = /^(occ_[\w-]+): /m.exec(parts[0].text)[1];
+        const { content } = await call('tools/call', { name: 'look_at', arguments: { ids: [id] } });
+        const told = content.map((c) => (c.type === 'image' ? `${c.mimeType} of ${c.data.length > 100 ? 'some' : 'no'} size` : c.text)).join(' ');
+        write(told);
+        say({ type: 'result', is_error: false, result: told, usage: { input_tokens: 200, output_tokens: 80 } });
+        return;
+    }
     const listed = (await call('tools/call', { name: 'list_findings', arguments: byOutcome ? { outcome: 'fail' } : {} })).content[0].text;
     const id = /^- (occ_[\w-]+)/m.exec(listed)?.[1];
     const skill = tools.includes('read_skill') ? (await call('tools/call', { name: 'read_skill', arguments: { skill: 'triage' } })).content[0].text : '';

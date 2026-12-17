@@ -3,21 +3,30 @@
 /**
  * The tools the chat's agent has: they read the findings from the page's
  * digest, the steps to check a criterion, and the person's own skills and
- * documents. They only read.
+ * documents. They only
+ * read, but for the plan, which is handed to the page to show.
  */
 
 const { proceduresForRequirements } = require('../procedures');
+const { placeFindings } = require('../../shared/plan');
 const { CHANGES, count, findingLine, findingText, isComparison, textsOf } = require('./digest-text');
 
 const PAGE = 40;
 const MAX_READ = 12;
+const MAX_PICTURES = 4;
+// Told what is wrong this many times, a plan is shown as it is.
+const MAX_REFUSALS = 2;
 const MAX_PROCEDURE_CHARS = 8_000;
 
 const string = (description) => ({ type: 'string', description });
 const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 
-/** `onUse(words)` hears what is being read, for the panel to say. */
-function reportTools(digest, library, { onUse = () => {}, procedures = proceduresForRequirements } = {}) {
+/**
+ * `onUse(words)` hears what is being read, for the panel to say,
+ * `onPlan` gets a plan to show, and `getPicture(id)` gives a finding's picture,
+ * { data, mimeType }, the data in base64.
+ */
+function reportTools(digest, library, { onUse = () => {}, onPlan = () => {}, getPicture = null, procedures = proceduresForRequirements } = {}) {
     const textOf = textsOf(digest);
     const compared = isComparison(digest);
 
@@ -79,6 +88,66 @@ function reportTools(digest, library, { onUse = () => {}, procedures = procedure
             },
         },
     ];
+    if (getPicture && digest.findings.some((f) => f.picture)) {
+        tools.push({
+            name: 'look_at',
+            description: `Shows the pictures of elements, ${MAX_PICTURES} at most, each with a box drawn around the element. Only for what the HTML cannot settle: whether a text alternative fits its image, contrast over a picture, what an icon means. Findings with a picture say so when read.`,
+            input: object({ ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_PICTURES, description: 'Finding ids' } }, ['ids']),
+            async run({ ids }) {
+                onUse('Looking at the pictures');
+                const found = await Promise.all(ids.map(async (id) => {
+                    if (!digest.findings.some((f) => f.id === id && f.picture)) return { text: `${id}: there is no picture of it.` };
+                    try { return { text: `${id}: the picture below.`, image: await getPicture(id) }; } catch (error) { return { text: `${id}: ${error.message}` }; }
+                }));
+                return { text: found.map((f) => f.text).join('\n'), images: found.flatMap((f) => f.image || []) };
+            },
+        });
+    }
+    return [...tools, planTool(digest, { onUse, onPlan }), ...libraryTools(library, { onUse })];
+}
+
+const COVERS = {
+    findings: { type: 'array', items: { type: 'string' }, description: 'Ids of the failures it covers' },
+    rules: { type: 'array', items: { type: 'string' }, description: 'Rule ids: every failure of the rule that no other part names by id' },
+};
+
+function planTool(digest, { onUse, onPlan }) {
+    let refused = 0;
+    return {
+        name: 'write_plan',
+        description: 'Hands over a plan of what to fix, from which the app draws a roadmap and a list of issues to read, edit and download. Every failure goes in one item or in leftOut. The app adds the counts, pages, elements, criteria and severities, so do not write them. A new plan replaces the one before, whole.',
+        input: object({
+            title: string('What the plan is for'),
+            summary: string('For whoever decides: what matters most and why, in a short paragraph'),
+            items: {
+                type: 'array', minItems: 1, description: 'One for each fix, the most important first',
+                items: object({
+                    id: string('The item\'s id in the plan the reader has, to change it; left out for a new one'),
+                    title: string('The fix, as an action: "Give the password field a label"'),
+                    phase: { type: 'string', enum: ['now', 'next', 'later'] },
+                    why: string('Why it goes there, for this site'), fix: string('What to do'), doneWhen: string('How to tell it is done'), ...COVERS,
+                }, ['title', 'phase', 'why', 'fix', 'doneWhen']),
+            },
+            leftOut: { type: 'array', description: 'Failures the plan does not take on, and why', items: object({ why: string('Why'), ...COVERS }, ['why']) },
+        }, ['title', 'summary', 'items']),
+        run(plan) {
+            onUse('Checking the plan');
+            const { items, notPlaced, problems } = placeFindings(plan, digest);
+            const rules = [...new Set(notPlaced.map((f) => f.rule))];
+            if (rules.length) problems.push(`${count(notPlaced.length, 'failure')} in no item and not in leftOut, of the rules ${rules.join(', ')}`);
+            if (problems.length && refused < MAX_REFUSALS) {
+                refused += 1;
+                return `Not shown yet. Put these right and write the whole plan again:\n${problems.slice(0, 30).map((p) => `- ${p}`).join('\n')}`;
+            }
+            onPlan(plan);
+            return `The reader sees it below your answer, to open as a roadmap or a list of issues. ${count(items.length, 'item')}.${problems.length ? ` It still has these problems, so tell them:\n${problems.map((p) => `- ${p}`).join('\n')}` : ''}`;
+        },
+    };
+}
+
+/** The skills and documents, for any conversation. `onUse` gets { skill } or { documents } too. */
+function libraryTools(library, { onUse = () => {} } = {}) {
+    const tools = [];
     if (library.skills.length) {
         tools.push({
             name: 'read_skill',
@@ -123,4 +192,4 @@ function procedureText(procedure) {
     return text.length > MAX_PROCEDURE_CHARS ? `${text.slice(0, MAX_PROCEDURE_CHARS)}…` : text;
 }
 
-module.exports = { reportTools };
+module.exports = { reportTools, libraryTools };

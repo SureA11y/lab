@@ -1,9 +1,8 @@
 # Report chat: design notes
 
-> Status: **Steps 1, 3 and 4 are built**, with the settings and the savings below
-> (how to use it: `docs/report-chat.md`); the plan, with the state of an earlier
-> one in a comparison, and screenshots are proposed. The mockup, with the demo shop's
-> findings, is at `docs/design/mockups/report-chat.html`.
+> Status: **built** (how to use it: `docs/report-chat.md`). The same panel
+> builds workflows: `docs/design/workflow-chat-design.md`. The mockup, with the
+> demo shop's findings, is at `docs/design/mockups/report-chat.html`.
 
 A panel at the right of the app where the reader asks an agent about what is in
 view: the run that just finished, the report that is open, or the comparison.
@@ -98,7 +97,6 @@ not occurrences, and the tools answer in pages.
 ### The tools
 
 All of them only read, except the last, which hands the app a draft.
-`write_plan` comes with step 2.
 
 | Tool | Gives |
 | --- | --- |
@@ -107,6 +105,7 @@ All of them only read, except the last, which hands the app a draft.
 | `read_procedure` | The steps to check a criterion by hand |
 | `read_skill` | A skill, or a file of its folder |
 | `search_documents` | Passages of the reference documents |
+| `look_at` | The pictures of up to four elements, which the page sends when asked |
 | `write_plan` | Hands over a plan (below), which the app checks and shows |
 
 A comparison needs no tool of its own. Its digest
@@ -143,7 +142,10 @@ reason when it fails:
 - every `occurrenceId` is in the report;
 - no failure is in two items;
 - every failure is in an item or in `leftOut`. One that is in neither is shown
-  under **Not placed**, so a plan never loses a failure quietly.
+  under **Not in the plan**, so a plan never loses a failure quietly.
+
+An item, or a part of `leftOut`, can name `rules` instead of every failure: it
+then takes the ones of each rule that no other names.
 
 Counts, pages, criteria, severities, HTML and pictures are the app's. The agent
 gives no hours or dates: it knows neither the code nor the team. It can say what
@@ -289,7 +291,7 @@ It should be tried on real reports before the second is built.
 
 - Managing skills in the app.
 - Writing in the conformance review. Its verdicts are a person's.
-- Building or running workflows from the chat.
+- Running workflows from the chat.
 - Creating issues in a tracker directly. The JSON is there for a script.
 
 ## To settle

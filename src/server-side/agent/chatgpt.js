@@ -7,7 +7,7 @@
  */
 
 const { createLogin, NOT_SIGNED_IN } = require('./chatgpt-login');
-const { callTool } = require('./tool-server');
+const { callTool, withImages } = require('./tool-server');
 
 const API = 'https://api.openai.com/v1';
 // An app's own tools are only taken inside a group.
@@ -55,7 +55,9 @@ async function outputOf(tools, call) {
     try {
         const tool = tools.find((t) => t.name === call.name);
         if (!tool) throw new Error('There is no such tool');
-        return await callTool(tool, JSON.parse(call.arguments || '{}'));
+        const { text, images } = withImages(await callTool(tool, JSON.parse(call.arguments || '{}')));
+        if (!images.length) return text;
+        return [{ type: 'input_text', text }, ...images.map(({ data, mimeType }) => ({ type: 'input_image', image_url: `data:${mimeType};base64,${data}` }))];
     } catch (error) {
         return `Error: ${error.message}`;
     }

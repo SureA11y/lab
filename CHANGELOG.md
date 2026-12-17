@@ -33,6 +33,22 @@ The first public release.
   ChatGPT, with the plan you have, its model and its effort, and each answer
   says what it took. Off by default: start with `A11Y_AGENT=1`
   ([how to](docs/report-chat.md)).
+- **Build a workflow by asking**: in the Run Workflow tab the same chat proposes
+  steps, and custom steps with inputs that call one another, from what you say
+  it has to do. It asks for the selectors it was not given, and nothing changes
+  until you apply it, with an undo. It also says why a run or a dry run failed
+  and how to put it right ([how to](docs/report-chat.md#build-a-workflow)).
+- **A plan of what to fix**, from the same chat: a roadmap and a list of issues
+  to edit and download, which opened later beside a newer report says what is
+  done ([how to](docs/report-chat.md#a-plan-of-what-to-fix)).
+- **More is checked before a run starts**: a call to a custom step without an
+  input it requires, and custom steps that call each other in a circle, stop it
+  with the step's number. A variable that no step before sets is a warning.
+- **A custom step's input is the value the call gives it**, also when a variable
+  or a loop around the call has the same name. If a workflow relied on the
+  variable instead, pass it in the call.
+- **The comparison's headline says when elements newly fail** in problems that
+  already failed, which "0 newly failing" hid.
 - **surea11y core 1.18**, in the lab and the extension, with its packs
   (EN 301 549 1.5.0, RGAA 1.3.0, WAI-ARIA 1.1.1) and the Puppeteer binding
   1.7.0 (the lab now needs surea11y core 1.18.1). New rules ask about focus
