@@ -5,6 +5,9 @@
 
 import {SELECT_TOKEN_SENTINEL, isTokenizedSelectValue, parseNumberFieldText, resolveSelectValueForSerialization} from './actions-builder.module.js';
 
+// A value left to be given, with what to ask for (server-side/reference-check.js).
+const ASKED = /\{ask:([^{}]+)\}/;
+
 /**
  * builder: accessors for what the rest shares with this part
  * (RESERVED_ERROR_ATTR, collapseAction, engineOfLine, expandAction, invalidCssSelector, isEffectivelyDisabled, listLines, reservedVariableConflict, secretsOptional, setError, unknownRuleIds).
@@ -94,6 +97,26 @@ export function createStepValidation(builder) {
                 note(control.hidden
                     ? (fieldEl.querySelector(".runcustomstep-dynamic-inputs input, .runcustomstep-dynamic-inputs textarea, .runcustomstep-dynamic-inputs button") || control)
                     : control);
+                ok = false;
+                return;
+            }
+
+            // A call's inputs: their custom step needs the required ones.
+            const inputs = [...fieldEl.querySelectorAll(".runcustomstep-dynamic-inputs input, .runcustomstep-dynamic-inputs textarea")];
+            const left = inputs.filter((input) => input.dataset.needed && input.value === "");
+            inputs.forEach((input) => { if (input.dataset.needed) input.removeAttribute("aria-invalid"); });
+            if (left.length) {
+                builder.setError(control, "Give the inputs marked as required");
+                left.forEach((input) => input.setAttribute("aria-invalid", "true"));
+                note(left[0], {missing: true});
+                ok = false;
+                return;
+            }
+
+            const asked = ASKED.exec(String(val));
+            if (asked) {
+                builder.setError(control, `Give a value: ${asked[1].trim()}`);
+                note(inputs.find((input) => ASKED.test(input.value)) || control, {missing: true});
                 ok = false;
                 return;
             }

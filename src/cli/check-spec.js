@@ -54,11 +54,16 @@ function specDocumentOf(raw) {
     return doc;
 }
 
+/** The variables a run starts with: the spec's, and each batch row's. */
+function variableNames(doc, rows) {
+    return [doc, ...rows].flatMap((holder) => Object.keys((holder && holder.vars) || {}));
+}
+
 /**
  * -> { ok, errors, warnings, spec }. `spec` is the normalized spec, or null
- * when there are errors.
+ * when there are errors. `rows`: the batch rows it is checked for.
  */
-function checkSpec(raw, { validateUrl = null, env = process.env } = {}) {
+function checkSpec(raw, { validateUrl = null, env = process.env, rows = [] } = {}) {
     const normalized = normalizeRunSpec(raw, { validateUrl });
     const errors = normalized.errors.slice();
     const warnings = normalized.warnings.slice();
@@ -71,6 +76,7 @@ function checkSpec(raw, { validateUrl = null, env = process.env } = {}) {
         const steps = checkWorkflowSteps({
             actions: doc && doc.actions,
             customSteps: doc && doc.customSteps,
+            vars: variableNames(doc, [...rows, ...(Array.isArray(raw.batch?.rows) ? raw.batch.rows : [])]),
         });
         errors.push(...steps.errors);
         warnings.push(...steps.warnings);

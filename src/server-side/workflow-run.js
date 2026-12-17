@@ -221,7 +221,7 @@ async function executeWorkflowRun(spec, hooks = {}) {
             } catch {
             }
         };
-        const { errors, warnings } = checkWorkflowSteps({ actions, customSteps, wording: 'steps' });
+        const { errors, warnings } = checkWorkflowSteps({ actions, customSteps, vars: Object.keys(vars || {}), wording: 'steps' });
         for (const warning of warnings) say('warning', `Check: ${warning}`);
         if (errors.length) {
             // One problem is said by the result itself; several, one per line.

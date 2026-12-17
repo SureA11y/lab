@@ -151,6 +151,26 @@ describe('a custom step call\'s inputs', () => {
         assert.equal(rows[0].querySelector('input').getAttribute('aria-required'), 'true');
     });
 
+    test('a required one left empty is an error at its field, unless it has a default', () => {
+        const { builder, wrap } = callWith({}, [{ name: 'label', required: true }, { name: 'size', required: true, default: 'mobile' }, { name: 'tags' }]);
+        const [label, size, tags] = wrap.querySelectorAll('.runcustomstep-dynamic-input-row input');
+        const read = builder.getValue({ validate: true });
+        assert.equal(read.ok, false);
+        assert.equal(read.firstErrorEl, label);
+        assert.deepEqual([label, size, tags].map((input) => input.getAttribute('aria-invalid')), ['true', null, null]);
+        label.value = 'Home';
+        label.dispatchEvent(new win.Event('input', { bubbles: true }));
+        assert.equal(builder.getValue({ validate: true }).ok, true);
+        assert.equal(label.getAttribute('aria-invalid'), null);
+    });
+
+    test('a value still to be given is an error that asks for it', () => {
+        const { builder, wrap } = callWith({ label: '{ask:The name of the section}' }, [{ name: 'label' }]);
+        const read = builder.getValue({ validate: true });
+        assert.equal(read.firstErrorEl, wrap.querySelector('input'));
+        assert.match(wrap.closest('.field').querySelector('.error').textContent, /Give a value: The name of the section/);
+    });
+
     test('a value of several lines is a textarea of as many lines, kept as typed', () => {
         const { builder, wrap } = callWith({ viewports: 'desktop-lg\ntablet\nmobile', label: 'Home' }, [{ name: 'label' }, { name: 'viewports' }]);
         const area = wrap.querySelector('textarea');

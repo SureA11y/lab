@@ -651,6 +651,7 @@ export function createStepLine(builder) {
                 if (required) label.append(" ", createEl("span", {className: "req-badge", title: "Required"}, "*"));
                 const input = valueControl(inputId, has ? shownText(args[name]) : "", inputPlaceholder(def, required));
                 if (required) input.setAttribute("aria-required", "true");
+                if (required && !Object.hasOwn(def, "default")) input.dataset.needed = "true";
                 row.append(label, input);
                 const state = {declared: true, name: () => name, text: () => input.value, kept: has && typeof args[name] !== "string", value: args[name]};
                 input.addEventListener("input", () => { state.kept = false; writeArgs(); });

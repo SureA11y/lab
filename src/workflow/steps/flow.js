@@ -84,6 +84,16 @@ async function stepMergedScan(page, action, ctx, localVars, depth, actionPathPre
     }
 }
 
+/** What a custom step's steps set and cleared, for the steps after the call: not its inputs as given. */
+function keepChanges(localVars, innerVars, given) {
+    for (const key of Object.keys(innerVars)) {
+        if (!(Object.hasOwn(given, key) && given[key] === innerVars[key])) localVars[key] = innerVars[key];
+    }
+    for (const key of Object.keys(localVars)) {
+        if (!Object.hasOwn(innerVars, key)) delete localVars[key];
+    }
+}
+
 async function stepRunCustomStep(page, action, ctx, localVars, depth, actionPathPrefix) {
     const customStepId = String(action.customStepId || action.id || '').trim();
     if (!customStepId) throw new Error('runCustomStep requires customStepId');
@@ -162,12 +172,15 @@ async function stepRunCustomStep(page, action, ctx, localVars, depth, actionPath
         callerStack: stack,
         callerFrames: previousSlotFrames
     }];
+    // Read before the variables around the call, which may have the same name.
+    const innerVars = localVars ? Object.assign(Object.create(null), localVars, callScopeVars) : null;
     try {
-        await applyActions(page, customStepDef.actions, null, 0, ctx, localVars, depth + 1, customStepPathPrefix);
+        await applyActions(page, customStepDef.actions, null, 0, ctx, innerVars, depth + 1, customStepPathPrefix);
         for (const varName of exportVars) {
             localVars[varName] = ctx.getVar(varName);
         }
     } finally {
+        if (localVars) keepChanges(localVars, innerVars, callScopeVars);
         ctx.popVarScope();
         ctx._customStepStack = previousStack;
         ctx._slotFrames = previousSlotFrames;

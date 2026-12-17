@@ -161,3 +161,28 @@ describe('a custom step\'s places', () => {
         assert.ok(started.includes('4.2'), started.join(' '));
     });
 });
+
+describe('a custom step\'s inputs', () => {
+    const READS = { id: 'reads', inputs: [{ name: 'user', required: true }], actions: [mark('read', '{var:user}'), mark('made')] };
+    const call = { type: 'runCustomStep', customStepId: 'reads', argsJson: { user: 'given' } };
+    async function trailOf(actions) {
+        const ctx = makeCtx([READS]);
+        await applyActions(page, actions, null, 0, ctx, Object.create(null), 0, null);
+        return ctx.trail;
+    }
+
+    test('are read before a variable of the caller with the same name, which keeps its value', async () => {
+        assert.deepEqual(await trailOf([mark('user', 'around'), call, mark('after', '{var:user}')]), ['user=around', 'read=given', 'made=x', 'after=around']);
+    });
+
+    test('are read before a loop\'s own variables', async () => {
+        const LOOP = { ...READS, id: 'reads', inputs: ['value'], actions: [mark('read', '{var:value}')] };
+        const ctx = makeCtx([LOOP]);
+        await applyActions(page, [{ type: 'repeat', itemsText: 'loop', actions: [{ ...call, argsJson: { value: 'given' } }] }], null, 0, ctx, Object.create(null), 0, null);
+        assert.deepEqual(ctx.trail, ['read=given']);
+    });
+
+    test('leave what the custom step sets for the steps after it', async () => {
+        assert.deepEqual(await trailOf([call, mark('after', '{var:made}')]), ['read=given', 'made=x', 'after=x']);
+    });
+});

@@ -112,7 +112,7 @@ function checkBatch(raw, { validateUrl = null, env = process.env } = {}) {
         if (firstUrl) workflow = { ...workflow, url: firstUrl };
     }
     const spec = isPlainObject(workflow)
-        ? checkSpec(workflow, { validateUrl, env })
+        ? checkSpec(workflow, { validateUrl, env, rows })
         : { ok: false, errors: ['"spec" must be a run spec'], warnings: [], spec: null };
     const where = isBatchSpec(raw) ? 'spec: ' : '';
     errors.push(...spec.errors.map((e) => where + e));
