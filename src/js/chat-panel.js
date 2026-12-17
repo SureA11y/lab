@@ -320,7 +320,8 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     }
 
     async function reportIdFor(digest, {again = false} = {}) {
-        const text = JSON.stringify(digest);
+        // A workflow's are hidden in its digest, so that they can be put back.
+        const text = JSON.stringify(digest.kind === 'workflow' ? digest : globalThis.A11Y_URL_SECRETS.scrubAll(digest));
         if (again || text !== sent.text) sent = {text, id: (await callJson('/api/chat/report', text)).reportId};
         return sent.id;
     }

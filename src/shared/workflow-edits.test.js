@@ -2,7 +2,7 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { HIDDEN, applyEdits, describeEdits, eachStepOf, firstNewStep, sameStep, fillGaps, gapsIn, hideSecrets, restoreSecrets, stepAt } = require('./workflow-edits');
+const { HIDDEN, applyEdits, describeEdits, eachStepOf, firstNewStep, sameStep, fillGaps, gapsIn, hideSecrets, restoreSecrets, secretsOf, stepAt } = require('./workflow-edits');
 
 const mark = (key) => ({ type: 'setVar', key });
 const WORKFLOW = {
@@ -126,5 +126,31 @@ describe('passwords', () => {
             customSteps: [{ id: 'new', actions: [{ type: 'setPassword', selector: '#p', value: HIDDEN }, { type: 'setPassword', selector: '#other', value: HIDDEN }] }],
         });
         assert.deepEqual(restoreSecrets(moved, workflow).customSteps[1].actions.map((s) => s.value || ''), [SECRET, '']);
+    });
+
+    const withAddresses = {
+        url: 'https://shop.example/?key=start1',
+        actions: [
+            { type: 'navigate', url: 'https://shop.example/in?token=abc123&lang=en' },
+            { type: 'setVar', key: 'mine', value: 'fromvar1' },
+            { type: 'navigate', url: 'https://shop.example/?auth={var:mine}' },
+            { type: 'runCustomStep', customStepId: 'open', argsJson: JSON.stringify({ address: 'https://shop.example/?sid=inargs1' }) },
+        ],
+        customSteps: [{ id: 'open', inputs: [{ name: 'address' }], actions: [] }],
+    };
+
+    test('in addresses are hidden and come back, with the variables they read', () => {
+        const { actions, customSteps } = withAddresses;
+        const sent = hideSecrets(withAddresses);
+        assert.doesNotMatch(JSON.stringify(sent), /abc123|fromvar1|inargs1/);
+        assert.equal(sent.actions[0].url, 'https://shop.example/in?token={hidden}&lang=en');
+        assert.deepEqual(restoreSecrets(sent, withAddresses), { actions, customSteps });
+        assert.deepEqual(secretsOf(withAddresses).sort(), ['abc123', 'fromvar1', 'inargs1', 'start1']);
+    });
+
+    test('in addresses go to no other site, and the start address gives its own', () => {
+        const restored = (url) => restoreSecrets({ actions: [{ type: 'navigate', url }], customSteps: [] }, withAddresses).actions[0].url;
+        assert.equal(restored('https://shop.example/cart?key={hidden}'), 'https://shop.example/cart?key=start1');
+        assert.equal(restored('https://evil.example/?token={hidden}'), 'https://evil.example/?token={ask:The token in this address}');
     });
 });

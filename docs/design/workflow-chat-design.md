@@ -228,6 +228,8 @@ neither has changed since.
   outline says the step has one. The same
   goes for an input or variable passed to one. The agent adds the step and the
   reader types the value, or it reads it from an environment variable.
+- A secret in an address is hidden too, and goes back only in an address of the
+  same site.
 - Addresses, selectors, texts and titles in the workflow are sent to the
   agent's provider, and the panel says so.
 

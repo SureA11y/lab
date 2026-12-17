@@ -329,13 +329,13 @@ const press = (text) => page.$$eval('#chat-panel button', (all, t) => {
     button.click();
 }, text);
 
-async function openWorkflow({ withPassword = false } = {}) {
+async function openWorkflow({ withPassword = false, steps = [], query = '' } = {}) {
     await page.goto(withChat);
     await page.waitForSelector('.chat-button');
     await page.click('#mode-run');
-    const actions = [{ type: 'a11yScan', label: 'Home' }, ...(withPassword ? [{ type: 'setPassword', selector: '#p', valueMasked: true }] : [])];
+    const actions = [{ type: 'a11yScan', label: 'Home' }, ...(withPassword ? [{ type: 'setPassword', selector: '#p', valueMasked: true }] : []), ...steps];
     const file = path.join(folder, 'workflow.a11y-config.json');
-    fs.writeFileSync(file, JSON.stringify({ type: 'a11y-ui-src-config', version: 1, state: { 'url-input': `http://127.0.0.1:${site.address().port}/`, 'scenario-name': 'Built here', 'actions-workflow': actions } }));
+    fs.writeFileSync(file, JSON.stringify({ type: 'a11y-ui-src-config', version: 1, state: { 'url-input': `http://127.0.0.1:${site.address().port}/${query}`, 'scenario-name': 'Built here', 'actions-workflow': actions } }));
     await (await page.$('#config-file')).uploadFile(file);
     await page.waitForFunction((n) => document.querySelectorAll('#actionsContainer .line[data-action-type]').length === n, {}, actions.length);
     await page.click('.chat-button');
@@ -384,6 +384,46 @@ test('a proposal for a workflow that has changed since is not applied', async ()
     await press('Discard');
     await statusIs('Discarded');
     assert.equal(await focused(), 'chat-message');
+});
+
+const bodiesSent = () => {
+    const sent = [];
+    page.on('request', (request) => { if (request.url().includes('/api/chat/')) sent.push(request.postData() || ''); });
+    return sent;
+};
+
+test('a token in an address is not sent, and stays in its step when others change', async () => {
+    const address = 'https://shop.example/in?token=abc12345&lang=en';
+    await openWorkflow({ query: '?key=start123', steps: [{ type: 'navigate', url: address }] });
+    const sent = bodiesSent();
+    await ask('add instead');
+    await statusIs('with changes to look at');
+    await page.type('.chat-gap input', '#menu');
+    await press('Apply to the workflow');
+    await statusIs('The changes are in the workflow');
+    assert.ok(sent.some((body) => body.includes('/in?token={hidden}&lang=en')));
+    assert.ok(sent.some((body) => body.includes('?key={hidden}')));
+    assert.ok(!sent.some((body) => /abc12345|start123/.test(body)));
+    const held = await page.$$eval('#actionsContainer input, #actionsContainer textarea', (all) => all.map((el) => el.value));
+    assert.ok(held.includes(address), held.join(' | '));
+});
+
+test('a token in a report\'s addresses is not sent', async () => {
+    const report = fs.readFileSync(path.join(folder, 'small.a11y-report.json'), 'utf8').replaceAll(/(http:\/\/127\.0\.0\.1:\d+\/cart)/g, '$1?token=abc12345');
+    assert.match(report, /abc12345/);
+    const file = path.join(folder, 'tokens.a11y-report.json');
+    fs.writeFileSync(file, report);
+    await page.goto(withChat);
+    await page.waitForSelector('.chat-button');
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(file);
+    await page.waitForSelector('.scan-results-wrapper[data-scan-id="scan-2"] .finding-open');
+    const sent = bodiesSent();
+    await page.click('.chat-button');
+    await ask('what fails?');
+    await page.waitForFunction(() => document.querySelector('#chat-panel .chat-answer')?.textContent);
+    assert.ok(sent.some((body) => body.includes('/cart?token={hidden}')));
+    assert.ok(!sent.some((body) => body.includes('abc12345')));
 });
 
 test('a password is not sent, and stays in its step when others change', async () => {

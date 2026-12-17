@@ -65,21 +65,33 @@ Then these go to the agent's provider:
 
 - **For a report**: the message, the conversation so far, an outline of the
   report and the findings the agent looks up, HTML and pictures included.
-  Nothing is taken out of them: names, emails or client data on a scanned page
-  go as they are.
+  Names, emails or client data on a scanned page go as they are.
 - **For a workflow**: its steps, with their addresses, selectors and texts, the
   names of its variables, and the error messages of its last run.
 - **From your folder**: `instructions.md`, the names of the skills and documents,
   and what the agent reads of them.
 
-Passwords in a workflow are replaced before it is sent: the ones in **Set
+Secrets in addresses are replaced with `{hidden}` before they are sent, in a
+report, a comparison or a workflow: the password before a host, and the
+parameters named like a secret (`token`, `key`, `code`, `sig`, `session` and
+others, in `src/shared/url-secrets.js`). So are sign-in tokens that a text shows
+(JWT, `Bearer`), in all but a workflow's steps, and any of the workflow's own
+secrets, of four characters or more, in the errors of its last run.
+
+A secret hidden in an address goes back, when a proposal is applied, only in an
+address of the same site. In any other it is asked for.
+
+Passwords in a workflow are replaced too: the ones in **Set
 password value** steps, in fields whose selector names a password, secret,
 token or key, and in variables, inputs and data that reach one or are named like
 one. It goes by those names, so these **are sent**:
 
 - a secret typed by another step into a field with another name, such as `#pin`
-- a token in an address
-- a secret in an error message, or written in a message to the chat
+- a token in an address's path, or in a parameter whose name does not tell
+- a secret in an error message that the workflow does not hold, such as the
+  value of an environment variable, or one it held when it ran and no longer does
+- a secret elsewhere on a scanned page, such as the value of a hidden field
+- a secret written in a message to the chat
 
 Use **Set password value**, or an environment variable (`{"$env": "NAME"}`), of
 which only the name is sent.
@@ -132,7 +144,9 @@ Keep these true, or change this page with them:
   that did would turn a hostile page's text into actions.
 - Every agent added has its own tools off and gets only the lab's.
 - Workflows go through `hideSecrets` (`src/shared/workflow-edits.js`) before they
-  are sent. A new kind of step that holds a secret is covered there, with a test.
+  are sent, and everything else through `scrubAll` (`src/shared/url-secrets.js`).
+  A new kind of step that holds a secret is covered there, with a test.
+- A secret from an address is never put back in another site's.
 - Answers are never drawn through `innerHTML` (`src/js/chat-markdown.js`).
 
 ### Still open
@@ -140,7 +154,9 @@ Keep these true, or change this page with them:
 - The terms of each agent's plan for an app that others install. The chat is on
   by default, so settle it before a public release.
 - A login for the chat's calls, which would keep out other programs and proxies.
-- Taking secrets out of addresses and error messages before they are sent.
+- A password hidden in a **Set password value** step goes back by its selector,
+  whatever page the step is on. A proposal could move it to another site: the
+  reader sees the steps first, and nothing else stops it.
 
 ## Secrets
 

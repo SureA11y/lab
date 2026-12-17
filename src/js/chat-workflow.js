@@ -29,7 +29,12 @@ export function createWorkflowView(editor) {
     const asShown = () => withoutDefaults(edit().hideSecrets(editor.read()), editor.defaultsOf);
     return {
         kind: 'workflow', key: 'workflow', name: about.name || 'the workflow in the editor', failedRun: about.lastRun?.ok === false,
-        digest: () => ({version: 1, kind: 'workflow', ...editor.about(), ...asShown()}),
+        digest() {
+            const now = editor.about();
+            const secrets = edit().secretsOf({...editor.read(), url: now.url});
+            return {version: 1, kind: 'workflow', ...globalThis.A11Y_URL_SECRETS.scrubAll(now, secrets), ...asShown()};
+        },
+        startUrl: () => editor.about().url,
         labelOf: editor.labelOf,
         read: editor.read,
         asShown,
@@ -111,7 +116,7 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
             return;
         }
         const edits = edit().fillGaps(proposal.edits, proposal.answers);
-        const next = edit().restoreSecrets(edit().applyEdits(before, edits), before);
+        const next = edit().restoreSecrets(edit().applyEdits(before, edits), {...before, url: view.startUrl()});
         view.write(next);
         // The editor writes fields its own way, so what it holds now is what an undo compares with.
         Object.assign(proposal, {state: 'applied', before, after: view.asShown(), first: edit().firstNewStep(before, next)});

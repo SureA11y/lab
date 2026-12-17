@@ -17,15 +17,14 @@
  */
 
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.A11Y_WORKFLOW_EDITS = factory();
-}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./url-secrets.js'));
+    else root.A11Y_WORKFLOW_EDITS = factory(root.A11Y_URL_SECRETS);
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (urlSecrets) {
 
     const LISTS = ['preActions', 'iterSetupActions', 'actions', 'elseActions', 'cases', 'defaultActions', 'slots'];
-    const HIDDEN = '{hidden}';
+    const { HIDDEN, SECRET_NAME } = urlSecrets;
     const ASKED = /\{ask:([^{}]+)\}/g;
     const READ = /\{var:([A-Za-z_][\w-]*)(?:\.([\w-]+))?[\w.-]*\}/g;
-    const SECRET_NAME = /passw|passphrase|pwd|secret|token|api[-_]?key/i;
 
     const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -207,6 +206,7 @@
             size = names.size;
             eachStepOf(workflow, (step) => {
                 for (const key of maskedFields(step)) readIn(step[key]);
+                mapTexts(step, (s) => { urlSecrets.secretReads(s).forEach(readIn); return s; });
                 if (step.type === 'setVar' && names.has(text(step.key))) readIn(step.value);
                 for (const [name, value] of Object.entries((step.type === 'runCustomStep' && argsOf(step)) || {})) if (names.has(name)) readIn(value);
             });
@@ -248,10 +248,19 @@
         }
     }
 
-    /** A copy to send: each password as {hidden}. */
+    /** A copy to send: each password as {hidden}, the ones in addresses too. */
     function hideSecrets(workflow) {
         const out = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
         eachSecret(out, (_key, value, write) => { if (tells(value)) write(HIDDEN); });
+        return mapTexts(out, urlSecrets.hideInUrls);
+    }
+
+    /** The secrets of the workflow, to hide wherever else they show. */
+    function secretsOf(workflow) {
+        const out = [];
+        const own = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
+        eachSecret(own, (_key, value) => { if (tells(value)) out.push(value); });
+        mapTexts([own, workflow.url], (s) => urlSecrets.mapSecrets(s, (value) => { out.push(value); return value; }));
         return out;
     }
 
@@ -261,7 +270,10 @@
         eachSecret(copy({ actions: original.actions || [], customSteps: original.customSteps || [] }), (key, value) => { if (tells(value)) known.set(key, known.has(key) && known.get(key) !== value ? '' : value); });
         const out = copy(workflow);
         eachSecret(out, (key, value, write) => { if (value === HIDDEN) write(known.get(key)); });
-        return mapTexts(out, (s) => (s === HIDDEN ? '' : s));
+        const texts = [];
+        mapTexts([original.actions, original.customSteps, original.url], (s) => { texts.push(s); return s; });
+        const restore = urlSecrets.urlRestorer(texts);
+        return mapTexts(out, (s) => (s === HIDDEN ? '' : restore(s)));
     }
 
     const MAIN = ['labelText', 'selector', 'targetSelector', 'url', 'key', 'var', 'preset', 'slot', 'urlIncludes', 'selectorExists', 'itemsText', 'repetitions', 'value', 'text', 'ms', 'context'];
@@ -340,5 +352,5 @@
         return out;
     }
 
-    return { sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, restoreSecrets, describeStep, argsOf };
+    return { sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, restoreSecrets, secretsOf, describeStep, argsOf };
 }));
