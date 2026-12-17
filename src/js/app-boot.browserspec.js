@@ -252,6 +252,9 @@ test('the Profiles selector hides a scan whose profiles are all off, and shows t
     await page.close();
 });
 
+// The app undoes with Command on a Mac.
+const UNDO_KEY = process.platform === 'darwin' ? 'Meta' : 'Control';
+
 test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile panel's included", async () => {
     const { page, errors } = await openApp();
     const focused = () => page.evaluate(() => {
@@ -274,9 +277,9 @@ test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile p
     await pick('en301549-v4.1.1');
     await recorded();
     await page.focus('.profiles-input input[value="en301549-v4.1.1"]');
-    await page.keyboard.down('Control');
+    await page.keyboard.down(UNDO_KEY);
     await page.keyboard.press('z');
-    await page.keyboard.up('Control');
+    await page.keyboard.up(UNDO_KEY);
     await recorded();
     let now = await focused();
     assert.notEqual(now.tag, 'BODY');
@@ -284,9 +287,9 @@ test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile p
     assert.equal(now.text, 'Change');
     // From another control of the step.
     await page.evaluate(() => [...document.querySelectorAll('#actionsContainer button')].find((b) => b.textContent.trim() === 'Show more options').focus());
-    await page.keyboard.down('Control');
+    await page.keyboard.down(UNDO_KEY);
     await page.keyboard.press('z');
-    await page.keyboard.up('Control');
+    await page.keyboard.up(UNDO_KEY);
     await recorded();
     now = await focused();
     assert.equal(now.inSteps, true);
