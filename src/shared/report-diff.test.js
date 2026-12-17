@@ -297,6 +297,17 @@ describe('evolution verdict — rules and instances are judged separately', () =
         }
     });
 
+    test('elements that fail anew are said when the problems are the same', async () => {
+        const { diffReports } = await load();
+        const leadOf = (before, after) => {
+            const at = (id, pages) => report({ runId: id, timestamp: `2026-0${id}-01T00:00:00Z`, findings: [finding('r1', 'serious', pages)] });
+            return diffReports(at(1, before), at(2, after), { mode: 'evolution' }).verdict.lead;
+        };
+        assert.match(leadOf(['/a', '/b', '/c'], ['/a', '/x']), /in fewer places\. 1 failure is new, in problems that already failed\. Problems: 0 fixed, 0 newly failing, 1 still failing\.$/);
+        assert.match(leadOf(['/a', '/b'], ['/x', '/y']), /in as many places\. 2 failures are new/);
+        assert.match(leadOf(['/a', '/b'], ['/a', '/b']), /in the same 2 places\. Problems:/);
+    });
+
     test('a run that fixes no rule still reads as improved, on the instance count', async () => {
         const { diffReports } = await load();
         // the case the wording used to garble: "4 fewer failures. 0 issues were

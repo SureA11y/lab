@@ -479,6 +479,10 @@
         else if (worse) { tone = 'bad'; headline = 'regressed'; badge = 'Net regression'; dominant = (worse === 2) ? 'both' : (i > 0 ? 'instances' : 'rules'); }
         else { tone = 'neutral'; headline = 'held steady'; badge = 'No net change'; dominant = 'none'; }
 
+        // A problem that still fails can do so in an element that did not.
+        const moved = rows.filter((row) => row.category === 'persistent').flatMap((row) => row.occ).filter((occ) => occ.tag === 'new').length;
+        const hidden = moved ? `${countInstances(moved)} ${moved === 1 ? 'is' : 'are'} new, in problems that already failed. ` : '';
+
         // The claim sentence. Nine combinations of (rules moved, instances moved),
         // each stating both axes so the verdict cannot rest on the axis that
         // stood still.
@@ -488,7 +492,7 @@
             claim = stats.rulesB === 0
                 ? 'Neither run had a failing rule.'
                 : `No change on either measure: the same ${countRules(stats.rulesB)} `
-                    + `${one ? 'fails' : 'fail'}, in the same ${stats.failuresB} places.`;
+                    + `${one ? 'fails' : 'fail'}, in ${moved ? 'as many places' : `the same ${stats.failuresB} places`}.`;
         } else if (i === 0) {
             claim = `The same ${countInstances(stats.failuresB)} overall, now `
                 + `${r < 0 ? 'concentrated in' : 'spread across'} ${movedRules(ruleNet)}.`;
@@ -511,7 +515,7 @@
         const tally = `Problems: ${resolved} fixed, ${added} newly failing, ${persistent} still failing.`;
 
         return {
-            mode: 'evolution', tone, badge, headline, lead: `${claim} ${tally}`,
+            mode: 'evolution', tone, badge, headline, lead: `${claim} ${hidden}${tally}`,
             resolved, added, persistent, net, ruleNet, dominant,
         };
     }
