@@ -140,14 +140,18 @@ To use less:
 Nothing until you send a message. Then the agent's provider gets your message,
 the conversation so far, an outline of the report and the findings the agent
 looks up, with their HTML and the pictures it asks for. For a workflow, it
-gets the steps, with their selectors, addresses and texts but no passwords, and
-what failed in the last run. A report can hold personal data or a client's work:
+gets the steps, with their selectors, addresses and texts, and what failed in
+the last run. Passwords are left out where the lab can tell them by the step or
+the name; a token in an address is not. A report can hold personal data or a client's work:
 the line under the panel's title names the agent, and opened, the account in use:
 check it is the right one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
 may have its content used for training, which its Data controls turn off.
 
 The agent can only read what is in view and the folder below, and propose. It has no
 access to your other files, a shell or the web.
+
+Who can use the chat, what is sent and kept, and what it does not protect from:
+[Security](../SECURITY.md#the-chat).
 
 ## Your own skills and documents
 

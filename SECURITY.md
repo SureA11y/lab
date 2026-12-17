@@ -40,21 +40,107 @@ So:
 
 On unless `A11Y_AGENT=0` ([how it works](docs/report-chat.md)).
 
-- It uses the plan of the account signed in on the computer, so it works only
-  while the server listens on `127.0.0.1` or `localhost`, and answers only the
-  lab's own page, not the extension or `A11Y_ALLOWED_ORIGINS`.
-- What you ask, an outline of the report and the findings it looks up, HTML
-  and pictures included, go to the agent's provider. For a workflow, its steps
-  and what failed in its last run go, with each password left out: the ones in
-  password fields, and those in variables, inputs and data that reach one or are
-  named like one.
-- A sign-in to ChatGPT is kept in `~/.config/surea11y-lab/chatgpt.json`
-  (`%APPDATA%` on Windows), which only you can read. **Sign out** ends it there
-  and here. The lab keeps no sign-in to Claude: Claude Code has its own.
-- A scanned page can hold text written to instruct an agent. The agent is told
-  to treat it as data, and has only tools that read the report and your skills
-  folder, or propose steps, which change nothing until you apply them. Its
-  answers are drawn with no HTML, pictures or outside links.
+### Who can use it
+
+It uses the plan of the account signed in on the computer, so it works only
+while the server listens on `127.0.0.1` or `localhost`, and answers only the
+lab's own page, not the extension or `A11Y_ALLOWED_ORIGINS`.
+
+That keeps other web pages and other computers out. It does not keep out:
+
+- **Other programs and users of the same computer.** The server has no login
+  and a script sends no origin, so whatever can open the port can use the plan
+  and see the account's name.
+- **What comes through a reverse proxy or a tunnel on the same computer**, when
+  it passes the request on as `localhost` or `127.0.0.1`.
+
+Start with `A11Y_AGENT=0` on a shared computer, and behind a proxy or a tunnel.
+
+### What leaves the computer
+
+Nothing goes to a model until a message is sent. Opening the app asks the
+agent whether it is signed in, which for Claude runs its installed command.
+
+Then these go to the agent's provider:
+
+- **For a report**: the message, the conversation so far, an outline of the
+  report and the findings the agent looks up, HTML and pictures included.
+  Nothing is taken out of them: names, emails or client data on a scanned page
+  go as they are.
+- **For a workflow**: its steps, with their addresses, selectors and texts, the
+  names of its variables, and the error messages of its last run.
+- **From your folder**: `instructions.md`, the names of the skills and documents,
+  and what the agent reads of them.
+
+Passwords in a workflow are replaced before it is sent: the ones in **Set
+password value** steps, in fields whose selector names a password, secret,
+token or key, and in variables, inputs and data that reach one or are named like
+one. It goes by those names, so these **are sent**:
+
+- a secret typed by another step into a field with another name, such as `#pin`
+- a token in an address
+- a secret in an error message, or written in a message to the chat
+
+Use **Set password value**, or an environment variable (`{"$env": "NAME"}`), of
+which only the name is sent.
+
+What the provider keeps depends on the account. OpenAI is asked not to store the
+messages, but a personal account may have its content used for training unless
+its settings say otherwise. Check the account and its terms before asking about
+a client's report.
+
+### What is kept on the computer
+
+- A sign-in to ChatGPT, in `~/.config/surea11y-lab/chatgpt.json` (`%APPDATA%` on
+  Windows). It is not encrypted: on macOS and Linux only your user can read it,
+  and on Windows it has the permissions of its folder. Keep it out of backups and
+  dotfiles that are shared. **Sign out** removes it, and ends it at OpenAI when
+  that can be reached.
+- No sign-in to Claude: its command has its own.
+- The choice of agent, model and effort, in `chat.json` beside it.
+- No conversation: each lasts until the page is reloaded.
+
+### Text that tries to instruct the agent
+
+A scanned page can hold text written to instruct an agent. The agent is told to
+treat it as data, which lowers the risk and does not remove it. What limits the
+harm is what it can do:
+
+- Its tools only read the report in view and your folder, or hand over a plan or
+  a proposal. It has no shell, web or other files. The ones its command comes
+  with are turned off.
+- Its tools are offered on `127.0.0.1`, with a token made for each message.
+- A proposal changes nothing until it is applied, and it cannot start a run.
+- Answers are drawn with no HTML, pictures or outside links, so one cannot send
+  data out by being shown.
+
+What is left to the reader: an answer or a plan can be wrong or steered, and a
+proposal can hold an address or a step nobody asked for. Read its steps before
+applying them, and again before a run.
+
+`instructions.md`, skills and documents are trusted. Anyone who can write in a
+folder shared with `A11Y_AGENT_DIR` can direct the agent.
+
+### When changing the chat
+
+Keep these true, or change this page with them:
+
+- It stays off when `HOST` is not this computer (`offReason` in
+  `src/server-side/agent/chat-routes.js`).
+- Nothing is sent to a model before the reader sends a message.
+- No tool runs a command, opens an address, writes a file or starts a run. One
+  that did would turn a hostile page's text into actions.
+- Every agent added has its own tools off and gets only the lab's.
+- Workflows go through `hideSecrets` (`src/shared/workflow-edits.js`) before they
+  are sent. A new kind of step that holds a secret is covered there, with a test.
+- Answers are never drawn through `innerHTML` (`src/js/chat-markdown.js`).
+
+### Still open
+
+- The terms of each agent's plan for an app that others install. The chat is on
+  by default, so settle it before a public release.
+- A login for the chat's calls, which would keep out other programs and proxies.
+- Taking secrets out of addresses and error messages before they are sent.
 
 ## Secrets
 

@@ -223,7 +223,9 @@ neither has changed since.
 
 - It changes nothing until the proposal is accepted, and never starts a run or
   a dry run.
-- A password's value is never sent: the outline says the step has one. The same
+- A password's value is not sent where the step, the field or the name tells it
+  is one ([what that misses](../../SECURITY.md#what-leaves-the-computer)): the
+  outline says the step has one. The same
   goes for an input or variable passed to one. The agent adds the step and the
   reader types the value, or it reads it from an environment variable.
 - Addresses, selectors, texts and titles in the workflow are sent to the

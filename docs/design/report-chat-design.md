@@ -259,6 +259,9 @@ to manage them.
 
 ## Safety
 
+The whole of it, with its limits and what is still open, is in
+[Security](../../SECURITY.md#the-chat).
+
 - **On unless `A11Y_AGENT=0`.** Off, there is no button, and the only route says so.
 - **Only on loopback.** The server has no login, so whoever reaches it could use
   the plan of the account signed in. With `HOST` set to anything else, the agent
