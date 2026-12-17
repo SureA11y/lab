@@ -40,6 +40,8 @@
     font-weight: 400;
     white-space: nowrap;
 }
+/* Like the header's buttons, the field goes with the section when it collapses. */
+#actions-builder > legend.actions-builder-header .run-expected-scans[hidden] { display: none; }
 #actions-builder > legend.actions-builder-header .run-expected-scans input {
     width: 5.5rem;
     min-height: 32px;
@@ -64,8 +66,8 @@
         margin: 0 0 0 auto;
         padding: 0;
     }
-    #actions-builder > legend.actions-builder-header .run-expected-scans ~ button.collapse-all-toggle,
-    #actions-builder > legend.actions-builder-header .run-expected-scans ~ button.section-end-toggle { margin-left: 0; }
+    #actions-builder > legend.actions-builder-header .run-expected-scans:not([hidden]) ~ button.collapse-all-toggle,
+    #actions-builder > legend.actions-builder-header .run-expected-scans:not([hidden]) ~ button.section-end-toggle { margin-left: 0; }
 }
 
 :is(#actions-builder, #custom-step-actions-builder) .actions-builder-actions {

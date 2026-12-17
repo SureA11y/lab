@@ -323,6 +323,7 @@ function storeActiveMode(mode) {
     const httpsFirstSelect = $('#run-https-first');
     // How many scans the run is expected to do, in the Workflow header.
     const expectedScansInput = $('#run-expected-scans');
+    const expectedScansLabel = expectedScansInput?.closest('label.run-expected-scans') ?? null;
     // The run settings' dialog, and a chip beside the URL for each one changed.
     const runSettings = setupRunSettings();
     const retryUntrustedButton = $('#retry-untrusted-certs');
@@ -1906,6 +1907,7 @@ function storeActiveMode(mode) {
         workflowContentEl.hidden = !expanded;
         workflowToggleBtn.setAttribute('aria-label', expanded ? 'Collapse workflow' : 'Expand workflow');
         if (workflowRoadmapBtn) workflowRoadmapBtn.hidden = !expanded;
+        if (expectedScansLabel) expectedScansLabel.hidden = !expanded;
         if (workflowCollapseAllBtn) {
             workflowCollapseAllBtn.hidden = !expanded;
             if (expanded) refreshWorkflowCollapseAllBtn?.();
