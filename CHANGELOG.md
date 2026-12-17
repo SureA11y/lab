@@ -26,8 +26,9 @@ The first public release.
   steps have an icon for each kind, a summary when collapsed, and a handle
   to drag them. The colour theme follows the system's until one is chosen.
   Light, dark and forced colours (Windows high contrast) are all covered.
-- **Ask about a report**: a chat beside the report, where an agent helps to
-  decide what goes first and links to the findings it names. It can follow
+- **Ask about a report or a comparison**: a chat beside it, where an agent helps
+  to decide what goes first, or says what got better and worse, and links to the
+  findings it names. It can follow
   skills and documents of your own. Its settings choose the agent, Claude or
   ChatGPT, with the plan you have, its model and its effort, and each answer
   says what it took. Off by default: start with `A11Y_AGENT=1`

@@ -1,21 +1,22 @@
 'use strict';
 
 // The report chat (docs/design/report-chat-design.md): a panel at the right
-// where the reader asks about the report in view. The page sends a digest of
-// the report (shared/report-digest.js) and the whole conversation; the server
-// keeps neither for long. Nothing of it is drawn when the server has it off.
+// where the reader asks about the report or comparison in view. The page sends
+// a digest of it (shared/report-digest.js, comparison-digest.js) and the whole
+// conversation; the server keeps neither for long. Nothing of it is drawn when the server has it off.
 
 import {createEl as el} from './a11y-ui.utils.js';
 import {callJson} from './chat-calls.js';
 import {renderMarkdown} from './chat-markdown.js';
 import {openChatSettings} from './chat-settings.js';
 
-const SUGGESTIONS = [
-    'What should I fix first?',
-    'Which failures are the same fix?',
-    'Help me with the results that need a person',
-    'Summarise this for someone who does not know accessibility',
-];
+const FOR_ANYONE = 'Summarise this for someone who does not know accessibility';
+const SUGGESTIONS = {
+    report: ['What should I fix first?', 'Which failures are the same fix?', 'Help me with the results that need a person', FOR_ANYONE],
+    comparison: ['What got better, and what got worse?', 'What is left to fix, and what goes first?', 'Is anything counted as fixed that may not be?', FOR_ANYONE],
+    variants: ['What fails in every variant?', 'Which differences between them matter most?', 'Which failures are the same fix?', FOR_ANYONE],
+};
+const isVariants = (view) => view?.ordered === false;
 const DRAW_EVERY_MS = 120;
 const DOCKED = '(min-width: 1280px)';
 
@@ -35,10 +36,12 @@ async function readEvents(res, onEvent) {
 }
 
 /**
- * app: getView() -> null, or { key, name, scans, about } for the report in
- * view; showFinding({ scan, rule, outcome }) goes to one in the page.
+ * getView() gives what is on screen, or null: { kind: 'report' | 'comparison',
+ * key, name, ordered?, digest(), show(finding) }, show taking one of the
+ * digest's findings and saying whether it went to it. isOffered() says whether
+ * the tab has a chat at all.
  */
-export async function setupChatPanel({header, getView, showFinding}) {
+export async function setupChatPanel({header, getView, isOffered = () => true}) {
     let state;
     try {
         state = await callJson('/api/chat/state');
@@ -50,9 +53,12 @@ export async function setupChatPanel({header, getView, showFinding}) {
     // One conversation per report, while the page is open.
     const talks = new Map();
     let shownKey;
+    let shownView = null;
+    // As the reader left it: a tab without a chat hides it meanwhile.
+    let open = false;
     let sent = {text: null, id: null};
 
-    const toggle = el('button', {type: 'button', className: 'activity-plain chat-button', title: 'Ask about this report', 'aria-label': 'Ask about this report', 'aria-expanded': 'false', 'aria-controls': 'chat-panel'});
+    const toggle = el('button', {type: 'button', className: 'activity-plain chat-button', title: 'Ask about the results', 'aria-label': 'Ask about the results', 'aria-expanded': 'false', 'aria-controls': 'chat-panel'});
     toggle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h7M9 14h4"/></svg>';
 
     const closeBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'Close'});
@@ -68,8 +74,9 @@ export async function setupChatPanel({header, getView, showFinding}) {
     const status = el('div', {className: 'visually-hidden', role: 'status'});
     const label = el('label', {for: 'chat-message', textContent: 'Message'});
     const form = el('form', {className: 'chat-form'}, [label, message, el('div', {className: 'chat-form__row'}, [account, stopBtn, sendBtn])]);
+    const heading = el('h2', {id: 'chat-title', textContent: 'Ask about the report'});
     const panel = el('aside', {id: 'chat-panel', className: 'chat-panel', 'aria-labelledby': 'chat-title'}, [
-        el('div', {className: 'chat-head'}, [el('h2', {id: 'chat-title', textContent: 'Ask about the report'}), newBtn, settingsBtn, closeBtn]),
+        el('div', {className: 'chat-head'}, [heading, newBtn, settingsBtn, closeBtn]),
         scope, log, form, status,
     ]);
     panel.hidden = true;
@@ -104,7 +111,7 @@ export async function setupChatPanel({header, getView, showFinding}) {
                 // Over the page, the panel would cover what it leads to.
                 if (!docked.matches) setOpen(false, {focus: false});
                 status.textContent = '';
-                if (!await showFinding(found)) status.textContent = 'This finding is not shown in the page now.';
+                if (!await shownView?.show(found)) status.textContent = 'This finding is not shown in the page now.';
             });
             return link;
         };
@@ -132,8 +139,8 @@ export async function setupChatPanel({header, getView, showFinding}) {
             log.append(el('div', {className: 'chat-question'}, [el('h3', {className: 'visually-hidden', textContent: 'You asked'}), el('p', {textContent: turn.question})]), turn.node);
         }
         if (talk && !talk.turns.length && state.ready) {
-            log.append(el('p', {className: 'chat-note', textContent: 'Ask anything about this report. For example:'}),
-                el('div', {className: 'chat-suggestions'}, SUGGESTIONS.map((text) => {
+            log.append(el('p', {className: 'chat-note', textContent: `Ask anything about this ${shownView.kind}. For example:`}),
+                el('div', {className: 'chat-suggestions'}, SUGGESTIONS[isVariants(shownView) ? 'variants' : shownView.kind].map((text) => {
                     const button = el('button', {type: 'button', className: 'secondary-button', textContent: text});
                     button.addEventListener('click', () => ask(text));
                     return button;
@@ -170,11 +177,16 @@ export async function setupChatPanel({header, getView, showFinding}) {
 
     /** The view may have changed: shows its conversation, or that there is none. */
     function refresh() {
+        toggle.hidden = !isOffered();
+        showPanel(open && !toggle.hidden);
         if (panel.hidden) return;
         const view = getView();
         const key = view?.key ?? null;
-        scope.textContent = view ? `About: ${view.name}` : 'There is no report in view. Run a workflow, or open a report, to ask about it. Comparisons cannot be asked about yet.';
-        if (key === shownKey) return;
+        const same = key === shownKey && isVariants(view) === isVariants(shownView);
+        shownView = view;
+        scope.textContent = view ? `About: ${view.name}` : 'There is nothing in view to ask about. Run a workflow, open a report, or compare two or more.';
+        if (view) heading.textContent = `Ask about the ${view.kind}`;
+        if (same) return;
         if (talk) talk.draft = message.value;
         shownKey = key;
         talk = talkOf(view);
@@ -193,13 +205,17 @@ export async function setupChatPanel({header, getView, showFinding}) {
     };
     docked.addEventListener('change', coverPage);
 
-    function setOpen(open, {focus = true} = {}) {
-        panel.hidden = !open;
+    function showPanel(on) {
+        panel.hidden = !on;
         coverPage();
-        document.documentElement.classList.toggle('has-chat', open);
-        toggle.setAttribute('aria-expanded', String(open));
-        if (open) refresh();
-        if (focus) (open ? (message.disabled ? closeBtn : message) : toggle).focus();
+        document.documentElement.classList.toggle('has-chat', on);
+        toggle.setAttribute('aria-expanded', String(on));
+    }
+
+    function setOpen(on, {focus = true} = {}) {
+        open = on;
+        refresh();
+        if (focus) (on ? (message.disabled ? closeBtn : message) : toggle).focus();
     }
 
     async function reportIdFor(digest, {again = false} = {}) {
@@ -219,7 +235,7 @@ export async function setupChatPanel({header, getView, showFinding}) {
             return;
         }
         const stop = new AbortController();
-        const turn = {question, text: '', state: 'running', use: 'Reading the report', node: el('div', {className: 'chat-answer'}), findings: new Map()};
+        const turn = {question, text: '', state: 'running', use: `Reading the ${shownView.kind}`, node: el('div', {className: 'chat-answer'}), findings: new Map()};
         const history = mine.turns.filter((t) => t.state === 'done').flatMap((t) => [{role: 'user', text: t.question}, {role: 'assistant', text: t.text}]);
         mine.turns.push(turn);
         mine.running = stop;
@@ -236,8 +252,8 @@ export async function setupChatPanel({header, getView, showFinding}) {
         };
         let ended = null;
         try {
-            const digest = globalThis.A11Y_REPORT_DIGEST.buildReportDigest(view.scans, view.about);
-            turn.findings = new Map(digest.findings.map((f) => [f.id, {scan: f.scan, rule: f.rule, outcome: f.outcome}]));
+            const digest = view.digest();
+            turn.findings = new Map(digest.findings.map(({id, scan, rule, outcome}) => [id, {id, scan, rule, outcome}]));
             const send = async (options) => fetch('/api/chat/message', {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, signal: stop.signal,
                 body: JSON.stringify({reportId: await reportIdFor(digest, options), messages: [...history, {role: 'user', text: question}]}),
@@ -279,7 +295,7 @@ export async function setupChatPanel({header, getView, showFinding}) {
     settingsBtn.addEventListener('click', async () => {
         const view = getView();
         // For the dialog to say what the report takes; it opens without it too.
-        const reportId = view && await reportIdFor(globalThis.A11Y_REPORT_DIGEST.buildReportDigest(view.scans, view.about)).catch(() => null);
+        const reportId = view && await reportIdFor(view.digest()).catch(() => null);
         await openChatSettings({reportId});
         await readState();
     });
@@ -306,7 +322,7 @@ export async function setupChatPanel({header, getView, showFinding}) {
     panel.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); setOpen(false); }
     });
-    drawLog();
     sync();
+    refresh();
     return {refresh};
 }

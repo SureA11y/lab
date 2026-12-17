@@ -1,8 +1,8 @@
 # Report chat: design notes
 
-> Status: **Steps 1 and 4 are built**, with the settings and the savings below
-> (how to use it: `docs/report-chat.md`); the plan, the comparison and
-> screenshots are proposed. The mockup, with the demo shop's
+> Status: **Steps 1, 3 and 4 are built**, with the settings and the savings below
+> (how to use it: `docs/report-chat.md`); the plan, with the state of an earlier
+> one in a comparison, and screenshots are proposed. The mockup, with the demo shop's
 > findings, is at `docs/design/mockups/report-chat.html`.
 
 A panel at the right of the app where the reader asks an agent about what is in
@@ -61,7 +61,7 @@ The scope follows the view, and the panel always names it:
 - **Run workflow**: the run's results, once it has finished.
 - **Open report**: the report, or the several merged into one.
 - **Compare**: the reports loaded, with their context (over time, or variants).
-- **Queue**: none at first. Opening one of its results gives a report.
+- **Queue**: no chat, so no button. Opening one of its results gives a report.
 
 It is what is **in view**: scans left out, the profiles turned off and the tag
 filter apply, so the agent's numbers are the ones on the screen.
@@ -98,17 +98,21 @@ not occurrences, and the tools answer in pages.
 ### The tools
 
 All of them only read, except the last, which hands the app a draft.
-`read_comparison` and `write_plan` come with steps 3 and 2.
+`write_plan` comes with step 2.
 
 | Tool | Gives |
 | --- | --- |
-| `list_findings` | Findings by rule, page, severity, outcome or pattern, a page at a time |
+| `list_findings` | Findings by rule, scan, severity, outcome or words, a page at a time; in a comparison, by page and by what became of them |
 | `read_finding` | One, whole: HTML, reason, hint, other standards, where else it appears |
-| `read_comparison` | Fixed, new and remaining, by rule and by element |
 | `read_procedure` | The steps to check a criterion by hand |
 | `read_skill` | A skill, or a file of its folder |
 | `search_documents` | Passages of the reference documents |
 | `write_plan` | Hands over a plan (below), which the app checks and shows |
+
+A comparison needs no tool of its own. Its digest
+(`src/shared/comparison-digest.js`) has what the app concluded, with its
+cautions, and each failing element once, with its state in every report. The
+outline counts them by rule and page, and the same two tools read them.
 
 ## The plan: one structure, several documents
 
@@ -272,7 +276,8 @@ Each ships with its tests, using a simulated agent.
    links to findings, the skills folder.
 2. **The plan**: `write_plan`, its checks, the roadmap and the list of issues,
    editing, downloads.
-3. **The comparison**: its digest and tool, and the state of an earlier plan.
+3. **The comparison**: its digest, and the state of an earlier plan, which waits
+   for step 2.
 4. **A second agent**, and the choice between them.
 5. **Screenshots**, for what the HTML cannot settle: whether an alt text fits its
    image, whether contrast over a picture is enough.

@@ -17,6 +17,7 @@
     box-shadow: var(--elev-2);
 }
 .chat-panel[hidden],
+header.app-bar .chat-button[hidden],
 .chat-panel button[hidden] { display: none; }
 
 /* Over the page, it is over its action cards too: they stay in the Activity list. */

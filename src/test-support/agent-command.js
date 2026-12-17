@@ -46,8 +46,10 @@ async function main() {
         say({ type: 'result', is_error: true, result: 'The plan has reached its limit' });
         return;
     }
-    const tools = (await call('tools/list')).tools.map((t) => t.name);
-    const listed = (await call('tools/call', { name: 'list_findings', arguments: { outcome: 'fail' } })).content[0].text;
+    const offered = (await call('tools/list')).tools;
+    const tools = offered.map((t) => t.name);
+    const byOutcome = 'outcome' in offered.find((t) => t.name === 'list_findings').inputSchema.properties;
+    const listed = (await call('tools/call', { name: 'list_findings', arguments: byOutcome ? { outcome: 'fail' } : {} })).content[0].text;
     const id = /^- (occ_[\w-]+)/m.exec(listed)?.[1];
     const skill = tools.includes('read_skill') ? (await call('tools/call', { name: 'read_skill', arguments: { skill: 'triage' } })).content[0].text : '';
     const text = `### Start here\n\nFix [the first failure](#${id}) **now**.\n\n<img src=x onerror=alert(1)>\n\n- earlier messages: ${earlier}\n- skill: ${skill}\n- model: ${option('--model')}, effort: ${option('--effort')}`;

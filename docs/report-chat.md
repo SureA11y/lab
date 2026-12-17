@@ -1,7 +1,7 @@
 # Asking about a report
 
-A chat at the right of the app, where an agent answers about the report in
-view: what to fix first, which failures are one fix, how to check what needs a
+A chat at the right of the app, where an agent answers about the report or the
+comparison in view: what to fix first, which failures are one fix, how to check what needs a
 person, how to put it to someone new to accessibility. It works from what the
 report already says, and links to the findings it names.
 
@@ -23,19 +23,32 @@ is): the server has no login, so anyone who could reach it could use your plan.
 
 ## Ask
 
-Run a workflow or open a report, then open the chat. The line under its title
+Run a workflow, open a report or compare some, then open the chat. The line under its title
 says what it is about. It reads what is in view: scans left out of the report
-are left out of the answers. Comparisons cannot be asked about yet.
+are left out of the answers. The Queue tab has no chat: open one of its results
+to ask about it.
 
 - **Enter** sends, **Shift+Enter** starts a new line, **Escape** closes the
   panel and keeps the conversation.
-- **A link in an answer** goes to that finding in the report.
+- **A link in an answer** goes to that finding in the report, or to its row in
+  the comparison.
 - **Stop** ends an answer; what has arrived stays.
-- Each report has its own conversation. Reloading the page ends them all.
+- Each report and each comparison has its own conversation. Reloading the page ends them all.
 
 Counts, criteria and severities come from the report. Priorities, groupings and
 advice are the agent's opinion, and can be wrong: check them before acting on
 them. It does not see the page or its screenshots, only what the report says.
+
+### About a comparison
+
+The answers go by what became of each failing element: new, still failing,
+back again, fixed, stopped failing but needing a person, or on a page the last
+report did not scan. So they can name a new failure that the comparison counts
+under a rule that was already failing. Between variants, they say where each
+one fails, with no better or worse.
+
+Elements are matched by rule, page and selector, as in the comparison: one
+whose markup moved reads as fixed and new.
 
 ## Settings
 

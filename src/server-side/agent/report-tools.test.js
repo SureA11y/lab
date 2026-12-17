@@ -2,8 +2,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { buildComparisonDigest } = require('../../shared/comparison-digest');
+const { diffReports } = require('../../shared/report-diff');
 const { buildReportDigest } = require('../../shared/report-digest');
-const { checkDigest, outlineOf, reportText, reportTools } = require('./report-tools');
+const { carried, instructionsFor } = require('./chat');
+const { checkDigest, outlineOf, reportText } = require('./digest-text');
+const { reportTools } = require('./report-tools');
 const { callTool } = require('./tool-server');
 
 const occurrence = (id, extra = {}) => ({ occurrenceId: id, target: [`#${id}`], html: `<a id="${id}">`, failureSummary: 'No name', hint: 'Name it', severityBasis: { why: 'Nobody hears it' }, ...extra });
@@ -75,4 +79,22 @@ test('skills and documents have tools only when there are some, and their use is
 
 test('something that is not a digest is refused', () => {
     for (const value of [null, {}, { version: 2 }, { version: 1, totals: {}, scans: [] }]) assert.throws(() => checkDigest(value), /not a report/);
+});
+
+test('a comparison is told by what became of each element', async () => {
+    const reportOf = (day, ids) => ({ runId: `r${day}`, timestamp: `2026-01-0${day}T10:00:00.000Z`, scenarioName: 'Shop', scans: [scanOf('s1', 'fail', ids.map((id) => occurrence(id)))] });
+    const compared = buildComparisonDigest(diffReports(reportOf(1, ['occ_a', 'occ_b']), reportOf(2, ['occ_b', 'occ_c'])));
+    assert.equal(checkDigest(compared), compared);
+    const text = reportText(compared);
+    assert.match(text, /1 new, 1 still failing, 1 fixed/);
+    assert.match(text, /occ_c: fail, critical[\s\S]*Report 1: not failing\n {2}Report 2: fails/);
+    assert.match(text, /no longer fail[\s\S]*- occ_a \| fixed/);
+    const [list] = reportTools(compared, none);
+    assert.match(await callTool(list, { change: 'new' }), /^1 finding,[\s\S]*occ_c/);
+    await assert.rejects(async () => callTool(list, { scan: 's1' }), /scan/);
+
+    const library = { instructions: '', skills: [], references: [] };
+    assert.match(instructionsFor(library, compared), /comparison of several reports/);
+    assert.doesNotMatch(instructionsFor(library, digest), /comparison of several reports/);
+    assert.deepEqual(carried(compared, library).always.map((p) => p.what), ['report', 'rules']);
 });

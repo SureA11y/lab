@@ -1814,19 +1814,31 @@ function storeActiveMode(mode) {
         return scans.filter(isScanIncludedInReport).map(viewScan);
     }
 
-    /** The report on screen, as the chat reads it, or null: { key, name, scans, about }. */
-    function reportInView() {
+    /** What is on screen for the chat to be about, or null (chat-panel.js). */
+    function viewForChat() {
         const tab = document.querySelector('.mode-tab[aria-selected="true"]')?.id;
-        const mode = {'mode-run': 'run', 'mode-open': 'report'}[tab];
+        return tab === 'mode-compare' ? comparisonForChat() : reportForChat({'mode-run': 'run', 'mode-open': 'report'}[tab]);
+    }
+
+    function comparisonForChat() {
+        const view = compareTab.comparisonInView();
+        return view && {
+            kind: 'comparison', key: `compare|${view.key}`, name: view.name, ordered: view.context !== 'variants',
+            digest: () => globalThis.A11Y_COMPARISON_DIGEST.buildComparisonDigest(view.result, {context: view.context}),
+            show: compareTab.showComparedElement,
+        };
+    }
+
+    function reportForChat(mode) {
         const payload = mode ? bucketFor(mode).payload : null;
         if (!payload || !Array.isArray(payload.scans) || !payload.scans.length) return null;
         const scans = getIncludedScans(payload);
         const title = reportView.getCurrentReportName(payload) || payload.scenarioName || '';
         return {
-            key: [mode, payload.runId, payload.timestamp, payload.url].join('|'),
+            kind: 'report', key: [mode, payload.runId, payload.timestamp, payload.url].join('|'),
             name: `${title || payload.url || 'this report'}, ${scans.length} ${scans.length === 1 ? 'scan' : 'scans'}`,
-            scans,
-            about: {title, url: payload.url, date: payload.timestamp},
+            digest: () => globalThis.A11Y_REPORT_DIGEST.buildReportDigest(scans, {title, url: payload.url, date: payload.timestamp}),
+            show: reportView.showFinding,
         };
     }
 
@@ -3174,10 +3186,10 @@ function storeActiveMode(mode) {
     // The report chat, where the server has it on (chat-panel.js).
     setupChatPanel({
         header: document.querySelector('body > header'),
-        getView: reportInView,
-        showFinding: reportView.showFinding,
+        getView: viewForChat,
+        isOffered: () => !document.querySelector('#mode-queue[aria-selected="true"]'),
     }).then((panel) => { chatPanel = panel; });
-    document.addEventListener('a11ylab:modechange', () => chatPanel?.refresh());
+    for (const change of ['a11ylab:modechange', 'a11ylab:comparisondrawn']) document.addEventListener(change, () => chatPanel?.refresh());
     // A shadow at each edge of a box that scrolls while more is past it
     // (shared/scroll-shadow.js), wherever the app draws one.
     globalThis.A11Y_SCROLL_SHADOW?.keepScrollShadows(document.body);

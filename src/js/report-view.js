@@ -23,6 +23,7 @@ import {loadGuideIndex, loadStandards, proceduresAvailable, proceduresKnownAvail
 import {afterPaint, runBusy} from './busy.js';
 import {cloneJsonData, collectReportEngines, computeTotals, getAllArtifactUrls, getScreenshotsFromPayload, prepareDataForReport} from './report-data.js';
 import {focusSafely} from './focus-utils.js';
+import {pointAt} from './point-at.js';
 import {STATUS} from './ui-constants.js';
 
 /**
@@ -1121,11 +1122,7 @@ export function createReportView(app) {
         const target = (visible(row) && row.querySelector('.finding-open')) || document.getElementById(`sc-${scan}`);
         if (!visible(target)) return false;
         const spot = visible(row) ? row : target;
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        spot.scrollIntoView({block: 'center', behavior: calm ? 'auto' : 'smooth'});
-        target.focus({preventScroll: true});
-        document.querySelectorAll('.is-pointed-at').forEach((el) => el.classList.remove('is-pointed-at'));
-        spot.classList.add('is-pointed-at');
+        pointAt(spot, target);
         return true;
     }
 

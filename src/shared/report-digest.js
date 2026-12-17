@@ -44,15 +44,38 @@
         return list(reportScan.scanProfiles(scan)).map((p) => text(p?.label) || text(p?.id)).filter(Boolean);
     }
 
-    /** `scans` are the ones in view, as they are shown; `about` is { title, url, date }. */
-    function buildReportDigest(scans, about = {}) {
+    /** Keeps each text once: { texts, keep(value) -> its index }. */
+    function textKeeper() {
         const texts = [];
-        const textAt = new Map();
+        const at = new Map();
         const keep = (value) => {
             if (!value) return undefined;
-            if (!textAt.has(value)) { textAt.set(value, texts.length); texts.push(value); }
-            return textAt.get(value);
+            if (!at.has(value)) { at.set(value, texts.length); texts.push(value); }
+            return at.get(value);
         };
+        return { texts, keep };
+    }
+
+    const severityOf = (occ, finding) => text(occ.severity) || text(finding.severity) || 'unknown';
+
+    /** What an occurrence says of its element. */
+    function detailsOf(occ, finding, keep) {
+        const html = text(occ.html);
+        return {
+            severity: severityOf(occ, finding),
+            target: targetOf(occ),
+            html: keep(html.length > MAX_HTML ? `${html.slice(0, MAX_HTML)}…` : html),
+            what: keep(text(occ.failureSummary)),
+            hint: keep(text(occ.hint)),
+            why: keep(text(occ.severityBasis?.why)),
+            ...(occ.howToCheck ? { check: keep(JSON.stringify(occ.howToCheck)) } : {}),
+            ...(text(occ.lean?.toward) ? { lean: occ.lean.toward } : {}),
+        };
+    }
+
+    /** `scans` are the ones in view, as they are shown; `about` is { title, url, date }. */
+    function buildReportDigest(scans, about = {}) {
+        const { texts, keep } = textKeeper();
         const seen = new Map();
         const uniqueId = (id) => {
             const n = (seen.get(id) || 0) + 1;
@@ -83,21 +106,13 @@
                 for (const occ of occurrences) {
                     const outcome = outcomeOf(occ, finding);
                     if (outcome !== 'fail' && outcome !== 'cantTell') continue;
-                    const severity = text(occ.severity) || text(finding.severity) || 'unknown';
-                    add(outcome, severity, 1);
-                    const html = text(occ.html);
+                    add(outcome, severityOf(occ, finding), 1);
                     const page = text(occ.pageUrl);
                     findings.push({
                         id: uniqueId(text(occ.occurrenceId) || `occ_${findings.length + 1}`),
-                        rule: ruleId, outcome, severity, scan: id,
+                        rule: ruleId, outcome, scan: id,
                         ...(page && page !== text(scan.url) ? { page } : {}),
-                        target: targetOf(occ),
-                        html: keep(html.length > MAX_HTML ? `${html.slice(0, MAX_HTML)}…` : html),
-                        what: keep(text(occ.failureSummary)),
-                        hint: keep(text(occ.hint)),
-                        why: keep(text(occ.severityBasis?.why)),
-                        ...(occ.howToCheck ? { check: keep(JSON.stringify(occ.howToCheck)) } : {}),
-                        ...(text(occ.lean?.toward) ? { lean: occ.lean.toward } : {}),
+                        ...detailsOf(occ, finding, keep),
                     });
                 }
                 // Found but not listed one by one by the engine, or with no element at all.
@@ -134,5 +149,5 @@
         };
     }
 
-    return { buildReportDigest };
+    return { buildReportDigest, rank, textKeeper, detailsOf, standardsOf };
 }));

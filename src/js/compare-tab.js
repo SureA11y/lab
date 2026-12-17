@@ -16,6 +16,7 @@ import {folderOf, rebaseImageRefs} from './report-package.js';
 import {afterPaint, runBusy, setBusy} from './busy.js';
 import {getActivity} from './activity.js';
 import {computeReportGlobals, parseReportText, readReportFile, validateReportOrThrow} from './report-data.js';
+import {pointAt} from './point-at.js';
 import {STATUS} from './ui-constants.js';
 
 /**
@@ -1002,7 +1003,11 @@ export function createCompareTab(app) {
 
         comparisonController = createComparisonController({
             setHTML: (html) => { app.runComparisonEl.innerHTML = html; },
-            onState: (state) => { compareState = state; syncCompareDownload(); }
+            onState: (state) => {
+                compareState = state;
+                syncCompareDownload();
+                document.dispatchEvent(new CustomEvent('a11ylab:comparisondrawn'));
+            }
         });
 
         // Arranging the reports: the order changes in the mode, and the
@@ -1231,7 +1236,39 @@ export function createCompareTab(app) {
     // do, wherever the app draws them (shared/scroll-reach.js).
     globalThis.A11Y_SCROLL_REACH?.keepScrollBoxesReachable(document.body);
 
+    /** The comparison on screen, for the chat: { key, name, context, result }, or null. */
+    function comparisonInView() {
+        const result = comparisonController?.shown();
+        if (!result) return null;
+        const loaded = comparisonController.list();
+        return {
+            key: loaded.map((r) => r.key).sort((a, b) => a - b).join(','),
+            name: `${resolvedComparisonTitle() || 'this comparison'}, ${loaded.length} reports`,
+            context: comparisonController.getContext(),
+            result,
+        };
+    }
+
+    /**
+     * Goes to a failing element in the comparison, { id, rule }: to itself
+     * where it is listed, or to its rule's row. Returns whether it found it.
+     */
+    function showComparedElement({id, rule}) {
+        const view = app.runComparisonEl;
+        const row = view?.querySelector(`.diff-row[data-rule="${CSS.escape(rule)}"], .dash-grid tr[data-rule="${CSS.escape(rule)}"]`);
+        if (!row) return false;
+        const pane = row.closest('.pane:not(.active)');
+        if (pane) view.querySelector(`.seg[data-k="${CSS.escape(pane.dataset.pane)}"]`).click();
+        if (row.hidden) row.closest('section').querySelector('[data-dash-filter="all"]').click();
+        if (row.matches('details')) row.open = true;
+        const spot = row.querySelector(`[data-finding="${CSS.escape(id)}"]`) || row;
+        pointAt(spot, row.querySelector('summary') || row.querySelector('th'));
+        return true;
+    }
+
     return {
+        comparisonInView,
+        showComparedElement,
         get compareLoad() { return compareLoad; },
         set compareLoad(value) { compareLoad = value; },
         get comparisonController() { return comparisonController; },

@@ -11,7 +11,7 @@ const { hostnameOf } = require('../request-guard');
 const { createAgents } = require('./agents');
 const { answer, carried } = require('./chat');
 const { readLibrary } = require('./library');
-const { checkDigest } = require('./report-tools');
+const { checkDigest } = require('./digest-text');
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1']);
 const MAX_REPORTS = 6;
