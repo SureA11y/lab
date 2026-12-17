@@ -5,18 +5,19 @@ answers about the report or the comparison in view: what to fix first, which fai
 person, how to put it to someone new to accessibility. It works from what the
 report already says, and links to the findings it names.
 
-## Turn it on
+## Set it up
 
-It is off by default. It uses the plan you already have, with no key to set:
+It is on by default, with its button in the header. It uses the plan you already have, with no key to set:
 either Claude Code, installed and signed in on your computer, or your ChatGPT
 account, signed in to from the chat settings.
 
-```
-A11Y_AGENT=1 npm start
-```
+If the agent is not installed or not signed in, the panel says what to do.
 
-A chat button appears in the header. If the agent is not installed or not
-signed in, the panel says what to do.
+To turn the chat off:
+
+```
+A11Y_AGENT=0 npm start
+```
 
 It works only while the server listens on this computer (`HOST` left as it
 is): the server has no login, so anyone who could reach it could use your plan.

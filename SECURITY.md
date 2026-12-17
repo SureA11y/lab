@@ -38,7 +38,7 @@ So:
 
 ## The chat
 
-Off unless `A11Y_AGENT=1` ([how it works](docs/report-chat.md)).
+On unless `A11Y_AGENT=0` ([how it works](docs/report-chat.md)).
 
 - It uses the plan of the account signed in on the computer, so it works only
   while the server listens on `127.0.0.1` or `localhost`, and answers only the

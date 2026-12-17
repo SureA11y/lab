@@ -68,7 +68,7 @@ before(async () => {
         release = 2;
     }
     withChat = await startLab({ A11Y_AGENT: '1', A11Y_AGENT_DIR: folder, XDG_CONFIG_HOME: folder, APPDATA: folder, A11Y_AGENT_CLAUDE: path.join(ROOT, 'src', 'test-support', 'agent-command.js') });
-    withoutChat = await startLab({ A11Y_AGENT: '' });
+    withoutChat = await startLab({ A11Y_AGENT: '0' });
     browser = await puppeteer.launch();
 });
 after(async () => {

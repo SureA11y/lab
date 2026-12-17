@@ -839,10 +839,10 @@ if (interruptedSessions.length) {
 registerQueueRoutes(app, runQueue, { reportsRoot: REPORTS_ROOT, baseDir: QUEUE_DIR });
 
 // --------------------------- Report chat ---------------------------
-// Off unless A11Y_AGENT is set, and only for this computer: see
+// On unless A11Y_AGENT=0, and only for this computer: see
 // docs/design/report-chat-design.md.
 const chat = registerChatRoutes(app, {
-    wanted: envFlag("A11Y_AGENT", false),
+    wanted: envFlag("A11Y_AGENT", true),
     host: HOST,
 });
 if (chat.off && envFlag("A11Y_AGENT", false)) console.warn(`[chat] ${chat.off}`);

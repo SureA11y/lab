@@ -27,7 +27,7 @@ Read by the server and the command-line runner alike.
 | `A11Y_QUEUE_METRICS` | Each batch writes `metrics.jsonl`, what the server and browser used as it ran (default on) |
 | `A11Y_MAX_RUNS` | How many runs started from the app's Run workflow (or `POST /workflow-start`) go at once; the others wait their turn, and say so in their log (default `4`). The queue has its own setting |
 | `A11Y_MAX_WAITING` | How many of those runs may wait their turn (default `50`); past them, a run is refused with 429 Too Many Requests, to try again later |
-| `A11Y_AGENT` | `1` turns on the [report chat](report-chat.md). Off by default, and off whenever `HOST` is not this computer |
+| `A11Y_AGENT` | `0` turns off the [report chat](report-chat.md). On by default, and off whenever `HOST` is not this computer |
 | `A11Y_AGENT_DIR` | The folder with the chat's instructions, skills and documents (default `~/.config/surea11y-lab/agent`) |
 | `A11Y_AGENT_CLAUDE` | Where the `claude` command is, when the lab does not find it |
 | `A11Y_VALIDATE_CANONICAL` | Check every scan's result against the lab's result model; for development |

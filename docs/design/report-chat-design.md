@@ -259,7 +259,7 @@ to manage them.
 
 ## Safety
 
-- **Off unless `A11Y_AGENT=1`.** Off, there is no button, and the only route says so.
+- **On unless `A11Y_AGENT=0`.** Off, there is no button, and the only route says so.
 - **Only on loopback.** The server has no login, so whoever reaches it could use
   the plan of the account signed in. With `HOST` set to anything else, the agent
   stays off and the log says why. The same goes for the container.

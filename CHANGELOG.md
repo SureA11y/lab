@@ -31,7 +31,7 @@ The first public release.
   findings it names. It can follow
   skills and documents of your own. Its settings choose the agent, Claude or
   ChatGPT, with the plan you have, its model and its effort, and each answer
-  says what it took. Off by default: start with `A11Y_AGENT=1`
+  says what it took. On by default: `A11Y_AGENT=0` turns it off
   ([how to](docs/report-chat.md)).
 - **Build a workflow by asking**: in the Run Workflow tab the same chat proposes
   steps, and custom steps with inputs that call one another, from what you say

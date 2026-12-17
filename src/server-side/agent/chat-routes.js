@@ -22,7 +22,7 @@ const PICTURE_WAIT_MS = 15_000;
 
 /** Why the chat is off, or null when it is on. */
 function offReason({ wanted, host }) {
-    if (!wanted) return 'The chat is off. Start the lab with A11Y_AGENT=1 to use it.';
+    if (!wanted) return 'The chat is off. Start the lab without A11Y_AGENT=0 to use it.';
     if (!LOOPBACK.has(String(host || '').toLowerCase())) return `The chat is off: the lab listens on ${host}, and whoever reached it could use this computer's account. It works on 127.0.0.1 only.`;
     return null;
 }

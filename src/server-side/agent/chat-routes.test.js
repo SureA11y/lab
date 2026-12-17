@@ -53,8 +53,8 @@ after(() => {
     fs.rmSync(folder, { recursive: true, force: true });
 });
 
-test('it is off unless asked for, and off when others could reach it', async () => {
-    assert.match(offReason({ wanted: false, host: '127.0.0.1' }), /A11Y_AGENT=1/);
+test('it is off when turned off, and when others could reach it', async () => {
+    assert.match(offReason({ wanted: false, host: '127.0.0.1' }), /A11Y_AGENT=0/);
     assert.match(offReason({ wanted: true, host: '0.0.0.0' }), /127\.0\.0\.1 only/);
     assert.equal(offReason({ wanted: true, host: 'localhost' }), null);
     const { listening, url } = await serve({ wanted: false });
