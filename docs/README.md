@@ -19,6 +19,8 @@
 - [Reading the report](a11y-summary-ui-guide.html): what each part of a report
   shows. [The metrics](a11y-metrics-reference.html): what each score means and
   how it is computed.
+- [Asking about a report](report-chat.md): a chat about the report in view, with
+  your own skills and documents. Off by default.
 - [Step reference](step-definitions.html): every workflow step and its fields.
 
 ## Run without the app

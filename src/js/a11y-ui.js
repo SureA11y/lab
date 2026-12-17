@@ -11,6 +11,7 @@ import {makeProfileFilter, scanMatchesProfileFilter, keptProfileKeys, isProfileF
 import {createAdvancedDialog} from './advanced-dialog.js';
 import {setupRulesCatalogDialog} from './rules-catalog-dialog.module.js';
 import {installInPageLinks} from './in-page-links.js';
+import {setupChatPanel} from './chat-panel.js';
 import {installBackToTop} from './back-to-top.js';
 import {installRunBar} from './run-bar.js';
 import {createLogFollow} from './log-follow.js';
@@ -1404,8 +1405,10 @@ function storeActiveMode(mode) {
             payload: bucket.payload,
             grouping: groupingUi.getSelectedBuiltInGroupingId(resultsState.activeMode),
         };
+        chatPanel?.refresh();
     }
 
+    let chatPanel = null;
     let lastWorkflowResponse = null;
     let actionsBuilder = null;
     let expectedScansField = null;
@@ -1809,6 +1812,22 @@ function storeActiveMode(mode) {
     function getIncludedScans(payload) {
         const scans = payload && typeof payload === 'object' ? runSummaryUi.shownScans(payload).scans : [];
         return scans.filter(isScanIncludedInReport).map(viewScan);
+    }
+
+    /** The report on screen, as the chat reads it, or null: { key, name, scans, about }. */
+    function reportInView() {
+        const tab = document.querySelector('.mode-tab[aria-selected="true"]')?.id;
+        const mode = {'mode-run': 'run', 'mode-open': 'report'}[tab];
+        const payload = mode ? bucketFor(mode).payload : null;
+        if (!payload || !Array.isArray(payload.scans) || !payload.scans.length) return null;
+        const scans = getIncludedScans(payload);
+        const title = reportView.getCurrentReportName(payload) || payload.scenarioName || '';
+        return {
+            key: [mode, payload.runId, payload.timestamp, payload.url].join('|'),
+            name: `${title || payload.url || 'this report'}, ${scans.length} ${scans.length === 1 ? 'scan' : 'scans'}`,
+            scans,
+            about: {title, url: payload.url, date: payload.timestamp},
+        };
     }
 
     // The merged scan `scanId` is, as shown, or null for a scan of the report.
@@ -3152,6 +3171,13 @@ function storeActiveMode(mode) {
     globalThis.A11Y_ISSUE_DISPERSION_VIEW?.installDispersionInteractions(document);
     // Links to a scan on the page go there without putting it in the URL.
     installInPageLinks(document);
+    // The report chat, where the server has it on (chat-panel.js).
+    setupChatPanel({
+        header: document.querySelector('body > header'),
+        getView: reportInView,
+        showFinding: reportView.showFinding,
+    }).then((panel) => { chatPanel = panel; });
+    document.addEventListener('a11ylab:modechange', () => chatPanel?.refresh());
     // A shadow at each edge of a box that scrolls while more is past it
     // (shared/scroll-shadow.js), wherever the app draws one.
     globalThis.A11Y_SCROLL_SHADOW?.keepScrollShadows(document.body);

@@ -20,6 +20,7 @@ const { createBatchImages, packResultImages } = require("./src/server-side/batch
 const { createProgressLog } = require("./src/server-side/progress-log");
 const { createRunQueue } = require("./src/server-side/run-queue");
 const { createResourceSampler } = require("./src/server-side/resource-sampler");
+const { registerChatRoutes } = require("./src/server-side/agent/chat-routes");
 const { registerQueueRoutes, resolveQueueBaseDir } = require("./src/server-side/queue-routes");
 const { createRequestGuard } = require("./src/server-side/request-guard");
 const { checkRunRequest, refusal } = require("./src/server-side/run-request-check");
@@ -836,6 +837,15 @@ if (interruptedSessions.length) {
     console.log(`[run-queue] ${interruptedSessions.length} queue session(s) were interrupted by the last shutdown; resume them from the queue tab.`);
 }
 registerQueueRoutes(app, runQueue, { reportsRoot: REPORTS_ROOT, baseDir: QUEUE_DIR });
+
+// --------------------------- Report chat ---------------------------
+// Off unless A11Y_AGENT is set, and only for this computer: see
+// docs/design/report-chat-design.md.
+const chat = registerChatRoutes(app, {
+    wanted: envFlag("A11Y_AGENT", false),
+    host: HOST,
+});
+if (chat.off && envFlag("A11Y_AGENT", false)) console.warn(`[chat] ${chat.off}`);
 
 // --------------------------- Root redirect ---------------------------
 

@@ -1104,6 +1104,31 @@ export function createReportView(app) {
         return new Promise((resolve) => app.resultsCompleteWaiters.push(resolve));
     }
 
+    /**
+     * Goes to a finding's row in its scan, { scan, rule, outcome }: its "View
+     * details" gets the focus, or the scan's heading where the row is not
+     * shown. Returns whether it found either.
+     */
+    async function showFinding({scan, rule, outcome}) {
+        await whenResultsComplete();
+        const box = app.results.querySelector(`.scan-results-wrapper[data-scan-id="${CSS.escape(scan)}"]`);
+        if (!box) return false;
+        const visible = (el) => !!el && el.getClientRects().length > 0;
+        const rows = [...box.querySelectorAll('tr')].filter((row) =>
+            (row.querySelector('.issue-rule code')?.textContent || '').split(/,\s*/).includes(rule));
+        const row = rows.find((r) => r.classList.contains(outcome)) || rows[0];
+        for (let el = row?.closest('details:not([open])'); el; el = el.parentElement?.closest('details:not([open])')) el.open = true;
+        const target = (visible(row) && row.querySelector('.finding-open')) || document.getElementById(`sc-${scan}`);
+        if (!visible(target)) return false;
+        const spot = visible(row) ? row : target;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        spot.scrollIntoView({block: 'center', behavior: calm ? 'auto' : 'smooth'});
+        target.focus({preventScroll: true});
+        document.querySelectorAll('.is-pointed-at').forEach((el) => el.classList.remove('is-pointed-at'));
+        spot.classList.add('is-pointed-at');
+        return true;
+    }
+
     async function drawRemainingScans(scans, from, scanOptions) {
         const draw = {};
         app.pendingScanDraw = draw;
@@ -1284,5 +1309,6 @@ export function createReportView(app) {
         reportMetaRow,
         seedPromptedScenarioFor,
         whenResultsComplete,
+        showFinding,
     };
 }

@@ -314,6 +314,9 @@ const APP_ONLY_ON_REPORT_CLASSES = [
     '###.issues-group:nth-of-type(1) h4',
     // The page and its header are the report's own; the app has another.
     '(max-width:600px)###.page', '###header h1 .site-logo', '(max-width:600px)###.theme-switch',
+    // Room for the report chat, which the exported report does not have.
+    '@media (min-width:1280px) and (max-width:1439px)###.has-chat .scan-results-container',
+    '@media (min-width:1280px) and (max-width:1439px)###.has-chat .screenshot-preview',
     // A busy button is the app's.
     '###.icon-button[data-busy="true"]>svg', '###.icon-button[data-busy="true"]::before',
     // The controls of a scan, and the editing of its name and tags: removed from the exported document.

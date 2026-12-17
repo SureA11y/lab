@@ -1,0 +1,312 @@
+'use strict';
+
+// The report chat (docs/design/report-chat-design.md): a panel at the right
+// where the reader asks about the report in view. The page sends a digest of
+// the report (shared/report-digest.js) and the whole conversation; the server
+// keeps neither for long. Nothing of it is drawn when the server has it off.
+
+import {createEl as el} from './a11y-ui.utils.js';
+import {callJson} from './chat-calls.js';
+import {renderMarkdown} from './chat-markdown.js';
+import {openChatSettings} from './chat-settings.js';
+
+const SUGGESTIONS = [
+    'What should I fix first?',
+    'Which failures are the same fix?',
+    'Help me with the results that need a person',
+    'Summarise this for someone who does not know accessibility',
+];
+const DRAW_EVERY_MS = 120;
+const DOCKED = '(min-width: 1280px)';
+
+/** Calls onEvent with each line of JSON of a response as it arrives. */
+async function readEvents(res, onEvent) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let rest = '';
+    for (;;) {
+        const {done, value} = await reader.read();
+        rest += done ? decoder.decode() : decoder.decode(value, {stream: true});
+        const lines = rest.split('\n');
+        rest = lines.pop();
+        for (const line of lines) if (line.trim()) onEvent(JSON.parse(line));
+        if (done) return;
+    }
+}
+
+/**
+ * app: getView() -> null, or { key, name, scans, about } for the report in
+ * view; showFinding({ scan, rule, outcome }) goes to one in the page.
+ */
+export async function setupChatPanel({header, getView, showFinding}) {
+    let state;
+    try {
+        state = await callJson('/api/chat/state');
+    } catch {
+        return null;
+    }
+    if (!state.enabled) return null;
+
+    // One conversation per report, while the page is open.
+    const talks = new Map();
+    let shownKey;
+    let sent = {text: null, id: null};
+
+    const toggle = el('button', {type: 'button', className: 'activity-plain chat-button', title: 'Ask about this report', 'aria-label': 'Ask about this report', 'aria-expanded': 'false', 'aria-controls': 'chat-panel'});
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h7M9 14h4"/></svg>';
+
+    const closeBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'Close'});
+    const newBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'New chat'});
+    const settingsBtn = el('button', {type: 'button', className: 'secondary-button chat-settings-button', title: 'Chat settings', 'aria-label': 'Chat settings', 'aria-haspopup': 'dialog'});
+    settingsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+    const scope = el('p', {className: 'chat-scope'});
+    const log = el('div', {className: 'chat-log', role: 'region', 'aria-label': 'Conversation', tabindex: '0'});
+    const message = el('textarea', {id: 'chat-message', rows: '3'});
+    const account = el('p', {className: 'chat-account', id: 'chat-account'});
+    const stopBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'Stop'});
+    const sendBtn = el('button', {type: 'submit', textContent: 'Send'});
+    const status = el('div', {className: 'visually-hidden', role: 'status'});
+    const label = el('label', {for: 'chat-message', textContent: 'Message'});
+    const form = el('form', {className: 'chat-form'}, [label, message, el('div', {className: 'chat-form__row'}, [account, stopBtn, sendBtn])]);
+    const panel = el('aside', {id: 'chat-panel', className: 'chat-panel', 'aria-labelledby': 'chat-title'}, [
+        el('div', {className: 'chat-head'}, [el('h2', {id: 'chat-title', textContent: 'Ask about the report'}), newBtn, settingsBtn, closeBtn]),
+        scope, log, form, status,
+    ]);
+    panel.hidden = true;
+    stopBtn.hidden = true;
+    header.append(toggle);
+    document.body.append(panel);
+
+    const talkOf = (view) => {
+        if (!view) return null;
+        if (!talks.has(view.key)) talks.set(view.key, {turns: [], draft: '', running: null});
+        return talks.get(view.key);
+    };
+    let talk = null;
+
+    const usedText = ({skills = [], documents = []}) => [
+        skills.length ? `Skills used: ${skills.join(', ')}` : '',
+        documents.length ? `Documents used: ${documents.join(', ')}` : '',
+    ].filter(Boolean).join('. ');
+
+    const count = (n) => n.toLocaleString('en');
+    const usageText = ({read, reused, written, steps, seconds}) =>
+        `Read ${count(read)} tokens${reused ? ` (${count(reused)} reused)` : ''}, wrote ${count(written)} · ${steps} ${steps === 1 ? 'step' : 'steps'}, ${Math.round(seconds)} s`;
+
+    function linkFor(findings) {
+        return (address, children) => {
+            const found = findings.get(address.replace(/^#/, ''));
+            if (!found) return null;
+            const link = el('a', {className: 'chat-ref', href: address, title: 'Go to this finding'});
+            link.append(...children);
+            link.addEventListener('click', async (e) => {
+                e.preventDefault();
+                // Over the page, the panel would cover what it leads to.
+                if (!docked.matches) setOpen(false, {focus: false});
+                status.textContent = '';
+                if (!await showFinding(found)) status.textContent = 'This finding is not shown in the page now.';
+            });
+            return link;
+        };
+    }
+
+    function drawAnswer(turn) {
+        const box = turn.node;
+        box.replaceChildren(el('h3', {className: 'visually-hidden', textContent: 'Answer'}));
+        if (turn.text) box.append(renderMarkdown(turn.text, {linkFor: linkFor(turn.findings), topLevel: 4}));
+        if (turn.state === 'running') box.append(el('p', {className: 'chat-note chat-note--busy', textContent: `${turn.use || 'Thinking'}…`}));
+        if (turn.state === 'failed') box.append(el('p', {className: 'chat-note chat-note--problem', textContent: turn.problem}));
+        if (turn.state === 'stopped') box.append(el('p', {className: 'chat-note', textContent: 'Stopped.'}));
+        const used = usedText(turn);
+        if (used) box.append(el('p', {className: 'chat-note', textContent: used}));
+        if (turn.usage) box.append(el('p', {className: 'chat-note chat-usage', textContent: usageText(turn.usage)}));
+        // A table wider than the panel scrolls, by keyboard too.
+        box.querySelectorAll('.chat-table').forEach((table) => {
+            if (table.scrollWidth > table.clientWidth) { table.tabIndex = 0; table.setAttribute('role', 'region'); table.setAttribute('aria-label', 'Table'); }
+        });
+    }
+
+    function drawLog() {
+        log.replaceChildren();
+        for (const turn of talk?.turns || []) {
+            log.append(el('div', {className: 'chat-question'}, [el('h3', {className: 'visually-hidden', textContent: 'You asked'}), el('p', {textContent: turn.question})]), turn.node);
+        }
+        if (talk && !talk.turns.length && state.ready) {
+            log.append(el('p', {className: 'chat-note', textContent: 'Ask anything about this report. For example:'}),
+                el('div', {className: 'chat-suggestions'}, SUGGESTIONS.map((text) => {
+                    const button = el('button', {type: 'button', className: 'secondary-button', textContent: text});
+                    button.addEventListener('click', () => ask(text));
+                    return button;
+                })));
+        }
+        if (!state.ready) {
+            const again = el('button', {type: 'button', className: 'secondary-button', textContent: 'Check again'});
+            const choose = el('button', {type: 'button', className: 'secondary-button', textContent: 'Open the settings'});
+            choose.addEventListener('click', () => settingsBtn.click());
+            again.addEventListener('click', async () => {
+                status.textContent = 'Checking';
+                await readState();
+                status.textContent = state.ready ? 'Ready' : state.problem;
+                (state.ready ? message : log.querySelector('button'))?.focus();
+            });
+            log.prepend(el('p', {className: 'chat-note chat-note--problem', textContent: state.problem || `${state.agent} is not ready`}), el('div', {className: 'chat-suggestions'}, [again, choose]));
+        }
+    }
+
+    function sync() {
+        const running = !!talk?.running;
+        stopBtn.hidden = !running;
+        // Not disabled: it keeps its focus, and says why when pressed.
+        sendBtn.setAttribute('aria-disabled', String(running || !talk || !state.ready));
+        newBtn.hidden = !talk?.turns.length;
+        account.textContent = state.account ? `${state.agent}, ${state.account}` : state.agent;
+    }
+
+    async function readState() {
+        state = await callJson('/api/chat/state').catch((error) => ({...state, ready: false, problem: error.message}));
+        drawLog();
+        sync();
+    }
+
+    /** The view may have changed: shows its conversation, or that there is none. */
+    function refresh() {
+        if (panel.hidden) return;
+        const view = getView();
+        const key = view?.key ?? null;
+        scope.textContent = view ? `About: ${view.name}` : 'There is no report in view. Run a workflow, or open a report, to ask about it. Comparisons cannot be asked about yet.';
+        if (key === shownKey) return;
+        if (talk) talk.draft = message.value;
+        shownKey = key;
+        talk = talkOf(view);
+        message.value = talk?.draft || '';
+        message.disabled = !talk;
+        status.textContent = '';
+        drawLog();
+        sync();
+        log.scrollTop = log.scrollHeight;
+    }
+
+    // Over the page, what is behind it is out of reach until it closes.
+    const docked = matchMedia(DOCKED);
+    const coverPage = () => {
+        for (const part of [header, document.querySelector('main')]) if (part) part.inert = !panel.hidden && !docked.matches;
+    };
+    docked.addEventListener('change', coverPage);
+
+    function setOpen(open, {focus = true} = {}) {
+        panel.hidden = !open;
+        coverPage();
+        document.documentElement.classList.toggle('has-chat', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) refresh();
+        if (focus) (open ? (message.disabled ? closeBtn : message) : toggle).focus();
+    }
+
+    async function reportIdFor(digest, {again = false} = {}) {
+        const text = JSON.stringify(digest);
+        if (again || text !== sent.text) sent = {text, id: (await callJson('/api/chat/report', text)).reportId};
+        return sent.id;
+    }
+
+    async function ask(text) {
+        const question = text.trim();
+        const view = getView();
+        if (!question || !view || !state.ready) return;
+        refresh();
+        const mine = talk;
+        if (mine.running) {
+            status.textContent = 'Wait for the answer, or stop it.';
+            return;
+        }
+        const stop = new AbortController();
+        const turn = {question, text: '', state: 'running', use: 'Reading the report', node: el('div', {className: 'chat-answer'}), findings: new Map()};
+        const history = mine.turns.filter((t) => t.state === 'done').flatMap((t) => [{role: 'user', text: t.question}, {role: 'assistant', text: t.text}]);
+        mine.turns.push(turn);
+        mine.running = stop;
+        drawAnswer(turn);
+        drawLog();
+        sync();
+        status.textContent = 'Working on the answer';
+        message.focus();
+        log.scrollTop = log.scrollHeight;
+
+        let drawTimer = null;
+        const drawSoon = () => {
+            drawTimer ??= setTimeout(() => { drawTimer = null; drawAnswer(turn); }, DRAW_EVERY_MS);
+        };
+        let ended = null;
+        try {
+            const digest = globalThis.A11Y_REPORT_DIGEST.buildReportDigest(view.scans, view.about);
+            turn.findings = new Map(digest.findings.map((f) => [f.id, {scan: f.scan, rule: f.rule, outcome: f.outcome}]));
+            const send = async (options) => fetch('/api/chat/message', {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, signal: stop.signal,
+                body: JSON.stringify({reportId: await reportIdFor(digest, options), messages: [...history, {role: 'user', text: question}]}),
+            });
+            let res = await send();
+            // The server was restarted, or has had other reports since.
+            if (res.status === 409) res = await send({again: true});
+            if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `The lab answered ${res.status}`);
+            await readEvents(res, (event) => {
+                if (event.type === 'text') turn.text = event.text;
+                else if (event.type === 'use') turn.use = event.words;
+                else ended = event;
+                drawSoon();
+            });
+            if (!ended) throw new Error('The connection ended before the answer did');
+            turn.text = ended.text || turn.text;
+            turn.state = ended.type === 'done' ? 'done' : 'failed';
+            turn.problem = ended.problem;
+            turn.skills = ended.skills;
+            turn.documents = ended.documents;
+            turn.usage = ended.usage;
+        } catch (error) {
+            turn.state = stop.signal.aborted ? 'stopped' : 'failed';
+            turn.problem = error.message;
+        }
+        clearTimeout(drawTimer);
+        mine.running = null;
+        drawAnswer(turn);
+        if (mine === talk && !panel.hidden) {
+            sync();
+            status.textContent = {done: 'The answer is ready', stopped: 'Stopped', failed: `No answer: ${turn.problem}`}[turn.state];
+            // A long answer is read from its start.
+            log.scrollTop = Math.max(0, turn.node.previousElementSibling.offsetTop - log.offsetTop);
+        }
+    }
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    closeBtn.addEventListener('click', () => setOpen(false));
+    settingsBtn.addEventListener('click', async () => {
+        const view = getView();
+        // For the dialog to say what the report takes; it opens without it too.
+        const reportId = view && await reportIdFor(globalThis.A11Y_REPORT_DIGEST.buildReportDigest(view.scans, view.about)).catch(() => null);
+        await openChatSettings({reportId});
+        await readState();
+    });
+    stopBtn.addEventListener('click', () => { talk?.running?.abort(); message.focus(); });
+    newBtn.addEventListener('click', () => {
+        talk.running?.abort();
+        talks.delete(shownKey);
+        talk = talkOf({key: shownKey});
+        drawLog();
+        sync();
+        status.textContent = 'New chat';
+        message.focus();
+    });
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = message.value;
+        if (!text.trim()) return;
+        if (!talk?.running && state.ready) message.value = '';
+        ask(text);
+    });
+    message.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+    });
+    panel.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); setOpen(false); }
+    });
+    drawLog();
+    sync();
+    return {refresh};
+}
