@@ -198,7 +198,7 @@ test('the settings choose the effort, and an agent not signed in does not take o
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.chat-settings'));
     assert.match(await focused(), /chat-settings-button/);
-    assert.match(await textOf('.chat-account'), /^Claude/);
+    assert.match(await textOf('.chat-account'), /^Your messages go to Claude/);
     await ask('What first?');
     await statusIs('The answer is ready');
     assert.match(await textOf('.chat-answer'), /effort: low/);
@@ -280,6 +280,45 @@ test('the queue has no chat, and leaving it brings back the one left open', asyn
     await page.reload();
     await page.waitForSelector('.chat-button[hidden]');
     assert.deepEqual(await shown(), [false, false]);
+});
+
+test('a new chat leaves the earlier messages folded and unsent, and can be undone', async () => {
+    await openReport();
+    await page.click('.chat-button');
+    await ask('What first?');
+    await statusIs('The answer is ready');
+    await press('New chat');
+    assert.equal(await page.$eval('.chat-earlier', (el) => el.open), false);
+    assert.equal(await focused(), 'chat-message');
+    await press('Undo new chat');
+    assert.equal(await page.$('.chat-earlier'), null);
+    await press('New chat');
+    await ask('And now?');
+    await page.waitForFunction(() => document.querySelectorAll('.chat-answer').length === 2);
+    await statusIs('The answer is ready');
+    assert.match(await page.$$eval('.chat-answer', (all) => all[1].textContent), /earlier messages: 0/);
+    assert.equal(await page.$$eval('#chat-panel button', (all) => all.some((b) => b.textContent === 'Undo new chat')), false);
+    assert.deepEqual(errors, []);
+});
+
+test('a short window keeps room for the conversation, and the panel scrolls to the rest', async () => {
+    await openReport();
+    await page.click('.chat-button');
+    await ask('What first?');
+    await statusIs('The answer is ready');
+    const before = page.viewport();
+    await page.setViewport({width: 320, height: 256});
+    try {
+        const height = await page.$eval('.chat-log', (el) => el.clientHeight);
+        assert.ok(height >= 120, `${height}px`);
+        assert.ok(await page.$eval('#chat-panel', (el) => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth));
+        await page.focus('.chat-log');
+        await page.focus('#chat-message');
+        assert.ok(await page.$eval('#chat-message', (el) => el.getBoundingClientRect().bottom <= innerHeight));
+    } finally {
+        await page.setViewport(before);
+    }
+    assert.deepEqual(errors, []);
 });
 
 const stepTitles = (box) => page.$$eval(`${box} .line[data-action-type]`, (all) => all.map((line) => line.dataset.actionType));
@@ -391,7 +430,7 @@ test('a dry run that fails is what the chat suggests to ask about', async () => 
     await page.waitForFunction(() => /What went wrong in the last run/.test(document.querySelector('.chat-suggestions')?.textContent), { timeout: 40000 });
     await page.$$eval('.chat-suggestions button', (all) => all[0].click());
     await statusIs('The answer is ready');
-    assert.match(await textOf('.chat-answer'), /What went wrong in the last dry run:[\s\S]*not-there/);
+    assert.match(await page.$$eval('.chat-answer', (all) => all.at(-1).textContent), /What went wrong in the last dry run:[\s\S]*not-there/);
 });
 
 test('a plan opens, is edited, keeps the edit when written again, and says what a later report has fixed', async () => {

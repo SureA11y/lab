@@ -96,7 +96,8 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     const newBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'New chat'});
     const settingsBtn = el('button', {type: 'button', className: 'secondary-button chat-settings-button', title: 'Chat settings', 'aria-label': 'Chat settings', 'aria-haspopup': 'dialog'});
     settingsBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
-    const scope = el('p', {className: 'chat-scope'});
+    const scope = el('span', {className: 'chat-scope'});
+    const agentName = el('span', {className: 'chat-info__agent'});
     const switcher = el('div', {className: 'chat-switch', role: 'group', 'aria-label': 'What to talk about'}, Object.entries(TABS).map(([kind, text]) => {
         const button = el('button', {type: 'button', className: 'secondary-button', textContent: text, dataset: {kind}});
         button.addEventListener('click', () => { chosen = kind; refresh(); status.textContent = TITLES[kind]; });
@@ -105,15 +106,17 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     const log = el('div', {className: 'chat-log', role: 'region', 'aria-label': 'Conversation', tabindex: '0'});
     const message = el('textarea', {id: 'chat-message', rows: '3'});
     const account = el('p', {className: 'chat-account', id: 'chat-account'});
+    const carriedBtn = el('button', {type: 'button', className: 'link-button', textContent: 'What goes with every message'});
+    const info = el('details', {className: 'chat-info'}, [el('summary', {}, [scope, agentName]), account, carriedBtn]);
     const stopBtn = el('button', {type: 'button', className: 'secondary-button', textContent: 'Stop'});
     const sendBtn = el('button', {type: 'submit', textContent: 'Send'});
     const status = el('div', {className: 'visually-hidden', role: 'status'});
     const label = el('label', {for: 'chat-message', textContent: 'Message'});
-    const form = el('form', {className: 'chat-form'}, [label, message, el('div', {className: 'chat-form__row'}, [account, stopBtn, sendBtn])]);
+    const form = el('form', {className: 'chat-form'}, [label, message, el('div', {className: 'chat-form__row'}, [stopBtn, sendBtn])]);
     const heading = el('h2', {id: 'chat-title', textContent: 'Ask about the report'});
     const panel = el('aside', {id: 'chat-panel', className: 'chat-panel', 'aria-labelledby': 'chat-title'}, [
         el('div', {className: 'chat-head'}, [heading, newBtn, settingsBtn, closeBtn]),
-        switcher, scope, log, form, status,
+        switcher, info, log, form, status,
     ]);
     panel.hidden = true;
     stopBtn.hidden = true;
@@ -134,7 +137,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
 
     const talkOf = (view) => {
         if (!view) return null;
-        if (!talks.has(view.key)) talks.set(view.key, {turns: [], draft: '', running: null});
+        if (!talks.has(view.key)) talks.set(view.key, {turns: [], from: 0, draft: '', running: null});
         return talks.get(view.key);
     };
     let talk = null;
@@ -177,7 +180,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
 
     function drawAnswer(turn) {
         const box = turn.node;
-        box.replaceChildren(el('h3', {className: 'visually-hidden', textContent: 'Answer'}));
+        box.replaceChildren(el('h3', {className: 'chat-answer__agent', textContent: turn.agent}));
         if (turn.text) box.append(renderMarkdown(turn.text, {linkFor: linkFor(turn), topLevel: 4}));
         if (turn.state === 'running') box.append(el('p', {className: 'chat-note chat-note--busy', textContent: `${turn.use || 'Thinking'}…`}));
         if (turn.state === 'failed') box.append(el('p', {className: 'chat-note chat-note--problem', textContent: turn.problem}));
@@ -211,10 +214,16 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
 
     function drawLog() {
         log.replaceChildren();
-        for (const turn of talk?.turns || []) {
-            log.append(el('div', {className: 'chat-question'}, [el('h3', {className: 'visually-hidden', textContent: 'You asked'}), el('p', {textContent: turn.question})]), turn.node);
+        const drawn = (turns) => turns.flatMap((turn) => [el('div', {className: 'chat-question'}, [el('h3', {className: 'visually-hidden', textContent: 'You asked'}), el('p', {textContent: turn.question})]), turn.node]);
+        const {turns = [], from = 0} = talk || {};
+        if (from) {
+            const back = el('button', {type: 'button', className: 'secondary-button', textContent: 'Undo new chat'});
+            back.addEventListener('click', undoNewChat);
+            log.append(el('details', {className: 'chat-earlier'}, [el('summary', {textContent: `Earlier messages, which ${state.agent} no longer gets`}), ...drawn(turns.slice(0, from))]),
+                ...(turns.length === from ? [el('p', {}, [back])] : []));
         }
-        if (talk && !talk.turns.length && state.ready) {
+        log.append(...drawn(turns.slice(from)));
+        if (talk && turns.length === from && state.ready) {
             log.append(el('p', {className: 'chat-note', textContent: shownView.kind === 'workflow' ? 'Say what to test, and it proposes the steps, with custom steps where they help. Give the selectors you know: it asks for the others. For example:' : `Ask anything about this ${shownView.kind}. For example:`}),
                 el('div', {className: 'chat-suggestions'}, [...(shownView.failedRun ? [WHAT_WENT_WRONG] : []), ...SUGGESTIONS[isVariants(shownView) ? 'variants' : shownView.kind]].map((text) => {
                     const button = el('button', {type: 'button', className: 'secondary-button', textContent: text});
@@ -254,8 +263,9 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         stopBtn.hidden = !running;
         // Not disabled: it keeps its focus, and says why when pressed.
         sendBtn.setAttribute('aria-disabled', String(running || !talk || !state.ready));
-        newBtn.hidden = !talk?.turns.length;
-        account.textContent = state.account ? `${state.agent}, ${state.account}` : state.agent;
+        newBtn.hidden = !talk || talk.turns.length === talk.from;
+        agentName.textContent = state.agent;
+        account.textContent = `Your messages go to ${state.agent}${state.account ? `, with ${state.account}` : ''}.`;
     }
 
     async function readState() {
@@ -326,11 +336,11 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
             return;
         }
         const stop = new AbortController();
-        const turn = {question, text: '', state: 'running', use: `Reading the ${shownView.kind}`, node: el('div', {className: 'chat-answer'}), findings: new Map()};
+        const turn = {question, agent: state.agent, text: '', state: 'running', use: `Reading the ${shownView.kind}`, node: el('div', {className: 'chat-answer'}), findings: new Map()};
         // What became of a proposal goes with the message after it.
         let note = '';
         const planNote = mine.plan ? `<app>The plan the reader has now: ${JSON.stringify(globalThis.A11Y_PLAN.planForAgent(mine.plan))}</app>\n` : '';
-        const history = mine.turns.filter((t) => t.state === 'done').flatMap((t) => {
+        const history = mine.turns.slice(mine.from).filter((t) => t.state === 'done').flatMap((t) => {
             const said = [{role: 'user', text: note + t.question}, {role: 'assistant', text: t.text || 'I proposed changes.'}];
             note = proposalNote(t);
             return said;
@@ -399,6 +409,15 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         }
     }
 
+    function undoNewChat() {
+        Object.assign(talk, talk.before);
+        drawLog();
+        sync();
+        status.textContent = 'Back in the earlier chat';
+        message.focus();
+        log.scrollTop = log.scrollHeight;
+    }
+
     toggle.addEventListener('click', () => setOpen(panel.hidden));
     closeBtn.addEventListener('click', () => setOpen(false));
     settingsBtn.addEventListener('click', async () => {
@@ -411,13 +430,15 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     stopBtn.addEventListener('click', () => { talk?.running?.abort(); message.focus(); });
     newBtn.addEventListener('click', () => {
         talk.running?.abort();
-        talks.delete(shownKey);
-        talk = talkOf({key: shownKey});
+        talk.before = {from: talk.from, plan: talk.plan};
+        talk.from = talk.turns.length;
+        talk.plan = null;
         drawLog();
         sync();
-        status.textContent = 'New chat';
+        status.textContent = 'New chat. The earlier messages are folded above.';
         message.focus();
     });
+    carriedBtn.addEventListener('click', () => settingsBtn.click());
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         const text = message.value;

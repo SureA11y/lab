@@ -44,6 +44,8 @@ The first public release.
 - **More is checked before a run starts**: a call to a custom step without an
   input it requires, and custom steps that call each other in a circle, stop it
   with the step's number. A variable that no step before sets is a warning.
+- **The shadow of a box that scrolls is at its edge**, also in dialogs, where it
+  was drawn over the first lines.
 - **A custom step's input is the value the call gives it**, also when a variable
   or a loop around the call has the same name. If a workflow relied on the
   variable instead, pass it in the call.

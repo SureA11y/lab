@@ -1298,8 +1298,9 @@ tr.cantTell .issue-status { color: var(--warn); }
     display: block;
     box-sizing: border-box;
     position: sticky;
-    top: 0;
-    left: 0;
+    /* A sticky element keeps to the box's padding: past it, to the edge. */
+    top: calc(-1 * var(--scroll-shadow-pt, 0px));
+    left: calc(-1 * var(--scroll-shadow-pl, 0px));
     z-index: 3;
     flex: none;
     grid-column: 1 / -1;

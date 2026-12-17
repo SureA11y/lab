@@ -23,8 +23,8 @@ is): the server has no login, so anyone who could reach it could use your plan.
 
 ## Ask
 
-Run a workflow, open a report or compare some, then open the chat. The line under its title
-says what it is about. It reads what is in view: scans left out of the report
+Run a workflow, open a report or compare some, then open the chat. The line
+under its title says what it is about. It reads what is in view: scans left out of the report
 are left out of the answers. The Queue tab has no chat: open one of its results
 to ask about it.
 
@@ -128,7 +128,8 @@ towards your plan depends on the plan.
 To use less:
 
 - Start a **New chat** for a new subject: the conversation goes with every
-  message.
+  message. The earlier ones stay above, folded, with their buttons working, and
+  are no longer sent. **Undo new chat** goes back, until you send something.
 - Leave out of the report the scans you are not asking about.
 - Keep `instructions.md` short, as it always goes. What only matters sometimes
   belongs in a skill.
@@ -140,8 +141,8 @@ the conversation so far, an outline of the report and the findings the agent
 looks up, with their HTML and the pictures it asks for. For a workflow, it
 gets the steps, with their selectors, addresses and texts but no passwords, and
 what failed in the last run. A report can hold personal data or a client's work:
-the account in use is named under the message box, so check it is the right
-one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
+the line under the panel's title names the agent, and opened, the account in use:
+check it is the right one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
 may have its content used for training, which its Data controls turn off.
 
 The agent can only read what is in view and the folder below, and propose. It has no

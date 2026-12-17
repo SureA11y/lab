@@ -86,8 +86,8 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
     proposal.state ??= 'open';
     proposal.answers ??= {};
     const card = el('section', {className: 'chat-proposal', 'aria-label': 'Proposed changes'});
-    const button = (text, run, className = 'secondary-button') => {
-        const node = el('button', {type: 'button', className, textContent: text});
+    const button = (text, run, className = 'secondary-button', label = '') => {
+        const node = el('button', {type: 'button', className, textContent: text, ...(label ? {'aria-label': label} : {})});
         node.addEventListener('click', run);
         return node;
     };
@@ -172,7 +172,7 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
         if (state === 'applied') {
             if (proposal.changedSince) card.append(el('p', {className: 'chat-note', textContent: 'The workflow has changed since, so this cannot undo it. The editor has its own undo.'}));
             card.append(el('div', {className: 'chat-proposal__row'}, [
-                button('Undo', undo),
+                button('Undo', undo, 'secondary-button', `Undo: ${proposal.why}`),
                 ...(proposal.first ? [button('Go to the first new step', () => {
                     const now = edit().sameStep(proposal.after, proposal.first, view.asShown());
                     if (!now || !view.goTo(now, {focus: true})) say('That step is not in the workflow now');
