@@ -389,7 +389,8 @@ export function createStepsPanel(o) {
     const nextBtn = el(doc, 'button', {type: 'button', className: 'icon-button secondary-button', 'aria-label': 'Next match', title: 'Next match'}, icon(doc, CHEVRON_DOWN));
     const clearBtn = el(doc, 'button', {type: 'button', className: 'steps-panel__clear link-button', text: 'Clear the filter'});
     const navBtns = el(doc, 'div', {className: 'steps-panel__match-nav'}, [prevBtn, nextBtn]);
-    const statusEl = el(doc, 'div', {className: 'steps-panel__status'}, [statusText, navBtns]);
+    const showCurrentBtn = el(doc, 'button', {type: 'button', className: 'steps-panel__show-current link-button is-off', text: 'Show current step'});
+    const statusEl = el(doc, 'div', {className: 'steps-panel__status'}, [statusText, showCurrentBtn, navBtns]);
     const elsewhereBtn = el(doc, 'button', {type: 'button', className: 'steps-panel__elsewhere link-button'});
     elsewhereBtn.hidden = true;
     // Under the count: clearing the filter, and matches in the other section.
@@ -547,6 +548,9 @@ export function createStepsPanel(o) {
         const {active, matches} = state.view;
         clearBtn.hidden = !active;
         navBtns.hidden = !active || matches.length === 0;
+        // With a filter, the count's row has no room left for it.
+        const place = active ? linksEl : statusEl;
+        if (showCurrentBtn.parentNode !== place) place.append(showCurrentBtn);
         if (!active) {
             const n = countKinds(state.nodes).all;
             setText(statusCount, n === 1 ? '1 step' : `${n} steps`);
@@ -646,6 +650,7 @@ export function createStepsPanel(o) {
             }
         }
         treeEl.hidden = rows.length === 0;
+        watchCurrentRow();
         emptyEl.hidden = rows.length > 0 || state.view.active;
         emptyEl.textContent = state.nodes.length ? '' : 'No steps yet.';
     }
@@ -1265,6 +1270,7 @@ export function createStepsPanel(o) {
             row.setAttribute('tabindex', '0');
             state.focusId = id;
         }
+        watchCurrentRow();
         markLocated(id);
         // From the sheet, going to a step closes it: the step is behind it.
         if (sheetOpen && !state.selecting) closeSheet({returnFocus: false});
@@ -1322,8 +1328,54 @@ export function createStepsPanel(o) {
         rowFor(state.inViewId)?.classList.remove('is-in-view');
         state.inViewId = id;
         rowFor(id)?.classList.add('is-in-view');
+        watchCurrentRow();
         drawRail();
     }
+
+    // ---- Showing the current step's row ----
+    // The list never scrolls by itself: while that row is out of sight, a
+    // button offers to. Off, the button keeps its room, so no row moves.
+    let watchedRow = null;
+    let rowOut = false;
+    const rowWatcher = typeof win?.IntersectionObserver === 'function'
+        ? new win.IntersectionObserver((entries) => {
+            rowOut = entries.at(-1).intersectionRatio < 0.5;
+            drawShowCurrent();
+        }, {root: treeEl, threshold: [0, 0.5, 1]})
+        : null;
+
+    /** The current step's row, or the step in view's when none is current; folded away, its nearest container's. */
+    function currentRow() {
+        const id = state.currentId || state.inViewId;
+        if (!id) return null;
+        return rowFor(id) || rowFor(ancestorIds(state.nodes, id).find((a) => rowIndex.has(a)));
+    }
+
+    function watchCurrentRow() {
+        const row = currentRow();
+        if (!rowWatcher || row === watchedRow) return;
+        rowWatcher.disconnect();
+        watchedRow = row;
+        if (row) {
+            rowWatcher.observe(row);
+        } else {
+            rowOut = false;
+            drawShowCurrent();
+        }
+    }
+
+    function drawShowCurrent() {
+        // Not taken away while it has focus, which would fall to the page.
+        showCurrentBtn.classList.toggle('is-off', !rowOut && doc.activeElement !== showCurrentBtn);
+    }
+
+    showCurrentBtn.addEventListener('blur', () => setTimeout(drawShowCurrent));
+    showCurrentBtn.addEventListener('click', () => {
+        const row = currentRow();
+        if (!row) return;
+        focusRow(row.dataset.stepId);
+        treeEl.scrollTop = row.offsetTop - (treeEl.clientHeight - row.offsetHeight) / 2;
+    });
 
     /** Works the step in view out from where the lines are (without an observer, and in tests). */
     function syncInView() {
@@ -1700,6 +1752,7 @@ export function createStepsPanel(o) {
             win?.removeEventListener('resize', onResize);
             clearTimeout(resizeTimer);
             band?.disconnect();
+            rowWatcher?.disconnect();
             bar.remove();
             barEmpty.remove();
             narrowQuery?.removeEventListener?.('change', onNarrowChange);

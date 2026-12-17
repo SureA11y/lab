@@ -81,7 +81,8 @@ to use.
   together. On a screen 1280px wide or more it is open each time the app
   loads, an outline that stays in view as the steps scroll; narrower, it is
   a rail at the left until shown. Selecting opens it, as steps are ticked
-  there.
+  there. The list never scrolls by itself: **Show current step** appears when
+  the step you went to is out of sight in it.
 - **Variables** carry values between steps: read a page's text or count its
   elements into one, and use it as `{var:name}` in any field.
 - **Custom steps** are workflows of your own, with inputs, used as one step:

@@ -307,7 +307,8 @@ The first public release.
   to turn them off or on together, or to change the fields they share in
   one go, with one Undo. On a narrow screen the panel opens as a sheet.
   It replaces the Step tree dialog. A workflow of a thousand steps
-  scrolls without stalling.
+  scrolls without stalling. **Show current step** scrolls the list to the
+  step you are on when its row is out of sight.
 - **A focused button takes a wash of its own colour**, besides the focus
   outline: light red for Delete, light purple for an accent link, a deeper
   fill for Run and the other filled buttons. A focused button's text is
