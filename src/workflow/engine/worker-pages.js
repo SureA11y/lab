@@ -5,8 +5,8 @@
 
 const {applyLanguage, applyMediaConditions} = require('./emulation');
 
-// What the runner sets up on every page before it loads (ctx.preparePage:
-// core's hooks), for a page the workflow opens itself. Never fails the step.
+// What the runner sets up on every page before it loads (ctx.preparePage: core's
+// hooks, identity, headers, timezone, diagnostics). Never fails the step.
 async function prepareWorkerPage(ctx, workerPage) {
     if (typeof ctx?.preparePage !== 'function') return;
     try {
@@ -32,9 +32,9 @@ async function createCrawlWorkerTarget(page, ctx, {isolation, inheritViewport} =
         const browser = page.browser();
         const workerContext = await browser.createBrowserContext();
         const workerPage = await workerContext.newPage();
-        // A11Y_STEALTH: the worker presents itself as the run's page does.
+        // A11Y_STEALTH: the worker presents itself as the run's page does (ctx.preparePage does it too).
         const stealth = require('../../server-side/stealth');
-        if (stealth.stealthOn()) await stealth.stealthPageNow(workerPage);
+        if (stealth.stealthOn() && typeof ctx?.preparePage !== 'function') await stealth.stealthPageNow(workerPage);
         await prepareWorkerPage(ctx, workerPage);
 
         if (ctx?._visionDeficiency) {
@@ -68,6 +68,60 @@ async function createCrawlWorkerTarget(page, ctx, {isolation, inheritViewport} =
     return {workerPage, workerContext: null, isolation: 'page'};
 }
 
+/**
+ * What the page a parallel loop or crawl starts from has that a new page does
+ * not: the CSS injectCss added to it, and its sessionStorage, which a new tab
+ * never shares.
+ */
+async function readStartState(page) {
+    try {
+        return await page.evaluate(() => {
+            let session = [];
+            try {
+                session = Object.keys(sessionStorage).map((key) => [key, sessionStorage.getItem(key)]);
+            } catch {
+            }
+            return {
+                css: Array.from(document.querySelectorAll('style[data-wf-injected]'), (el) => el.textContent),
+                origin: location.origin,
+                session
+            };
+        });
+    } catch {
+        return {css: [], origin: '', session: []};
+    }
+}
+
+/** A worker page in the same browser context starts with the start page's sessionStorage, while it has none of its own. */
+async function seedSessionStorage(workerPage, state, isolation) {
+    if (isolation === 'context' || !state?.session?.length || typeof workerPage.evaluateOnNewDocument !== 'function') return;
+    await workerPage.evaluateOnNewDocument((origin, entries) => {
+        try {
+            if (location.origin !== origin || sessionStorage.length) return;
+            for (const [key, value] of entries) sessionStorage.setItem(key, value);
+        } catch {
+        }
+    }, state.origin, state.session).catch(() => {});
+}
+
+/** Adds the start page's injected CSS that the worker page's document does not have yet. */
+async function addStartCss(workerPage, state) {
+    if (!state?.css?.length) return;
+    await workerPage.evaluate((list) => {
+        const present = new Set(Array.from(document.querySelectorAll('style[data-wf-injected]'), (el) => el.textContent));
+        for (const css of list) {
+            if (present.has(css)) continue;
+            const style = document.createElement('style');
+            style.setAttribute('data-wf-injected', '');
+            style.textContent = css;
+            (document.head || document.documentElement).appendChild(style);
+        }
+    }, state.css).catch(() => {});
+}
+
 module.exports = {
-    createCrawlWorkerTarget
+    addStartCss,
+    createCrawlWorkerTarget,
+    readStartState,
+    seedSessionStorage
 };

@@ -11,7 +11,7 @@ const {
 } = require('../engine/deep-query');
 const {clampConcurrency, formatActionPrefix} = require('../engine/step-helpers');
 const {createChildContext} = require('../engine/context');
-const {createCrawlWorkerTarget} = require('../engine/worker-pages');
+const {addStartCss, createCrawlWorkerTarget, readStartState, seedSessionStorage} = require('../engine/worker-pages');
 const {
     isContextDestroyedError,
     normalizeWaitUntil,
@@ -946,11 +946,13 @@ async function runForEachElementConcurrent({
     // first, so a concurrency of 500 over 20 links opened 500 pages (330 s).
     const workerCount = Math.max(1, Math.min(concurrency, plan.length));
     const workers = [];
+    const start = await readStartState(mainPage);
     for (let i = 0; i < workerCount; i++) {
         const {workerPage, workerContext} = await createCrawlWorkerTarget(mainPage, parentCtx, {
             isolation,
             inheritViewport: true
         });
+        await seedSessionStorage(workerPage, start, isolation);
 
         const workerCtx = createChildContext(parentCtx);
         workerCtx.bindAbortToPage?.(workerPage);
@@ -962,6 +964,7 @@ async function runForEachElementConcurrent({
             waitUntil,
             timeout: navTimeout
         }, workerCtx, null, depth + 1, actionPathPrefix);
+        await addStartCss(workerPage, start);
 
         // Optional readiness selector (if configured on the action)
         if (waitForSelectorSel) {
@@ -1011,6 +1014,7 @@ async function runForEachElementConcurrent({
                     waitUntil,
                     timeout: navTimeout
                 }, w.ctx, null, depth + 1, actionPathPrefix);
+                await addStartCss(w.page, start);
 
                 if (waitForSelectorSel) {
                     await w.ctx.race(

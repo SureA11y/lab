@@ -766,30 +766,10 @@ function getSuccessCriteria(tags) {
 }
 
 /**
- * Open a page according to determinism hints.
+ * The setup every page of a run gets before its first navigation, the run's
+ * own and each worker page a loop or crawl opens.
  */
-async function openContextAndPage(determinism, {acceptUntrustedCerts = false, httpsFirst = false} = {}) {
-    const browserInstance = await getBrowser({acceptUntrustedCerts, httpsFirst});
-
-    let context = null;
-    let usedIsolated = false;
-
-    if (determinism?.isolateContext) {
-        if (typeof browserInstance.createIncognitoBrowserContext === 'function') {
-            context = await browserInstance.createIncognitoBrowserContext();
-            usedIsolated = true;
-        } else if (typeof browserInstance.createBrowserContext === 'function') {
-            context = await browserInstance.createBrowserContext();
-            usedIsolated = true;
-        } else {
-            context = browserInstance.defaultBrowserContext();
-            usedIsolated = false;
-        }
-    } else {
-        context = browserInstance.defaultBrowserContext();
-    }
-
-    const page = await context.newPage();
+async function readyRunPage(page, determinism) {
     // Its identity before its first request (the browser's own hook for
     // new pages runs alongside, and a first navigation could beat it).
     if (stealthOn()) await stealthPageNow(page);
@@ -852,6 +832,34 @@ async function openContextAndPage(determinism, {acceptUntrustedCerts = false, ht
         } catch {
         }
     }
+}
+
+/**
+ * Open a page according to determinism hints.
+ */
+async function openContextAndPage(determinism, {acceptUntrustedCerts = false, httpsFirst = false} = {}) {
+    const browserInstance = await getBrowser({acceptUntrustedCerts, httpsFirst});
+
+    let context = null;
+    let usedIsolated = false;
+
+    if (determinism?.isolateContext) {
+        if (typeof browserInstance.createIncognitoBrowserContext === 'function') {
+            context = await browserInstance.createIncognitoBrowserContext();
+            usedIsolated = true;
+        } else if (typeof browserInstance.createBrowserContext === 'function') {
+            context = await browserInstance.createBrowserContext();
+            usedIsolated = true;
+        } else {
+            context = browserInstance.defaultBrowserContext();
+            usedIsolated = false;
+        }
+    } else {
+        context = browserInstance.defaultBrowserContext();
+    }
+
+    const page = await context.newPage();
+    await readyRunPage(page, determinism);
 
     return {context, page, usedIsolated};
 }
@@ -1239,8 +1247,11 @@ async function runA11yWorkflow(url, tags, options = {}) {
     workflowCtx.runId = runId;
     // A worker page the workflow opens itself (crawl or forEachElement
     // concurrency) is readied the same way, before it navigates.
-    workflowCtx.preparePage = (workerPage) => a11yEngine.preparePage(
-        workerPage, { hooks: Array.isArray(determinism?.coreHooks) ? determinism.coreHooks : undefined });
+    workflowCtx.preparePage = async (workerPage) => {
+        await readyRunPage(workerPage, determinism);
+        attachDiagnostics(workerPage, runDiagnostics, progress);
+        attachDocResponseProbe(workerPage, runDiagnostics, progress);
+    };
 
     // Screenshot writer (PNG/JPEG/WEBP) - saves to disk under REPORTS_ROOT/runs/<runId>/...
     // IMPORTANT: opt-in only. By default we do NOT persist non-evidence screenshots.
