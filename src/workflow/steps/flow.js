@@ -4,12 +4,12 @@
 // scan, a custom step and the places a call gives it steps for (slot,
 // slotSteps), if, if URL, switch and its cases, and repeat.
 
-const {_isVisible, resolveActiveScopeSelector, rewriteCtxTokenShallow, sameAsText} = require('../engine/deep-query');
+const {_isVisible, sameAsText} = require('../engine/deep-query');
 const {cloneDeep, isDisabled, isNonEmptyString, toNumber} = require('../engine/utils');
 const {evaluateUrlCondition} = require('../engine/url-condition');
 const {formatActionPrefix} = require('../engine/step-helpers');
 const {callSlotFills, interpolateScanTags, normalizeExportVarNames, parseJsonObjectInput} = require('../engine/custom-steps');
-const {interpolateTemplate, interpolateVarTokensLoose} = require('../engine/vars');
+const {interpolateTemplate, interpolateVarTokensLoose, rewriteCtxInLoopBody} = require('../engine/vars');
 const {lookupVar, pickSwitchCase, readSwitchSubject} = require('../engine/switch-step');
 const {parseRepeatItemsText} = require('../engine/repeat-items');
 const {pushLog} = require('../engine/log');
@@ -81,6 +81,16 @@ async function stepMergedScan(page, action, ctx, localVars, depth, actionPathPre
         if (typeof root.onMergedScanEnd === 'function') {
             try { root.onMergedScanEnd(key); } catch {}
         }
+    }
+}
+
+/** What a custom step's steps set and cleared, for the steps after the call: not its inputs as given. */
+function keepChanges(localVars, innerVars, given) {
+    for (const key of Object.keys(innerVars)) {
+        if (!(Object.hasOwn(given, key) && given[key] === innerVars[key])) localVars[key] = innerVars[key];
+    }
+    for (const key of Object.keys(localVars)) {
+        if (!Object.hasOwn(innerVars, key)) delete localVars[key];
     }
 }
 
@@ -162,12 +172,19 @@ async function stepRunCustomStep(page, action, ctx, localVars, depth, actionPath
         callerStack: stack,
         callerFrames: previousSlotFrames
     }];
+    // Read before the variables around the call, which may have the same name.
+    const innerVars = localVars ? Object.assign(Object.create(null), localVars, callScopeVars) : null;
+    // A custom step's steps are stored apart from the loop that calls it, so its :ctx is bound here.
+    const customStepActions = ctx._ctxScope
+        ? customStepDef.actions.map(s => rewriteCtxInLoopBody(s, ctx._ctxScope))
+        : customStepDef.actions;
     try {
-        await applyActions(page, customStepDef.actions, null, 0, ctx, localVars, depth + 1, customStepPathPrefix);
+        await applyActions(page, customStepActions, null, 0, ctx, innerVars, depth + 1, customStepPathPrefix);
         for (const varName of exportVars) {
             localVars[varName] = ctx.getVar(varName);
         }
     } finally {
+        if (localVars) keepChanges(localVars, innerVars, callScopeVars);
         ctx.popVarScope();
         ctx._customStepStack = previousStack;
         ctx._slotFrames = previousSlotFrames;
@@ -217,11 +234,8 @@ async function stepIf(page, action, ctx, localVars, depth, actionPathPrefix) {
 
     if (isNonEmptyString(action.selectorExists)) {
         let selectorExists = action.selectorExists;
-        if (selectorExists.includes(':ctx')) {
-            const activeScopeSel = await resolveActiveScopeSelector(page);
-            if (activeScopeSel) {
-                selectorExists = selectorExists.split(':ctx').join(activeScopeSel);
-            }
+        if (selectorExists.includes(':ctx') && ctx._ctxScope) {
+            selectorExists = selectorExists.split(':ctx').join(ctx._ctxScope);
         }
 
         const handle = await page.$(selectorExists);
@@ -439,9 +453,8 @@ async function stepRepeat(page, action, ctx, localVars, depth, actionPathPrefix)
  */
 async function runBranchActions(page, branchActions, ctx, localVars, depth, childPathPrefix) {
     if (!Array.isArray(branchActions) || !branchActions.length) return;
-    const activeScopeSel = await resolveActiveScopeSelector(page);
-    if (activeScopeSel) {
-        branchActions = branchActions.map(s => rewriteCtxTokenShallow(s, activeScopeSel));
+    if (ctx._ctxScope) {
+        branchActions = branchActions.map(s => rewriteCtxInLoopBody(s, ctx._ctxScope));
     }
     ctx.pushVarScope(); // isolate chosen branch
     // Same as group: the branch works on a copy of the caller's local vars,

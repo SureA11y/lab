@@ -6,13 +6,12 @@
 const {
     _isVisible,
     clearScopeAttr,
-    rewriteCtxTokenShallow,
     setScopeAttr,
     waitForOneDeep
 } = require('../engine/deep-query');
 const {clampConcurrency, formatActionPrefix} = require('../engine/step-helpers');
 const {createChildContext} = require('../engine/context');
-const {createCrawlWorkerTarget} = require('../engine/worker-pages');
+const {addStartCss, createCrawlWorkerTarget, readStartState, seedSessionStorage} = require('../engine/worker-pages');
 const {
     isContextDestroyedError,
     normalizeWaitUntil,
@@ -27,7 +26,7 @@ const {isDisabled, isNonEmptyString, sleep, toNumber} = require('../engine/utils
 const {postStepDelay} = require('../engine/post-step-delay');
 const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
-const {rewriteSelectorsWithCtx} = require('../engine/vars');
+const {rewriteCtxInLoopBody} = require('../engine/vars');
 
 // The engine's own functions these steps call, to run the steps inside them;
 // set by the engine when it loads (it requires this module first).
@@ -299,12 +298,12 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
         // 3) PreActions are element-scoped (run before main nested actions)
         const preActions = Array.isArray(action.preActions) ? action.preActions.filter(s => !isDisabled(s)) : null;
         const preparedPre = (preActions && preActions.length)
-            ? preActions.map(s => rewriteCtxTokenShallow(s, scopeSel))
+            ? preActions.map(s => rewriteCtxInLoopBody(s, scopeSel))
             : null;
 
         // 4) Main nested actions are element-scoped
         const nestedFiltered = nested.filter(s => !isDisabled(s));
-        const prepared = nestedFiltered.map(s => rewriteCtxTokenShallow(s, scopeSel));
+        const prepared = nestedFiltered.map(s => rewriteCtxInLoopBody(s, scopeSel));
 
         const previousIter = ctx._iterVars;
         ctx._iterVars = {index: processed, total: staticTotal};
@@ -315,6 +314,9 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
             oneBased: processed + 1,
             total: staticTotal
         });
+        // What :ctx means for custom steps and branches run from this iteration.
+        const previousCtxScope = ctx._ctxScope;
+        ctx._ctxScope = scopeSel;
 
         const actionPrefix = formatActionPrefix(actionPathPrefix);
         pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${processed + 1}/${effectiveTotal ?? '?'}`, {
@@ -433,6 +435,7 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
             if (candidate) candidate.h = null;
 
             // Always restore per-iteration scope
+            ctx._ctxScope = previousCtxScope;
             ctx.popVarScope();
         }
     }
@@ -463,6 +466,47 @@ async function _forEachGetKey(handle, dedupeBy) {
     }
 }
 
+// A target's own label: its text without that of nested items of the same
+// kind or of role="group" subtrees, so a section reads the same expanded or not.
+async function _forEachGetOwnLabel(handle) {
+    try {
+        return await handle.evaluate(el => {
+            if (el.getAttribute && el.getAttribute('href')) return '';
+            const parts = [];
+            const walk = (node) => {
+                for (const child of Array.from(node.childNodes || [])) {
+                    if (child.nodeType === 3) {
+                        parts.push(child.nodeValue || '');
+                    } else if (child.nodeType === 1) {
+                        const role = child.getAttribute ? child.getAttribute('role') : null;
+                        if (child.tagName === el.tagName || role === 'group') continue;
+                        walk(child);
+                    }
+                }
+            };
+            walk(el);
+            return parts.join(' ').replace(/\s+/g, ' ').trim();
+        });
+    } catch {
+        return '';
+    }
+}
+
+// Each handle's own label and how many earlier handles, in DOM order, have the same one.
+async function _forEachLabelOccurrences(handles, onlyVisible) {
+    const out = new Map();
+    const seen = new Map();
+    for (const h of handles) {
+        if (onlyVisible && !(await _isVisible(h))) continue;
+        const label = await _forEachGetOwnLabel(h);
+        if (!label) continue;
+        const occurrence = seen.get(label) || 0;
+        seen.set(label, occurrence + 1);
+        out.set(h, {label, occurrence});
+    }
+    return out;
+}
+
 async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, timeout, onlyVisible}) {
     const handles = await page.$$(sel);
     if (!handles.length) return [];
@@ -472,15 +516,21 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
     const visited = new Set();
 
     try {
+        const labels = await _forEachLabelOccurrences(handles, onlyVisible);
+        // Positions are counted the way a worker counts them: in page order, among
+        // visible targets when onlyVisible.
+        const positions = new Map();
+        for (const h of handles) {
+            if (onlyVisible && !(await _isVisible(h))) continue;
+            positions.set(h, positions.size);
+        }
+
         for (let i = 0; i < ordered.length; i++) {
             if (limit && plan.length >= limit) break;
 
             const h = ordered[i];
 
-            if (onlyVisible) {
-                const visible = await _isVisible(h);
-                if (!visible) continue;
-            }
+            if (!positions.has(h)) continue;
 
             const key = await _forEachGetKey(h, dedupeBy);
 
@@ -489,8 +539,9 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
                 visited.add(key);
             }
 
+            const own = labels.get(h);
             // Store a fallback index for when key is empty or unstable.
-            plan.push({index: i, key: key || ''});
+            plan.push({index: positions.get(h), key: key || '', label: own ? own.label : '', occurrence: own ? own.occurrence : 0});
         }
     } finally {
         for (const h of handles) {
@@ -508,10 +559,7 @@ async function _forEachFindHandleForPlanItem(page, sel, planItem, { reverse, ded
     let handles = await page.$$(sel);
     if (!handles.length) return null;
 
-    // IMPORTANT:
-    // The plan indices are already based on the order used in buildForEachElementPlan.
-    // Do NOT reverse here, or you will reverse twice.
-    // Keep "reverse" in the signature for API compatibility, but ignore it.
+    // Plan indices are page-order positions, so "reverse" does not apply here.
 
     let chosen = null;
 
@@ -532,7 +580,19 @@ async function _forEachFindHandleForPlanItem(page, sel, planItem, { reverse, ded
             }
         }
 
-        // 2) Fallback: resolve by index, but if onlyVisible, index must be among visible elements
+        // 2) A text key also covers nested items, which differ when the page shows
+        // them differently: match the target's own label and its occurrence instead.
+        if (!chosen && planItem && planItem.label) {
+            const labels = await _forEachLabelOccurrences(handles, onlyVisible);
+            for (const [h, own] of labels) {
+                if (own.label === planItem.label && own.occurrence === (planItem.occurrence || 0)) {
+                    chosen = h;
+                    break;
+                }
+            }
+        }
+
+        // 3) Fallback: resolve by index, but if onlyVisible, index must be among visible elements
         if (!chosen) {
             if (onlyVisible) {
                 let visibleIndex = -1;
@@ -598,7 +658,7 @@ async function runForEachElementIterationOnPage({
 
     const loopVars = Object.create(null);
     const nestedFiltered = nested.filter(s => !isDisabled(s));
-    const prepared = nestedFiltered.map(s => rewriteSelectorsWithCtx(s, scopeSel));
+    const prepared = nestedFiltered.map(s => rewriteCtxInLoopBody(s, scopeSel));
 
     const previousIter = ctx._iterVars;
     ctx._iterVars = {index: iterationIndex, total: iterationTotal};
@@ -608,6 +668,8 @@ async function runForEachElementIterationOnPage({
         oneBased: iterationIndex + 1,
         total: iterationTotal
     });
+    const previousCtxScope = ctx._ctxScope;
+    ctx._ctxScope = scopeSel;
 
     const actionPrefix = formatActionPrefix(actionPathPrefix);
     pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${iterationIndex + 1}/${iterationTotal ?? '?'}`, {
@@ -620,7 +682,7 @@ async function runForEachElementIterationOnPage({
     });
 
     const preActions = Array.isArray(action.preActions) ? action.preActions.filter(s => !isDisabled(s)) : null;
-    const preparedPre = preActions ? preActions.map(s => rewriteSelectorsWithCtx(s, scopeSel)) : null;
+    const preparedPre = preActions ? preActions.map(s => rewriteCtxInLoopBody(s, scopeSel)) : null;
 
     let loopHomeUrl = null;
 
@@ -832,6 +894,7 @@ async function runForEachElementIterationOnPage({
             ctx._iterVars = previousIter;
         } catch {
         }
+        ctx._ctxScope = previousCtxScope;
 
         // restore ordering metadata
         ctx._iterationIndex = _prevIterationIndex;
@@ -883,11 +946,13 @@ async function runForEachElementConcurrent({
     // first, so a concurrency of 500 over 20 links opened 500 pages (330 s).
     const workerCount = Math.max(1, Math.min(concurrency, plan.length));
     const workers = [];
+    const start = await readStartState(mainPage);
     for (let i = 0; i < workerCount; i++) {
         const {workerPage, workerContext} = await createCrawlWorkerTarget(mainPage, parentCtx, {
             isolation,
             inheritViewport: true
         });
+        await seedSessionStorage(workerPage, start, isolation);
 
         const workerCtx = createChildContext(parentCtx);
         workerCtx.bindAbortToPage?.(workerPage);
@@ -899,6 +964,7 @@ async function runForEachElementConcurrent({
             waitUntil,
             timeout: navTimeout
         }, workerCtx, null, depth + 1, actionPathPrefix);
+        await addStartCss(workerPage, start);
 
         // Optional readiness selector (if configured on the action)
         if (waitForSelectorSel) {
@@ -926,6 +992,7 @@ async function runForEachElementConcurrent({
 
     async function runWorkerLoop(w) {
         while (true) {
+            w.ctx.checkCancel?.('forEachElement worker');
             const myIndex = nextJob++;
             if (myIndex >= total) return;
 
@@ -947,6 +1014,7 @@ async function runForEachElementConcurrent({
                     waitUntil,
                     timeout: navTimeout
                 }, w.ctx, null, depth + 1, actionPathPrefix);
+                await addStartCss(w.page, start);
 
                 if (waitForSelectorSel) {
                     await w.ctx.race(
@@ -1003,6 +1071,9 @@ async function runForEachElementConcurrent({
                     await sleep(perPageDelayMs);
                 }
             } catch (err) {
+                if (err && err._wfCancelled) throw err;
+                // A page the cancel closed fails with its own error: it is still the cancel.
+                w.ctx.checkCancel?.('forEachElement worker');
                 iterationErrors += 1;
 
                 const msg = String(err && err.message ? err.message : err);
@@ -1065,4 +1136,4 @@ const STEPS = {
     'forEachElement': stepForEachElement
 };
 
-module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};
+module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, _forEachGetOwnLabel, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};

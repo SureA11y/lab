@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Report Chat Mockup</title>
+<style>
+/* Mockup only: the demo shop's findings and written answers, no product code
+   (docs/design/report-chat-design.md). Tokens mirror the app's themes. */
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../../../src/fonts/space-grotesk/SpaceGrotesk-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-weight: 400; src: url("../../../src/fonts/public-sans/PublicSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-weight: 600; src: url("../../../src/fonts/public-sans/PublicSans-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("../../../src/fonts/ibm-plex-mono/IBMPlexMono-Regular.woff2") format("woff2"); }
+:root {
+    color-scheme: light;
+    --display: "Space Grotesk", system-ui, sans-serif;
+    --sans: "Public Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --bg: #f0f1ee; --raised: #fff; --subtle: #f4f5f2; --line: #d8d2ea; --control: #7d7595;
+    --text: #31352f; --muted: #565e59; --accent: #5b39c4; --accent-soft: #ede6fa; --on-accent: #fff;
+    --danger: #b3271a; --danger-soft: #fbe4e1; --ok: #0b6e4c; --ok-soft: #e1f3ea; --warn: #7a5a08; --warn-soft: #fbf3dc;
+    --panel: 400px;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101413; --raised: #171b19; --subtle: #1d2220; --line: #37324a; --control: #8a82a3;
+    --text: #d3dcd6; --muted: #a4afa8; --accent: #c4a6ff; --accent-soft: #2a2140; --on-accent: #17121f;
+    --danger: #ff8a7a; --danger-soft: #3a211d; --ok: #3bc98f; --ok-soft: #163c2e; --warn: #e8c15c; --warn-soft: #3a2f12;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); }
+h1, h2, h3, h4 { font-family: var(--display); line-height: 1.25; margin: 0; }
+h1 { font-size: 1.8rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.05rem; } h4 { font-size: .95rem; }
+p { margin: 0 0 10px; }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, pre { font-family: var(--mono); font-size: .8rem; }
+pre { margin: 8px 0; padding: 8px 10px; background: var(--subtle); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.btn { min-height: 36px; padding: 5px 12px; background: var(--raised); border: 1px solid var(--control); border-radius: 4px; }
+.btn:hover { background: var(--accent-soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn[aria-pressed="true"], .btn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.muted { color: var(--muted); font-size: .85rem; }
+
+.note { background: var(--warn-soft); color: var(--warn); padding: 6px 16px; font-size: .85rem; }
+.top { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; background: var(--raised); border-bottom: 1px solid var(--line); }
+.brand { font: 700 1.1rem var(--display); margin-right: 14px; }
+.top .end { margin-left: auto; display: flex; gap: 6px; }
+
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); }
+main { width: 100%; max-width: 1060px; margin: 0 auto; padding: 24px 20px 80px; }
+@media (min-width: 1280px) {
+    body.chat-open .shell { grid-template-columns: minmax(0, 1fr) var(--panel); }
+}
+
+.totals { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 24px; }
+.total { flex: 1 1 130px; padding: 12px 14px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.total b { display: block; font: 700 1.6rem/1.2 var(--display); }
+.group { margin: 0 0 22px; }
+.group > h3 { margin-bottom: 8px; }
+.finding { padding: 12px 14px; margin: 0 0 8px; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--danger); border-radius: 4px; scroll-margin-top: 80px; }
+.finding.fixed { border-left-color: var(--ok); }
+.finding.lit { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip { display: inline-block; padding: 1px 8px; margin: 0 4px 4px 0; border-radius: 99px; font-size: .78rem; background: var(--subtle); }
+.chip.bad { background: var(--danger-soft); color: var(--danger); }
+.chip.good { background: var(--ok-soft); color: var(--ok); }
+
+.chat { display: flex; flex-direction: column; background: var(--raised); border-left: 1px solid var(--line); position: sticky; top: 53px; height: calc(100vh - 53px); }
+@media (max-width: 1279px) {
+    .chat { position: fixed; z-index: 4; inset: 0 0 0 auto; width: min(var(--panel), 100%); height: 100%; box-shadow: 0 0 30px rgba(0, 0, 0, .3); }
+}
+.chat-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chat-head .btn { margin-left: auto; }
+.scope { padding: 8px 14px; background: var(--subtle); font-size: .85rem; }
+.log { flex: 1; overflow: auto; padding: 14px; }
+.suggest { display: grid; gap: 8px; }
+.suggest .btn { text-align: left; }
+.mine { margin: 0 0 14px 40px; padding: 8px 12px; background: var(--accent-soft); border-radius: 8px; }
+.answer { margin: 0 0 22px; font-size: .92rem; }
+.answer h3 { margin-bottom: 6px; }
+.answer ol, .answer ul { margin: 0 0 10px; padding-left: 20px; }
+.answer li { margin-bottom: 8px; }
+.ref { padding: 0 3px; border: 0; background: none; color: var(--accent); text-decoration: underline; text-align: left; }
+.used { font-size: .8rem; color: var(--muted); }
+.compose { padding: 12px 14px; border-top: 1px solid var(--line); }
+.compose textarea { display: block; width: 100%; min-height: 64px; margin: 4px 0 8px; padding: 8px; background: var(--bg); border: 1px solid var(--control); border-radius: 4px; resize: vertical; }
+.compose .row { display: flex; align-items: center; gap: 8px; }
+.compose .row .muted { flex: 1; }
+
+.doc-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 20px; }
+.doc-bar .end { margin-left: auto; }
+.item { padding: 14px 16px; margin: 0 0 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.item-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.item-head label { margin-left: auto; font-size: .85rem; }
+.item select { min-height: 32px; background: var(--raised); border: 1px solid var(--control); border-radius: 4px; }
+.judged { padding-left: 10px; border-left: 3px solid var(--accent); }
+.phase { margin: 24px 0 10px; }
+.key { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0; font-size: .85rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="top">
+    <span class="brand">surea11y lab</span>
+    <button class="btn" data-view="report" aria-pressed="true">Open report</button>
+    <button class="btn" data-view="compare" aria-pressed="false">Compare</button>
+    <span class="end">
+        <button class="btn" id="theme">Dark theme</button>
+        <button class="btn" id="toggle" aria-expanded="false" aria-controls="chat">Ask about this</button>
+    </span>
+</header>
+<div class="shell">
+    <div>
+        <p class="note" style="margin:0">Mockup. The findings are the demo shop's; the answers are written by hand, to show the kind of help wanted. Nothing is sent anywhere.</p>
+        <main id="main" tabindex="-1"></main>
+    </div>
+    <aside class="chat" id="chat" aria-labelledby="chat-title" hidden>
+        <div class="chat-head"><h2 id="chat-title">Ask</h2><button class="btn" id="close">Close</button></div>
+        <div class="scope">About: <strong id="scope"></strong></div>
+        <div class="log" id="log" tabindex="0" role="region" aria-label="Conversation"></div>
+        <form class="compose" id="form">
+            <label for="message">Message</label>
+            <textarea id="message" placeholder=""></textarea>
+            <div class="row">
+                <span class="muted">Agent, as you@company.example</span>
+                <button class="btn" type="button" id="stop" hidden>Stop</button>
+                <button class="btn primary">Send</button>
+            </div>
+        </form>
+        <div class="vh" role="status" id="status"></div>
+    </aside>
+</div>
+<script>
+const NO_NAME = 'The link has no name, so a screen reader user can\'t tell where it leads or choose it from the other links, and speech input users can\'t call it by name.';
+const NO_LABEL = 'Screen reader users can\'t tell what the field asks for without working it out from what is around it, and speech input users can\'t call it by name.';
+const NO_ALT = 'A screen reader user gets no text for what the image shows, so its content is lost to them unless nearby text says the same.';
+const LOW = 'Many people with low vision can\'t read it without zooming in or changing its colors: it is below 3:1, the lowest contrast required of any text.';
+const BAG = '<a href="product-bag.html"><img src="images/bag.svg" width="200" height="120"></a>';
+const FIELD = '<input id="password" name="password" type="password">';
+const CHECKOUT = '<a href="#" style="color:#9a9a9a">Continue to checkout</a>';
+// [id, page, criterion, severity, html, what fails, why it matters]
+const FINDINGS = [
+    ['f1', 'Home', '1.1.1 Non-text Content', 'serious', '<img src="images/hero.svg" width="600" height="200">', 'This <img> has no alt attribute.', NO_ALT],
+    ['f2', 'Home', '1.4.3 Contrast (Minimum)', 'serious', '<p class="promo">Free delivery on orders over 50 €.</p>', 'Contrast is 1.96:1 (#b9b9b9 on #ffffff). Expected 4.5:1.', LOW],
+    ['f3', 'Products', '1.1.1 Non-text Content', 'serious', '<img src="images/bag.svg" width="200" height="120">', 'This <img> has no alt attribute.', NO_ALT],
+    ['f4', 'Products', '2.4.4 Link Purpose (In Context)', 'critical', BAG, 'This link has no accessible name.', NO_NAME],
+    ['f5', 'Products', '4.1.2 Name, Role, Value', 'critical', BAG, 'This link has no accessible name.', NO_NAME],
+    ['f6', 'Log in', '1.3.1 Info and Relationships', 'serious', FIELD, 'This form field has no label that assistive technology can read.', NO_LABEL],
+    ['f7', 'Log in', '4.1.2 Name, Role, Value', 'serious', FIELD, 'This form field has no label that assistive technology can read.', NO_LABEL],
+    ['f8', 'Log in', '3.3.2 Labels or Instructions', 'serious', FIELD, 'This form field has no label that assistive technology can read.', NO_LABEL],
+    ['f9', 'Cart', '1.4.3 Contrast (Minimum)', 'serious', CHECKOUT, 'Contrast is 2.81:1 (#9a9a9a on #ffffff). Expected 4.5:1.', LOW],
+].map(([id, page, sc, sev, html, what, who]) => ({ id, page, sc, sev, html, what, who }));
+const NEW = { id: 'n1', page: 'Cart', sc: '4.1.2 Name, Role, Value', sev: 'critical', html: '<button type="button" class="icon-button"><svg aria-hidden="true">…</svg></button>', what: 'This button has no accessible name.', who: 'The button has no name, so a screen reader user can\'t tell what it does before pressing it, and speech input users can\'t call it by name.' };
+const PHASES = ['Now', 'Next', 'Later'];
+const plan = [
+    { title: 'Give the password field a label', of: ['f6', 'f7', 'f8'], phase: 'Now', why: 'Every customer who signs in goes through this field. One label clears three failures.', fix: 'Add a visible <label for="password">Password</label>. Visible rather than aria-label, so that it helps everyone.', done: 'The field is announced as "Password", and clicking the label moves focus to it.' },
+    { title: 'Make "Continue to checkout" readable', of: ['f9'], phase: 'Now', why: 'Same severity as the promotional line on the home page, but this link stands between a person and paying.', fix: 'The color is set on the element itself: remove the inline #9a9a9a and use the site\'s link color, if that reaches 4.5:1.', done: 'The text reaches 4.5:1 on its background, also on hover and focus.' },
+    { title: 'Name the bag in the product list', of: ['f3', 'f4', 'f5'], phase: 'Now', why: 'A screen reader user cannot choose this product from the list. One alt text clears three failures.', fix: 'Add alt text with the product\'s name. If the list is built from data, make the name required, so the next product does not repeat it.', done: 'The link is announced with the product\'s name.' },
+    { title: 'Darken the free delivery line', of: ['f2'], phase: 'Next', why: 'Hard to read, but nobody is stopped from buying.', fix: 'Change the color of .promo. Check first where else that class is used.', done: 'The text reaches 4.5:1 on its background.' },
+    { title: 'Decide what the home page picture says', of: ['f1'], phase: 'Later', why: 'Quick to fix once someone decides whether the picture says something or only decorates.', fix: 'alt="" if it decorates; a short description if it says something the text does not.', done: 'The image is skipped, or its description makes sense without seeing it.' },
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const find = (id) => [...FINDINGS, NEW].find((f) => f.id === id);
+const ref = (id, text) => `<button class="ref" data-ref="${id}">${esc(text)}</button>`;
+let view = 'report';
+let doc = null;
+let timer = null;
+const talk = { report: [], compare: [] };
+
+const card = (f, tag = '') => `<article class="finding ${tag === 'Fixed' ? 'fixed' : ''}" id="${f.id}" tabindex="-1">
+    ${tag ? `<span class="chip ${tag === 'Fixed' ? 'good' : 'bad'}">${tag}</span>` : ''}<span class="chip bad">${f.sev}</span><span class="chip">${esc(f.sc)}</span>
+    <h4>${esc(f.what)}</h4><pre>${esc(f.html)}</pre><p class="muted" style="margin:0">${esc(f.who)}</p></article>`;
+const total = (n, text) => `<div class="total"><b>${n}</b>${text}</div>`;
+
+function drawReport() {
+    const pages = [...new Set(FINDINGS.map((f) => f.page))];
+    return `<h1>Demo shop tour</h1><p class="muted">4 scans, WCAG 2.2 AA</p>
+        <div class="totals">${total(9, 'failures')}${total(6, 'rules failing')}${total(6, 'broken elements')}${total(22, 'can\'t tell')}</div>
+        ${pages.map((p) => `<section class="group"><h3>${p}</h3>${FINDINGS.filter((f) => f.page === p).map((f) => card(f)).join('')}</section>`).join('')}`;
+}
+function drawCompare() {
+    return `<h1>Demo shop tour</h1><p class="muted">Release 1 and release 2, over time</p>
+        <div class="totals">${total('9 → 2', 'failures')}${total(4, 'problems fixed')}${total(0, 'newly failing')}${total(2, 'still failing')}</div>
+        <section class="group"><h3>4.1.2 Name, Role, Value: still failing</h3>${card(NEW, 'New')}${card(find('f5'), 'Fixed')}${card(find('f7'), 'Fixed')}</section>
+        <section class="group"><h3>1.4.3 Contrast (Minimum): still failing</h3>${card(find('f9'), 'Remains')}${card(find('f2'), 'Fixed')}</section>
+        <section class="group"><h3>Fixed</h3>${['f1', 'f3', 'f4', 'f6', 'f8'].map((id) => card(find(id), 'Fixed')).join('')}</section>`;
+}
+const factsOf = (item) => {
+    const found = item.of.map(find);
+    return { found, pages: [...new Set(found.map((f) => f.page))].join(', '), sev: found.some((f) => f.sev === 'critical') ? 'critical' : 'serious', n: `${found.length} ${found.length === 1 ? 'failure' : 'failures'}` };
+};
+function drawItem(item, i) {
+    const { found, pages, sev, n } = factsOf(item);
+    const phase = `<label>Phase <select data-phase="${i}">${PHASES.map((p) => `<option${p === item.phase ? ' selected' : ''}>${p}</option>`).join('')}</select></label>`;
+    const head = `<div class="item-head"><h3>${esc(item.title)}</h3>${phase}</div><p><span class="chip bad">${sev}</span><span class="chip">${pages}</span><span class="chip">clears ${n}</span></p>`;
+    if (doc === 'roadmap') return `<article class="item">${head}<p class="judged">${esc(item.why)}</p></article>`;
+    return `<article class="item">${head}
+        <h4>Problem</h4><p>${esc([...new Set(found.map((f) => f.what))].join(' '))}</p><pre>${esc([...new Set(found.map((f) => f.html))].join('\n'))}</pre>
+        <h4>Who it affects</h4><p>${esc(found[found.length - 1].who)}</p>
+        <h4>Priority</h4><p class="judged">${esc(item.why)}</p>
+        <h4>Fix</h4><p class="judged">${esc(item.fix)}</p>
+        <h4>Done when</h4><p class="judged">${esc(item.done)}</p>
+        <p class="muted" style="margin:0">Criteria: ${found.map((f) => esc(f.sc)).join(', ')}</p></article>`;
+}
+function drawPlan() {
+    return `<h1>Demo shop: what to fix</h1>
+        <div class="doc-bar"><button class="btn" data-doc="roadmap" aria-pressed="${doc === 'roadmap'}">Roadmap</button><button class="btn" data-doc="issues" aria-pressed="${doc === 'issues'}">List of issues</button>
+        <button class="btn end" id="download">Download Markdown</button><button class="btn" data-view="report">Back to the report</button></div>
+        <p class="judged">The 9 failures are 5 fixes. Three of them stand in the way of signing in, choosing a product and paying, and clear 7 failures between them.</p>
+        <div class="key"><span class="judged">Written by the agent: check it</span><span>Without the line: from the report</span><span>All 9 failures are placed</span></div>
+        ${PHASES.map((p) => { const items = plan.map((x, i) => [x, i]).filter(([x]) => x.phase === p); return `<h2 class="phase">${p}</h2>${items.map(([x, i]) => drawItem(x, i)).join('') || '<p class="muted">Nothing here.</p>'}`; }).join('')}`;
+}
+function markdown() {
+    return ['# Demo shop: what to fix', ...PHASES.flatMap((p) => ['', `## ${p}`, ...plan.filter((x) => x.phase === p).flatMap((x) => {
+        const { found, pages, sev, n } = factsOf(x);
+        const more = doc === 'issues' ? ['', `**Problem:** ${[...new Set(found.map((f) => f.what))].join(' ')}`, '', '```html', [...new Set(found.map((f) => f.html))].join('\n'), '```', '', `**Who it affects:** ${found[found.length - 1].who}`, '', `**Fix:** ${x.fix}`, '', `**Done when:** ${x.done}`, '', `**Criteria:** ${found.map((f) => f.sc).join(', ')}`] : [];
+        return ['', `### ${x.title}`, '', `${pages}. ${sev}. Clears ${n}.`, '', x.why, ...more];
+    })])].join('\n') + '\n';
+}
+
+const ANSWERS = {
+    report: [
+        ['What should I fix first?', () => `<h3>Three fixes clear 7 of the 9 failures</h3><ol>
+            <li>${ref('f6', 'The password field')} has no label. It fails three criteria, and one label fixes them all.</li>
+            <li>${ref('f9', 'Continue to checkout')} is too pale. ${ref('f2', 'The free delivery line')} has the same problem and the same severity, but only this one is on the way to paying.</li>
+            <li>${ref('f4', 'The bag in the product list')} is a link with no name. One alt text fixes three failures.</li></ol>
+            <p>The other two can wait for a later release.</p><p class="used">Read: 9 failures. Skill: prioritising</p>`],
+        ['Make a roadmap', () => planned('roadmap')],
+        ['Make a list of issues for the developers', () => planned('issues')],
+        ['Help me with the 22 "can\'t tell" results', () => `<h3>The 22 results are 5 checks</h3><ul>
+            <li><strong>Keyboard, focus order and visible focus</strong> (12 results): one pass with the Tab key on each of the 4 pages. Start here: it can find the most.</li>
+            <li><strong>Bold paragraph in the header</strong> (4): the same on every page, so decide once whether it is a heading.</li>
+            <li><strong>Page titles</strong> (4): "Demo Shop", "Products", "Log in" and "Cart" look right to me. Confirm them.</li>
+            <li><strong>Promo code field</strong> (1): its placeholder is its only label. I would give it a visible one whatever you decide.</li>
+            <li><strong>Alt text of the first product</strong> (1): someone has to look at the picture.</li></ul><p class="used">Read: 22 results, and the steps to check 2.1.1</p>`],
+    ],
+    compare: [
+        ['Is release 2 ready to ship?', () => `<h3>Better, with one new problem to fix first</h3>
+            <p>It went from 9 failures to 2. But "0 newly failing" counts rules, and one of the two failures is new:</p><ul>
+            <li>${ref('n1', 'A button in the cart')} has no name. It is critical, and was not in release 1. It does not show as newly failing because other elements already failed the same rule.</li>
+            <li>${ref('f9', 'Continue to checkout')} is as pale as before.</li></ul>
+            <p>Both are in the cart, and look small. I would fix them before shipping. Whether to ship is your decision: 21 results still need a person.</p><p class="used">Read: the comparison, by element</p>`],
+        ['Summarise it for the product owner', () => `<h3>Summary</h3><p>Release 2 removes most of the barriers we found. People who use a screen reader can now tell what the password field is for, and choose every product from the list.</p>
+            <p>Two problems remain, both in the cart: ${ref('f9', 'the checkout link')} is hard to read, and ${ref('n1', 'a new button')} has no name. These are automated results, so they do not say that the shop is accessible.</p>`],
+    ],
+};
+function planned(kind) {
+    return `<h3>${kind === 'roadmap' ? 'The roadmap is ready' : 'The list of issues is ready'}</h3><p>9 failures in 5 items: 3 for now, 1 next, 1 later. All of them are placed.</p>
+        <p><button class="btn" data-doc="${kind}">Open ${kind === 'roadmap' ? 'the roadmap' : 'the list'}</button></p><p class="used">Read: 9 failures. Skill: prioritising</p>`;
+}
+
+function draw() {
+    $('main').innerHTML = doc ? drawPlan() : view === 'report' ? drawReport() : drawCompare();
+    document.querySelectorAll('.top [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    $('scope').textContent = view === 'report' ? 'Demo shop tour, 4 scans' : 'Release 1 and release 2';
+}
+function drawLog() {
+    const asked = talk[view].map((t) => t.q);
+    const left = ANSWERS[view].filter(([q]) => !asked.includes(q));
+    $('log').innerHTML = talk[view].map((t) => `<p class="mine"><span class="vh">You: </span>${esc(t.q)}</p><div class="answer">${t.a ?? '<p class="muted">Reading the findings…</p>'}</div>`).join('')
+        + (left.length && !timer ? `<div class="suggest"><p class="muted" style="margin:0">${asked.length ? 'You could also ask' : 'For example'}</p>${left.map(([q]) => `<button class="btn" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '');
+    const answers = $('log').querySelectorAll('.mine');
+    if (answers.length) $('log').scrollTop = answers[answers.length - 1].offsetTop - $('log').offsetTop - 10;
+}
+function ask(q) {
+    if (timer || !q) return;
+    const turn = { q };
+    const known = ANSWERS[view].find(([text]) => text === q);
+    talk[view].push(turn);
+    const end = (a, said) => { clearTimeout(timer); timer = null; turn.a = a; $('stop').hidden = true; $('status').textContent = said; drawLog(); };
+    timer = setTimeout(() => end(known ? known[1]() : '<p>This mockup only answers the suggested questions.</p>', 'Answer ready'), 900);
+    $('stop').onclick = () => { end('<p class="muted">Stopped.</p>', 'Stopped'); $('message').focus(); };
+    $('stop').hidden = false;
+    $('status').textContent = 'Working';
+    drawLog();
+    $('message').focus();
+}
+function openChat(open) {
+    $('chat').hidden = !open;
+    document.body.classList.toggle('chat-open', open);
+    $('toggle').setAttribute('aria-expanded', String(open));
+    (open ? $('message') : $('toggle')).focus();
+}
+
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.view) { if (timer) $('stop').click(); view = b.dataset.view; doc = null; draw(); drawLog(); scrollTo(0, 0); if (!b.isConnected) $('main').focus({ preventScroll: true }); }
+    else if (b.dataset.doc) { const inPage = $('main').contains(b); doc = b.dataset.doc; draw(); (inPage ? $('main').querySelector(`[data-doc="${doc}"]`) : $('main')).focus(); if (!inPage) { scrollTo(0, 0); if (innerWidth < 1280) { openChat(false); $('main').focus(); } } }
+    else if (b.dataset.ask) ask(b.dataset.ask);
+    else if (b.dataset.ref) {
+        if (doc) { doc = null; draw(); }
+        if (innerWidth < 1280) openChat(false);
+        document.querySelectorAll('.lit').forEach((x) => x.classList.remove('lit'));
+        const f = $(b.dataset.ref); f.classList.add('lit'); f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true });
+    } else if (b.id === 'toggle') openChat($('chat').hidden);
+    else if (b.id === 'close') openChat(false);
+    else if (b.id === 'theme') { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; b.textContent = dark ? 'Light theme' : 'Dark theme'; }
+    else if (b.id === 'download') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([markdown()], { type: 'text/markdown' })); a.download = `demo-shop-${doc}.md`; a.click(); URL.revokeObjectURL(a.href); }
+});
+document.addEventListener('change', (e) => {
+    const i = e.target.dataset.phase;
+    if (i === undefined) return;
+    plan[i].phase = e.target.value; draw();
+    $('main').querySelector(`[data-phase="${i}"]`).focus();
+});
+$('form').addEventListener('submit', (e) => { e.preventDefault(); const q = $('message').value.trim(); if (timer || !q) return; $('message').value = ''; ask(q); });
+$('message').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } });
+draw(); drawLog();
+</script>
+</body>
+</html>

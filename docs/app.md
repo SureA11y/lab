@@ -60,7 +60,8 @@ pages, changing the window size or colour scheme, and scanning; and steps
 that hold others: a group, a condition, a loop over the elements a selector
 finds or a list of values, a crawl that follows links, and a **Merged scan**,
 whose scans are reported as one. [The step reference](step-definitions.html)
-lists every step and field.
+lists every step and field, and [Choosing steps](choosing-steps.md) says which
+to use.
 
 - A step can be folded, switched off without removing it, and given its own
   title. Every card shows its kind in small letters above its title
@@ -80,7 +81,8 @@ lists every step and field.
   together. On a screen 1280px wide or more it is open each time the app
   loads, an outline that stays in view as the steps scroll; narrower, it is
   a rail at the left until shown. Selecting opens it, as steps are ticked
-  there.
+  there. The list never scrolls by itself: **Show current step** appears when
+  the step you went to is out of sight in it.
 - **Variables** carry values between steps: read a page's text or count its
   elements into one, and use it as `{var:name}` in any field.
 - **Custom steps** are workflows of your own, with inputs, used as one step:

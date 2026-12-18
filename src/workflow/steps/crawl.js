@@ -14,7 +14,7 @@ const {
 } = require('../engine/url-list');
 const {clampConcurrency} = require('../engine/step-helpers');
 const {createChildContext} = require('../engine/context');
-const {createCrawlWorkerTarget} = require('../engine/worker-pages');
+const {createCrawlWorkerTarget, readStartState, seedSessionStorage} = require('../engine/worker-pages');
 const {isNonEmptyString, sleep, toNumber} = require('../engine/utils');
 const {normalizeWaitUntil, safePageUrl, waitForSel} = require('../engine/nav');
 const {pushLog} = require('../engine/log');
@@ -107,6 +107,8 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
     const concurrency = clampConcurrency(action.concurrency);
     const isolation = (action.isolation === 'context') ? 'context' : 'page';
     const closeWorkerPages = (action.closeWorkerPages !== false); // default true
+    // A crawl loads other pages, where injected CSS is gone on the main page too: only its sessionStorage goes to the workers.
+    const start = concurrency > 1 ? await readStartState(page) : null;
 
     // Track active workers
     const active = new Set();
@@ -133,6 +135,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
         });
 
         const workerPage = worker.workerPage;
+        await seedSessionStorage(workerPage, start, isolation);
         const workerCtx = createChildContext(ctx);
         workerCtx.bindAbortToPage?.(workerPage);
 

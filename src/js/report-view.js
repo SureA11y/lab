@@ -4,7 +4,7 @@
 // of a11y-ui.js; what it shares with the rest of the app it reaches through
 // `app`.
 
-import {buildLabeledSelect, createImg, escapeAttr, escapeHtml, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
+import {buildLabeledSelect, createImg, escapeAttr, escapeHtml, pageScroller, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {renderAllScansCard} from './stream-ui.js';
 import {scanToAllScansCardProps} from './all-scans-data.js';
 import {enginesHTML} from './engine-brand.js';
@@ -23,6 +23,7 @@ import {loadGuideIndex, loadStandards, proceduresAvailable, proceduresKnownAvail
 import {afterPaint, runBusy} from './busy.js';
 import {cloneJsonData, collectReportEngines, computeTotals, getAllArtifactUrls, getScreenshotsFromPayload, prepareDataForReport} from './report-data.js';
 import {focusSafely} from './focus-utils.js';
+import {pointAt} from './point-at.js';
 import {STATUS} from './ui-constants.js';
 
 /**
@@ -99,7 +100,7 @@ export function createReportView(app) {
     }
 
     function refreshDerivedReportUi() {
-        const previousScrollY = window.scrollY;
+        const previousScrollY = pageScroller().scrollTop;
 
         const bucket = app.getActiveBucket();
         if (!bucket?.payload) return;
@@ -173,7 +174,7 @@ export function createReportView(app) {
         app.applyScanSort();
 
         requestAnimationFrame(() => {
-            window.scrollTo({ top: previousScrollY });
+            pageScroller().scrollTo({ top: previousScrollY });
         });
     }
 
@@ -1104,6 +1105,27 @@ export function createReportView(app) {
         return new Promise((resolve) => app.resultsCompleteWaiters.push(resolve));
     }
 
+    /**
+     * Goes to a finding's row in its scan, { scan, rule, outcome }: its "View
+     * details" gets the focus, or the scan's heading where the row is not
+     * shown. Returns whether it found either.
+     */
+    async function showFinding({scan, rule, outcome}) {
+        await whenResultsComplete();
+        const box = app.results.querySelector(`.scan-results-wrapper[data-scan-id="${CSS.escape(scan)}"]`);
+        if (!box) return false;
+        const visible = (el) => !!el && el.getClientRects().length > 0;
+        const rows = [...box.querySelectorAll('tr')].filter((row) =>
+            (row.querySelector('.issue-rule code')?.textContent || '').split(/,\s*/).includes(rule));
+        const row = rows.find((r) => r.classList.contains(outcome)) || rows[0];
+        for (let el = row?.closest('details:not([open])'); el; el = el.parentElement?.closest('details:not([open])')) el.open = true;
+        const target = (visible(row) && row.querySelector('.finding-open')) || document.getElementById(`sc-${scan}`);
+        if (!visible(target)) return false;
+        const spot = visible(row) ? row : target;
+        pointAt(spot, target);
+        return true;
+    }
+
     async function drawRemainingScans(scans, from, scanOptions) {
         const draw = {};
         app.pendingScanDraw = draw;
@@ -1284,5 +1306,6 @@ export function createReportView(app) {
         reportMetaRow,
         seedPromptedScenarioFor,
         whenResultsComplete,
+        showFinding,
     };
 }

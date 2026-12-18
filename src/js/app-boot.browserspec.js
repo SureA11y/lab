@@ -252,6 +252,9 @@ test('the Profiles selector hides a scan whose profiles are all off, and shows t
     await page.close();
 });
 
+// The app undoes with Command on a Mac.
+const UNDO_KEY = process.platform === 'darwin' ? 'Meta' : 'Control';
+
 test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile panel's included", async () => {
     const { page, errors } = await openApp();
     const focused = () => page.evaluate(() => {
@@ -274,9 +277,9 @@ test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile p
     await pick('en301549-v4.1.1');
     await recorded();
     await page.focus('.profiles-input input[value="en301549-v4.1.1"]');
-    await page.keyboard.down('Control');
+    await page.keyboard.down(UNDO_KEY);
     await page.keyboard.press('z');
-    await page.keyboard.up('Control');
+    await page.keyboard.up(UNDO_KEY);
     await recorded();
     let now = await focused();
     assert.notEqual(now.tag, 'BODY');
@@ -284,9 +287,9 @@ test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile p
     assert.equal(now.text, 'Change');
     // From another control of the step.
     await page.evaluate(() => [...document.querySelectorAll('#actionsContainer button')].find((b) => b.textContent.trim() === 'Show more options').focus());
-    await page.keyboard.down('Control');
+    await page.keyboard.down(UNDO_KEY);
     await page.keyboard.press('z');
-    await page.keyboard.up('Control');
+    await page.keyboard.up(UNDO_KEY);
     await recorded();
     now = await focused();
     assert.equal(now.inSteps, true);
@@ -334,6 +337,43 @@ test('loading a config clears the filters of both steps panels', async () => {
     const { page, errors } = await openApp();
     await filterThenOpenConfig(page, '#config-file', { url: siteUrl, state: {} });
     assert.deepEqual(await panelFilters(page), STEPS_PANELS.map(() => ({ query: '', kind: 'all' })));
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('the steps panel offers to show the current step only while its row is out of sight', async () => {
+    const { page, errors } = await openApp();
+    const actions = Array.from({ length: 60 }, (_, i) => ({ type: 'click', selector: `#item-${i + 1}` }));
+    await filterThenOpenConfig(page, '#config-file', { url: siteUrl, state: { 'actions-workflow': actions } });
+    const button = '#workflow-steps-panel .steps-panel__show-current';
+    const tree = '#workflow-steps-panel [role="tree"]';
+    const offered = (on) => page.waitForFunction((sel, want) => (getComputedStyle(document.querySelector(sel)).visibility === 'visible') === want, {}, button, on);
+    const scrollTree = (top) => page.$eval(tree, (el, y) => { el.scrollTop = y; }, top);
+    const treeTop = () => page.$eval(tree, (el) => Math.round(el.getBoundingClientRect().top - el.closest('.steps-panel__full').getBoundingClientRect().top));
+    await page.waitForFunction((sel) => document.querySelectorAll(`${sel} [role="treeitem"]`).length === 60, {}, tree);
+
+    await page.$$eval(`${tree} [role="treeitem"]`, (rows) => rows[1].click());
+    await offered(false);
+    const before = await treeTop();
+    await scrollTree(9999);
+    await offered(true);
+    assert.equal(await treeTop(), before, 'the list stays where it was');
+    const scrolled = await page.$eval(tree, (el) => el.scrollTop);
+    assert.ok(scrolled > 0);
+
+    await page.focus(button);
+    await page.keyboard.press('Enter');
+    await offered(false);
+    const now = await page.evaluate((sel) => {
+        const list = document.querySelector(sel).getBoundingClientRect();
+        const row = document.activeElement.getBoundingClientRect();
+        return { current: document.activeElement.getAttribute('aria-current'), seen: row.top >= list.top && row.bottom <= list.bottom };
+    }, tree);
+    assert.deepEqual(now, { current: 'true', seen: true });
+
+    await page.type('#workflow-steps-panel .steps-panel__find', 'item');
+    await scrollTree(9999);
+    await offered(true);
     assert.deepEqual(errors, []);
     await page.close();
 });

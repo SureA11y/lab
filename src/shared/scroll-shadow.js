@@ -21,7 +21,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // The boxes that take it: the results tables, the scan list and a merged
     // group's pages, the scan notes' and logs' boxes, the comparison's tables
-    // and the code panes, and the mode tabs on a narrow screen.
+    // and the code panes, the mode tabs on a narrow screen, and the chat.
     const BOXES = [
         '.table-container',
         '.scan-summary-list',
@@ -43,6 +43,7 @@
         '.steps-panel-edit',
         '.dash-csv-text',
         '.mode-switch',
+        '.chat-log',
     ].join(', ');
 
     // Under a pixel of slack: a box scrolled to its end can stop a fraction

@@ -1,5 +1,5 @@
 import {createActionsBuilder} from './actions-builder.module.js';
-import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
+import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, pageScroller, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {setupRunSettings} from './run-settings.js';
 import {getRunNotifier} from './run-notify.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
@@ -11,6 +11,8 @@ import {makeProfileFilter, scanMatchesProfileFilter, keptProfileKeys, isProfileF
 import {createAdvancedDialog} from './advanced-dialog.js';
 import {setupRulesCatalogDialog} from './rules-catalog-dialog.module.js';
 import {installInPageLinks} from './in-page-links.js';
+import {setupChatPanel} from './chat-panel.js';
+import {createWorkflowView} from './chat-workflow.js';
 import {installBackToTop} from './back-to-top.js';
 import {installRunBar} from './run-bar.js';
 import {createLogFollow} from './log-follow.js';
@@ -96,6 +98,7 @@ function storeActiveMode(mode) {
         get reportMetaRow() { return reportView.reportMetaRow; },
         get resultsState() { return resultsState; },
         get runComparisonEl() { return runComparisonEl; },
+        set lastRun(value) { lastRun = value; chatPanel?.refresh(); },
         get setStatusReport() { return setStatusReport; },
         get setStatusRun() { return setStatusRun; },
         get stageReportFiles() { return openReportFiles.stageReportFiles; },
@@ -1376,7 +1379,7 @@ function storeActiveMode(mode) {
 
     function renderActiveBucket() {
         resultsRenderSeq += 1;
-        drawScansInBatches = window.scrollY < window.innerHeight;
+        drawScansInBatches = pageScroller().scrollTop < window.innerHeight;
         clearResultsPending();
         clearRenderedResultsUi();
         // Drawn afresh: what was set aside for this tab, and the dialog bodies
@@ -1405,8 +1408,12 @@ function storeActiveMode(mode) {
             payload: bucket.payload,
             grouping: groupingUi.getSelectedBuiltInGroupingId(resultsState.activeMode),
         };
+        chatPanel?.refresh();
     }
 
+    let chatPanel = null;
+    // How the last run or dry run went, for the chat (chat-workflow.js).
+    let lastRun = null;
     let lastWorkflowResponse = null;
     let actionsBuilder = null;
     let expectedScansField = null;
@@ -1812,6 +1819,61 @@ function storeActiveMode(mode) {
         return scans.filter(isScanIncludedInReport).map(viewScan);
     }
 
+    /** What is on screen for the chat to be about (chat-panel.js). */
+    function viewsForChat() {
+        const tab = document.querySelector('.mode-tab[aria-selected="true"]')?.id;
+        const shown = tab === 'mode-compare' ? comparisonForChat() : reportForChat({'mode-run': 'run', 'mode-open': 'report'}[tab]);
+        return [tab === 'mode-run' && actionsBuilder ? createWorkflowView(workflowForChat) : null, shown].filter(Boolean);
+    }
+
+    const workflowForChat = {
+        read: () => customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []},
+        write({actions, customSteps}) {
+            // First: the calls in the workflow offer the custom steps there are.
+            customStepsUi.replaceCustomSteps(customSteps);
+            actionsBuilder.loadActions(actions, {focusFirst: false, injectDefaultWhenEmpty: false});
+        },
+        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun}),
+        labelOf: (type) => actionsBuilder.typeLabel(type),
+        defaultsOf: (type) => actionsBuilder.defaultsOf(type),
+        goTo(address, {focus}) {
+            const slash = address.lastIndexOf('/');
+            const customStepId = slash < 0 ? '' : address.slice(0, slash);
+            const path = [];
+            const arrayTrail = [];
+            let list = 'actions';
+            for (const part of address.slice(slash + 1).split('.')) {
+                if (!/^\d+$/.test(part)) { list = part; continue; }
+                if (path.length) arrayTrail.push(list);
+                path.push(Number(part));
+                list = 'actions';
+            }
+            return goToStep({scope: customStepId ? 'custom-step' : 'workflow', customStepId, path, arrayTrail}, {focus});
+        },
+    };
+
+    function comparisonForChat() {
+        const view = compareTab.comparisonInView();
+        return view && {
+            kind: 'comparison', key: `compare|${view.key}`, name: view.name, ordered: view.context !== 'variants',
+            digest: (pictures) => globalThis.A11Y_COMPARISON_DIGEST.buildComparisonDigest(view.result, {context: view.context}, pictures),
+            show: compareTab.showComparedElement,
+        };
+    }
+
+    function reportForChat(mode) {
+        const payload = mode ? bucketFor(mode).payload : null;
+        if (!payload || !Array.isArray(payload.scans) || !payload.scans.length) return null;
+        const scans = getIncludedScans(payload);
+        const title = reportView.getCurrentReportName(payload) || payload.scenarioName || '';
+        return {
+            kind: 'report', key: [mode, payload.runId, payload.timestamp, payload.url].join('|'),
+            name: `${title || payload.url || 'this report'}, ${scans.length} ${scans.length === 1 ? 'scan' : 'scans'}`,
+            digest: (pictures) => globalThis.A11Y_REPORT_DIGEST.buildReportDigest(scans, {title, url: payload.url, date: payload.timestamp}, pictures),
+            show: reportView.showFinding,
+        };
+    }
+
     // The merged scan `scanId` is, as shown, or null for a scan of the report.
     function mergedScanOf(payload, scanId) {
         if (!payload || !scanId) return null;
@@ -2069,7 +2131,7 @@ function storeActiveMode(mode) {
         return resolveLineByPathFromContainer(rootContainer, path, arrayTrail, 0);
     }
 
-    function goToStep(stepRef) {
+    function goToStep(stepRef, {focus = true} = {}) {
         if (!stepRef || typeof stepRef !== 'object') return false;
         setConfigExpanded(true);
         setWorkflowExpanded(false);
@@ -2091,7 +2153,7 @@ function storeActiveMode(mode) {
         // Opens it and the steps around it, and moves focus to it: the
         // step's title it used to try to focus is no control, so focus
         // stayed where the link to it was.
-        revealLine(resolved.line, {focus: true});
+        revealLine(resolved.line, {focus});
         return true;
     }
 
@@ -3154,6 +3216,13 @@ function storeActiveMode(mode) {
     globalThis.A11Y_ISSUE_DISPERSION_VIEW?.installDispersionInteractions(document);
     // Links to a scan on the page go there without putting it in the URL.
     installInPageLinks(document);
+    // The report chat, where the server has it on (chat-panel.js).
+    setupChatPanel({
+        header: document.querySelector('body > header'),
+        getViews: viewsForChat,
+        isOffered: () => !document.querySelector('#mode-queue[aria-selected="true"]'),
+    }).then((panel) => { chatPanel = panel; });
+    for (const change of ['a11ylab:modechange', 'a11ylab:comparisondrawn']) document.addEventListener(change, () => chatPanel?.refresh());
     // A shadow at each edge of a box that scrolls while more is past it
     // (shared/scroll-shadow.js), wherever the app draws one.
     globalThis.A11Y_SCROLL_SHADOW?.keepScrollShadows(document.body);
@@ -3213,6 +3282,7 @@ function storeActiveMode(mode) {
             customStepsPanel?.setFilter('all', '');
         };
         afterConfigLoaded = () => {
+            lastRun = null;
             if (customStepActionsBuilder) {
                 try {
                     customStepsUi.setCustomStepsInUi(parseCustomStepsJson(customStepsInput?.value || ''), {selectFirst: true});

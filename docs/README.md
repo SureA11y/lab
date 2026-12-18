@@ -19,7 +19,11 @@
 - [Reading the report](a11y-summary-ui-guide.html): what each part of a report
   shows. [The metrics](a11y-metrics-reference.html): what each score means and
   how it is computed.
+- [The chat](report-chat.md): asks about the report in view, plans what to fix and
+  builds workflows, with your own skills and documents.
 - [Step reference](step-definitions.html): every workflow step and its fields.
+- [Choosing steps](choosing-steps.md): which step for a job, loops, variables, and
+  when a custom step is worth it.
 
 ## Run without the app
 

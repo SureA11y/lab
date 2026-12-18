@@ -1,4 +1,4 @@
-/* The app's styles, part 8 of 14: the steps builder and the command palette.
+/* The app's styles, part 8 of 15: the steps builder and the command palette.
    index.html links the parts in order (src/css/app-styles.js). */
 
 /* ==========================================================================
@@ -1160,6 +1160,8 @@
 .steps-panel .icon-button svg { flex: none; }
 .steps-panel__match-nav .icon-button:hover { border-color: var(--accent-border); color: var(--text-main); }
 .steps-panel__match-nav[hidden], .steps-panel__clear[hidden], .steps-panel__elsewhere[hidden], .steps-panel__links[hidden] { display: none; }
+/* Off, it keeps its room: the rows under it stay where they are. */
+.steps-panel__show-current.is-off { visibility: hidden; }
 .steps-panel__links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
 .steps-panel__elsewhere {
     align-self: flex-start;
@@ -1174,7 +1176,7 @@
     text-underline-offset: 2px;
     cursor: pointer;
 }
-.steps-panel__clear {
+:is(.steps-panel__clear, .steps-panel__show-current) {
     border: 0;
     background: transparent;
     padding: 2px 0;
@@ -1357,7 +1359,7 @@
 .line .runcustomstep-open[hidden] { display: none; }
 
 /* The links under the count are targets of 24px at least (WCAG 2.5.8). */
-.steps-panel .steps-panel__links :is(.steps-panel__clear, .steps-panel__elsewhere) { display: inline-flex; align-items: center; min-height: 24px; }
+.steps-panel :is(.steps-panel__clear, .steps-panel__elsewhere, .steps-panel__show-current):not([hidden]) { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---- Selecting and folding (steps-panel.js) ---- */
 .steps-panel__head-actions { display: inline-flex; align-items: center; gap: var(--space-1); }

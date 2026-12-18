@@ -388,10 +388,12 @@ async function stepInjectCss(page, action, ctx, localVars, depth) {
     const logLabel = isNonEmptyString(action.label) ? action.label : null;
 
     try {
-        await ctx.race(
+        const style = await ctx.race(
             page.addStyleTag({ content: rawCss }),
             `injectCss ${logLabel || ''}`.trim()
         );
+        // Marked so a parallel loop gives its worker pages the same CSS.
+        await style?.evaluate?.((el) => el.setAttribute('data-wf-injected', '')).catch(() => {});
 
         pushLog?.(ctx, 'info', `injectCss applied`, {
             depth,

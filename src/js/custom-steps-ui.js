@@ -495,6 +495,19 @@ export function createCustomStepsUi(app) {
         app.resetCustomStepsHistory();
     }
 
+    /** The custom steps changed together, as one thing to undo, the open one staying open. */
+    function replaceCustomSteps(steps) {
+        const openId = app.customStepsData[app.selectedCustomStepIndex]?.id;
+        app.customStepsData = normalizeCustomStepsFromState(steps);
+        app.selectedCustomStepIndex = Math.max(app.customStepsData.findIndex((step) => step.id === openId), app.customStepsData.length ? 0 : -1);
+        renderCustomStepsList();
+        loadSelectedCustomStepIntoEditor();
+        syncCustomStepsHiddenInput();
+        refreshRunCustomStepSelectors();
+        refreshSlotStepSelectors();
+        app.pushCustomStepsHistory();
+    }
+
     function initCustomStepsUi(defs) {
         if (app.customStepInputsHost && !inputsTable) {
             inputsTable = createInputsTable({host: app.customStepInputsHost, onChange: syncSelectedCustomStepMetaFromEditor});
@@ -638,6 +651,7 @@ export function createCustomStepsUi(app) {
         loadSelectedCustomStepIntoEditor,
         readCustomStepsFromUi,
         refreshRunCustomStepSelectors,
+        replaceCustomSteps,
         refreshSlotStepSelectors,
         renderCustomStepsList,
         selectCustomStep,

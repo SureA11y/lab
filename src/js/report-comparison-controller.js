@@ -210,6 +210,9 @@ export function createComparisonController({ setHTML, onState } = {}) {
         return `The reports compared show ${list} merged in their report view; this comparison counts their scans page by page, as they were scanned.`;
     }
 
+    // What the diff engine made of the comparison on screen, for the chat.
+    let shown = null;
+
     function pairHTML() {
         const [a, b] = displayEntries();
         const d = diffApi().diffReports(a.report, b.report, {
@@ -221,6 +224,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
             profilesOff: activeProfilesOff(),
             pathPrefixes,
         });
+        shown = d;
         // Where the failures are, in the reports as compared: read on the
         // profiles they share, like the rest of the comparison.
         const [first, second] = d.compared || (d.swapped ? [b.report, a.report] : [a.report, b.report]);
@@ -239,6 +243,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
             profilesOff: activeProfilesOff(),
             pathPrefixes,
         });
+        shown = series;
         const source = series.ordering && Array.isArray(series.ordering.source)
             ? series.ordering.source : list.map((_, i) => i);
         const compared = series.compared || source.map((i) => list[i].report);
@@ -294,6 +299,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
     }
 
     function htmlFor(state) {
+        shown = null;
         if (state !== 'ready') return emptyHTML();
         return entries.length === 2 ? pairHTML() : seriesHTML();
     }
@@ -627,6 +633,8 @@ export function createComparisonController({ setHTML, onState } = {}) {
         count() { return entries.length; },
         /** Every engine and release the loaded reports ran: [{ name, version }]. */
         engines() { return identityApi().comparisonEngines(entries.map((e) => e.report)); },
+        /** The engine's result on screen, or null. */
+        shown() { return shown; },
         /** Which view the current load renders — the tab explains the difference. */
         shape() { return entries.length >= 3 ? 'series' : 'pair'; },
         refresh,

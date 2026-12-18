@@ -14,6 +14,7 @@ const runSpec = require('../shared/run-spec.js');
 const { buildRunSpecSchema, buildAppConfigSchema, buildBatchSpecSchema, checkSpecActions } = require('../shared/run-spec-schema.js');
 const { checkAgainstSchema } = require('../shared/json-schema-check.js');
 const { checkScanSteps } = require('./scan-step-check');
+const { checkReferences } = require('./reference-check');
 const { describeEngine } = require('./a11y-engine');
 const { selectorSyntaxProblem } = require('../shared/selector-syntax.js');
 
@@ -220,10 +221,11 @@ function stepDepth(list, depth = 1) {
  * Check a workflow's steps. `wording`: 'paths' names a problem by its path in
  * the spec ("$.actions[1].programmatic"), as a file's author reads it;
  * 'steps' as the builder names the step ("Step 2 - Click, Programmatic
- * click"), as the app shows it.
+ * click"), as the app shows it. `vars`: the names of the variables the run
+ * starts with; left out, the variables steps read are not checked.
  * -> { errors: [string], warnings: [string] }
  */
-function checkWorkflowSteps({ actions, customSteps, wording = 'paths' } = {}) {
+function checkWorkflowSteps({ actions, customSteps, vars, wording = 'paths' } = {}) {
     const doc = {
         type: runSpec.SPEC_TYPE,
         specVersion: runSpec.SPEC_VERSION,
@@ -241,7 +243,9 @@ function checkWorkflowSteps({ actions, customSteps, wording = 'paths' } = {}) {
     const errors = steps.errors.slice();
     errors.push(...stepFieldProblems(doc.actions, '$.actions'));
     doc.customSteps.forEach((c, i) => errors.push(...stepFieldProblems(c && c.actions, `$.customSteps[${i}].actions`)));
-    const warnings = steps.warnings.filter((w) => !OWNED_BY_SCAN_CHECK.test(w));
+    const references = checkReferences({ ...doc, vars });
+    errors.push(...references.errors);
+    const warnings = [...steps.warnings.filter((w) => !OWNED_BY_SCAN_CHECK.test(w)), ...references.warnings];
     if (wording === 'steps') {
         const context = { actions: doc.actions, customSteps: doc.customSteps };
         errors.splice(0, errors.length, ...errors.map((e) => inStepWords(e, context)));

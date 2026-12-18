@@ -5,6 +5,7 @@
 // app it reaches through `app`.
 
 import {fetchWorkflowResult, pollWorkflowUntilDone, runFailureMessage} from './a11y-ui.workflow.js';
+import {runOutcome} from './chat-workflow.js';
 import {parseCustomStepsJson} from './custom-steps-data.js';
 import {setRunTabBadge, setRunTabSpinner} from './tab-indicators.js';
 import {PROGRESS_POLL_INTERVAL_MS, STATUS} from './ui-constants.js';
@@ -282,6 +283,8 @@ export function createRunWorkflowUi(app) {
         return {url, actions, customSteps, payload};
     }
 
+    const statusText = () => document.getElementById('statusRun')?.textContent.trim() || '';
+
     async function onRunScan(event) {
         event?.preventDefault();
 
@@ -343,9 +346,11 @@ export function createRunWorkflowUi(app) {
         let outcome = null;
         try {
             const {ok, final} = await runWorkflow(payload);
+            if (final && final.status !== 'cancelled') app.lastRun = runOutcome('run', final);
             if (!ok) {
                 failed = true; // handleScanHttpError already set UI message
                 if (final) outcome = 'failed';
+                else app.lastRun = runOutcome('run', null, statusText());
                 offerUntrustedRetry(final);
                 return;
             }
@@ -379,7 +384,7 @@ export function createRunWorkflowUi(app) {
             // Said as the status line says it: the result and its time, or why it failed.
             if (outcome) {
                 const name = app.scenarioInput ? app.scenarioInput.value.trim() : '';
-                const said = document.getElementById('statusRun')?.textContent.trim() || '';
+                const said = statusText();
                 getRunNotifier().notify(
                     outcome === 'done' ? 'Run finished' : 'Run failed',
                     [name || url, said].filter(Boolean).join(': ')
@@ -501,8 +506,12 @@ export function createRunWorkflowUi(app) {
 
         try {
             const {final} = await runWorkflow(payload);
-            if (!final) return; // handleScanHttpError has said why
+            if (!final) { // handleScanHttpError has said why
+                app.lastRun = runOutcome('dry run', null, statusText());
+                return;
+            }
             const summary = final.dryRun || null;
+            if (summary?.outcome !== 'cancelled') app.lastRun = runOutcome('dry run', final);
             renderDryRunReport(summary);
             document.body.classList.remove('is-running');
             if (!summary) {

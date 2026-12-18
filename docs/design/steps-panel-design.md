@@ -178,6 +178,11 @@ one exception is focus: moving through the list with the keyboard, the
 browser keeps the focused row in sight, or someone at the keyboard would
 lose it (WCAG 2.4.11).
 
+While the current step's row is out of sight, **Show current step** beside
+the count scrolls the list to it and moves focus there. With no current step
+it goes to the step in view, and for a step folded away, to its container. Its
+room is kept while it is not shown, so no row moves when it appears.
+
 ## Edit together
 
 - A bar on top of the selection view, closed by default and disabled until

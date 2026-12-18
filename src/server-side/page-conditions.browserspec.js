@@ -48,6 +48,12 @@ document.getElementById('state').textContent = 'header=' + ${JSON.stringify(Stri
   + ' nav=' + navigator.language + ' navs=' + navigator.languages.join(',') + ' num=' + (1234.5).toLocaleString();
 </script></body></html>`;
 
+// An animation that never ends, which a site that ignores reduced motion shows.
+const MOVING_PAGE = `<!doctype html><html lang="en"><head><title>Moving</title>
+<style>@keyframes spin{to{transform:rotate(360deg)}}.spin{display:inline-block;animation:spin 2s linear infinite}</style></head>
+<body><main><h1>Moving</h1><p class="spin">Loading</p><p id="state"></p></main>
+<script>document.getElementById('state').textContent = 'rm=' + matchMedia('(prefers-reduced-motion: reduce)').matches;</script></body></html>`;
+
 let server;
 let base;
 // The browser's own color scheme and language, which follow the machine's
@@ -60,9 +66,10 @@ const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 before(async () => {
     server = http.createServer((req, res) => {
-        const known = req.url.startsWith('/cond') || req.url.startsWith('/lang');
+        const known = req.url.startsWith('/cond') || req.url.startsWith('/lang') || req.url.startsWith('/moving');
         res.writeHead(known ? 200 : 404, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
-        res.end(req.url.startsWith('/cond') ? PAGE : req.url.startsWith('/lang') ? LANG_PAGE(req.headers['accept-language']) : '');
+        res.end(req.url.startsWith('/cond') ? PAGE : req.url.startsWith('/lang') ? LANG_PAGE(req.headers['accept-language'])
+            : req.url.startsWith('/moving') ? MOVING_PAGE : '');
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
@@ -257,5 +264,22 @@ describe('page conditions persist until changed', () => {
         assert.equal(states[3], german, 'the run\'s language, from a variable');
         assert.match(states[4], /^header=fr-FR,fr;q=0\.9 nav=fr-FR/, 'a step changes it');
         assert.equal(states[5], german, 'Run default: the run\'s German');
+    });
+
+    test('reduced motion is only a preference: an animation the page runs anyway still reaches the moving content check', async () => {
+        const { status, payload } = await executeWorkflowRun({
+            url: `${base}/moving`,
+            actions: [
+                read('motion'),
+                { type: 'collectOutput', key: 'motion', value: '{var:motion}' },
+                { type: 'a11yScan', label: 'moving', screenshotView: false },
+            ],
+        });
+        assert.equal(status, 'done');
+        assert.equal(payload.collectedOutputs[0].value, 'rm=true');
+        const moving = payload.scans[0].canonical.findings
+            .flatMap((f) => f.occurrences || [])
+            .filter((o) => o.atomicCheckId === 'moving-content-pausable');
+        assert.equal(moving.length, 1);
     });
 });

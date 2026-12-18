@@ -531,58 +531,9 @@ function computeInitialZoom(actions) {
 }
 
 async function applyReducedMotion(page) {
-    // 1) Tell the page we prefer reduced motion (applies across navigations)
+    // Only the preference: a style ending every animation would hide moving content from the WCAG 2.2.2 check.
     try {
         await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
-    } catch {
-    }
-
-    // 2) Ensure CSS kill-switch is present on every document (including after goto)
-    try {
-        await page.evaluateOnNewDocument(() => {
-            const STYLE_ID = '__a11y_runner_reduce_motion__';
-            const css = `
-        *,
-        *::before,
-        *::after {
-          animation-duration: 0.001ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.001ms !important;
-          transition-delay: 0ms !important;
-          scroll-behavior: auto !important;
-        }
-      `;
-
-            const inject = () => {
-                if (document.getElementById(STYLE_ID)) return;
-                const style = document.createElement('style');
-                style.id = STYLE_ID;
-                style.textContent = css;
-                document.documentElement.appendChild(style);
-            };
-
-            // Run as early as possible and also on DOM ready (belt and suspenders)
-            inject();
-            document.addEventListener('DOMContentLoaded', inject, {once: true});
-        });
-    } catch {
-    }
-
-    // 3) Optional: also apply to the current document (useful if you call it after navigation too)
-    try {
-        await page.addStyleTag({
-            content: `
-      *,
-      *::before,
-      *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-        transition-delay: 0ms !important;
-        scroll-behavior: auto !important;
-      }
-    `
-        });
     } catch {
     }
 }
@@ -766,30 +717,10 @@ function getSuccessCriteria(tags) {
 }
 
 /**
- * Open a page according to determinism hints.
+ * The setup every page of a run gets before its first navigation, the run's
+ * own and each worker page a loop or crawl opens.
  */
-async function openContextAndPage(determinism, {acceptUntrustedCerts = false, httpsFirst = false} = {}) {
-    const browserInstance = await getBrowser({acceptUntrustedCerts, httpsFirst});
-
-    let context = null;
-    let usedIsolated = false;
-
-    if (determinism?.isolateContext) {
-        if (typeof browserInstance.createIncognitoBrowserContext === 'function') {
-            context = await browserInstance.createIncognitoBrowserContext();
-            usedIsolated = true;
-        } else if (typeof browserInstance.createBrowserContext === 'function') {
-            context = await browserInstance.createBrowserContext();
-            usedIsolated = true;
-        } else {
-            context = browserInstance.defaultBrowserContext();
-            usedIsolated = false;
-        }
-    } else {
-        context = browserInstance.defaultBrowserContext();
-    }
-
-    const page = await context.newPage();
+async function readyRunPage(page, determinism) {
     // Its identity before its first request (the browser's own hook for
     // new pages runs alongside, and a first navigation could beat it).
     if (stealthOn()) await stealthPageNow(page);
@@ -852,6 +783,34 @@ async function openContextAndPage(determinism, {acceptUntrustedCerts = false, ht
         } catch {
         }
     }
+}
+
+/**
+ * Open a page according to determinism hints.
+ */
+async function openContextAndPage(determinism, {acceptUntrustedCerts = false, httpsFirst = false} = {}) {
+    const browserInstance = await getBrowser({acceptUntrustedCerts, httpsFirst});
+
+    let context = null;
+    let usedIsolated = false;
+
+    if (determinism?.isolateContext) {
+        if (typeof browserInstance.createIncognitoBrowserContext === 'function') {
+            context = await browserInstance.createIncognitoBrowserContext();
+            usedIsolated = true;
+        } else if (typeof browserInstance.createBrowserContext === 'function') {
+            context = await browserInstance.createBrowserContext();
+            usedIsolated = true;
+        } else {
+            context = browserInstance.defaultBrowserContext();
+            usedIsolated = false;
+        }
+    } else {
+        context = browserInstance.defaultBrowserContext();
+    }
+
+    const page = await context.newPage();
+    await readyRunPage(page, determinism);
 
     return {context, page, usedIsolated};
 }
@@ -1239,8 +1198,11 @@ async function runA11yWorkflow(url, tags, options = {}) {
     workflowCtx.runId = runId;
     // A worker page the workflow opens itself (crawl or forEachElement
     // concurrency) is readied the same way, before it navigates.
-    workflowCtx.preparePage = (workerPage) => a11yEngine.preparePage(
-        workerPage, { hooks: Array.isArray(determinism?.coreHooks) ? determinism.coreHooks : undefined });
+    workflowCtx.preparePage = async (workerPage) => {
+        await readyRunPage(workerPage, determinism);
+        attachDiagnostics(workerPage, runDiagnostics, progress);
+        attachDocResponseProbe(workerPage, runDiagnostics, progress);
+    };
 
     // Screenshot writer (PNG/JPEG/WEBP) - saves to disk under REPORTS_ROOT/runs/<runId>/...
     // IMPORTANT: opt-in only. By default we do NOT persist non-evidence screenshots.

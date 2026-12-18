@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const {
     createVarScopes,
-    rewriteSelectorsWithCtx,
+    rewriteCtxInLoopBody,
     interpolateIndexVars,
     interpolateTemplate,
     interpolateVarsDeep,
@@ -291,27 +291,58 @@ describe('interpolateVarsDeep', () => {
     });
 });
 
-describe('rewriteSelectorsWithCtx', () => {
-    test('replaces :ctx only inside "selector" fields, recursively', () => {
-        const out = rewriteSelectorsWithCtx(
+describe('rewriteCtxInLoopBody', () => {
+    const SCOPE = '[data-scope="s1"]';
+
+    test('rewrites :ctx in selector fields of the step and of groups and branches nested in it', () => {
+        const out = rewriteCtxInLoopBody(
             {
-                selector: ':ctx button',
+                type: 'if',
+                selectorExists: ':ctx[aria-expanded="false"]',
                 note: 'keeps :ctx untouched here',
-                nested: { selector: 'a :ctx b' },
-                list: [{ selector: ':ctx.item' }]
+                actions: [{ type: 'group', actions: [{ type: 'click', selector: ':ctx button' }] }],
+                elseActions: [{ type: 'getText', selector: 'a :ctx b', var: 't' }]
             },
-            '[data-scope="s1"]'
+            SCOPE
         );
-        assert.equal(out.selector, '[data-scope="s1"] button');
+        assert.equal(out.selectorExists, '[data-scope="s1"][aria-expanded="false"]');
         assert.equal(out.note, 'keeps :ctx untouched here');
-        assert.equal(out.nested.selector, 'a [data-scope="s1"] b');
-        assert.equal(out.list[0].selector, '[data-scope="s1"].item');
+        assert.equal(out.actions[0].actions[0].selector, '[data-scope="s1"] button');
+        assert.equal(out.elseActions[0].selector, 'a [data-scope="s1"] b');
+    });
+
+    test('a nested forEachElement keeps :ctx in its own steps and is targeted from the outer element', () => {
+        const out = rewriteCtxInLoopBody(
+            {
+                type: 'if',
+                selectorExists: ':ctx > button',
+                actions: [{
+                    type: 'forEachElement',
+                    targetSelector: ':ctx a[href]',
+                    iterSetupActions: [{ type: 'click', selector: ':ctx > button' }],
+                    preActions: [{ type: 'getText', selector: ':ctx', var: 'pre' }],
+                    actions: [
+                        { type: 'getText', selector: ':ctx .label', var: 'viewTitle' },
+                        { type: 'if', selectorExists: ':ctx[aria-selected="true"]', elseActions: [{ type: 'click', selector: ':ctx' }] }
+                    ]
+                }]
+            },
+            SCOPE
+        );
+        const inner = out.actions[0];
+        assert.equal(inner.targetSelector, '[data-scope="s1"] a[href]');
+        assert.equal(inner.iterSetupActions[0].selector, '[data-scope="s1"] > button');
+        assert.equal(inner.preActions[0].selector, ':ctx');
+        assert.equal(inner.actions[0].selector, ':ctx .label');
+        assert.equal(inner.actions[1].selectorExists, ':ctx[aria-selected="true"]');
+        assert.equal(inner.actions[1].elseActions[0].selector, ':ctx');
     });
 
     test('does not mutate the input', () => {
-        const input = { selector: ':ctx' };
-        rewriteSelectorsWithCtx(input, '#scoped');
-        assert.equal(input.selector, ':ctx');
+        const input = { type: 'forEachElement', targetSelector: ':ctx a', actions: [{ selector: ':ctx' }] };
+        const out = rewriteCtxInLoopBody(input, '#scoped');
+        assert.equal(input.targetSelector, ':ctx a');
+        assert.notEqual(out.actions, input.actions);
     });
 });
 

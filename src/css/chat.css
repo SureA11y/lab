@@ -1,0 +1,188 @@
+/* The app's styles, part 15 of 15: the report chat.
+   index.html links the parts in order (src/css/app-styles.js). */
+
+/* The panel at the right (src/js/chat-panel.js). From 1280px the page gives it
+   its room; narrower, it covers the page. */
+:root { --chat-width: 400px; }
+
+.chat-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    width: min(var(--chat-width), 100vw);
+    overflow-y: auto;
+    background: var(--card);
+    border-left: 1px solid var(--border-strong);
+    box-shadow: var(--elev-2);
+}
+/* Open, the page scrolls in the body, which ends where a docked panel starts:
+   the window's scrollbar would sit on the panel's outer edge. */
+html.has-chat { overflow: hidden; }
+html.has-chat body { position: relative; height: 100vh; overflow-y: auto; }
+html.has-chat.has-open-dialog body { overflow: hidden; }
+
+.chat-panel[hidden],
+header.app-bar .chat-button[hidden],
+.chat-panel button[hidden] { display: none; }
+
+/* Over the page, it is over its action cards too: they stay in the Activity list. */
+.has-chat .activity-panel { z-index: 60; }
+
+@media (min-width: 1280px) {
+    .has-chat body { margin-right: var(--chat-width); }
+    .has-chat .chat-panel { box-shadow: none; }
+    .has-chat .activity-panel { right: calc(var(--chat-width) + var(--space-4)); }
+}
+
+/* Docked in a small window, a scan's picture goes above its findings, as on a
+   narrow page (results.css). */
+@media (min-width: 1280px) and (max-width: 1439px) {
+    .has-chat .scan-results-container { flex-direction: column; }
+    .has-chat .screenshot-preview { flex: none; width: 100%; max-width: 250px; }
+}
+
+header.app-bar .chat-button {
+    order: 2;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-ctl);
+    background: transparent;
+    color: var(--text-main);
+}
+header.app-bar .chat-button:hover { background: var(--surface-hover); }
+header.app-bar .chat-button[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent-border); }
+
+.chat-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.chat-head h2 { flex: 1; }
+.chat-info { padding: var(--space-1) var(--space-4); border-bottom: 1px solid var(--border-subtle); color: var(--text-muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.chat-info > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 1.75rem; cursor: pointer; list-style: none; }
+.chat-info > summary::-webkit-details-marker { display: none; }
+.chat-info > summary::before { content: ""; flex: none; width: .45em; height: .45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.chat-info[open] > summary::before { transform: rotate(45deg); }
+.chat-scope { flex: 1; min-width: 0; color: var(--text-main); }
+.chat-info:not([open]) .chat-scope { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-info__agent { flex: none; }
+.chat-info > button { margin-bottom: var(--space-1); }
+
+/* In a short or zoomed window the conversation keeps some lines and the panel scrolls. */
+.chat-log { flex: 1 0 8rem; min-height: 0; overflow-y: auto; padding: var(--space-4); background: var(--surface-0); overscroll-behavior: contain; font-size: var(--fs-md); line-height: 1.5; overflow-wrap: anywhere; }
+.chat-log:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
+/* What the reader wrote is at the right, in the accent color; an answer is a
+   card across the panel. */
+.chat-question { width: fit-content; max-width: 88%; margin: 0 0 var(--space-3) auto; padding: var(--space-2) var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--radius-lg); border-top-right-radius: 0; background: var(--accent-soft); white-space: pre-wrap; }
+.chat-question p { margin: 0; }
+.chat-answer { margin-bottom: var(--space-5); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); border-top-left-radius: 0; background: var(--card); }
+.chat-answer__agent { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.chat-earlier { margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.chat-earlier > summary { margin-bottom: var(--space-3); color: var(--text-muted); cursor: pointer; }
+.chat-note--busy::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: var(--space-2); border-radius: 50%; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    .chat-note--busy::before { animation: chat-working 1.2s ease-in-out infinite alternate; }
+}
+@keyframes chat-working { to { opacity: .25; } }
+.chat-answer :is(h4, h5, h6) { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-base); font-weight: 600; text-decoration: none; }
+.chat-answer p { margin: 0 0 var(--space-2); }
+.chat-answer :is(ul, ol) { margin: 0 0 var(--space-2); padding-left: var(--space-5); }
+.chat-answer li { margin-bottom: var(--space-1); }
+.chat-answer pre { margin: 0 0 var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-0); white-space: pre-wrap; }
+.chat-answer code { font-family: var(--font-mono); font-size: .9em; }
+.chat-answer blockquote { margin: 0 0 var(--space-2); padding-left: var(--space-3); border-left: 3px solid var(--border-strong); }
+.chat-table { margin-bottom: var(--space-2); overflow-x: auto; overflow-wrap: normal; }
+.chat-table table { border-collapse: collapse; font-size: var(--fs-sm); }
+.chat-table :is(th, td) { padding: var(--space-1) var(--space-2); border: 1px solid var(--border-strong); text-align: left; vertical-align: top; }
+.chat-ref { color: var(--accent); }
+
+.chat-note { margin: var(--space-1) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.chat-note--problem { color: var(--danger); }
+.chat-suggestions { display: grid; gap: var(--space-2); }
+.chat-panel .chat-suggestions button { justify-content: flex-start; height: auto; min-height: 36px; padding-block: var(--space-2); text-align: left; white-space: normal; }
+
+form.chat-form { margin: 0; padding: var(--space-3) var(--space-4); border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.chat-form textarea { display: block; width: 100%; min-height: 4.5rem; max-height: 40vh; margin: var(--space-1) 0 var(--space-2); field-sizing: content; resize: vertical; }
+.chat-form__row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.chat-account { margin: var(--space-1) 0; }
+
+.chat-usage { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.chat-head .chat-settings-button { flex: none; width: 36px; padding: 0; justify-content: center; }
+
+.chat-settings { width: min(40rem, 94vw); }
+.chat-settings fieldset { margin: 0 0 var(--space-3); padding: 0; border: 0; }
+.chat-settings legend { margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+.chat-settings__agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-2); }
+.chat-settings__agents legend { grid-column: 1 / -1; }
+.chat-settings__agent { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-ctl); background: var(--card); }
+.chat-settings__agent:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.chat-settings__account { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.chat-settings__row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
+.chat-settings__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+.chat-settings__fields select { width: 100%; }
+.chat-settings h3 { margin: var(--space-5) 0 var(--space-1); font-size: var(--fs-base); }
+.chat-settings ul { font-size: var(--fs-md); margin: var(--space-2) 0; padding-left: var(--space-5); }
+.chat-settings code { overflow-wrap: anywhere; }
+.chat-settings button[hidden], .chat-settings p[hidden] { display: none; }
+.chat-settings__status { min-height: 1.5em; margin: var(--space-2) 0 0; font-weight: 600; }
+
+/* Which of the two the Run tab's chat is about. */
+.chat-switch { display: flex; gap: var(--space-1); padding: var(--space-2) var(--space-4) 0; }
+.chat-switch[hidden] { display: none; }
+.chat-panel .chat-switch button { flex: 1; justify-content: center; }
+.chat-panel .chat-switch button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-on-soft); background: var(--accent-soft); }
+
+/* Changes to the workflow the agent proposes (src/js/chat-workflow.js). */
+.chat-proposal { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--accent-border); border-radius: var(--radius-lg); background: var(--surface-0); }
+.chat-answer .chat-proposal h4 { margin-top: 0; }
+.chat-answer .chat-changes { padding: 0; list-style: none; font-size: var(--fs-sm); }
+.chat-answer .chat-changes > li { padding: var(--space-2) 0; border-top: 1px solid var(--border-subtle); }
+.chat-changes summary { cursor: pointer; font-weight: 600; }
+.chat-answer .chat-changes ul { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.chat-changes ul li { padding-left: calc(var(--space-4) * (var(--depth, 0) + 1)); }
+.chat-gap { margin-bottom: var(--space-2); }
+.chat-gap input { width: 100%; }
+.chat-proposal__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* The finding an answer's link went to. */
+.is-pointed-at { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+@media print {
+    .chat-panel { display: none; }
+    html.has-chat, html.has-chat body { height: auto; margin-right: 0; overflow: visible; }
+}
+@media (forced-colors: active) {
+    .chat-question, .chat-answer, .chat-proposal { border-color: CanvasText; }
+    .chat-note--busy::before { forced-color-adjust: none; background: CanvasText; }
+    .chat-panel .chat-switch button[aria-pressed="true"] { border-color: Highlight; outline: 1px solid Highlight; }
+    .chat-settings__agent:has(:checked) { border-color: Highlight; }
+    header.app-bar .chat-button[aria-expanded="true"] { border-color: Highlight; }
+}
+
+/* A plan of what to fix, in place of the tab's content (src/js/plan-view.js). */
+.has-plan main.page > :not(.plan-view, .app-bar-sentinel) { display: none; }
+.plan-view { padding: var(--space-5); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card); overflow-wrap: anywhere; }
+.plan-view__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.plan-view__head button { flex: none; }
+.plan-view h2:focus { outline: none; }
+.plan-view__bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) 0; }
+.plan-view__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+main.page .plan-view button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-on-soft); background: var(--accent-soft); }
+.plan-phase > h3 { margin: var(--space-6) 0 var(--space-3); }
+.plan-item { margin-bottom: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-0); }
+.plan-item h4 { margin: 0 0 var(--space-2); font-size: var(--fs-base); }
+.plan-item p { max-width: 75ch; margin: 0 0 var(--space-2); }
+.plan-item__facts { color: var(--text-muted); font-size: var(--fs-sm); }
+.plan-item__state { font-weight: 600; }
+.plan-item details { margin-bottom: var(--space-3); }
+.plan-item summary { cursor: pointer; }
+.plan-findings button { text-align: left; white-space: normal; }
+.plan-suggested { margin-bottom: var(--space-3); padding: var(--space-3); border-left: 3px solid var(--accent); }
+.plan-edit { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; background: none; }
+.plan-edit :is(input, textarea) { width: 100%; }
+.plan-edit label { margin-top: var(--space-2); }
+.plan-edit .plan-view__row { margin-top: var(--space-3); }

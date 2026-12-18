@@ -332,7 +332,7 @@ function occDetail(row, mode) {
     const shown = row.occ.slice(0, 6);
     const items = shown.map((o) => {
         const path = (() => { try { return new URL(o.pageUrl).pathname; } catch { return o.pageUrl || ''; } })();
-        return `<div class="occ-item"><span class="occ-tag ${o.tag}">${esc(OCC_LABEL[o.tag] || o.tag)}</span>`
+        return `<div class="occ-item"${o.occurrenceId ? ` data-finding="${esc(o.occurrenceId)}"` : ''}><span class="occ-tag ${o.tag}">${esc(OCC_LABEL[o.tag] || o.tag)}</span>`
             + `<div><div class="occ-sel">${esc(o.target || '(element)')}</div>`
             + `<div class="occ-where">on <span class="u">${esc(path)}</span></div></div></div>`;
     }).join('');
@@ -358,7 +358,7 @@ function standardsHtml(standards) {
 
 function diffRow(row, mode) {
     const rgaa = Array.isArray(row.rgaa) ? row.rgaa : [];
-    return `<details class="diff-row"><summary class="diff-summary">`
+    return `<details class="diff-row" data-rule="${esc(row.ruleId)}"><summary class="diff-summary">`
         + `<span class="sev-dot sev-${esc(row.severity)}"></span>`
         + `<span class="rule-cell"><span class="rule"${langAttr(row.titleLang)}>${esc(row.title)}</span>`
         + (row.wcag ? ` <span class="wcag">WCAG ${esc(row.wcag)}</span>` : '')

@@ -937,7 +937,7 @@ function ruleGrid(d) {
         const cells = row.counts.map((v, i) => `<td class="dash-cell dash-${cellClass(v, max)}">`
             + `<span class="dash-cell-v num" aria-label="${esc(label(d.columns[i]))}: ${v}">${v || '·'}</span></td>`).join('');
 
-        return `<tr data-dash-cat="${esc(row.category)}">
+        return `<tr data-dash-cat="${esc(row.category)}" data-rule="${esc(row.ruleId)}">
             <th scope="row" class="dash-rule-col">
                 <span class="dash-sev-dot dash-sev-dot--${row.severity}" aria-hidden="true"></span>
                 <span class="dash-rule-name"${langAttr(words.lang)}>${esc(words.name)}</span>

@@ -22,7 +22,8 @@ const APP_STYLESHEETS = [
     'print-and-forced-colours.css',
     'compare.css',
     'panels.css',
-    'conformance-review.css'
+    'conformance-review.css',
+    'chat.css'
 ];
 
 // Stylesheets the lab shares with the extension (src/shared, copied into it by
