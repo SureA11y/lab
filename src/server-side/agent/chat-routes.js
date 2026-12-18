@@ -10,7 +10,7 @@ const { createHash, randomUUID } = require('crypto');
 const { hostnameOf } = require('../request-guard');
 const { createAgents } = require('./agents');
 const { answer, carried } = require('./chat');
-const { readLibrary } = require('./library');
+const { LAB_FOLDER, extraFolder, readLibraries } = require('./library');
 const { checkDigest } = require('./digest-text');
 const { checkWorkflow } = require('./workflow-text');
 
@@ -34,7 +34,7 @@ function checkMessages(messages) {
     return ok;
 }
 
-function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: given = null, library = readLibrary } = {}) {
+function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: given = null, library = readLibraries } = {}) {
     const off = offReason({ wanted, host });
     if (off) {
         app.get('/api/chat/state', (_req, res) => res.set('Cache-Control', 'no-store').json({ enabled: false, reason: off }));
@@ -73,7 +73,7 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
         const files = library();
         return {
             ...agents.choice(), agents: agents.ids.map((id) => ({ id, name: agents.get(id).name })),
-            folder: files.folder, carried: carried(reports.get(report), files),
+            folders: { lab: LAB_FOLDER, extra: extraFolder() }, carried: carried(reports.get(report), files),
         };
     });
     call('put', 'settings', (_id, body) => agents.choose(body));

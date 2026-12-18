@@ -1,6 +1,7 @@
 ---
 name: repeat-over-data
 description: Repeat steps over a list, the elements of a page, links to follow or batch rows, with one loop inside another and values passed down. Read it when something has to happen for each of several things.
+chats: workflow
 ---
 
 # Repeating over data

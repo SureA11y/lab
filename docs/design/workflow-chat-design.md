@@ -106,9 +106,10 @@ explain is a **skill**, read when the task calls for it:
 | `sign-in-and-state` | Logging in, cookie banners, waiting, going back to a known page between scans |
 | `scan-well` | What to wait for, context, tags, sizes and color schemes, merged scans |
 
-These come with the lab, in the repository, and are kept apart from the
-reader's own folder, which is read as well. A skill of the reader's with the
-same name is used in place of the lab's, so a team can have its own way. Each
+These come with the lab, in `src/server-side/agent/lab-library/skills/`, which
+every chat reads; their `chats: workflow` keeps them to this one. A folder that
+`A11Y_AGENT_DIR` names is read as well, and a skill there with the same name is
+used in place of the lab's, so a team can have its own way. Each
 one's examples are run through the checks in the tests, so a change to a step
 cannot leave a skill teaching something that no longer works.
 

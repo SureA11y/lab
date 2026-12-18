@@ -1,6 +1,7 @@
 ---
 name: sign-in-and-state
 description: Sign in, handle cookie banners and other things that show only sometimes, and keep the page in a known state between scans. Read it for workflows with a login, a banner, a dialog or several stages.
+chats: workflow
 ---
 
 # Signing in, and the state of the page

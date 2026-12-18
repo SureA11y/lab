@@ -1,11 +1,12 @@
 'use strict';
 
 /**
- * The person's own skills and reference documents for the chat: files in a
- * folder outside the repository, read again for every message.
+ * The chat's instructions, skills and reference documents: the lab's own, in
+ * lab-library/ beside this file, and those of a folder A11Y_AGENT_DIR names,
+ * read again for every message.
  *
  *   instructions.md            given with every message
- *   skills/<name>/SKILL.md     name and description at its head; read when it fits
+ *   skills/<name>/SKILL.md     name, description and chats at its head; read when it fits
  *   references/                .md and .txt, searched
  */
 
@@ -27,9 +28,15 @@ function userFolder(env = process.env, platform = process.platform) {
     return path.join(base, 'surea11y-lab');
 }
 
-function libraryFolder(env = process.env, platform = process.platform) {
-    return env.A11Y_AGENT_DIR ? path.resolve(env.A11Y_AGENT_DIR) : path.join(userFolder(env, platform), 'agent');
+/** The lab's own library, in the repository. */
+const LAB_FOLDER = path.join(__dirname, 'lab-library');
+
+/** The folder read after the lab's, or null. */
+function extraFolder(env = process.env) {
+    return env.A11Y_AGENT_DIR ? path.resolve(env.A11Y_AGENT_DIR) : null;
 }
+
+const CHATS = ['report', 'comparison', 'workflow'];
 
 function readText(file) {
     try {
@@ -94,7 +101,7 @@ function passagesOf(name, text) {
     return out;
 }
 
-function readLibrary(folder = libraryFolder()) {
+function readLibrary(folder) {
     const skillsFolder = path.join(folder, 'skills');
     const referencesFolder = path.join(folder, 'references');
     const skills = [];
@@ -108,6 +115,7 @@ function readLibrary(folder = libraryFolder()) {
         const { header, body } = readHeader(text);
         skills.push({
             id, description: header.description || '', body,
+            chats: (header.chats || '').toLowerCase().split(/[\s,]+/).filter((chat) => CHATS.includes(chat)),
             files: filesUnder(path.join(skillsFolder, id)).filter((f) => f !== 'SKILL.md' && TEXT_FILE.test(f)),
         });
     }
@@ -127,8 +135,8 @@ function readLibrary(folder = libraryFolder()) {
     }
 
     let passages = null;
-    /** The passages with most of the query's words, the rarer words counting more. */
-    function search(query, limit = 6) {
+    /** The passages with most of the query's words, the rarer words counting more, each with its score. */
+    function scored(query) {
         passages ??= references.flatMap((name) => passagesOf(name, readText(path.join(referencesFolder, name)) || ''))
             .map((p) => ({ ...p, words: new Set(wordsOf(`${p.name} ${p.heading} ${p.text}`)) }));
         const words = [...new Set(wordsOf(query))];
@@ -139,22 +147,50 @@ function readLibrary(folder = libraryFolder()) {
         return passages
             .map((p) => ({ p, score: words.reduce((sum, w) => sum + (p.words.has(w) ? weight.get(w) : 0), 0) }))
             .filter((x) => x.score > 0)
-            .sort((a, b) => b.score - a.score)
-            .slice(0, limit)
-            .map(({ p }) => ({ name: p.name, heading: p.heading, text: p.text }));
+            .map(({ p, score }) => ({ name: p.name, heading: p.heading, text: p.text, score }));
     }
 
-    return { folder, instructions: (readText(path.join(folder, 'instructions.md')) || '').trim(), skills, references, readSkill, search };
-}
-
-/** The person's library with the lab's own skills of a folder after theirs, which go first where the names meet. */
-function withSkills(library, folder) {
-    const own = readLibrary(folder);
-    const added = own.skills.filter(({ id }) => !library.skills.some((s) => s.id === id));
     return {
-        ...library, skills: [...library.skills, ...added],
-        readSkill: (id, file) => (added.some((s) => s.id === id) ? own : library).readSkill(id, file),
+        folders: [folder], instructions: (readText(path.join(folder, 'instructions.md')) || '').trim(), skills, references, readSkill, scored,
+        search: (query, limit) => best(scored(query), limit),
     };
 }
 
-module.exports = { withSkills, userFolder, libraryFolder, readLibrary, readHeader };
+const best = (found, limit = 6) => [...found].sort((a, b) => b.score - a.score).slice(0, limit).map(({ score: _score, ...passage }) => passage);
+
+/** `base` with `top` read after it: both instructions, both documents, and top's skill in place of base's of the same name. */
+function combine(base, top) {
+    const kept = base.skills.filter(({ id }) => !top.skills.some((s) => s.id === id));
+    const ownerOf = (id) => (top.skills.some((s) => s.id === id) ? top : base);
+    const scored = (query) => [...base.scored(query), ...top.scored(query)];
+    return {
+        folders: [...base.folders, ...top.folders],
+        instructions: [base.instructions, top.instructions].filter(Boolean).join('\n\n'),
+        skills: [...kept, ...top.skills].sort((a, b) => a.id.localeCompare(b.id)),
+        references: [...base.references, ...top.references],
+        readSkill: (id, file) => ownerOf(id).readSkill(id, file),
+        scored,
+        search: (query, limit) => best(scored(query), limit),
+    };
+}
+
+/** The lab's library, and the folder A11Y_AGENT_DIR names on top of it. */
+function readLibraries(env = process.env) {
+    const extra = extraFolder(env);
+    const lab = readLibrary(LAB_FOLDER);
+    return extra ? combine(lab, readLibrary(extra)) : lab;
+}
+
+/** What one chat (report, comparison or workflow) is given: the skills whose "chats" name it, or name none. */
+function forChat(library, chat) {
+    const skills = library.skills.filter((s) => !s.chats.length || s.chats.includes(chat));
+    return {
+        ...library, skills,
+        readSkill(id, file) {
+            if (!skills.some((s) => s.id === id)) throw new Error(`There is no skill "${id}"`);
+            return library.readSkill(id, file);
+        },
+    };
+}
+
+module.exports = { LAB_FOLDER, combine, extraFolder, forChat, readHeader, readLibraries, readLibrary, userFolder };

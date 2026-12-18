@@ -1,6 +1,7 @@
 ---
 name: design-custom-steps
 description: Design custom steps with inputs, defaults, places for steps, and custom steps that call others. Read it before adding or changing a custom step, unless the change is only a value.
+chats: workflow
 ---
 
 # Designing custom steps

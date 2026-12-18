@@ -1,6 +1,7 @@
 ---
 name: scan-well
 description: Decide what to scan and how - views and states, sizes and color schemes, merged scans, context and exclude, names and tags. Read it when a workflow's scans are the question.
+chats: workflow
 ---
 
 # Scanning well

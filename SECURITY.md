@@ -136,8 +136,9 @@ What is left to the reader: an answer or a plan can be wrong or steered, and a
 proposal can hold an address or a step nobody asked for. Read its steps before
 applying them, and again before a run.
 
-`instructions.md`, skills and documents are trusted. Anyone who can write in a
-folder shared with `A11Y_AGENT_DIR` can direct the agent.
+`instructions.md`, skills and documents are trusted. Anyone who can change the
+lab's `src/server-side/agent/lab-library/`, or write in a folder shared with
+`A11Y_AGENT_DIR`, can direct the agent.
 
 ### When changing the chat
 

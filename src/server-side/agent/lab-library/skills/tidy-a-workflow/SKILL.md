@@ -1,6 +1,7 @@
 ---
 name: tidy-a-workflow
 description: Shorten or reorganise a workflow that has grown, without changing what it does. Read it when asked to simplify, clean up, refactor, find repetition, or split a workflow into custom steps.
+chats: workflow
 ---
 
 # Tidying a workflow

@@ -178,7 +178,7 @@ export async function openChatSettings({reportId} = {}) {
 }
 
 /** What the agent is given, and where to put one's own. */
-function carriedParts({carried, folder}) {
+function carriedParts({carried, folders}) {
     const total = carried.always.reduce((sum, part) => sum + part.tokens, 0);
     const list = (rows) => el('ul', {}, rows.map((text) => el('li', {textContent: text})));
     const read = [
@@ -191,6 +191,12 @@ function carriedParts({carried, folder}) {
         list(carried.always.map((part) => `${PART_NAMES[part.what]}: ${about(part.tokens)}`)),
         el('h3', {textContent: 'Read only when a question needs it'}),
         read.length ? list(read) : el('p', {textContent: 'No skills or documents yet.'}),
-        el('p', {className: 'src-dialog-meta'}, ['Your own go in ', el('code', {textContent: folder}), '. The folder is read again at each message.']),
+        el('p', {className: 'src-dialog-meta'}, [
+            "The lab's are in ", el('code', {textContent: folders.lab}), '. ',
+            ...(folders.extra
+                ? ['Those in ', el('code', {textContent: folders.extra}), ' are added, and replace the lab\'s of the same name. ']
+                : ['To add your own from another folder, start the lab with ', el('code', {textContent: 'A11Y_AGENT_DIR'}), ' set to it. ']),
+            'Each is read again at each message.',
+        ]),
     ];
 }

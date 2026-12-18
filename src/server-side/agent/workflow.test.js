@@ -7,13 +7,13 @@ const assert = require('node:assert/strict');
 const { ACTION_DEFINITIONS } = require('../../workflow/action-definitions');
 const { checkWorkflowSteps } = require('../step-check');
 const { carried, instructionsFor, promptFor } = require('./chat');
-const { readLibrary, withSkills } = require('./library');
+const { LAB_FOLDER, combine, readLibrary } = require('./library');
 const { callTool } = require('./tool-server');
 const { KNOWLEDGE, catalogueOf, checkWorkflow, workflowText } = require('./workflow-text');
 const { workflowTools } = require('./workflow-tools');
 const { REQUESTS, workflowOf } = require('./workflow/trial-requests');
 
-const SKILLS = path.join(__dirname, 'workflow', 'skills');
+const SKILLS = path.join(LAB_FOLDER, 'skills');
 const none = readLibrary('/nonexistent');
 const click = (selector) => ({ type: 'click', selector });
 const workflow = (parts = {}) => ({
@@ -64,15 +64,15 @@ describe('what the agent is told', () => {
         assert.doesNotMatch(instructionsFor(none, workflow()), /Open a section/);
     });
 
-    test('the lab\'s own skills, the person\'s going first where the names meet', () => {
-        const theirs = { ...none, skills: [{ id: 'scan-well', description: 'Ours', files: [] }], readSkill: () => 'Our way' };
-        const both = withSkills(theirs, path.dirname(SKILLS));
+    test('the lab\'s skills for a workflow, none of them for a report', () => {
+        const lab = readLibrary(LAB_FOLDER);
+        assert.ok(carried(workflow(), lab).skills.length >= 5);
+        assert.ok(carried(workflow(), none).always.some((part) => part.what === 'steps'));
+        assert.equal(carried(null, lab).skills.length, 0);
+        const theirs = { ...none, skills: [{ id: 'scan-well', description: 'Ours', files: [], chats: [] }], readSkill: () => 'Our way', scored: () => [] };
+        const both = combine(lab, theirs);
         assert.equal(both.skills.filter((s) => s.id === 'scan-well').length, 1);
         assert.equal(both.readSkill('scan-well'), 'Our way');
-        assert.match(both.readSkill('design-custom-steps'), /^# Designing custom steps/);
-        assert.ok(carried(workflow(), none).skills.length >= 5);
-        assert.ok(carried(workflow(), none).always.some((part) => part.what === 'steps'));
-        assert.equal(carried(null, none).skills.length, 0);
     });
 });
 
@@ -80,7 +80,7 @@ describe('the examples in the skills', () => {
     for (const id of fs.readdirSync(SKILLS)) {
         const text = fs.readFileSync(path.join(SKILLS, id, 'SKILL.md'), 'utf8');
         test(`${id} has a description, and its workflows pass the checks of a run`, () => {
-            assert.match(text, new RegExp(`^---\\nname: ${id}\\ndescription: .{40,}\\n---\\n`));
+            assert.match(text, new RegExp(`^---\\nname: ${id}\\ndescription: .{40,}\\nchats: [a-z, ]+\\n---\\n`));
             for (const [, json] of text.matchAll(/```json\n([\s\S]*?)```/g)) {
                 const example = JSON.parse(json);
                 assert.deepEqual(checkWorkflowSteps({ ...example, vars: [] }), { errors: [], warnings: [] }, json);

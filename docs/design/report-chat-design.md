@@ -251,22 +251,26 @@ shortening a long conversation, and a model or effort by kind of question.
 
 ## Skills and documents
 
-They are files in the user's folder, outside the repository. There is no screen
-to manage them.
+They are files, with no screen to manage them: the lab's own in the repository,
+and a folder of the user's on top.
 
 ```
-~/.config/surea11y-lab/agent/
+src/server-side/agent/lab-library/
   instructions.md            always given: who it writes for, tone, priorities
-  skills/<name>/SKILL.md     name and description; the rest is read when it fits
+  skills/<name>/SKILL.md     name, description and chats; the rest is read when it fits
   references/                Markdown or text, searched
 ```
 
-- The folder is read at each message, so an edited skill applies to the next.
-- `A11Y_AGENT_DIR` points to another one.
+- Every chat reads the lab's folder. A skill's `chats` (report, comparison,
+  workflow) says which chats are told of it; none means all of them.
+- `A11Y_AGENT_DIR` adds a folder laid out the same way: its instructions follow
+  the lab's, its documents are searched with them, and its skills replace the
+  lab's of the same name.
+- The folders are read at each message, so an edited skill applies to the next.
 - PDFs are converted to Markdown once, outside the app.
 - An answer says which skills and documents it used.
-- The repository ships none of anyone's own: company documents never go in it.
-  What every plan needs (the rules above) is in the code.
+- The repository ships none of anyone's own: company documents go in the
+  folder `A11Y_AGENT_DIR` names, never in the lab's.
 
 ## Safety
 

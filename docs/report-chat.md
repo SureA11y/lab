@@ -155,40 +155,58 @@ access to your other files, a shell or the web.
 Who can use the chat, what is sent and kept, and what it does not protect from:
 [Security](../SECURITY.md#the-chat).
 
-## Your own skills and documents
+## Skills, instructions and documents
 
-The lab has skills of its own for building workflows. One of yours with the same
-name is used in its place: `design-custom-steps`, `repeat-over-data`,
-`tidy-a-workflow`, `sign-in-and-state` or `scan-well`. Put yours in a folder of your own, outside the lab:
+Every chat reads one folder in the lab, `src/server-side/agent/lab-library/`.
+What is in it comes with the lab:
 
 ```
-~/.config/surea11y-lab/agent/
+src/server-side/agent/lab-library/
   instructions.md              always given: who it writes for, tone, priorities
   skills/
-    release-gate/
+    design-custom-steps/
       SKILL.md                 read when the question fits its description
-      levels.md                other .md or .txt files the skill can point to
+      notes.md                 other .md or .txt files the skill can point to
   references/
     policy.md                  searched when a question needs it
 ```
 
-On Windows it is `%APPDATA%\surea11y-lab\agent`. `A11Y_AGENT_DIR` names another
-folder.
+The lab has no `instructions.md` and no documents yet, and five skills, all for
+building workflows: `design-custom-steps`, `repeat-over-data`,
+`tidy-a-workflow`, `sign-in-and-state` and `scan-well`.
 
-A `SKILL.md` starts with its name and when to use it:
+A `SKILL.md` starts with its name, when to use it, and which chats it is for:
 
 ```markdown
 ---
 name: release-gate
 description: When asked whether a release can ship.
+chats: report, comparison
 ---
 
 No critical failure may ship. Serious ones need an owner.
 ```
 
-The folder is read at each message, so a change applies to the next one. Only
-Markdown and text are read: convert a PDF first. An answer says which skills
-and documents it used.
+`chats` takes `report` (a report or its results), `comparison` and `workflow`.
+Left out, the skill goes to every chat. Each chat is told only of its own, so a
+skill for workflows costs nothing in a chat about a report.
+
+### A folder of your own
+
+`A11Y_AGENT_DIR` names another folder, laid out the same way, which is read
+after the lab's: its `instructions.md` is given after the lab's, its documents
+are searched with the lab's, and a skill with the name of one of the lab's is
+used in its place. Keep there what does not belong in the lab's repository,
+such as a client's documents or a team's own way of working.
+
+```
+A11Y_AGENT_DIR=~/my-team/agent npm start
+```
+
+Both folders are read at each message, so a change applies to the next one.
+Only Markdown and text are read: convert a PDF first. An answer says which
+skills and documents it used, and **Settings** lists what the chat in view has,
+with what it costs.
 
 ## Environment variables
 
