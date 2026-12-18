@@ -57,6 +57,24 @@ describe('what the agent is told', () => {
         assert.match(text, /What went wrong in the last dry run:\n- Step 1 failed: no #a/);
     });
 
+    test('the last run\'s time, scans and longest steps', () => {
+        const timing = { tookMs: 1200000, scans: 195, scansRun: 420, longest: [{ step: '5', type: 'forEachElement', ms: 1170000 }] };
+        const done = workflowText(workflow({ lastRun: { kind: 'run', ok: true, problems: [], timing } }));
+        assert.match(done, /The last run ended with no step failing\. The last run took 20\.0 min for 195 scans \(420 before merging\)\. Longest steps: step 5 \(forEachElement\) 19\.5 min, 98%\./);
+        const failed = workflowText(workflow({ lastRun: { kind: 'run', ok: false, problems: ['Step 2 failed: x'], timing: { tookMs: 30000, scans: 3, scansRun: 3, longest: [] } } }));
+        assert.match(failed, /- Step 2 failed: x\nThe last run took 30 s for 3 scans\.$/m);
+    });
+
+    test('the run settings, and the Batch rows by name', () => {
+        const text = workflowText(workflow({
+            settings: ['Viewport: Mobile (375 × 812)', 'Expected scans: 40'],
+            batch: { on: true, ready: true, rows: Array.from({ length: 22 }, (_, i) => `row ${i + 1}`), varNames: ['path'] },
+        }));
+        assert.match(text, /\nRun settings: Viewport: Mobile \(375 × 812\); Expected scans: 40\n/);
+        assert.match(text, /\nBatch: on, 22 rows \(row 1, .*row 20, and 2 more\); each sets path\n/);
+        assert.doesNotMatch(workflowText(workflow()), /Run settings|Batch:/);
+    });
+
     test('what never changes goes first, and the workflow stays out of the instructions', () => {
         const prompt = promptFor(workflow(), [{ role: 'user', text: 'Hello' }]);
         assert.equal(prompt[0], KNOWLEDGE);

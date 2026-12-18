@@ -76,6 +76,20 @@ const lines = (list, prefix) => {
 
 const inputText = (input) => (typeof input === 'string' ? input : `${input.name}${input.required ? '*' : ''}${input.default !== undefined ? ` = ${JSON.stringify(input.default)}` : ''}`);
 
+const MAX_ROWS_NAMED = 20;
+
+function settingsLines({ settings, batch }) {
+    const out = [];
+    if (Array.isArray(settings) && settings.length) out.push(`Run settings: ${settings.map((s) => oneLine(String(s))).join('; ')}`);
+    if (batch && Array.isArray(batch.rows)) {
+        const names = batch.rows.slice(0, MAX_ROWS_NAMED).map((n) => oneLine(String(n))).join(', ');
+        const more = batch.rows.length > MAX_ROWS_NAMED ? `, and ${batch.rows.length - MAX_ROWS_NAMED} more` : '';
+        const state = batch.ready === false ? 'has problems to fix' : batch.on ? 'on' : 'off';
+        out.push(`Batch: ${state}, ${batch.rows.length} rows${names ? ` (${names}${more})` : ''}; each sets ${(batch.varNames || []).map((v) => oneLine(String(v))).join(', ') || 'no variables'}`);
+    }
+    return out;
+}
+
 function outlineOf(workflow) {
     const callers = new Map();
     eachStepOf(workflow, (step, address) => {
@@ -89,6 +103,7 @@ function outlineOf(workflow) {
         `Workflow: ${oneLine(workflow.name) || 'no name'}`,
         `Starts at: ${workflow.url || 'no address given yet'}`,
         `Variables it starts with: ${workflow.vars.join(', ') || 'none'}`,
+        ...settingsLines(workflow),
         '', 'Steps:', ...(steps.length ? cut(steps) : ['(none yet)']),
         '', 'Custom steps:', ...(workflow.customSteps.length ? [] : ['(none yet)']),
         ...workflow.customSteps.flatMap((custom) => [
@@ -98,9 +113,22 @@ function outlineOf(workflow) {
     ].join('\n');
 }
 
-function lastRunText({ kind, ok, problems }) {
-    if (ok) return `The last ${kind} ended with no step failing.`;
-    return [`What went wrong in the last ${kind}:`, ...problems.slice(0, 30).map((p) => `- ${oneLine(p).slice(0, 600)}`)].join('\n');
+const minutes = (ms) => (ms >= 60000 ? `${(ms / 60000).toFixed(1)} min` : `${Math.round(ms / 1000)} s`);
+
+function timingText(timing, kind) {
+    const { tookMs, scans, scansRun, longest } = timing || {};
+    if (!Number.isFinite(tookMs) || tookMs <= 0) return null;
+    const merged = Number.isFinite(scansRun) && scansRun !== scans ? ` (${scansRun} before merging)` : '';
+    const steps = (Array.isArray(longest) ? longest : [])
+        .filter((s) => s && Number.isFinite(s.ms))
+        .map((s) => `step ${oneLine(String(s.step))} (${oneLine(String(s.type))}) ${minutes(s.ms)}, ${Math.round((100 * s.ms) / tookMs)}%`);
+    return `The last ${kind} took ${minutes(tookMs)} for ${Number(scans) || 0} scans${merged}.${steps.length ? ` Longest steps: ${steps.join('; ')}.` : ''}`;
+}
+
+function lastRunText({ kind, ok, problems, timing }) {
+    const took = timingText(timing, kind);
+    if (ok) return [`The last ${kind} ended with no step failing.`, took].filter(Boolean).join(' ');
+    return [`What went wrong in the last ${kind}:`, ...problems.slice(0, 30).map((p) => `- ${oneLine(p).slice(0, 600)}`), ...(took ? [took] : [])].join('\n');
 }
 
 function workflowText(workflow) {

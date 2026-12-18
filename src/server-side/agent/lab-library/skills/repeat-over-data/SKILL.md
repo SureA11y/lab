@@ -68,6 +68,51 @@ come back at the end.
   everything.
 - Always set a `limit` where the number could be large.
 
+## Several items at once
+
+`concurrency` (1 to 8) on a `forEachElement` runs that many items at once, each
+on a page of its own. What to know before setting it:
+
+- **Each worker starts as the loop's page.** It opens the address the loop
+  started on, with its session, size, color scheme and the CSS `injectCss`
+  added. Anything an item changes on its page stays on that worker's page only.
+- **Variables.** Values set before the loop reach every item. A value set inside
+  an item lasts until the item ends, whether items run one at a time or not:
+  set what an item needs inside it, and never count on another item's value.
+- **Items must be found again on a fresh page.** A worker opens the loop's page
+  and looks for its item there. Links with an `href` are found reliably; items
+  that only appear after clicks the loop does not repeat are not. Not with
+  `dynamic: true`.
+- **One level.** Items found inside an outer loop's item (a `targetSelector`
+  starting with `:ctx`) run one at a time even with a `concurrency`: put it on
+  the outer loop, or make the list flat.
+- **Balance.** The run lasts as long as its longest item. Sections of very
+  different sizes leave most workers idle at the end; one flat list of the
+  pages themselves keeps them all busy:
+
+```json
+{ "actions": [{ "type": "forEachElement", "concurrency": 8, "continueOnIterationError": true,
+  "targetSelector": "nav a[href]",
+  "actions": [
+    { "type": "getText", "selector": "nav > ul > li:has(:ctx) > span", "var": "section" },
+    { "type": "getText", "selector": ":ctx", "var": "page" },
+    { "type": "getText", "selector": ":ctx", "attr": "href", "var": "pageUrl" },
+    { "type": "navigate", "url": "{var:pageUrl}" },
+    { "type": "refresh" },
+    { "type": "a11yScan", "label": "{var:section} - {var:page}" }
+  ] }] }
+```
+
+- **A `#` address does not reload the page.** Going to `#/a` and then `#/b`
+  keeps whatever the first left open (a menu, a dialog). `refresh` after
+  `navigate` starts the page clean; CSS from `injectCss` is gone after it, so
+  add it again.
+- **Order.** The report lists scans in the order of the loop's items, as if they
+  ran one at a time, whichever finishes first, so runs of two versions of a site
+  line up.
+- **Batches multiply it.** Each batch row running at the same time has its own
+  workers: three rows at 8 are 24 pages at once.
+
 ## Links to follow
 
 `crawlQueue` visits pages and finds more. Its steps run on each page; what it

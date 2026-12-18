@@ -1827,6 +1827,26 @@ function storeActiveMode(mode) {
         return [tab === 'mode-run' && actionsBuilder ? createWorkflowView(workflowForChat) : null, shown].filter(Boolean);
     }
 
+    // The run's settings as the form shows them, for the chat to design with.
+    const runSettingsForChat = () => {
+        const shown = [['Viewport', 'viewport-preset'], ['Colors', 'run-color-scheme'], ['High contrast', 'run-high-contrast'],
+            ['Language', 'run-language'], ['Certificates', 'run-untrusted-certs'], ['Plain http addresses', 'run-https-first']]
+            .map(([label, id]) => {
+                const select = document.getElementById(id);
+                const option = select?.selectedOptions?.[0];
+                if (!option) return null;
+                const other = id === 'run-language' && select.value === 'other' ? document.getElementById('run-language-other')?.value.trim() : '';
+                return `${label}: ${other || option.textContent.trim()}`;
+            });
+        const expected = document.getElementById('run-expected-scans')?.value.trim();
+        return [...shown, expected ? `Expected scans: ${expected}` : null].filter(Boolean);
+    };
+    // The Batch rows by name only: their values and addresses can hold tokens.
+    const batchForChat = () => {
+        const status = batchUi.batchPanel?.getStatus();
+        if (!status || status.state === 'empty') return null;
+        return {on: !!status.active, rows: (status.runs || []).map((r) => String(r.name || '')), varNames: status.varNames || [], ready: status.state === 'ready'};
+    };
     const workflowForChat = {
         read: () => customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []},
         write({actions, customSteps}) {
@@ -1834,7 +1854,7 @@ function storeActiveMode(mode) {
             customStepsUi.replaceCustomSteps(customSteps);
             actionsBuilder.loadActions(actions, {focusFirst: false, injectDefaultWhenEmpty: false});
         },
-        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun}),
+        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun, settings: runSettingsForChat(), batch: batchForChat()}),
         labelOf: (type) => actionsBuilder.typeLabel(type),
         defaultsOf: (type) => actionsBuilder.defaultsOf(type),
         goTo(address, {focus}) {

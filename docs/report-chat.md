@@ -180,9 +180,11 @@ The lab has no `instructions.md` and no documents yet. Its skills:
 | --- | --- | --- |
 | `prioritise-fixes` | report, comparison | What goes first and why, what is one fix, and the plan |
 | `explain-results` | report, comparison | Putting the results to a given reader, and what they cannot say |
+| `how-a-run-works` | workflow | What a run does: order, page, variables, loops, scans, report, rows |
 | `design-custom-steps` | workflow | Custom steps, their inputs and places |
 | `repeat-over-data` | workflow | Lists, elements of a page, links and batch rows |
 | `tidy-a-workflow` | workflow | Shortening a workflow without changing what it does |
+| `speed-up-runs` | workflow | Fast and steady runs: loops at once, balanced loops, waits |
 | `sign-in-and-state` | workflow | Logging in, banners, and a known state between scans |
 | `scan-well` | workflow | What to scan, and how |
 

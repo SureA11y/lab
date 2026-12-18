@@ -21,7 +21,7 @@ function withoutDefaults(workflow, defaultsOf) {
 
 /**
  * `editor`: { read() -> { actions, customSteps } with their passwords,
- * write(workflow), about() -> { name, url, vars, lastRun }, goTo(address) ->
+ * write(workflow), about() -> { name, url, vars, lastRun, settings, batch }, goTo(address) ->
  * whether it went, labelOf(type), defaultsOf(type) -> { field: value } }.
  */
 export function createWorkflowView(editor) {
@@ -70,7 +70,20 @@ export function runOutcome(kind, final, said = '') {
     }
     const ended = dry ? dry.outcome === 'finished' && dry.fits : final?.status === 'done';
     if (!ended && !problems.length) problems.push(said || 'It did not finish');
-    return {kind, ok: ended && !problems.length, problems};
+    const timing = dry ? null : runTiming(final?.payload);
+    return {kind, ok: ended && !problems.length, problems, ...(timing ? {timing} : {})};
+}
+
+/** How long a run's steps took, and its scans, so the agent can see what is slow. */
+export function runTiming(payload) {
+    const steps = (payload?.actionResults || []).filter((r) => Number.isFinite(r?.durationMs));
+    const tookMs = steps.reduce((total, r) => total + r.durationMs, 0);
+    if (!tookMs) return null;
+    const scans = Array.isArray(payload.scans) ? payload.scans : [];
+    const scansRun = scans.reduce((n, s) => n + (s?.mergedScan && Array.isArray(s.contexts) ? s.contexts.length : 1), 0);
+    const longest = [...steps].sort((a, b) => b.durationMs - a.durationMs).slice(0, 3)
+        .map((r) => ({step: String(r.actionPath || r.index + 1), type: r.type, ms: r.durationMs}));
+    return {tookMs, scans: scans.length, scansRun, longest};
 }
 
 /** What happened to a turn's proposal, for the agent's next message. */
