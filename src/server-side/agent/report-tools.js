@@ -9,9 +9,10 @@
 
 const { proceduresForRequirements } = require('../procedures');
 const { placeFindings } = require('../../shared/plan');
-const { CHANGES, count, findingLine, findingText, isComparison, textsOf } = require('./digest-text');
+const { CHANGES, count, findingLines, findingTexts, isComparison, textsOf } = require('./digest-text');
 
 const PAGE = 40;
+const GROUPS = 40;
 const MAX_READ = 12;
 const MAX_PICTURES = 4;
 // Told what is wrong this many times, a plan is shown as it is.
@@ -30,51 +31,88 @@ function reportTools(digest, library, { onUse = () => {}, onPlan = () => {}, get
     const textOf = textsOf(digest);
     const compared = isComparison(digest);
 
+    const filters = {
+        rule: string('A rule id, or the start or number of one, such as 1.4.3'),
+        ...(compared ? {
+            page: string('A page\'s path, as the outline has it'),
+            change: { type: 'string', enum: CHANGES, description: 'What became of it' },
+        } : {
+            scan: string('A scan id'),
+            outcome: { type: 'string', enum: ['fail', 'cantTell'] },
+        }),
+        severity: { type: 'string', enum: ['critical', 'serious', 'moderate', 'minor'] },
+        text: string('Words to find in the element, its HTML or what is wrong'),
+    };
+    const matching = ({ rule, text, ...exact }) => {
+        const words = String(text || '').toLowerCase();
+        return digest.findings.filter((f) => (!rule || f.rule.includes(rule))
+            && Object.entries(exact).every(([key, value]) => !value || f[key] === value)
+            && (!words || `${f.target}\n${textOf(f.html)}\n${textOf(f.what)}`.toLowerCase().includes(words)));
+    };
+    const where = compared ? 'page' : 'scan';
+    const GROUP_BY = {
+        rule: (f) => f.rule,
+        [where]: (f) => f[where],
+        element: (f) => f.target || 'the page',
+        problem: (f) => textOf(f.what) || 'not said',
+        severity: (f) => f.severity,
+        ...(compared ? { change: (f) => f.change } : { outcome: (f) => f.outcome }),
+    };
+
     const tools = [
         {
             name: 'list_findings',
-            description: `Lists the ${compared ? 'failing elements of the comparison' : 'report\'s findings'}, ${PAGE} at a time: id, ${compared ? 'what became of it, severity, rule, page' : 'outcome, severity, rule, scan'}, element and what is wrong. Every filter is optional; they add up.`,
+            description: `Lists the ${compared ? 'failing elements of the comparison' : 'report\'s findings'}, ${PAGE} at a time: id, ${compared ? 'what became of it, severity, rule, page' : 'outcome, severity, rule, scan'}, element and what is wrong. Every filter is optional; they add up. To count or compare groups, count_findings is shorter.`,
             input: object({
-                rule: string('A rule id, or the start or number of one, such as 1.4.3'),
-                ...(compared ? {
-                    page: string('A page\'s path, as the outline has it'),
-                    change: { type: 'string', enum: CHANGES, description: 'What became of it' },
-                } : {
-                    scan: string('A scan id'),
-                    outcome: { type: 'string', enum: ['fail', 'cantTell'] },
-                }),
-                severity: { type: 'string', enum: ['critical', 'serious', 'moderate', 'minor'] },
-                text: string('Words to find in the element, its HTML or what is wrong'),
+                ...filters,
                 offset: { type: 'integer', minimum: 0, description: 'Where to start, for the next page' },
             }),
-            run({ rule, text, offset = 0, ...exact }) {
+            run({ offset = 0, ...filter }) {
                 onUse('Looking through the findings');
-                const words = String(text || '').toLowerCase();
-                const found = digest.findings.filter((f) => (!rule || f.rule.includes(rule))
-                    && Object.entries(exact).every(([key, value]) => !value || f[key] === value)
-                    && (!words || `${f.target}\n${textOf(f.html)}\n${textOf(f.what)}`.toLowerCase().includes(words)));
+                const found = matching(filter);
                 if (!found.length) return 'No finding matches.';
                 const page = found.slice(offset, offset + PAGE);
                 const next = offset + page.length;
                 return [
                     `${count(found.length, 'finding')}, showing ${offset + 1} to ${next}:`,
-                    ...page.map((f) => findingLine(digest, f)),
+                    findingLines(digest, page),
                     ...(next < found.length ? [`For more, ask again with offset ${next}.`] : []),
                 ].join('\n');
             },
         },
         {
+            name: 'count_findings',
+            description: `Counts the ${compared ? 'failing elements' : 'findings'} by ${Object.keys(GROUP_BY).join(', ')}, most first, with how many ${where}s each group is in and an example id: to see what repeats, or which element or problem has most, without listing them. Takes the filters of list_findings.`,
+            input: object({
+                by: { type: 'string', enum: Object.keys(GROUP_BY), description: 'What to count by' },
+                ...filters,
+                offset: { type: 'integer', minimum: 0, description: 'Where to start, for the next groups' },
+            }, ['by']),
+            run({ by, offset = 0, ...filter }) {
+                onUse('Counting the findings');
+                const found = matching(filter);
+                if (!found.length) return 'No finding matches.';
+                const groups = [...Map.groupBy(found, GROUP_BY[by])].sort((a, b) => b[1].length - a[1].length);
+                const page = groups.slice(offset, offset + GROUPS);
+                const next = offset + page.length;
+                return [
+                    `${count(found.length, 'finding')} in ${count(groups.length, 'group')} by ${by}, showing ${offset + 1} to ${next}:`,
+                    ...page.map(([key, members]) => `- ${String(key).replace(/\s+/g, ' ').slice(0, 300)}: ${members.length}, in ${count(new Set(members.map((f) => f[where])).size, where)}, such as ${members[0].id}`),
+                    ...(next < groups.length ? [`For more, ask again with offset ${next}.`] : []),
+                ].join('\n');
+            },
+        },
+        {
             name: 'read_finding',
-            description: `Reads findings whole, up to ${MAX_READ} at once: the HTML, what is wrong, how to fix it, who it affects and how to check it by hand.`,
+            description: `Reads findings whole, up to ${MAX_READ} at once: the HTML, what is wrong, how to fix it, who it affects and how to check it by hand. A text already given for an earlier finding of the same answer is named, not repeated.`,
             input: object({ ids: { type: 'array', items: { type: 'string' }, minItems: 1, description: 'Finding ids, such as occ_d43362042c1f78' } }, ['ids']),
             run({ ids }) {
                 onUse('Reading the findings');
                 if (ids.length > MAX_READ) throw new Error(`Ask for ${MAX_READ} at most`);
-                return ids.map((id) => {
-                    const f = digest.findings.find((x) => x.id === id);
-                    if (!f) return `${id}: there is no such finding in this report.`;
-                    return findingText(digest, f);
-                }).join('\n\n');
+                const found = ids.map((id) => digest.findings.find((x) => x.id === id));
+                const whole = findingTexts(digest, found.filter(Boolean));
+                const missing = ids.filter((_, i) => !found[i]).map((id) => `${id}: there is no such finding in this report.`);
+                return [whole, ...missing].filter(Boolean).join('\n\n');
             },
         },
         {

@@ -6,7 +6,7 @@ const { buildComparisonDigest } = require('../../shared/comparison-digest');
 const { diffReports } = require('../../shared/report-diff');
 const { buildReportDigest } = require('../../shared/report-digest');
 const { carried, instructionsFor } = require('./chat');
-const { checkDigest, outlineOf, reportText } = require('./digest-text');
+const { checkDigest, compactHtml, outlineOf, reportText } = require('./digest-text');
 const { reportTools } = require('./report-tools');
 const { callTool } = require('./tool-server');
 
@@ -22,7 +22,7 @@ const run = (name, input, library = none, options) => callTool(reportTools(diges
 test('the outline has the totals on screen, the scans and the rules', () => {
     const outline = outlineOf(digest);
     assert.match(outline, /2 scans, 45 failures, 1 can't-tell result/);
-    assert.match(outline, /- s1: Page s1, https:\/\/example\.com\/s1: 45 failures, 0 can't tell/);
+    assert.match(outline, /Scans, each address after https:\/\/example\.com\/:\n- s1: Page s1, s1: 45 failures, 0 can't tell/);
     assert.match(outline, /- wcag-4\.1\.2-name \(critical\): Name\. 45 in 1 scan/);
 });
 
@@ -37,7 +37,63 @@ test('the findings go with the outline where they are few', () => {
     const few = reportText(buildReportDigest([scanOf('s1', 'fail', [occurrence('occ_a')]), scanOf('s2', 'cantTell', [occurrence('occ_b')])]));
     assert.match(few, /HTML: <a id="occ_a">/);
     assert.match(few, /- occ_b \| cantTell/);
-    assert.doesNotMatch(reportText(digest), /HTML: <a id="occ_0">/);
+    const many = buildReportDigest([scanOf('s1', 'fail', Array.from({ length: 200 }, (_, i) => occurrence(`occ_${i}`)))]);
+    assert.doesNotMatch(reportText(many), /HTML: <a id="occ_0">/);
+});
+
+test('the outline gives a scan\'s whole address when the scans share no long start', () => {
+    const apart = buildReportDigest([{ ...scanOf('s1', 'fail', []), url: 'https://a.example/x' }, { ...scanOf('s2', 'fail', []), url: 'https://b.example/y' }]);
+    assert.match(outlineOf(apart), /^Scans:\n- s1: Page s1, https:\/\/a\.example\/x: /m);
+});
+
+test('a text several findings share is given once: named in their lines, and said for the first one read whole', async () => {
+    const listed = await run('list_findings', { outcome: 'fail' });
+    assert.match(listed, /^\[W1\] No name$/m);
+    assert.match(listed, /^s1: Page s1$/m);
+    assert.match(listed, /^- occ_0 \| fail \| critical \| wcag-4\.1\.2-name \| s1 \| #occ_0 \| \[W1\]$/m);
+    assert.equal(listed.match(/No name/g).length, 1);
+
+    const read = await run('read_finding', { ids: ['occ_0', 'occ_1'] });
+    assert.match(read, /occ_0: [\s\S]*How to fix it: Name it[\s\S]*occ_1: [\s\S]*How to fix it: as for occ_0/);
+    assert.equal(read.match(/Nobody hears it/g).length, 1);
+    assert.match(await run('read_finding', { ids: ['occ_1'] }), /How to fix it: Name it/);
+});
+
+test('a text only one finding has stays on its line', async () => {
+    assert.match(await run('list_findings', { scan: 's2' }), /^1 finding, showing 1 to 1:\n- occ_q \| cantTell \| critical \| wcag-4\.1\.2-name \| s2 \(Page s2\) \| #occ_q \| No name$/);
+});
+
+test('findings are counted by what they share, most first, with where they are and one to read', async () => {
+    const shared = buildReportDigest([
+        scanOf('s1', 'fail', [occurrence('a', { target: ['nav a'] }), occurrence('b', { target: ['nav a'] }), occurrence('c', { target: ['#logo'] })]),
+        scanOf('s2', 'fail', [occurrence('d', { target: ['nav a'] })]),
+    ]);
+    const counted = (input) => callTool(reportTools(shared, none).find((t) => t.name === 'count_findings'), input);
+    assert.equal(await counted({ by: 'element' }), '4 findings in 2 groups by element, showing 1 to 2:\n'
+        + `- nav a: 3, in 2 scans, such as ${shared.findings.find((f) => f.target === 'nav a').id}\n`
+        + `- #logo: 1, in 1 scan, such as ${shared.findings.find((f) => f.target === '#logo').id}`);
+    assert.match(await counted({ by: 'problem', scan: 's2' }), /^1 finding in 1 group by problem[\s\S]*- No name: 1, in 1 scan/);
+    assert.equal(await counted({ by: 'rule', rule: '1.4.3' }), 'No finding matches.');
+    await assert.rejects(async () => counted({}), /by/);
+});
+
+test('long drawing data, embedded files and styles are cut short in a finding\'s HTML, and what names an element is kept', () => {
+    const path = 'M0 0 L10 10 '.repeat(20);
+    const html = `<button aria-label="${'Open the menu of settings '.repeat(6)}" style="${'color: #777; '.repeat(20)}"><svg><path d="${path}"/></svg><img alt="Logo" src="data:image/png;base64,${'A'.repeat(300)}"></button>`;
+    const short = compactHtml(html);
+    assert.ok(short.includes(`aria-label="${'Open the menu of settings '.repeat(6)}"`));
+    assert.ok(short.includes(`d="${path.slice(0, 40)}…"`));
+    assert.ok(short.includes('src="data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…"'.replace(/A+…/, `${'A'.repeat(40 - 'data:image/png;base64,'.length)}…`)));
+    assert.ok(short.includes(`style="${'color: #777; '.repeat(20).slice(0, 120)}…"`));
+    assert.ok(short.includes('alt="Logo"'));
+    assert.ok(short.length < html.length / 2);
+});
+
+test('inline wrappers that only style their text are taken out of a finding\'s HTML, and those that name or hide something stay', () => {
+    const html = '<pre class="code"><code><span class="token keyword">import</span> <span class="t"><span class="u">x</span></span></code><span aria-hidden="true">*</span><b role="img" aria-label="new">N</b><span>y</span></pre>';
+    assert.equal(compactHtml(html), '<pre class="code"><code>import x</code><span aria-hidden="true">*</span><b role="img" aria-label="new">N</b>y</pre>');
+    assert.equal(compactHtml('<span class="a">cut off'), 'cut off');
+    assert.equal(compactHtml('</span>stray'), '</span>stray');
 });
 
 test('findings are listed a page at a time, and filtered', async () => {
@@ -68,7 +124,7 @@ test('the steps to check a criterion come from the installed procedures', async 
 
 test('skills and documents have tools only when there are some, and their use is told', async () => {
     const names = (library) => reportTools(digest, library).map((t) => t.name);
-    assert.deepEqual(names(none), ['list_findings', 'read_finding', 'read_procedure', 'write_plan']);
+    assert.deepEqual(names(none), ['list_findings', 'count_findings', 'read_finding', 'read_procedure', 'write_plan']);
     const library = { skills: [{ id: 'triage' }], references: ['policy.md'], readSkill: () => 'Text', search: () => [{ name: 'policy.md', heading: 'Scope', text: 'All' }] };
     const uses = [];
     const onUse = (_words, what) => uses.push(what);
@@ -120,6 +176,8 @@ test('a comparison is told by what became of each element', async () => {
     const [list] = reportTools(compared, none);
     assert.match(await callTool(list, { change: 'new' }), /^1 finding,[\s\S]*occ_c/);
     await assert.rejects(async () => callTool(list, { scan: 's1' }), /scan/);
+    const counted = await callTool(reportTools(compared, none).find((t) => t.name === 'count_findings'), { by: 'change' });
+    assert.match(counted, /^3 findings in 3 groups by change[\s\S]*- new: 1, in 1 page, such as /);
 
     const library = { instructions: '', skills: [], references: [] };
     assert.match(instructionsFor(library, compared), /comparison of several reports/);

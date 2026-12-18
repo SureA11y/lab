@@ -72,17 +72,27 @@ function comparisonOutline(digest) {
     ].join('\n');
 }
 
+/** The start the addresses share, to a "/" or "#", when it is long enough to be worth saying once. */
+function commonStart(urls) {
+    if (urls.length < 2) return '';
+    let start = urls[0];
+    for (const url of urls) while (!url.startsWith(start)) start = start.slice(0, -1);
+    start = start.slice(0, Math.max(start.lastIndexOf('/'), start.lastIndexOf('#')) + 1);
+    return start.length >= 20 ? start : '';
+}
+
 function outlineOf(digest) {
     if (isComparison(digest)) return comparisonOutline(digest);
     const { totals, scans, rules } = digest;
-    const scanLine = (s) => `- ${s.id}: ${oneLine(s.label) || 'no name'}, ${s.url}: ${s.skipped ? 'skipped' : `${count(s.failures, 'failure')}, ${s.cantTell} can't tell`}`;
     const ruleLine = (r) => `- ${r.id} (${r.severity}): ${oneLine(r.title)}. ${r.count} in ${count(r.scans, 'scan')}${r.spread ? `, ${SPREAD[r.spread] || r.spread}` : ''}. ${r.standards.join(', ')}`;
     const rulesOf = (outcome, title) => {
         const rows = rules.filter((r) => r.outcome === outcome);
         return rows.length ? ['', `${title}:`, ...rows.slice(0, MAX_RULES).map(ruleLine), ...more(rows.length, MAX_RULES, 'rules')] : [];
     };
     // The scans with most to fix first, when not all fit.
-    const listed = scans.length > MAX_SCANS ? [...scans].sort((a, b) => b.failures - a.failures) : scans;
+    const listed = (scans.length > MAX_SCANS ? [...scans].sort((a, b) => b.failures - a.failures) : scans).slice(0, MAX_SCANS);
+    const start = commonStart(listed.map((s) => String(s.url || '')));
+    const scanLine = (s) => `- ${s.id}: ${oneLine(s.label) || 'no name'}, ${String(s.url || '').slice(start.length) || '(the address above)'}: ${s.skipped ? 'skipped' : `${count(s.failures, 'failure')}, ${s.cantTell} can't tell`}`;
     const profiles = [...new Set(scans.flatMap((s) => s.profiles || []))];
     return [
         `Report: ${oneLine(digest.title) || 'no name'}`,
@@ -91,7 +101,7 @@ function outlineOf(digest) {
         `Checked against: ${profiles.join(', ') || 'not recorded'}`,
         `In view: ${count(totals.scans, 'scan')}, ${count(totals.failures, 'failure')}, ${count(totals.cantTell, "can't-tell result")}`,
         ...(digest.pattern ? [`How the failures are spread: ${digest.pattern}`] : []),
-        '', 'Scans:', ...listed.slice(0, MAX_SCANS).map(scanLine), ...more(scans.length, MAX_SCANS, 'scans'),
+        '', start ? `Scans, each address after ${start}:` : 'Scans:', ...listed.map(scanLine), ...more(scans.length, MAX_SCANS, 'scans'),
         ...rulesOf('fail', 'Failures, by rule'),
         ...rulesOf('cantTell', "Can't tell, by rule: a person has to decide"),
     ].join('\n');
@@ -101,35 +111,106 @@ const textsOf = (digest) => (at) => (Number.isInteger(at) ? digest.texts[at] || 
 
 const scanOf = (digest, f) => digest.scans.find((s) => s.id === f.scan);
 
-function findingLine(digest, f) {
-    const scan = isComparison(digest) ? null : scanOf(digest, f);
-    const where = scan ? `${f.scan} (${oneLine(scan.label || scan.url, 60)})` : f.page;
-    const became = isComparison(digest) ? f.change : `${f.outcome}${f.lean ? `, leans to ${f.lean}` : ''}`;
-    return `- ${f.id} | ${became} | ${f.severity} | ${f.rule} | ${where} | ${oneLine(f.target, 160) || 'the page'} | ${oneLine(textsOf(digest)(f.what))}`;
+// Attributes whose long values say little of the element: drawing data, embedded files, inline styles.
+const SHORT_ATTRIBUTES = /^(d|points|transform|srcset|sizes|path|xlink:href)$/i;
+const KEPT_ATTRIBUTES = /^(alt|title|aria-[\w-]+|role|placeholder|value|lang|for|id|name|type|label|href)$/i;
+
+const INLINE = /^(span|font|b|i|em|strong|small|mark|u|s|sub|sup)$/i;
+const PLAIN_ATTRIBUTE = /^(class|style|data-[\w.-]+)$/i;
+
+/** Inline wrappers with nothing but class, style or data attributes, such as a code block's highlighting, taken out; their text stays. */
+function dropPlainWrappers(html) {
+    const open = new Map();
+    return html.replace(/<(\/?)([a-zA-Z][\w-]*)([^<>]*)>/g, (tag, closing, name, attributes) => {
+        if (!INLINE.test(name) || /\/\s*$/.test(attributes)) return tag;
+        const key = name.toLowerCase();
+        if (!open.has(key)) open.set(key, []);
+        const stack = open.get(key);
+        if (closing) return stack.length && stack.pop() ? '' : tag;
+        const names = [...attributes.matchAll(/([^\s=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?/g)].map((m) => m[1]);
+        const plain = names.every((n) => PLAIN_ATTRIBUTE.test(n));
+        stack.push(plain);
+        return plain ? '' : tag;
+    });
 }
 
-function findingText(digest, f) {
+/** An element's HTML with plain inline wrappers taken out, and long drawing data, embedded files and styles cut short. */
+function compactHtml(html) {
+    return dropPlainWrappers(String(html || '').replace(/\s+/g, ' ')).replace(/([\w:.-]+)=("([^"]*)"|'([^']*)')/g, (whole, name, _quoted, double, single) => {
+        const value = double ?? single;
+        const quote = double === undefined ? "'" : '"';
+        const embedded = /^data:/i.test(value);
+        if (KEPT_ATTRIBUTES.test(name) && !embedded) return whole;
+        const limit = SHORT_ATTRIBUTES.test(name) || embedded ? 40 : 120;
+        return value.length > limit ? `${name}=${quote}${value.slice(0, limit)}…${quote}` : whole;
+    });
+}
+
+/** One finding on a line; `keyOf` gives the key of a text said once above the lines. */
+function findingLine(digest, f, keyOf = () => null) {
+    const scan = isComparison(digest) ? null : scanOf(digest, f);
+    const where = isComparison(digest) ? f.page : keyOf('scan', f.scan) ? f.scan : scan ? `${f.scan} (${oneLine(scan.label || scan.url, 60)})` : f.scan;
+    const became = isComparison(digest) ? f.change : `${f.outcome}${f.lean ? `, leans to ${f.lean}` : ''}`;
+    const what = keyOf('what', f.what) || oneLine(textsOf(digest)(f.what));
+    return `- ${f.id} | ${became} | ${f.severity} | ${f.rule} | ${where} | ${oneLine(f.target, 160) || 'the page'} | ${what}`;
+}
+
+/** Findings a line each, what is wrong and the scan said once above the lines when more than one line has them. */
+function findingLines(digest, findings) {
     const textOf = textsOf(digest);
+    const repeated = (values) => {
+        const seen = new Map();
+        for (const v of values) if (v !== undefined && v !== null) seen.set(v, (seen.get(v) || 0) + 1);
+        return [...seen].filter(([, n]) => n > 1).map(([v]) => v);
+    };
+    const whats = new Map(repeated(findings.map((f) => f.what)).filter((at) => textOf(at)).map((at, i) => [at, `[W${i + 1}]`]));
+    const scans = new Set(isComparison(digest) ? [] : repeated(findings.map((f) => f.scan)));
+    const keyOf = (kind, value) => (kind === 'what' ? whats.get(value) : scans.has(value) ? value : null) || null;
+    const legend = [
+        ...(whats.size ? ['What is wrong, given once for the lines that end with its key:', ...[...whats].map(([at, key]) => `${key} ${oneLine(textOf(at), 400)}`)] : []),
+        ...(scans.size ? ['Scans of the lines:', ...[...scans].map((id) => { const s = digest.scans.find((x) => x.id === id); return `${id}: ${oneLine(s?.label || s?.url, 120)}`; })] : []),
+    ];
+    return [...legend, ...(legend.length ? [''] : []), ...findings.map((f) => findingLine(digest, f, keyOf))].join('\n');
+}
+
+/** A finding whole. With `said`, a text already given for an earlier finding is named, not repeated. */
+function findingText(digest, f, said = null) {
+    const textOf = textsOf(digest);
+    const once = (key, label, text) => {
+        if (!said || !text) return `${label}: ${text}`;
+        if (said.has(key)) return `${label}: as for ${said.get(key)}`;
+        said.set(key, f.id);
+        return `${label}: ${text}`;
+    };
     const scan = isComparison(digest) ? null : scanOf(digest, f);
     const number = /\b\d+\.\d+\.\d+\b/.exec(f.rule)?.[0];
     const check = f.check === undefined ? null : JSON.parse(textOf(f.check));
+    const checkSaid = said && said.has(`check:${f.check}`);
+    if (said && check && !checkSaid) said.set(`check:${f.check}`, f.id);
     return [
         `${f.id}: ${f.outcome}, ${f.severity}, ${f.rule}`,
-        `Standards: ${(digest.rules.find((r) => r.id === f.rule)?.standards || []).join(', ')}`,
+        once(`standards:${f.rule}`, 'Standards', (digest.rules.find((r) => r.id === f.rule)?.standards || []).join(', ')),
         ...(isComparison(digest)
             ? [`Page: ${f.page}`, `What became of it: ${f.change}`, ...f.states.map((state, i) => `  Report ${i + 1}: ${STATES[state]}`), 'As the last report where it fails has it:']
             : [`Scan: ${f.scan}, ${scan?.label || ''}, ${f.page || scan?.url || ''}`]),
         `Element: ${f.target || 'the page'}`,
-        `HTML: ${textOf(f.html)}`,
+        `HTML: ${compactHtml(textOf(f.html))}`,
         ...(f.picture ? ['There is a picture of it.'] : []),
-        `What is wrong: ${textOf(f.what)}`,
-        `How to fix it: ${textOf(f.hint)}`,
-        `Why this severity: ${textOf(f.why)}`,
+        once(`what:${f.what}`, 'What is wrong', textOf(f.what)),
+        once(`hint:${f.hint}`, 'How to fix it', textOf(f.hint)),
+        once(`why:${f.why}`, 'Why this severity', textOf(f.why)),
         ...(f.lean ? [`The evidence leans to: ${f.lean}`] : []),
-        ...(isKnown(f.rule, number) ? [`Who it affects, in general: ${plainFor(f.rule, number).impact}`] : []),
-        ...(check ? ['How to check it by hand:', ...(check.steps || []).map((s, i) => `  ${i + 1}. ${s}`), `  Passes when: ${check.passWhen || ''}`, `  Fails when: ${check.failWhen || ''}`] : []),
+        ...(isKnown(f.rule, number) ? [once(`impact:${f.rule}`, 'Who it affects, in general', plainFor(f.rule, number).impact)] : []),
+        ...(check ? (checkSaid ? [`How to check it by hand: as for ${said.get(`check:${f.check}`)}`]
+            : ['How to check it by hand:', ...(check.steps || []).map((s, i) => `  ${i + 1}. ${s}`), `  Passes when: ${check.passWhen || ''}`, `  Fails when: ${check.failWhen || ''}`]) : []),
     ].join('\n');
 }
+
+/** Findings whole, a text said for an earlier one named rather than repeated. */
+const findingTexts = (digest, findings) => {
+    const said = new Map();
+    return findings.map((f) => findingText(digest, f, said)).join('\n\n');
+};
 
 /**
  * What goes with every message: the outline, and the findings too where they
@@ -141,11 +222,12 @@ function reportText(digest) {
     const [first, rest] = isComparison(digest)
         ? ['Every element still to fix, whole, as read_finding gives it', 'The elements that no longer fail, as list_findings gives them']
         : ['Every failure, whole, as read_finding gives it', "Every can't-tell result, as list_findings gives it"];
-    const whole = digest.findings.filter(toAct).map((f) => findingText(digest, f)).join('\n\n');
+    const whole = findingTexts(digest, digest.findings.filter(toAct));
     if (whole && whole.length <= MAX_WHOLE_CHARS) parts.push(`${first}:\n\n${whole}`);
-    const lines = digest.findings.filter((f) => !toAct(f)).map((f) => findingLine(digest, f)).join('\n');
+    const others = digest.findings.filter((f) => !toAct(f));
+    const lines = others.length ? findingLines(digest, others) : '';
     if (lines && lines.length <= MAX_LINES_CHARS) parts.push(`${rest}:\n${lines}`);
     return parts.join('\n\n');
 }
 
-module.exports = { CHANGES, checkDigest, count, findingLine, findingText, isComparison, outlineOf, reportText, textsOf };
+module.exports = { CHANGES, checkDigest, compactHtml, count, findingLine, findingLines, findingText, findingTexts, isComparison, outlineOf, reportText, textsOf };

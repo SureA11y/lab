@@ -101,12 +101,23 @@ All of them only read, except the last, which hands the app a draft.
 | Tool | Gives |
 | --- | --- |
 | `list_findings` | Findings by rule, scan, severity, outcome or words, a page at a time; in a comparison, by page and by what became of them |
+| `count_findings` | The same findings counted by rule, scan or page, element, problem, severity or outcome, most first |
 | `read_finding` | One, whole: HTML, reason, hint, other standards, where else it appears |
 | `read_procedure` | The steps to check a criterion by hand |
 | `read_skill` | A skill, or a file of its folder |
 | `search_documents` | Passages of the reference documents |
 | `look_at` | The pictures of up to four elements, which the page sends when asked |
 | `write_plan` | Hands over a plan (below), which the app checks and shows |
+
+Each look-up is another request that sends everything before it again, so
+what they give is kept short. A text several findings share (what is wrong,
+the hint, why the severity) is given once: a list says it above its lines and
+names it on each, and findings read together name the first one that said it.
+A finding's HTML leaves out inline wrappers that only style their text, such as
+a code block's highlighting, and cuts long drawing data, embedded files and
+styles. On a report of 153 scans this halved a page of `list_findings` and the
+reading of 12 findings, and a question of what repeats is one count instead of
+pages of a list.
 
 A comparison needs no tool of its own. Its digest
 (`src/shared/comparison-digest.js`) has what the app concluded, with its
