@@ -262,6 +262,9 @@ body.queue-mode-active #screenshots-container { display: none; }
 /* "20 before merging" under a run's scan count: it may wrap rather than widen the column. */
 .queue-table .queue-num .queue-note { white-space: normal; }
 .queue-status--done { color: var(--ok); }
+/* A run that ended with loop items failed: the warning reads in the warning colour, not the note's. */
+.queue-status .queue-loop-failures { color: var(--warn); font-weight: 600; }
+.queue-loop-failures svg { width: 14px; height: 14px; vertical-align: -2px; }
 .queue-status--error, .queue-status--interrupted { color: var(--danger); }
 .queue-status--running, .queue-status--cancelling { color: var(--accent); }
 .queue-spinner { display: inline-block; vertical-align: -2px; margin-left: var(--space-2); }

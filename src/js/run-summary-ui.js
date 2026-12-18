@@ -444,6 +444,25 @@ export function createRunSummaryUi(app) {
     // A count with its thousands separated: 2,282.
     const num = (n) => Number(n).toLocaleString('en');
 
+    // Loop items that failed while their loop went on: their scans are not in
+    // the report, though the run ended as done.
+    function loopFailures(payload) {
+        const summary = payload && payload.iterationFailureSummary;
+        const count = summary && Number.isFinite(summary.total) ? summary.total : 0;
+        if (count < 1) return null;
+        const top = Array.isArray(summary.topErrors) ? summary.topErrors[0] : null;
+        return {count, error: top && top.error ? String(top.error) : ''};
+    }
+
+    function loopFailuresHtml(payload) {
+        const failed = loopFailures(payload);
+        if (!failed) return '';
+        return '<p class="sr-focusbar sr-loop-failures" role="note"><span>'
+            + `<strong>${num(failed.count)} loop ${failed.count === 1 ? 'item' : 'items'} failed</strong>, so their scans are not in this report.`
+            + (failed.error ? ` The commonest error: <code>${escapeHtml(failed.error)}</code>` : '')
+            + '</span></p>';
+    }
+
     function writeSummaryHtml({data, fallbackUrl, totals, scansListHtml, scansCount, headerText, allScansButtonHtml = ''}) {
         const header = headerText != null
             ? headerText
@@ -474,6 +493,7 @@ export function createRunSummaryUi(app) {
                 '<span class="summary-controls">' + app.buildSummaryControlsHtml() + allScansButtonHtml + '</span>' +
             '</div>' +
             // The report at a glance: what passed, failed and needs review.
+            loopFailuresHtml(raw) +
             overviewHtml(getScansFromPayload(data, {includedOnly: true})) +
             // Under the header: how much of the run repeats a template, and
             // the way into reviewing it (docs/design/scan-grouping-design.md §11.2).
@@ -483,7 +503,10 @@ export function createRunSummaryUi(app) {
 
         if (app.runResultToStatus && app.resultsState.activeMode === 'run' && headerText == null) {
             app.runResultToStatus = false;
-            app.runResultText = 'Finished: ' + header.replace(/^Workflow scan: /, '');
+            const failed = loopFailures(raw);
+            app.runResultText = 'Finished: ' + header.replace(/^Workflow scan: /, '')
+                + (failed ? ` ${num(failed.count)} loop ${failed.count === 1 ? 'item' : 'items'} failed.` : '');
+            app.runResultWarns = !!failed;
         }
     }
 

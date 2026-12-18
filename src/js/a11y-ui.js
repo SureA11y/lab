@@ -147,6 +147,8 @@ function storeActiveMode(mode) {
         get isScanIncludedInReport() { return isScanIncludedInReport; },
         get runResultText() { return runResultText; },
         set runResultText(value) { runResultText = value; },
+        get runResultWarns() { return runResultWarns; },
+        set runResultWarns(value) { runResultWarns = value; },
         get runResultToStatus() { return runResultToStatus; },
         set runResultToStatus(value) { runResultToStatus = value; },
         get scanMatchesActiveFilters() { return scanMatchesActiveFilters; },
@@ -579,6 +581,7 @@ function storeActiveMode(mode) {
     // arrives with its controls inside a container that was hidden.
     let runResultToStatus = false;
     let runResultText = '';
+    let runResultWarns = false;
 
     function getActiveBucket() {
         return resultsState.activeMode === 'report' ? resultsState.report : resultsState.run;
@@ -2799,6 +2802,7 @@ function storeActiveMode(mode) {
             if (retryUntrustedButton) retryUntrustedButton.hidden = true;
             runResultToStatus = false;
             runResultText = '';
+            runResultWarns = false;
             document.body.classList.add('is-running');
             document.body.classList.remove('is-done');
 

@@ -646,6 +646,8 @@
     background: var(--warn-soft);
 }
 
+.sr-loop-failures code { overflow-wrap: anywhere; }
+
 /* The workspace */
 .sr-dialog {
     padding: 0;

@@ -93,6 +93,37 @@ const change = (el, value) => {
 };
 const focusKey = () => document.activeElement && document.activeElement.getAttribute('data-sr-focus');
 
+describe('loop items that failed', () => {
+    const failed = {iterationFailureSummary: {total: 121, topErrors: [{error: 'waitForSelector timed out: <nav a>', count: 121}]}};
+
+    test('the summary says how many failed and their commonest error, under its header', () => {
+        const {summaryEl} = setup(SHOP, failed);
+        const note = summaryEl.querySelector('.sr-loop-failures');
+        assert.equal(note.getAttribute('role'), 'note');
+        assert.equal(note.textContent, '121 loop items failed, so their scans are not in this report. The commonest error: waitForSelector timed out: <nav a>');
+        assert.equal(note.querySelector('code').textContent, 'waitForSelector timed out: <nav a>', 'the error is text, not markup');
+        assert.equal(summaryEl.querySelector('.summary-header-line').nextElementSibling, note);
+    });
+
+    test('a run with none, or with an old report, has no note', () => {
+        assert.equal(setup(SHOP).summaryEl.querySelector('.sr-loop-failures'), null);
+        assert.equal(setup(SHOP, {iterationFailureSummary: {total: 0, topErrors: []}}).summaryEl.querySelector('.sr-loop-failures'), null);
+    });
+
+    test('the run\'s end says it too, as a warning', () => {
+        const {app, write} = setup(SHOP, failed);
+        Object.assign(app, {runResultToStatus: true, resultsState: {activeMode: 'run'}});
+        write();
+        assert.equal(app.runResultText, 'Finished: 0 failures, across 5 scans. 121 loop items failed.');
+        assert.equal(app.runResultWarns, true);
+        const clean = setup(SHOP);
+        Object.assign(clean.app, {runResultToStatus: true, resultsState: {activeMode: 'run'}});
+        clean.write();
+        assert.equal(clean.app.runResultText, 'Finished: 0 failures, across 5 scans.');
+        assert.equal(clean.app.runResultWarns, false);
+    });
+});
+
 describe('the card at the top of the summary', () => {
     test('says how much repeats, and opens the review on the first template, focus on it', () => {
         const {summaryEl, dlg} = setup();

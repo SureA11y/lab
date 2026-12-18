@@ -286,7 +286,13 @@ function summarizePayload(payload) {
             scansRun += Math.max(0, scan.contexts.filter((c) => c && !c.skipped).length - 1);
         }
     }
-    return { scans: scans.length, scansRun, findings };
+    // Loop items that failed while their loop went on: the run ends "done"
+    // with fewer scans, so it is said beside them.
+    const failed = payload?.iterationFailureSummary;
+    const count = failed && Number.isFinite(failed.total) ? failed.total : 0;
+    const top = count && Array.isArray(failed.topErrors) ? failed.topErrors[0] : null;
+    const loopFailures = count ? { count, error: top && top.error ? String(top.error) : null } : null;
+    return { scans: scans.length, scansRun, findings, loopFailures };
 }
 
 /** A batch's scenario name, or null; batches saved before it had none. */
@@ -408,6 +414,7 @@ function createRunQueue({
             scans: item.scans,
             scansRun: item.scansRun ?? null,
             findings: item.findings,
+            loopFailures: item.loopFailures || null,
             file: item.file,
             error: item.error,
             needsValues: item.needsValues,
@@ -441,7 +448,7 @@ function createRunQueue({
     // waiting for a choice keeps it. `ranAgain`: it came from Run again.
     // `ownFolders`: the run folders this result alone made (null for a
     // result from before results were kept apart: the row's other folders).
-    const RESULT_FIELDS = ['status', 'startedAt', 'finishedAt', 'durationMs', 'scans', 'scansRun', 'findings', 'file', 'error', 'ranAgain', 'ownFolders'];
+    const RESULT_FIELDS = ['status', 'startedAt', 'finishedAt', 'durationMs', 'scans', 'scansRun', 'findings', 'loopFailures', 'file', 'error', 'ranAgain', 'ownFolders'];
     // How many results a row keeps at most: the active one and its versions.
     const MAX_VERSIONS = 5;
 
@@ -869,6 +876,7 @@ function createRunQueue({
                 scans: summary.scans,
                 scansRun: summary.scansRun,
                 findings: summary.findings,
+                loopFailures: summary.loopFailures,
                 file: fileName,
                 error,
                 ranAgain: true,
@@ -886,6 +894,7 @@ function createRunQueue({
         item.scans = summary.scans;
         item.scansRun = summary.scansRun;
         item.findings = summary.findings;
+        item.loopFailures = summary.loopFailures;
         item.ownFolders = ownFolders;
         if (error) item.error = error;
         item.status = status;
@@ -1214,6 +1223,7 @@ function createRunQueue({
             scans: m.scans ?? null,
             scansRun: m.scansRun ?? null,
             findings: m.findings ?? null,
+            loopFailures: m.loopFailures ?? null,
             file: m.file ?? null,
             error: m.error ?? null,
             needsValues: !!m.needsValues,
@@ -1310,7 +1320,7 @@ function createRunQueue({
         item.reruns = (item.reruns || 0) + 1;
         Object.assign(item, {
             status: 'waiting', startedAt: null, finishedAt: null, durationMs: null, error: null,
-            scans: null, scansRun: null, findings: null, file: null, ownFolders: null, ranAgain: true, spec,
+            scans: null, scansRun: null, findings: null, loopFailures: null, file: null, ownFolders: null, ranAgain: true, spec,
         });
         if (row.live) {
             persist();
@@ -1620,6 +1630,7 @@ function createRunQueue({
             scans: item.scans,
             scansRun: item.scansRun ?? null,
             findings: item.findings,
+            loopFailures: item.loopFailures || null,
             file: item.file,
             error: item.error,
             expectedScans: workflowInfo(item).expectedScans,

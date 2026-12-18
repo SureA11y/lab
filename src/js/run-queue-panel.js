@@ -354,7 +354,28 @@ function statusCell(doc, item, { line = null } = {}) {
     if (item.error) {
         cell.append(el(doc, 'span', { className: 'queue-note', text: item.error }));
     }
+    const failed = loopFailuresText(item.loopFailures);
+    if (failed && !busy) {
+        cell.append(el(doc, 'span', { className: 'queue-note queue-loop-failures', title: item.loopFailures.error || null }, [
+            icon(doc, 'warning'),
+            ` ${failed.text}`,
+        ]));
+        if (failed.error) cell.append(el(doc, 'span', { className: 'queue-note', text: failed.error }));
+    }
     return cell;
+}
+
+const MAX_ERROR_SHOWN = 120;
+
+/** "121 loop items failed" and the commonest error, or null when none failed. */
+export function loopFailuresText(loopFailures) {
+    const count = loopFailures && Number.isFinite(loopFailures.count) ? loopFailures.count : 0;
+    if (count < 1) return null;
+    const error = loopFailures.error ? String(loopFailures.error) : '';
+    return {
+        text: `${count} loop ${count === 1 ? 'item' : 'items'} failed`,
+        error: error.length > MAX_ERROR_SHOWN ? `${error.slice(0, MAX_ERROR_SHOWN - 1)}…` : error,
+    };
 }
 
 /**

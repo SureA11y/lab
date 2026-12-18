@@ -377,8 +377,9 @@ export function createRunWorkflowUi(app) {
 
                 // After an error the status keeps saying what went wrong.
                 if (failed) app.appendLog(`Total time: ${t}`, STATUS.INFO);
-                else app.setStatusRun(`${app.runResultText ? app.runResultText + ' ' : ''}Total time: ${t}`, STATUS.OK);
+                else app.setStatusRun(`${app.runResultText ? app.runResultText + ' ' : ''}Total time: ${t}`, app.runResultWarns ? STATUS.WARNING : STATUS.OK);
                 app.runResultText = '';
+                app.runResultWarns = false;
             }
 
             app.runStartedAtMs = null;

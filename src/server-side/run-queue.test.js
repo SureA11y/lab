@@ -247,6 +247,25 @@ describe('run queue', () => {
         assert.equal(newQueue(runner.executeRun).getState().sessions[0].name, null);
     });
 
+    test('a run whose loop items failed says how many, with the commonest error, and keeps it', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun);
+        const { sessionId } = queue.addItems([item('Broken menu'), item('Fine')]);
+        const failed = { total: 121, topErrors: [{ error: 'waitForSelector timed out: nav a', count: 121 }, { error: 'other', count: 1 }] };
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith({ extra: { iterationFailureSummary: failed } }) });
+        await waitUntil(() => runner.calls[1], 'the second run');
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+
+        const [broken, fine] = onlySession(queue).items;
+        assert.equal(broken.status, 'done');
+        assert.deepEqual(broken.loopFailures, { count: 121, error: 'waitForSelector timed out: nav a' });
+        assert.equal(fine.loopFailures, null);
+        const saved = files.readManifest(path.join(baseDir, sessionId)).items;
+        assert.deepEqual(saved.map((i) => i.loopFailures), [{ count: 121, error: 'waitForSelector timed out: nav a' }, null]);
+        assert.deepEqual(newQueue(runner.executeRun).getState().sessions[0].items.map((i) => i.loopFailures),
+            [{ count: 121, error: 'waitForSelector timed out: nav a' }, null], 'read back from the saved batch');
+    });
+
     test('saves each finished run as its own file and records its summary', async () => {
         const runner = controlledRunner();
         const queue = newQueue(runner.executeRun);
@@ -1298,6 +1317,7 @@ describe('run queue helpers', () => {
             scans: 0,
             scansRun: 0,
             findings: { fail: 0, cantTell: 0, pass: 0 },
+            loopFailures: null,
         });
     });
 

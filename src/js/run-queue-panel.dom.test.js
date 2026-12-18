@@ -1706,6 +1706,28 @@ describe('changing a finished batch', () => {
         assert.deepEqual(notes('c').slice(1), ['Site down']);
     });
 
+    test('a done run whose loop items failed says how many under its status, with the commonest error', async () => {
+        const long = `waitForSelector timed out: ${'x'.repeat(200)}`;
+        const {p} = panel([finished([
+            baseItem({id: 'a', loopFailures: {count: 121, error: long}}),
+            baseItem({id: 'b', loopFailures: {count: 1, error: null}}),
+            baseItem({id: 'c'}),
+        ])]);
+        await p.refresh();
+        const warning = (id) => document.querySelector(`tr[data-item-id="${id}"] .queue-loop-failures`);
+        const notes = (id) => [...document.querySelectorAll(`tr[data-item-id="${id}"] .queue-status .queue-note`)].map((n) => n.textContent.trim());
+        assert.equal(warning('a').textContent.trim(), '121 loop items failed');
+        assert.equal(warning('a').title, long, 'the whole error on hover');
+        assert.equal(notes('a').at(-1).length, 120);
+        assert.ok(notes('a').at(-1).endsWith('…'));
+        assert.ok(warning('a').querySelector('svg'));
+        assert.equal(warning('b').textContent.trim(), '1 loop item failed');
+        assert.equal(notes('b').at(-1), '1 loop item failed', 'no error line when none was kept');
+        assert.equal(warning('c'), null);
+        assert.equal(mod.loopFailuresText({count: 0}), null);
+        assert.equal(mod.loopFailuresText(null), null);
+    });
+
     test('a finished batch offers no runs to add to it', async () => {
         const {p} = panel([finished([baseItem()])]);
         await p.refresh();
