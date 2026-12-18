@@ -32,6 +32,26 @@ function section(label, items) {
     return el('TREE-NODE', {'aria-level': '1'}, children);
 }
 
+// An item with nothing to identify it by: no href and no text.
+function blank(visible = true) {
+    const node = el('TREE-NODE', {'aria-level': '1'});
+    node.getBoundingClientRect = () => (visible ? {width: 10, height: 10, top: 0, left: 0, bottom: 10, right: 10} : {width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0});
+    node.__visible = visible;
+    return node;
+}
+
+function withDomGlobals(work) {
+    const keys = ['getComputedStyle', 'window'];
+    const saved = keys.map(k => [k, Object.hasOwn(global, k), global[k]]);
+    global.getComputedStyle = (node) => ({display: node.__visible === false ? 'none' : 'block', visibility: 'visible'});
+    global.window = {innerWidth: 1000, innerHeight: 800};
+    return Promise.resolve().then(work).finally(() => {
+        for (const [k, had, v] of saved) {
+            if (had) global[k] = v; else delete global[k];
+        }
+    });
+}
+
 function pageOf(nodes) {
     return {
         $$: async (sel) => {
@@ -76,5 +96,25 @@ describe('forEachElement plan items on worker pages', () => {
 
         assert.equal(plan[1].occurrence, 1);
         assert.equal(found.node, worker[1]);
+    });
+
+    test('with reverse, an item found only by position is the same item on the worker page', async () => {
+        const nodes = [blank(), blank(), blank()];
+        const plan = await buildForEachElementPlan(pageOf(nodes), SEL, {...OPTS, reverse: true});
+
+        const found = await _forEachFindHandleForPlanItem(pageOf(nodes), SEL, plan[0], {...OPTS, reverse: true});
+
+        assert.equal(found.node, nodes[2]);
+    });
+
+    test('with onlyVisible, a hidden item before the target does not shift its position', async () => {
+        const nodes = [blank(false), blank(), blank()];
+        const opts = {...OPTS, onlyVisible: true};
+        const plan = await withDomGlobals(() => buildForEachElementPlan(pageOf(nodes), SEL, opts));
+
+        const found = await withDomGlobals(() => _forEachFindHandleForPlanItem(pageOf(nodes), SEL, plan[1], opts));
+
+        assert.equal(plan.length, 2);
+        assert.equal(found.node, nodes[2]);
     });
 });

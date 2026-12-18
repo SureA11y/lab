@@ -517,16 +517,20 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
 
     try {
         const labels = await _forEachLabelOccurrences(handles, onlyVisible);
+        // Positions are counted the way a worker counts them: in page order, among
+        // visible targets when onlyVisible.
+        const positions = new Map();
+        for (const h of handles) {
+            if (onlyVisible && !(await _isVisible(h))) continue;
+            positions.set(h, positions.size);
+        }
 
         for (let i = 0; i < ordered.length; i++) {
             if (limit && plan.length >= limit) break;
 
             const h = ordered[i];
 
-            if (onlyVisible) {
-                const visible = await _isVisible(h);
-                if (!visible) continue;
-            }
+            if (!positions.has(h)) continue;
 
             const key = await _forEachGetKey(h, dedupeBy);
 
@@ -537,7 +541,7 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
 
             const own = labels.get(h);
             // Store a fallback index for when key is empty or unstable.
-            plan.push({index: i, key: key || '', label: own ? own.label : '', occurrence: own ? own.occurrence : 0});
+            plan.push({index: positions.get(h), key: key || '', label: own ? own.label : '', occurrence: own ? own.occurrence : 0});
         }
     } finally {
         for (const h of handles) {
@@ -555,10 +559,7 @@ async function _forEachFindHandleForPlanItem(page, sel, planItem, { reverse, ded
     let handles = await page.$$(sel);
     if (!handles.length) return null;
 
-    // IMPORTANT:
-    // The plan indices are already based on the order used in buildForEachElementPlan.
-    // Do NOT reverse here, or you will reverse twice.
-    // Keep "reverse" in the signature for API compatibility, but ignore it.
+    // Plan indices are page-order positions, so "reverse" does not apply here.
 
     let chosen = null;
 
