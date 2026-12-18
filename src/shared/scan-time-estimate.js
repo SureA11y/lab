@@ -71,6 +71,12 @@
     // so a slow stretch moves the estimate without a long history hiding it.
     const RECENT_SCANS = 5;
 
+    // A run that has slowed down, such as a parallel loop down to its last
+    // long item, is timed at its pace over this last stretch, when that is
+    // the slower one: the whole run's average still carries the fast start.
+    const RECENT_WINDOW_MS = 3 * 60 * 1000;
+    const MIN_WINDOW_SCANS = 3;
+
     // The range around the estimate of a run (rangeAround), measured on 25
     // real runs of about 600 scans: how far the estimate was from the time that
     // was left. It is a share of the time left that shrinks as the run goes
@@ -263,6 +269,13 @@
 
         if (intervals.length > RECENT_SCANS) {
             perScanMs = (perScanMs + mean(intervals.slice(-RECENT_SCANS))) / 2;
+        }
+
+        const last = times[times.length - 1];
+        if (last > RECENT_WINDOW_MS) {
+            // The first scan carries the start-up, so it is never "recent".
+            const recent = intervals.filter((_, i) => i > 0 && times[i] > last - RECENT_WINDOW_MS);
+            if (recent.length >= MIN_WINDOW_SCANS) perScanMs = Math.max(perScanMs, mean(recent));
         }
 
         // The first scan is left out of the scatter: it is known to be long.

@@ -94,6 +94,41 @@ describe('ownPace', () => {
         // Overall ~ 72.7s, recent 96s: a blend, above the overall mean.
         assert.ok(pace > 72000 && pace < 90000, String(pace));
     });
+
+    // Scans finished every `gapMs` for `count` scans, after `start`.
+    const steady = (count, gapMs, start = []) => {
+        const times = [...start];
+        let at = times.length ? times[times.length - 1] : 0;
+        for (let i = 0; i < count; i += 1) { at += gapMs; times.push(at); }
+        return times;
+    };
+
+    test('a run that slowed down is timed at its pace over the last three minutes', () => {
+        // Eight minutes at a scan a second, as eight workers give, then one
+        // left: a scan every 12 s for four minutes.
+        const times = steady(20, 12000, steady(480, 1000));
+        assert.equal(Math.round(E.ownPace(times).perScanMs), 12000);
+        const left = E.estimateRun({expectedScans: 600, completedAtMs: times, elapsedMs: times.at(-1), lastScanAtMs: times.at(-1)});
+        assert.equal(Math.round(left.remainingMs / 60000), 20, '100 scans at 12 s');
+    });
+
+    test('a run that sped up keeps the blend: it errs on finishing early', () => {
+        const times = steady(240, 1000, steady(60, 6000));
+        const pace = E.ownPace(times).perScanMs;
+        assert.ok(pace > 1000 && pace < 6000, String(pace));
+    });
+
+    test('a steady run is timed as before', () => {
+        const times = steady(600, 1000);
+        assert.equal(Math.round(E.ownPace(times).perScanMs), 1000);
+    });
+
+    test('one slow scan in the last minutes moves the pace little, and two scans are too few to go on', () => {
+        const oneSlow = steady(100, 1000, steady(1, 45000, steady(400, 1000)));
+        assert.ok(E.ownPace(oneSlow).perScanMs < 1500, String(E.ownPace(oneSlow).perScanMs));
+        const twoInWindow = steady(2, 100000, steady(300, 1000));
+        assert.ok(E.ownPace(twoInWindow).perScanMs < 100000, 'the blend, not the two scans alone');
+    });
 });
 
 describe('priorFromRuns', () => {
