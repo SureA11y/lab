@@ -859,7 +859,9 @@ html.has-floating-totals-minimized { --floating-totals-room: 72px; }
     border: 1px solid var(--card-border);
     border-radius: 10px;
     background: var(--surface-0);
-    animation: card-rise var(--duration-base) var(--ease-standard);
+    /* It fades in without rising: in the list, which scrolls, a card still
+       below its place would make the list overflow and show a scrollbar. */
+    animation: timeline-in var(--duration-base) var(--ease-standard);
 }
 .run-timeline__mark { width: 10px; height: 10px; border-radius: 50%; background: var(--mark); }
 .run-timeline__step[data-state="running"] .run-timeline__mark {
@@ -881,6 +883,7 @@ html.has-floating-totals-minimized { --floating-totals-room: 72px; }
 .run-timeline__step[data-state="failed"] .run-timeline__state { color: var(--danger); }
 .run-timeline__step[data-state="done"] .run-timeline__state { color: var(--ok); }
 @keyframes timeline-spin { to { transform: rotate(360deg); } }
+@keyframes timeline-in { from { opacity: 0; } }
 
 /* The log, every line, folded. */
 .run-log { margin: var(--space-2) 0 var(--space-3); }

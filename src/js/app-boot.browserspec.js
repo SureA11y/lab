@@ -226,6 +226,70 @@ test('a screenshot narrower than its dialog is shown in its middle, outlined', a
     await page.close();
 });
 
+test('in a narrow window the tools over the results wrap, none squeezed below its text', async () => {
+    const payload = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+    const two = { ...payload, scans: [payload.scans[0], { ...payload.scans[0], id: 'second', label: 'Second' }] };
+    const file = path.join(path.dirname(reportFile), 'two-scans.a11y-report.json');
+    fs.writeFileSync(file, JSON.stringify(two));
+    for (const width of [1280, 700, 480]) {
+        const { page, errors } = await openApp();
+        await page.setViewport({ width, height: 900 });
+        await page.click('#mode-open');
+        await (await page.$('#resultsFiles')).uploadFile(file);
+        await page.waitForSelector('#results .results-tools .results-actions', { timeout: 30000 });
+        const found = await page.evaluate(() => {
+            const tools = document.querySelector('#results .results-tools');
+            const room = tools.getBoundingClientRect();
+            const shown = [...tools.querySelectorAll('select, button, label')].filter((el) => el.offsetParent);
+            const lineHeight = (el) => parseFloat(getComputedStyle(el).lineHeight) || 20;
+            return {
+                outside: shown.filter((el) => { const r = el.getBoundingClientRect(); return r.left < room.left - 0.5 || r.right > room.right + 0.5; }).map((el) => el.textContent.trim() || el.id),
+                cut: [...tools.querySelectorAll('select')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map((el) => el.id),
+                twoLines: shown.filter((el) => el.tagName !== 'SELECT' && el.getBoundingClientRect().height > 2 * lineHeight(el) - 2 && el.tagName === 'LABEL').map((el) => el.textContent.trim()),
+                wrappedButtons: [...tools.querySelectorAll('.results-actions button')].filter((el) => el.offsetParent && el.scrollHeight > 44).map((el) => el.textContent.trim()),
+                groups: [...tools.children].map((el) => el.className),
+            };
+        });
+        assert.deepEqual(found.outside, [], `${width}px: past the edge`);
+        assert.deepEqual(found.cut, [], `${width}px: a select narrower than its option`);
+        assert.deepEqual(found.twoLines, [], `${width}px: a label on two lines`);
+        assert.deepEqual(found.wrappedButtons, [], `${width}px: a button on two lines`);
+        assert.deepEqual(found.groups, ['inline-actions results-visualization', 'results-actions']);
+        assert.deepEqual(errors, []);
+        await page.close();
+    }
+});
+
+test('the Steps list never shows a scrollbar it does not need as steps come and go', async () => {
+    const actions = [{ type: 'wait', ms: 600 }];
+    for (let i = 1; i <= 3; i++) actions.push({ type: 'wait', ms: 700 + i * 100 });
+    actions.push({ type: 'a11yScan', label: 'Last', screenshotView: false });
+    const file = path.join(path.dirname(reportFile), 'five-steps.a11y-config.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, type: 'a11y-ui-src-config', url: siteUrl, state: { 'url-input': siteUrl, 'actions-workflow': actions, 'custom-steps-json': '[]' }, sections: { workflow: true, customSteps: true, batch: false } }));
+    const { page, errors } = await openApp();
+    await page.setViewport({ width: 640, height: 900 });
+    await (await page.$('#config-file')).uploadFile(file);
+    await page.waitForFunction(() => document.querySelector('#url-input')?.value, { timeout: 10000 });
+    await page.$eval('#scan-button', (el) => el.click());
+    const over = await page.evaluate(() => new Promise((resolve) => {
+        const list = document.getElementById('run-timeline-list');
+        const seen = [];
+        const started = Date.now();
+        const tick = () => {
+            if (list.scrollHeight > list.clientHeight) seen.push(`${list.children.length} steps: ${list.scrollHeight} over ${list.clientHeight}`);
+            const ended = /^Took /.test(document.getElementById('run-clock')?.textContent.trim() || '');
+            if (ended || Date.now() - started > 60000) resolve({ seen, steps: list.children.length, ended });
+            else setTimeout(tick, 16);
+        };
+        tick();
+    }));
+    assert.equal(over.ended, true, 'the run ended');
+    assert.equal(over.steps, 5);
+    assert.deepEqual(over.seen, []);
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('the Sort select is as tall as the Hide excluded button beside it', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-open');
