@@ -989,6 +989,7 @@ async function runForEachElementConcurrent({
 
     async function runWorkerLoop(w) {
         while (true) {
+            w.ctx.checkCancel?.('forEachElement worker');
             const myIndex = nextJob++;
             if (myIndex >= total) return;
 
@@ -1066,6 +1067,9 @@ async function runForEachElementConcurrent({
                     await sleep(perPageDelayMs);
                 }
             } catch (err) {
+                if (err && err._wfCancelled) throw err;
+                // A page the cancel closed fails with its own error: it is still the cancel.
+                w.ctx.checkCancel?.('forEachElement worker');
                 iterationErrors += 1;
 
                 const msg = String(err && err.message ? err.message : err);

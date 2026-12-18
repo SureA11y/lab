@@ -3860,6 +3860,27 @@ describe('forEachElement', () => {
             assert.deepEqual(textReads.slice().sort(), ['A1', 'A2', 'B1']);
         });
 
+        test('a cancel during an item stops the loop instead of being counted as a failed item', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: [{}, {}, {}, {}, {}, {}] });
+            const ctx = makeCtx();
+            let cancelled = false;
+            ctx.isCancelled = () => cancelled;
+            elements[0].attrs = new Proxy({}, {
+                set(t, k, v) { if (k === 'data-wf-scope') cancelled = true; t[k] = v; return true; }
+            });
+
+            await assert.rejects(
+                stubDomGlobals(elements, () => applyActions(mainPage, [{
+                    type: 'forEachElement', targetSelector: SEL, concurrency: 2, continueOnIterationError: true,
+                    actions: [{ type: 'setVar', key: 'x', value: '1' }]
+                }], null, 0, ctx, Object.create(null), 0, null)),
+                (err) => err._wfCancelled === true
+            );
+
+            assert.deepEqual(ctx.iterationFailures, []);
+            assert.ok(iterationLogNumbers(ctx, 6).length < 6);
+        });
+
         test('a concurrency above the number of items opens one worker per item, not one per unit of concurrency', async () => {
             const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: [{}, {}, {}] });
             const ctx = makeCtx();
