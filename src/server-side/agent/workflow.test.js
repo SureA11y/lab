@@ -9,7 +9,7 @@ const { checkWorkflowSteps } = require('../step-check');
 const { carried, instructionsFor, promptFor } = require('./chat');
 const { readLibrary, withSkills } = require('./library');
 const { callTool } = require('./tool-server');
-const { KNOWLEDGE, checkWorkflow, workflowText } = require('./workflow-text');
+const { KNOWLEDGE, catalogueOf, checkWorkflow, workflowText } = require('./workflow-text');
 const { workflowTools } = require('./workflow-tools');
 const { REQUESTS, workflowOf } = require('./workflow/trial-requests');
 
@@ -29,6 +29,24 @@ describe('what the agent is told', () => {
             assert.ok(KNOWLEDGE.includes(`\n${type} ("${def.label}")`), type);
             for (const name of Object.keys(def.fields || {})) assert.match(KNOWLEDGE, new RegExp(`\\n  ${name}\\*? \\(`), `${type}.${name}`);
         }
+    });
+
+    test('a field that means the same in several kinds of step is explained once', () => {
+        const kind = (fields) => ({ label: 'K', description: 'Does it', fields });
+        const optional = { type: 'boolean', default: false, description: 'Go on if it fails.' };
+        const catalogue = catalogueOf({
+            a: kind({ optional, selector: { type: 'string', description: 'Which one' } }),
+            b: kind({ optional, selector: { type: 'string', description: 'Where to look' } }),
+            c: kind({ optional: { ...optional, description: 'Something else' } }),
+            d: kind({ optional }),
+            e: kind({ optional: { ...optional, description: 'Something else' } }),
+            f: kind({ optional: { ...optional, description: 'Something else' } }),
+            g: kind({ optional }),
+        });
+        assert.equal(catalogue.match(/Go on if it fails/g).length, 1);
+        assert.match(catalogue, /^Where a field below has no words of its own, it means:\n- optional: Go on if it fails\.\n/);
+        assert.match(catalogue, /\na \("K"\): Does it\n {2}optional \(boolean, default false\)\n {2}selector \(string\): Which one/);
+        assert.match(catalogue, /\n {2}optional \(boolean, default false\): Something else/);
     });
 
     test('the workflow with its numbers, and who calls each custom step', () => {

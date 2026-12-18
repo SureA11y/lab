@@ -19,22 +19,45 @@ const GUIDE = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'ch
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const labelOf = (type) => ACTION_DEFINITIONS[type]?.label || type;
 
-function fieldLine(name, field) {
+// A field that means the same in this many kinds of step is explained once, above them.
+const SHARED_AT = 3;
+
+/** Field name -> its description, where that many kinds have the field with the same one. */
+function sharedFields(definitions) {
+    const seen = new Map();
+    for (const def of Object.values(definitions)) {
+        for (const [name, field] of Object.entries(def.fields || {})) {
+            const key = `${name}\n${oneLine(field.description)}`;
+            seen.set(key, (seen.get(key) || 0) + 1);
+        }
+    }
+    // The most frequent wording of a name is the one said once: later entries win.
+    return new Map([...seen].filter(([, n]) => n >= SHARED_AT).sort((a, b) => a[1] - b[1]).map(([key]) => key.split('\n')));
+}
+
+function fieldLine(name, field, shared = new Map()) {
     const options = (field.options || field.enum || []).map((o) => (o && typeof o === 'object' ? o.value : o));
     const given = field.default !== undefined && field.default !== null && field.default !== '' ? `, default ${JSON.stringify(field.default)}` : '';
-    return `  ${name}${field.required ? '*' : ''} (${field.type}${given}): ${oneLine(field.description)}${options.length ? ` [${options.join(' | ')}]` : ''}`;
+    const description = oneLine(field.description);
+    const said = shared.get(name) === description ? '' : `: ${description}`;
+    return `  ${name}${field.required ? '*' : ''} (${field.type}${given})${said}${options.length ? ` [${options.join(' | ')}]` : ''}`;
 }
 
 /** Every kind of step and every field, from the definitions the app and the runs use. */
-const CATALOGUE = Object.entries(ACTION_DEFINITIONS)
-    .map(([type, def]) => [`${type} ("${def.label}"): ${oneLine(def.description)}`, ...Object.entries(def.fields || {}).map(([name, field]) => fieldLine(name, field))].join('\n'))
-    .join('\n\n');
+function catalogueOf(definitions) {
+    const shared = sharedFields(definitions);
+    const kinds = Object.entries(definitions)
+        .map(([type, def]) => [`${type} ("${def.label}"): ${oneLine(def.description)}`, ...Object.entries(def.fields || {}).map(([name, field]) => fieldLine(name, field, shared))].join('\n'))
+        .join('\n\n');
+    const common = [...shared].map(([name, description]) => `- ${name}: ${description}`).join('\n');
+    return common ? `Where a field below has no words of its own, it means:\n${common}\n\n${kinds}` : kinds;
+}
 
 /** The same for every workflow and message, so that the agent's service can reuse it. */
 const KNOWLEDGE = `The kinds of step there are, each with its fields. * marks a required one. No other type or field exists. Every step also takes "alias", a title of its own for the editor, and "disabled".
 
 <steps>
-${CATALOGUE}
+${catalogueOf(ACTION_DEFINITIONS)}
 </steps>
 
 <guide>
@@ -99,4 +122,4 @@ function checkWorkflow(workflow) {
     return workflow;
 }
 
-module.exports = { KNOWLEDGE, checkWorkflow, labelOf, workflowText };
+module.exports = { KNOWLEDGE, catalogueOf, checkWorkflow, labelOf, workflowText };
