@@ -33,6 +33,9 @@ to ask about it.
   panel and keeps the conversation.
 - **A link in an answer** goes to that finding in the report, or to its row in
   the comparison.
+- **A link to a WCAG criterion** goes to the W3C's Understanding page for it,
+  whose address the lab gives the agent. The agent itself has no access to the
+  web, and does not open or quote it.
 - **Stop** ends an answer; what has arrived stays.
 - Each report and each comparison has its own conversation. Reloading the page ends them all.
 
@@ -171,9 +174,17 @@ src/server-side/agent/lab-library/
     policy.md                  searched when a question needs it
 ```
 
-The lab has no `instructions.md` and no documents yet, and five skills, all for
-building workflows: `design-custom-steps`, `repeat-over-data`,
-`tidy-a-workflow`, `sign-in-and-state` and `scan-well`.
+The lab has no `instructions.md` and no documents yet. Its skills:
+
+| Skill | Chats | For |
+| --- | --- | --- |
+| `prioritise-fixes` | report, comparison | What goes first and why, what is one fix, and the plan |
+| `explain-results` | report, comparison | Putting the results to a given reader, and what they cannot say |
+| `design-custom-steps` | workflow | Custom steps, their inputs and places |
+| `repeat-over-data` | workflow | Lists, elements of a page, links and batch rows |
+| `tidy-a-workflow` | workflow | Shortening a workflow without changing what it does |
+| `sign-in-and-state` | workflow | Logging in, banners, and a known state between scans |
+| `scan-well` | workflow | What to scan, and how |
 
 A `SKILL.md` starts with its name, when to use it, and which chats it is for:
 

@@ -118,8 +118,13 @@ test('input that is not what a tool takes is refused', async () => {
     await assert.rejects(async () => run('read_procedure', { criterion: '../x' }), /criterion/);
 });
 
-test('the steps to check a criterion come from the installed procedures', async () => {
-    assert.match(await run('read_procedure', { criterion: '2.4.7' }), /Focus Visible[\s\S]*1\. /);
+test('the steps to check a criterion come from the installed procedures, with its Understanding page', async () => {
+    assert.match(await run('read_procedure', { criterion: '2.4.7' }), /Focus Visible[\s\S]*1\. [\s\S]*\n\nUnderstanding 2\.4\.7, for the reader: https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\/focus-visible\.html$/);
+});
+
+test('a finding read whole gives its criterion\'s Understanding page, once for findings that share it', async () => {
+    const read = await run('read_finding', { ids: ['occ_0', 'occ_1'] });
+    assert.match(read, /occ_0: [\s\S]*\nUnderstanding 4\.1\.2, for the reader: https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\/name-role-value\.html[\s\S]*occ_1: [\s\S]*\nUnderstanding 4\.1\.2, for the reader: as for occ_0/);
 });
 
 test('skills and documents have tools only when there are some, and their use is told', async () => {

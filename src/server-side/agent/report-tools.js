@@ -10,6 +10,7 @@
 const { proceduresForRequirements } = require('../procedures');
 const { placeFindings } = require('../../shared/plan');
 const { CHANGES, count, findingLines, findingTexts, isComparison, textsOf } = require('./digest-text');
+const { understandingUrl } = require('./wcag-links');
 
 const PAGE = 40;
 const GROUPS = 40;
@@ -122,7 +123,8 @@ function reportTools(digest, library, { onUse = () => {}, onPlan = () => {}, get
             run({ criterion }) {
                 onUse(`Reading how to check ${criterion}`);
                 const found = procedures(criterion).procedures?.[criterion];
-                return found ? procedureText(found) : `There are no steps for ${criterion}.`;
+                const link = understandingUrl(criterion);
+                return [found ? procedureText(found) : `There are no steps for ${criterion}.`, ...(link ? [`Understanding ${criterion}, for the reader: ${link}`] : [])].join('\n\n');
             },
         },
     ];

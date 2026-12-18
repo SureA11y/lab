@@ -64,11 +64,12 @@ describe('what the agent is told', () => {
         assert.doesNotMatch(instructionsFor(none, workflow()), /Open a section/);
     });
 
-    test('the lab\'s skills for a workflow, none of them for a report', () => {
+    test('the lab\'s workflow skills for a workflow, and its report skills for a report', () => {
         const lab = readLibrary(LAB_FOLDER);
         assert.ok(carried(workflow(), lab).skills.length >= 5);
         assert.ok(carried(workflow(), none).always.some((part) => part.what === 'steps'));
-        assert.equal(carried(null, lab).skills.length, 0);
+        const forReport = carried(null, lab).skills.map((s) => s.id);
+        assert.deepEqual(forReport, ['explain-results', 'prioritise-fixes']);
         const theirs = { ...none, skills: [{ id: 'scan-well', description: 'Ours', files: [], chats: [] }], readSkill: () => 'Our way', scored: () => [] };
         const both = combine(lab, theirs);
         assert.equal(both.skills.filter((s) => s.id === 'scan-well').length, 1);

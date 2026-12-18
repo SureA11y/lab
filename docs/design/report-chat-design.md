@@ -102,8 +102,8 @@ All of them only read, except the last, which hands the app a draft.
 | --- | --- |
 | `list_findings` | Findings by rule, scan, severity, outcome or words, a page at a time; in a comparison, by page and by what became of them |
 | `count_findings` | The same findings counted by rule, scan or page, element, problem, severity or outcome, most first |
-| `read_finding` | One, whole: HTML, reason, hint, other standards, where else it appears |
-| `read_procedure` | The steps to check a criterion by hand |
+| `read_finding` | One, whole: HTML, reason, hint, other standards, where else it appears, and the Understanding page of its WCAG criteria |
+| `read_procedure` | The steps to check a criterion by hand, and its Understanding page |
 | `read_skill` | A skill, or a file of its folder |
 | `search_documents` | Passages of the reference documents |
 | `look_at` | The pictures of up to four elements, which the page sends when asked |

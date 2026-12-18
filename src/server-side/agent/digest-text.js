@@ -7,6 +7,7 @@
  */
 
 const { isKnown, plainFor } = require('../../shared/plain-language');
+const { understandingUrl } = require('./wcag-links');
 
 const MAX_SCANS = 60;
 const MAX_RULES = 60;
@@ -201,9 +202,19 @@ function findingText(digest, f, said = null) {
         once(`why:${f.why}`, 'Why this severity', textOf(f.why)),
         ...(f.lean ? [`The evidence leans to: ${f.lean}`] : []),
         ...(isKnown(f.rule, number) ? [once(`impact:${f.rule}`, 'Who it affects, in general', plainFor(f.rule, number).impact)] : []),
+        ...criteriaOf(digest, f).map((sc) => [sc, understandingUrl(sc)]).filter(([, url]) => url)
+            .map(([sc, url]) => once(`understanding:${sc}`, `Understanding ${sc}, for the reader`, url)),
         ...(check ? (checkSaid ? [`How to check it by hand: as for ${said.get(`check:${f.check}`)}`]
             : ['How to check it by hand:', ...(check.steps || []).map((s, i) => `  ${i + 1}. ${s}`), `  Passes when: ${check.passWhen || ''}`, `  Fails when: ${check.failWhen || ''}`]) : []),
     ].join('\n');
+}
+
+/** The WCAG criteria a finding's rule maps to, or the one its id names. */
+function criteriaOf(digest, f) {
+    const standards = digest.rules.find((r) => r.id === f.rule)?.standards || [];
+    const mapped = standards.filter((s) => /^WCAG\b/.test(s)).map((s) => /\b(\d\.\d{1,2}\.\d{1,2})\b/.exec(s)?.[1]).filter(Boolean);
+    const named = /\bwcag-?(\d\.\d{1,2}\.\d{1,2})\b/i.exec(f.rule)?.[1];
+    return [...new Set(mapped.length ? mapped : named ? [named] : [])];
 }
 
 /** Findings whole, a text said for an earlier one named rather than repeated. */
