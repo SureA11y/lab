@@ -359,36 +359,33 @@ button.collapse-all-toggle:active:not(:disabled, [aria-disabled=true]) {
     align-items: end;
 }
 
-/* The visualization panel carries three selects, or four once a report records
-   more than one engine and the Engine lens is offered, so let its columns follow
-   the controls actually present instead of being fixed at three. */
-#results .results-visualization {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-}
-
+/* The tools over the results: the selects together on the left, the buttons
+   together on the right, each group moving to a line of its own, and then
+   wrapping within, as the room runs out, rather than any control squeezing
+   below its own text. */
 #results .results-tools {
-    display: grid;
-    grid-template-columns: repeat(5, auto);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
     gap: 10px;
 }
-
-/* At phone width the selects take a row of their own, as many abreast as
-   fit, and the buttons wrap under them. */
-@media (max-width: 600px) {
-    #results .results-tools {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-    }
-    #results .results-visualization {
-        flex: 1 1 100%;
-        grid-auto-flow: row;
-        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    }
-    #results .results-visualization select { min-width: 0; width: 100%; }
+#results :is(.results-visualization, .results-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
 }
+#results .results-visualization { justify-content: flex-start; }
+#results .results-actions { justify-content: flex-end; margin-left: auto; }
+#results .results-visualization > div { display: grid; gap: 2px; }
+/* As wide as the option it shows, and its label's width at least (the label
+   sits above it); a long option is cut short while closed where the browser
+   cannot size it to its option. */
+#results .results-visualization > div { min-width: max-content; }
+#results .results-visualization select { width: 100%; min-width: 6rem; max-width: 11rem; field-sizing: content; }
+#results .results-visualization label,
+#results .results-actions :is(button, a, .split-button) { white-space: nowrap; }
 
 /* Every custom step, above the editor, the one open in it marked
    (custom-steps-ui.js): its name in bold on the accent's wash with an

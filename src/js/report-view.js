@@ -989,6 +989,13 @@ export function createReportView(app) {
             );
         }
 
+        // The buttons as one group, which moves under the selects as a whole
+        // when the row runs out of room.
+        const actions = document.createElement('div');
+        actions.className = 'results-actions';
+        actions.append(...[...containerEl.children].filter((el) => !el.classList.contains('results-visualization')));
+        containerEl.append(actions);
+
         return containerEl;
     }
 
