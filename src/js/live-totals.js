@@ -66,6 +66,8 @@ import {resultGlyphEl} from './result-glyph.js';
  * whatever holds it decides when it goes. `idPrefix` keeps its ids unique when
  * the floating counter is on the page too.
  */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 export function createLiveTotals(deps = {}) {
     const doc = deps.document || (typeof document !== 'undefined' ? document : null);
     const getMount = deps.getMount || (() => (doc ? doc.body : null));
@@ -119,6 +121,13 @@ export function createLiveTotals(deps = {}) {
     let finished = false;
     let expanded = false;       // is the by-tag ledger open
     let hidden = false;         // hidden because another tab is active
+    let minimizeBtn = null;
+    let restoreBtn = null;      // the round button the card collapses to
+    let restoreCountEl = null;
+    // Collapsed to its button unless the user last left it open.
+    const storage = deps.storage !== undefined ? deps.storage : globalThis.localStorage;
+    const MINIMIZED_KEY = 'a11y-lab-live-totals-minimized';
+    let minimized = inline ? false : readMinimized();
     let announcerEl = null;     // the status a screen reader hears the tally from
 
     // Group thousands with commas. Locale-independent so tests stay stable.
@@ -174,6 +183,29 @@ export function createLiveTotals(deps = {}) {
         );
     }
 
+    function readMinimized() {
+        try {
+            return storage?.getItem(MINIMIZED_KEY) !== 'false';
+        } catch {
+            return true;
+        }
+    }
+
+    function applyMinimizedState() {
+        if (!el || inline) return;
+        el.classList.toggle('is-minimized', minimized);
+        panelEl.hidden = minimized;
+        restoreBtn.hidden = !minimized;
+        syncPageRoom();
+    }
+
+    function setMinimized(next) {
+        minimized = next;
+        try { storage?.setItem(MINIMIZED_KEY, String(next)); } catch { /* storage unavailable */ }
+        applyMinimizedState();
+        (minimized ? restoreBtn : minimizeBtn)?.focus();
+    }
+
     function applyHiddenState() {
         if (!el) return;
         el.classList.toggle('is-tab-hidden', hidden);
@@ -185,7 +217,9 @@ export function createLiveTotals(deps = {}) {
     function syncPageRoom() {
         if (inline) return;
         const root = doc?.documentElement;
-        if (root) root.classList.toggle('has-floating-totals', !!el && !hidden && el.isConnected);
+        const shown = !!el && !hidden && el.isConnected;
+        if (root) root.classList.toggle('has-floating-totals', shown);
+        if (root) root.classList.toggle('has-floating-totals-minimized', shown && minimized);
     }
 
     /* ---- step progress ------------------------------------------------- */
@@ -631,6 +665,7 @@ export function createLiveTotals(deps = {}) {
         // The visible totals card.
         panelEl = doc.createElement('div');
         panelEl.className = 'live-totals-panel';
+        panelEl.id = `${idPrefix}-panel`;
 
         const header = doc.createElement('div');
         header.className = 'live-totals-header';
@@ -645,6 +680,19 @@ export function createLiveTotals(deps = {}) {
 
         // Inline, whatever holds the counter closes it: no dismiss button.
         if (!inline) {
+            minimizeBtn = doc.createElement('button');
+            minimizeBtn.type = 'button';
+            minimizeBtn.className = 'live-totals-minimize';
+            minimizeBtn.setAttribute('aria-label', 'Minimize scan totals');
+            minimizeBtn.setAttribute('aria-expanded', 'true');
+            minimizeBtn.setAttribute('aria-controls', panelEl.id);
+            const bar = doc.createElement('span');
+            bar.className = 'live-totals-minimize-glyph';
+            bar.setAttribute('aria-hidden', 'true');
+            minimizeBtn.append(bar);
+            minimizeBtn.addEventListener('click', () => setMinimized(true));
+            header.appendChild(minimizeBtn);
+
             // Dismiss button — disabled + spinner while running, an actual close
             // control once the run finishes. The spinner (the shared .tab-spinner)
             // and the ✕ glyph are swapped by the .is-finished class in CSS.
@@ -689,6 +737,41 @@ export function createLiveTotals(deps = {}) {
 
         el.appendChild(panelEl);
 
+        if (!inline) {
+            // Collapsed, the card is this button: a spinner while the run goes,
+            // and its scans.
+            restoreBtn = doc.createElement('button');
+            restoreBtn.type = 'button';
+            restoreBtn.className = 'live-totals-restore';
+            restoreBtn.setAttribute('aria-expanded', 'false');
+            restoreBtn.setAttribute('aria-controls', panelEl.id);
+            const spin = doc.createElement('span');
+            spin.className = 'tab-spinner live-totals-restore-spinner';
+            spin.setAttribute('aria-hidden', 'true');
+            // Three bars in the tally's colours: fail, can't tell, pass.
+            const icon = doc.createElementNS(SVG_NS, 'svg');
+            icon.setAttribute('class', 'live-totals-restore-icon');
+            icon.setAttribute('viewBox', '0 0 20 20');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.setAttribute('focusable', 'false');
+            for (const [kind, x, y] of [['fail', 3, 9], ['cantTell', 8.5, 5], ['pass', 14, 2]]) {
+                const bar = doc.createElementNS(SVG_NS, 'rect');
+                bar.setAttribute('class', `live-totals-restore-bar live-totals-restore-bar--${kind}`);
+                bar.setAttribute('x', String(x));
+                bar.setAttribute('y', String(y));
+                bar.setAttribute('width', '3.5');
+                bar.setAttribute('height', String(18 - y));
+                bar.setAttribute('rx', '1.75');
+                icon.appendChild(bar);
+            }
+            restoreCountEl = doc.createElement('span');
+            restoreCountEl.className = 'live-totals-restore-count';
+            restoreBtn.append(spin, icon, restoreCountEl);
+            restoreBtn.addEventListener('click', () => setMinimized(false));
+            el.appendChild(restoreBtn);
+        }
+
+        applyMinimizedState();
         applyFinishedState();
         applyHiddenState();
         applyExpandedState();
@@ -754,6 +837,10 @@ export function createLiveTotals(deps = {}) {
         valueEls.domNodes.textContent = fmt(totals.domNodes);
         valueEls.scans.textContent = totals.scans + (totals.scans === 1 ? ' scan' : ' scans')
             + (totals.scansRun > totals.scans ? ` (${totals.scansRun} before merging)` : '');
+        if (restoreBtn) {
+            restoreCountEl.textContent = fmt(totals.scans);
+            restoreBtn.setAttribute('aria-label', `Show scan totals: ${valueEls.scans.textContent}, ${fmt(totals.violations)} failing`);
+        }
 
         renderSteps();
 
@@ -777,6 +864,9 @@ export function createLiveTotals(deps = {}) {
         panelEl = null;
         valueEls = null;
         dismissBtn = null;
+        minimizeBtn = null;
+        restoreBtn = null;
+        restoreCountEl = null;
         tagBtn = null;
         tagCountEl = null;
         subpanelEl = null;
@@ -884,6 +974,11 @@ export function createLiveTotals(deps = {}) {
             timerConfig = {plan, expectedScans: given, lastRunScans, prior: priorRuns || null};
             buildTimer();
             renderEta();
+        },
+
+        /** The run's estimate now (scan-time-estimate.js), or null once it ends or with none. */
+        getEstimate() {
+            return finished ? null : currentEstimate();
         },
 
         /** The time-left line as it reads now, or '' when there is none. For tests. */

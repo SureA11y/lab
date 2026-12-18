@@ -1783,6 +1783,7 @@ function storeActiveMode(mode) {
         logsFollow?.reset();
         // A new run, a new timeline.
         app.runTimeline?.reset();
+        app.runClock?.reset();
         logToolbarEl?.classList.remove('is-visible');
     }
 

@@ -216,6 +216,7 @@ html.has-floating-totals {
 html.has-floating-totals body {
     padding-bottom: var(--floating-totals-room);
 }
+html.has-floating-totals-minimized { --floating-totals-room: 72px; }
 
 @media (max-width: 600px) {
     .live-totals { right: 8px; --live-totals-edge: 8px; max-width: calc(100vw - 16px); }
@@ -301,6 +302,84 @@ html.has-floating-totals body {
 
 .live-totals.is-finished .live-totals-dismiss-spinner { display: none; }
 .live-totals.is-finished .live-totals-dismiss-close { display: inline-flex; }
+
+/* Minimize, beside the dismiss control and like it: small and borderless. */
+.live-totals-header { justify-content: flex-start; }
+.live-totals-title { margin-right: auto; }
+.live-totals-minimize {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    flex: none;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    box-shadow: none;
+    cursor: pointer;
+}
+.live-totals-minimize:hover { background: var(--surface-hover); }
+.live-totals-minimize-glyph { width: 10px; height: 2px; border-radius: 1px; background: currentColor; }
+
+/* Minimized, the card is a round button in its corner: the tally's three
+   colours as bars, a spinner around them while the run goes, its scans in a
+   badge. */
+.live-totals.is-minimized { background: transparent; box-shadow: none; }
+.live-totals-panel[hidden] { display: none; }
+.live-totals-restore {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-popover);
+    color: var(--text-main);
+    cursor: pointer;
+}
+.live-totals-restore[hidden] { display: none; }
+.live-totals-restore:hover { background: var(--surface-hover); }
+.live-totals-restore-icon { width: 22px; height: 22px; }
+.live-totals-restore-bar--fail { fill: var(--danger); }
+.live-totals-restore-bar--cantTell { fill: var(--warn); }
+.live-totals-restore-bar--pass { fill: var(--ok); }
+.live-totals-restore-spinner {
+    position: absolute;
+    inset: 3px;
+    width: auto;
+    height: auto;
+}
+.live-totals.is-finished .live-totals-restore-spinner { display: none; }
+.live-totals-restore-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--surface-0);
+    font: 700 var(--fs-xxs)/20px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.live-totals-restore-count:empty { display: none; }
+@media (forced-colors: active) {
+    .live-totals-restore { border-color: ButtonText; }
+    .live-totals-restore-bar--fail, .live-totals-restore-bar--cantTell, .live-totals-restore-bar--pass { fill: ButtonText; }
+    .live-totals-restore-count { border: 1px solid ButtonText; }
+}
 
 .live-totals-row {
     display: flex;
@@ -746,7 +825,20 @@ html.has-floating-totals body {
     box-shadow: var(--elev-1);
 }
 .run-timeline[hidden] { display: none; }
-.run-timeline__title { margin: 0 0 var(--space-2); font: 600 var(--fs-xxs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
+.run-timeline__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-2);
+}
+.run-timeline__title { margin: 0; font: 600 var(--fs-xxs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
+/* The run's time, scans and time left: figures that keep their width as they tick. */
+.run-clock { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.run-clock[hidden] { display: none; }
+.run-clock__time { font-weight: 600; color: var(--text-main); }
+.run-clock__sep { color: var(--text-soft); }
 .run-timeline__list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

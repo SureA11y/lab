@@ -8,6 +8,7 @@ import {createStreamCardAdder} from './stream-ui.js';
 import {createProgressProcessor} from './progress-processor.js';
 import {createRunTimeline} from './run-timeline.js';
 import {createLiveTotals} from './live-totals.js';
+import {createRunClock} from './run-clock.js';
 import {collectVarsDeep, deriveScreenshotCaption as deriveLiveScreenshotCaption, findUnresolvedVars, resolveLabelTemplate as resolveLiveLabel} from './live-view.js';
 import {resolveStepRefForLogEntry} from './action-tree.js';
 import {readLastRunScans, rememberLastRunScans, scansRunOf, workflowKey} from './last-run-scans.js';
@@ -184,6 +185,10 @@ export function createLiveUi(app) {
         typeLabel: (type) => app.actionsBuilder?.typeLabel?.(type) || type,
     }) : null;
     app.runTimeline = runTimeline;
+    app.runClock = createRunClock(document.getElementById('run-clock'), {
+        getTotals: () => liveTotals.getTotals(),
+        getEstimate: () => liveTotals.getEstimate(),
+    });
 
     /** Handle a single progress log entry (exact same behavior, just extracted) */
     const progressProcessor = createProgressProcessor({
@@ -200,7 +205,7 @@ export function createLiveUi(app) {
         addStreamCard,
         addScanTotals: (payload) => liveTotals.add(payload),
         mergeScanTotals: (payload) => liveTotals.merge(payload),
-        setStepTotals: (snapshot) => liveTotals.setSteps(snapshot),
+        setStepTotals: (snapshot, entry) => liveTotals.setSteps(snapshot, entry),
         getUseLiveStream: () => app.useLiveStream,
         onStepEvent: (entry) => runTimeline?.accept(entry)
     });

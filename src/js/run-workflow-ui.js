@@ -335,6 +335,7 @@ export function createRunWorkflowUi(app) {
 
         // Running UI state
         app.runStartedAtMs = performance.now();
+        app.runClock?.start();
         const runningMessage = buildRunningMessage(actions);
         app.setUiState('running', runningMessage);
 
@@ -368,6 +369,7 @@ export function createRunWorkflowUi(app) {
             if (app.currentRunId) outcome = 'failed';
             app.setUiState('error', runFailureMessage(e, {started: !!app.currentRunId}));
         } finally {
+            app.runClock?.stop();
             // total time log, last message
             if (typeof app.runStartedAtMs === 'number') {
                 const elapsed = performance.now() - app.runStartedAtMs;
@@ -500,6 +502,7 @@ export function createRunWorkflowUi(app) {
         // A dry run takes no scans, so there is no time to work out.
         app.liveUi.startStepCounter(actions, customSteps, {estimate: false});
         app.runStartedAtMs = performance.now();
+        app.runClock?.start();
         app.setUiState('running', row
             ? `Dry run with the batch's first workflow, ${row.name}: every step but the scans, screenshots and evidence...`
             : 'Dry run: every step but the scans, screenshots and evidence...');
@@ -532,6 +535,7 @@ export function createRunWorkflowUi(app) {
         } catch (e) {
             app.setUiState('error', runFailureMessage(e, {started: !!app.currentRunId}));
         } finally {
+            app.runClock?.stop();
             if (typeof app.runStartedAtMs === 'number') {
                 app.appendLog(`Total time: ${app.formatElapsedHuman(performance.now() - app.runStartedAtMs)}`, STATUS.INFO);
             }

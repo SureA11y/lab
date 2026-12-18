@@ -612,11 +612,15 @@
             <!-- The run's steps, as they start and end (run-timeline.js): what
                  the run is doing, read at a glance. Shown once a step starts. -->
             <section id="run-timeline" class="run-timeline" aria-labelledby="run-timeline-title" hidden>
-                <h3 id="run-timeline-title" class="run-timeline__title">Steps</h3>
+                <div class="run-timeline__head">
+                    <h3 id="run-timeline-title" class="run-timeline__title">Steps</h3>
+                    <!-- Time, scans and time left, as the queue gives them (run-clock.js). -->
+                    <p id="run-clock" class="run-clock" hidden></p>
+                </div>
                 <ol id="run-timeline-list" class="run-timeline__list"></ol>
             </section>
             <!-- The log, every line of it, folded under the timeline. -->
-            <details id="run-log" class="run-log">
+            <details id="run-log" class="run-log" open>
                 <summary class="run-log__summary">Log <span id="run-log-count" class="run-log__count"></span></summary>
                 <div id="log-panel" class="log-panel" aria-live="polite"></div>
                 <div id="log-panel-toolbar" class="log-panel-toolbar">

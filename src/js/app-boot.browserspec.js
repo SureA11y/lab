@@ -126,6 +126,27 @@ test('a workflow runs and ends with its summary', async () => {
     await page.waitForFunction(() => /^(Finished:|Workflow failed)/.test(document.querySelector('#statusRun').textContent.trim()), { timeout: 120000 });
     assert.match(await statusOf(page, '#statusRun'), /^Finished:/);
     assert.ok((await page.$$('#results .scan-results-wrapper')).length >= 1, 'its scan is drawn');
+    // Beside the Steps heading, what it took and its scans; the log open, its box shadowed when it scrolls.
+    assert.match(await statusOf(page, '#run-clock'), /^Took \d+s · 1 scan$/);
+    assert.equal(await page.$eval('#run-log', (el) => el.open), true);
+    assert.equal(await page.$eval('#log-panel', (el) => el.hasAttribute('data-scroll-shadow')), true);
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('a run with a number of scans shows its time left beside its Steps, as the queue would', async () => {
+    const actions = [];
+    for (let i = 1; i <= 4; i++) actions.push({ type: 'wait', ms: 1200 }, { type: 'a11yScan', label: `Page ${i}`, screenshotView: false });
+    const file = path.join(path.dirname(reportFile), 'four-scans.a11y-config.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, type: 'a11y-ui-src-config', url: siteUrl, state: { 'url-input': siteUrl, 'run-expected-scans': '4', 'actions-workflow': actions, 'custom-steps-json': '[]' }, sections: { workflow: true, customSteps: true, batch: false } }));
+
+    const { page, errors } = await openApp();
+    await (await page.$('#config-file')).uploadFile(file);
+    await page.waitForFunction(() => document.querySelector('#run-expected-scans')?.value === '4', { timeout: 10000 });
+    await page.click('#scan-button');
+    await page.waitForFunction(() => /^\d+s · \d scans · .+ left$/.test(document.querySelector('#run-clock')?.textContent || ''), { timeout: 60000 });
+    await page.waitForFunction(() => /^(Finished:|Workflow failed)/.test(document.querySelector('#statusRun').textContent.trim()), { timeout: 120000 });
+    assert.match(await statusOf(page, '#run-clock'), /^Took \d+s · 4 scans$/);
     assert.deepEqual(errors, []);
     await page.close();
 });

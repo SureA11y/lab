@@ -36,6 +36,7 @@
         '.queue-table-wrap',
         '.live-totals-tagscroll',
         '.run-timeline__list',
+        '.log-panel',
         '.src-dialog-body',
         '.axd-body',
         '.sr-preview-body',
