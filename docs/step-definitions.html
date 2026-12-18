@@ -3838,7 +3838,7 @@
                     "required": false,
                     "importance": "primary",
                     "alias": "Concurrency",
-                    "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in its own isolated worker page.",
+                    "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
                     "default": 1,
                     "example": 3
                 },

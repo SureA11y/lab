@@ -27,6 +27,7 @@ const {postStepDelay} = require('../engine/post-step-delay');
 const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
 const {rewriteCtxInLoopBody} = require('../engine/vars');
+const {loopOrder} = require('../engine/plan-order');
 
 // The engine's own functions these steps call, to run the steps inside them;
 // set by the engine when it loads (it requires this module first).
@@ -57,6 +58,7 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
         ? iterSetupActions
         : null;
     const dynamic = action.dynamic === true;
+    const itemOrder = loopOrder(ctx);
     const dedupeBy = (action.dedupeBy === 'text') ? 'text' : 'href';
     const onlyVisible = action.onlyVisible === true;
 
@@ -77,7 +79,14 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
     const maxSeconds = Number.isFinite(action.maxSeconds) ? action.maxSeconds : null;
     const perPageDelayMs = Math.max(0, Math.floor(toNumber(action.perPageDelayMs, 0)));
 
-    if (concurrency > 1) {
+    // Items found inside an outer loop's item carry a mark only this page has,
+    // so fresh worker pages could not find them: they run here, one at a time.
+    const insideOuterItem = sel.includes('[data-wf-scope=');
+    if (concurrency > 1 && insideOuterItem) {
+        pushLog(ctx, 'warning', `${formatActionPrefix(actionPathPrefix)}forEachElement: its items are inside an outer loop's item, so they run one at a time`, {depth});
+    }
+
+    if (concurrency > 1 && !insideOuterItem) {
         // v1 safety: concurrent mode requires a stable target list
         if (dynamic) {
             throw new Error("forEachElement: concurrency > 1 does not support dynamic=true yet.");
@@ -104,7 +113,8 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
             perPageDelayMs,
             timeout,
             depth,
-            actionPathPrefix
+            actionPathPrefix,
+            itemOrder
         });
 
         return;
@@ -317,6 +327,8 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
         // What :ctx means for custom steps and branches run from this iteration.
         const previousCtxScope = ctx._ctxScope;
         ctx._ctxScope = scopeSel;
+        const previousOrderFrame = ctx._orderFrame;
+        ctx._orderFrame = itemOrder(processed);
 
         const actionPrefix = formatActionPrefix(actionPathPrefix);
         pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${processed + 1}/${effectiveTotal ?? '?'}`, {
@@ -436,6 +448,7 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
 
             // Always restore per-iteration scope
             ctx._ctxScope = previousCtxScope;
+            ctx._orderFrame = previousOrderFrame;
             ctx.popVarScope();
         }
     }
@@ -634,7 +647,8 @@ async function runForEachElementIterationOnPage({
                                                     iterationTotal,
                                                     timeout,
                                                     depth,
-                                                    actionPathPrefix
+                                                    actionPathPrefix,
+                                                    itemOrder = null
                                                 }) {
     const nested = Array.isArray(action.actions) ? action.actions : [];
 
@@ -670,6 +684,8 @@ async function runForEachElementIterationOnPage({
     });
     const previousCtxScope = ctx._ctxScope;
     ctx._ctxScope = scopeSel;
+    const previousOrderFrame = ctx._orderFrame;
+    if (itemOrder) ctx._orderFrame = itemOrder(iterationIndex);
 
     const actionPrefix = formatActionPrefix(actionPathPrefix);
     pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${iterationIndex + 1}/${iterationTotal ?? '?'}`, {
@@ -895,6 +911,7 @@ async function runForEachElementIterationOnPage({
         } catch {
         }
         ctx._ctxScope = previousCtxScope;
+        ctx._orderFrame = previousOrderFrame;
 
         // restore ordering metadata
         ctx._iterationIndex = _prevIterationIndex;
@@ -922,7 +939,8 @@ async function runForEachElementConcurrent({
                                                perPageDelayMs,
                                                timeout,
                                                depth,
-                                               actionPathPrefix
+                                               actionPathPrefix,
+                                               itemOrder = null
                                            }) {
     const startMs = Date.now();
 
@@ -990,11 +1008,31 @@ async function runForEachElementConcurrent({
     const maxIterationErrors = Number.isFinite(action.maxIterationErrors) ? action.maxIterationErrors : Infinity;
     let iterationErrors = 0;
 
+    // A worker with nothing left to take closes its page at once: the others
+    // can run on for a long while.
+    async function release(w) {
+        if (!closeWorkerPages || w.released) return;
+        w.released = true;
+        try {
+            await w.page.close();
+        } catch {
+        }
+        if (w.browserContext) {
+            try {
+                await w.browserContext.close();
+            } catch {
+            }
+        }
+    }
+
     async function runWorkerLoop(w) {
         while (true) {
             w.ctx.checkCancel?.('forEachElement worker');
             const myIndex = nextJob++;
-            if (myIndex >= total) return;
+            if (myIndex >= total) {
+                await release(w);
+                return;
+            }
 
             if (maxSeconds != null) {
                 const elapsedSec = (Date.now() - startMs) / 1000;
@@ -1064,7 +1102,8 @@ async function runForEachElementConcurrent({
                     iterationTotal: total,
                     timeout,
                     depth,
-                    actionPathPrefix
+                    actionPathPrefix,
+                    itemOrder
                 });
 
                 if (perPageDelayMs) {
@@ -1111,20 +1150,7 @@ async function runForEachElementConcurrent({
     try {
         await Promise.all(workers.map(runWorkerLoop));
     } finally {
-        if (closeWorkerPages) {
-            for (const w of workers) {
-                try {
-                    await w.page.close();
-                } catch {
-                }
-                if (w.browserContext) {
-                    try {
-                        await w.browserContext.close();
-                    } catch {
-                    }
-                }
-            }
-        }
+        for (const w of workers) await release(w);
     }
 }
 

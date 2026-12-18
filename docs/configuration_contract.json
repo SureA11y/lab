@@ -6,7 +6,7 @@
     "AI agents"
   ],
   "purpose": "Generate valid run specs (the workflow files the headless runner takes and other tools exchange) and app configuration files, including custom steps.",
-  "generatedAt": "2026-11-18T07:48:05.436Z",
+  "generatedAt": "2026-12-18T15:55:46.955Z",
   "sourceOfTruth": {
     "actionDefinitionsFile": "src/workflow/action-definitions.js",
     "workflowEngineFile": "src/workflow/workflow-engine.js",
@@ -3157,7 +3157,7 @@
           "type": "number",
           "required": false,
           "label": "Concurrency",
-          "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in its own isolated worker page.",
+          "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
           "default": 1,
           "integer": true,
           "min": 1,

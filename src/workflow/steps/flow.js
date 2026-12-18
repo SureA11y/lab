@@ -14,6 +14,7 @@ const {lookupVar, pickSwitchCase, readSwitchSubject} = require('../engine/switch
 const {parseRepeatItemsText} = require('../engine/repeat-items');
 const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
+const {loopOrder} = require('../engine/plan-order');
 const {safePageUrl} = require('../engine/nav');
 
 // The engine's own functions these steps call, to run the steps inside them;
@@ -343,6 +344,7 @@ async function stepRepeat(page, action, ctx, localVars, depth, actionPathPrefix)
                 : (Number.isFinite(action.repetitions) && action.repetitions > 0 ? action.repetitions : 0));
 
     if (!times || !Array.isArray(action.actions) || !action.actions.length) return;
+    const itemOrder = loopOrder(ctx);
 
     for (let i = 0; i < times; i += 1) {
         const actionPrefix = formatActionPrefix(actionPathPrefix);
@@ -393,6 +395,8 @@ async function stepRepeat(page, action, ctx, localVars, depth, actionPathPrefix)
         const _prevScanStride = ctx._scanStride;
         const _prevIterVars = ctx._iterVars;
 
+        const _prevOrderFrame = ctx._orderFrame;
+        ctx._orderFrame = itemOrder(i);
         ctx._iterationIndex = i;
         ctx._scanCounter = 0;
         ctx._artifactCounter = 0;
@@ -436,6 +440,7 @@ async function stepRepeat(page, action, ctx, localVars, depth, actionPathPrefix)
             continue;
         } finally {
             // restore orderKey context
+            ctx._orderFrame = _prevOrderFrame;
             ctx._iterationIndex = _prevIterationIndex;
             ctx._scanCounter = _prevScanCounter;
             ctx._artifactCounter = _prevArtifactCounter;

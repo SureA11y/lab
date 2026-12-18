@@ -62,6 +62,7 @@ const { largePageNotice, httpErrorNotice, plainHttpNotice } = require('../shared
 const { languageNotice } = require('../shared/scan-notes.js');
 const { pageLanguage, canonicalLanguageTag } = require('../workflow/engine/page-language');
 const { interpolateVarTokensLoose } = require('../workflow/engine/vars');
+const { takeOrderKey, inPlanOrder } = require('../workflow/engine/plan-order');
 
 const DEFAULT_SCAN_CSS = `{filter: opacity(.8) blur(5px);}`;
 
@@ -1602,6 +1603,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
             workflowCtx.collectedScans.push({
                 scanId: (typeof meta.scanId === 'string' && meta.scanId) ? meta.scanId : null,
                 orderKey: (typeof meta.orderKey === 'string' && meta.orderKey) ? meta.orderKey : null,
+                planOrder: Array.isArray(meta.planOrder) ? meta.planOrder : null,
                 id: (typeof meta.id === 'string' && meta.id.trim()) ? meta.id.trim() : null,
                 label: (typeof meta.label === 'string' && meta.label.trim()) ? meta.label.trim() : null,
                 scanTags: scanTagsArr.length ? scanTagsArr : null,
@@ -1892,6 +1894,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
                 id: (typeof meta.id === 'string' && meta.id.trim()) ? meta.id.trim() : null,
                 scanId: (typeof meta.scanId === 'string' && meta.scanId.trim()) ? meta.scanId.trim() : ((typeof meta.id === 'string' && meta.id.trim()) ? meta.id.trim() : null),
                 orderKey: (typeof meta.orderKey === 'string' && meta.orderKey.trim()) ? meta.orderKey.trim() : null,
+                planOrder: Array.isArray(meta.planOrder) ? meta.planOrder : null,
                 iterationIndex: (typeof meta.iterationIndex === 'number') ? meta.iterationIndex : null,
                 scanIndex: (typeof meta.scanIndex === 'number') ? meta.scanIndex : null,
                 label: (typeof meta.label === 'string' && meta.label.trim()) ? meta.label.trim() : null,
@@ -2032,6 +2035,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
                 : null,
             scanId: s.scanId || null,
             orderKey: s.orderKey || null,
+            planOrder: takeOrderKey(ctx || workflowCtx),
             iterationIndex: (typeof s.iterationIndex === 'number') ? s.iterationIndex : null,
             scanIndex: (typeof s.scanIndex === 'number') ? s.scanIndex : null,
 
@@ -2114,7 +2118,9 @@ async function runA11yWorkflow(url, tags, options = {}) {
     async function collectScansFromCtx(scansArr) {
         const collected = Array.isArray(workflowCtx.collectedScans) ? workflowCtx.collectedScans : [];
         if (!collected.length) return;
-        const nested = foldCollectedScans();
+        // In the order the workflow's steps and loop items come, not the order
+        // parallel loop items finished in.
+        const nested = inPlanOrder(foldCollectedScans());
 
         for (const ax of nested) {
             const runOnly = ax.runOnly || null;

@@ -4,6 +4,7 @@
 // context a loop item or a crawled page runs in, sharing what it must with the
 // parent.
 
+const {frameOf} = require('./plan-order');
 const {createVarScopes} = require('./vars');
 const {normalizeCustomStepsById} = require('./custom-steps');
 const {stopLoading} = require('./nav');
@@ -36,6 +37,8 @@ function createChildContext(parentCtx) {
     child.runLogs = parentCtx?.runLogs || child.runLogs;
     child.iterationFailures = parentCtx?.iterationFailures || child.iterationFailures;
     child.evidence = parentCtx?.evidence || child.evidence;
+    // A worker's scans take their places in the frame it was started from.
+    child._orderFrame = parentCtx ? frameOf(parentCtx) : null;
     child._visionDeficiency = parentCtx?._visionDeficiency ?? null;
     child._colorScheme = parentCtx?._colorScheme ?? null;
     child._forcedColors = parentCtx?._forcedColors ?? null;

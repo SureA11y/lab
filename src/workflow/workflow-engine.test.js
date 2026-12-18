@@ -3815,6 +3815,31 @@ describe('forEachElement', () => {
             assert.equal(closedContexts.length, 0); // isolation:"page" never creates a browser context
         });
 
+        test('a worker with no item left closes its page while the others still run', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: [{}, {}, {}] });
+            const ctx = makeCtx();
+            const started = Date.now();
+            const closedAt = [];
+            const context = mainPage.browserContext();
+            mainPage.browserContext = () => ({
+                newPage: async () => {
+                    const wp = await context.newPage();
+                    const close = wp.close;
+                    wp.close = async () => { closedAt.push(Date.now() - started); return close(); };
+                    return wp;
+                }
+            });
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{ type: 'wait', ms: 200 }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+            const ended = Date.now() - started;
+
+            assert.equal(closedAt.length, 2, 'each worker page is closed once');
+            assert.ok(Math.min(...closedAt) < ended - 150, `first page closed at ${Math.min(...closedAt)} ms, the loop ended at ${ended} ms`);
+        });
+
         test(':ctx in a nested forEachElement\'s steps is the nested loop\'s element, not the outer one', async () => {
             const { mainPage, allElements, textReads } = makeConcurrentForEachPage({
                 items: [{ text: 'Section A', children: ['A1', 'A2'] }, { text: 'Section B', children: ['B1'] }]

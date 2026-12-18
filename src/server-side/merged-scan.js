@@ -18,6 +18,7 @@
  */
 
 const { scanWcag, scanProfiles, scanProfilesLabel } = require('../shared/report-scan.js');
+const { compareOrderKeys } = require('../workflow/engine/plan-order');
 
 
 // The fold itself is shared with the report view, which folds the scans of
@@ -171,10 +172,15 @@ function mergeGroup(entries, { buildCoverageAwareSummary, buildA11ySummary, auto
         extraScreenshots: [],
     };
 
+    // A merged scan comes where its first context came.
+    const keys = entries.map((e) => e && e.planOrder).filter(Array.isArray);
+    const planOrder = keys.length === entries.length ? keys.reduce((a, b) => (compareOrderKeys(b, a) < 0 ? b : a)) : null;
+
     if (!active.length) {
         const skipInfo = (entries.find((e) => e.skipInfo) || {}).skipInfo || null;
         return {
             ...pickSettings(first),
+            planOrder,
             ...merged,
             skipped: true,
             skipInfo,
@@ -274,6 +280,7 @@ function mergeGroup(entries, { buildCoverageAwareSummary, buildA11ySummary, auto
 
     return {
         ...pickSettings(lead),
+        planOrder,
         runOnly: combinedRunOnly(active.map(({ e }) => e)),
         ...merged,
         coreResult,
