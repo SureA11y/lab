@@ -466,6 +466,47 @@ async function _forEachGetKey(handle, dedupeBy) {
     }
 }
 
+// A target's own label: its text without that of nested items of the same
+// kind or of role="group" subtrees, so a section reads the same expanded or not.
+async function _forEachGetOwnLabel(handle) {
+    try {
+        return await handle.evaluate(el => {
+            if (el.getAttribute && el.getAttribute('href')) return '';
+            const parts = [];
+            const walk = (node) => {
+                for (const child of Array.from(node.childNodes || [])) {
+                    if (child.nodeType === 3) {
+                        parts.push(child.nodeValue || '');
+                    } else if (child.nodeType === 1) {
+                        const role = child.getAttribute ? child.getAttribute('role') : null;
+                        if (child.tagName === el.tagName || role === 'group') continue;
+                        walk(child);
+                    }
+                }
+            };
+            walk(el);
+            return parts.join(' ').replace(/\s+/g, ' ').trim();
+        });
+    } catch {
+        return '';
+    }
+}
+
+// Each handle's own label and how many earlier handles, in DOM order, have the same one.
+async function _forEachLabelOccurrences(handles, onlyVisible) {
+    const out = new Map();
+    const seen = new Map();
+    for (const h of handles) {
+        if (onlyVisible && !(await _isVisible(h))) continue;
+        const label = await _forEachGetOwnLabel(h);
+        if (!label) continue;
+        const occurrence = seen.get(label) || 0;
+        seen.set(label, occurrence + 1);
+        out.set(h, {label, occurrence});
+    }
+    return out;
+}
+
 async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, timeout, onlyVisible}) {
     const handles = await page.$$(sel);
     if (!handles.length) return [];
@@ -475,6 +516,8 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
     const visited = new Set();
 
     try {
+        const labels = await _forEachLabelOccurrences(handles, onlyVisible);
+
         for (let i = 0; i < ordered.length; i++) {
             if (limit && plan.length >= limit) break;
 
@@ -492,8 +535,9 @@ async function buildForEachElementPlan(page, sel, {reverse, limit, dedupeBy, tim
                 visited.add(key);
             }
 
+            const own = labels.get(h);
             // Store a fallback index for when key is empty or unstable.
-            plan.push({index: i, key: key || ''});
+            plan.push({index: i, key: key || '', label: own ? own.label : '', occurrence: own ? own.occurrence : 0});
         }
     } finally {
         for (const h of handles) {
@@ -535,7 +579,19 @@ async function _forEachFindHandleForPlanItem(page, sel, planItem, { reverse, ded
             }
         }
 
-        // 2) Fallback: resolve by index, but if onlyVisible, index must be among visible elements
+        // 2) A text key also covers nested items, which differ when the page shows
+        // them differently: match the target's own label and its occurrence instead.
+        if (!chosen && planItem && planItem.label) {
+            const labels = await _forEachLabelOccurrences(handles, onlyVisible);
+            for (const [h, own] of labels) {
+                if (own.label === planItem.label && own.occurrence === (planItem.occurrence || 0)) {
+                    chosen = h;
+                    break;
+                }
+            }
+        }
+
+        // 3) Fallback: resolve by index, but if onlyVisible, index must be among visible elements
         if (!chosen) {
             if (onlyVisible) {
                 let visibleIndex = -1;
@@ -1071,4 +1127,4 @@ const STEPS = {
     'forEachElement': stepForEachElement
 };
 
-module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};
+module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, _forEachGetOwnLabel, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};
