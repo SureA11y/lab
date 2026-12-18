@@ -314,6 +314,9 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
             oneBased: processed + 1,
             total: staticTotal
         });
+        // What :ctx means for custom steps and branches run from this iteration.
+        const previousCtxScope = ctx._ctxScope;
+        ctx._ctxScope = scopeSel;
 
         const actionPrefix = formatActionPrefix(actionPathPrefix);
         pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${processed + 1}/${effectiveTotal ?? '?'}`, {
@@ -432,6 +435,7 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
             if (candidate) candidate.h = null;
 
             // Always restore per-iteration scope
+            ctx._ctxScope = previousCtxScope;
             ctx.popVarScope();
         }
     }
@@ -607,6 +611,8 @@ async function runForEachElementIterationOnPage({
         oneBased: iterationIndex + 1,
         total: iterationTotal
     });
+    const previousCtxScope = ctx._ctxScope;
+    ctx._ctxScope = scopeSel;
 
     const actionPrefix = formatActionPrefix(actionPathPrefix);
     pushLog(ctx, 'info', `${actionPrefix}forEachElement item ${iterationIndex + 1}/${iterationTotal ?? '?'}`, {
@@ -831,6 +837,7 @@ async function runForEachElementIterationOnPage({
             ctx._iterVars = previousIter;
         } catch {
         }
+        ctx._ctxScope = previousCtxScope;
 
         // restore ordering metadata
         ctx._iterationIndex = _prevIterationIndex;

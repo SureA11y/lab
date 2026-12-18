@@ -49,42 +49,6 @@ async function clearScopeAttr(page, scopeId) {
     }
 }
 
-function rewriteCtxTokenShallow(action, scopeSel) {
-    // shallow clone so we never rewrite nested action trees here
-    const out = Object.assign({}, action);
-
-    const rewrite = (v) => (typeof v === 'string' && v.includes(':ctx'))
-        ? v.split(':ctx').join(scopeSel)
-        : v;
-
-    // common selector-bearing fields in your actions
-    out.selector = rewrite(out.selector);
-    out.targetSelector = rewrite(out.targetSelector);
-    out.context = rewrite(out.context);
-    out.selectorExists = rewrite(out.selectorExists);
-
-    // If you have other selector fields in your action types, add them here
-    // out.containerSelector = rewrite(out.containerSelector);
-    // out.rootSelector = rewrite(out.rootSelector);
-
-    return out;
-}
-
-async function resolveActiveScopeSelector(page) {
-    try {
-        const scopeId = await page.evaluate(() => {
-            const nodes = document.querySelectorAll('[data-wf-scope]');
-            if (!nodes || !nodes.length) return null;
-            const el = nodes[nodes.length - 1];
-            return el && typeof el.getAttribute === 'function' ? el.getAttribute('data-wf-scope') : null;
-        });
-        if (!scopeId) return null;
-        return `[data-wf-scope="${String(scopeId).replace(/"/g, '\\"')}"]`;
-    } catch {
-        return null;
-    }
-}
-
 async function _isVisible(handle, opts = {}) {
     const {
         requireInViewport = true,
@@ -295,8 +259,6 @@ module.exports = {
     _isVisible,
     setScopeAttr,
     clearScopeAttr,
-    resolveActiveScopeSelector,
-    rewriteCtxTokenShallow,
     clearHoverStateForCapture,
     sameAsText
 };

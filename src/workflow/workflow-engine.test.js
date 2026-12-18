@@ -817,82 +817,52 @@ describe('if', () => {
             assert.equal(ctx.written.branch, 'then');
         });
 
-        describe(':ctx token rewrite (resolveActiveScopeSelector)', () => {
-            // resolveActiveScopeSelector reads the LAST [data-wf-scope] element in the DOM via a
-            // real page.evaluate() call, so these stub the global `document` directly (like
-            // forEachElement's own scoping tests do) rather than hand-mocking the resolver.
-            function withGlobalDocument(scopeIds, work) {
-                const hadOwn = Object.prototype.hasOwnProperty.call(global, 'document');
-                const original = global.document;
-                global.document = {
-                    querySelectorAll: (sel) => {
-                        if (sel !== '[data-wf-scope]') return [];
-                        return scopeIds.map(id => ({ getAttribute: (n) => (n === 'data-wf-scope' ? id : null) }));
-                    }
-                };
-                return Promise.resolve().then(work).finally(() => {
-                    if (hadOwn) global.document = original; else delete global.document;
-                });
-            }
-
-            test('rewrites :ctx in selectorExists to the active (last) scope selector before checking existence', async () => {
+        describe(':ctx in if and its branches', () => {
+            test('rewrites :ctx in selectorExists to the current loop element before checking existence', async () => {
                 const dollarCalls = [];
                 const page = {
                     ...fakePage,
-                    evaluate: async (fn, ...args) => fn(...args),
-                    $: async (sel) => { dollarCalls.push(sel); return sel.includes('scope_last') ? { dispose: async () => {} } : null; }
+                    $: async (sel) => { dollarCalls.push(sel); return sel.includes('scope_cur') ? { dispose: async () => {} } : null; }
                 };
                 const ctx = recordWrites(makeCtx());
-                const localVars = Object.create(null);
-                await withGlobalDocument(['scope_first', 'scope_last'], () =>
-                    applyActions(page, [{
-                        type: 'if',
-                        selectorExists: ':ctx .child',
-                        actions: [{ type: 'setVar', key: 'branch', value: 'then' }],
-                        elseActions: [{ type: 'setVar', key: 'branch', value: 'else' }]
-                    }], null, 0, ctx, localVars, 0, null)
-                );
+                ctx._ctxScope = '[data-wf-scope="scope_cur"]';
+                await applyActions(page, [{
+                    type: 'if',
+                    selectorExists: ':ctx .child',
+                    actions: [{ type: 'setVar', key: 'branch', value: 'then' }],
+                    elseActions: [{ type: 'setVar', key: 'branch', value: 'else' }]
+                }], null, 0, ctx, Object.create(null), 0, null);
                 assert.equal(ctx.written.branch, 'then');
-                assert.ok(dollarCalls.includes('[data-wf-scope="scope_last"] .child'));
+                assert.ok(dollarCalls.includes('[data-wf-scope="scope_cur"] .child'));
             });
 
-            test('when there is no active scope (no [data-wf-scope] element in the DOM), :ctx is left as a literal, unrewritten token', async () => {
+            test('outside any loop, :ctx is left as a literal, unrewritten token', async () => {
                 const dollarCalls = [];
-                const page = {
-                    ...fakePage,
-                    evaluate: async (fn, ...args) => fn(...args),
-                    $: async (sel) => { dollarCalls.push(sel); return null; }
-                };
+                const page = { ...fakePage, $: async (sel) => { dollarCalls.push(sel); return null; } };
                 const ctx = recordWrites(makeCtx());
-                const localVars = Object.create(null);
-                await withGlobalDocument([], () =>
-                    applyActions(page, [{
-                        type: 'if',
-                        selectorExists: ':ctx .child',
-                        actions: [{ type: 'setVar', key: 'branch', value: 'then' }],
-                        elseActions: [{ type: 'setVar', key: 'branch', value: 'else' }]
-                    }], null, 0, ctx, localVars, 0, null)
-                );
+                await applyActions(page, [{
+                    type: 'if',
+                    selectorExists: ':ctx .child',
+                    actions: [{ type: 'setVar', key: 'branch', value: 'then' }],
+                    elseActions: [{ type: 'setVar', key: 'branch', value: 'else' }]
+                }], null, 0, ctx, Object.create(null), 0, null);
                 assert.equal(ctx.written.branch, 'else');
                 assert.deepEqual(dollarCalls, [':ctx .child']);
             });
 
-            test('nested branch actions also have their own :ctx tokens rewritten to the active scope selector', async () => {
+            test('branch actions have :ctx rewritten to the current loop element, groups inside them too', async () => {
                 const seenSelectors = [];
                 const page = {
                     ...fakePage,
-                    evaluate: async (fn, ...args) => fn(...args),
                     $: async (sel) => { seenSelectors.push(sel); return { dispose: async () => {}, evaluate: async () => true }; }
                 };
                 const ctx = recordWrites(makeCtx());
-                const localVars = Object.create(null);
-                await withGlobalDocument(['scope_xyz'], () =>
-                    applyActions(page, [{
-                        type: 'if',
-                        selectorExists: '.always-there',
-                        actions: [{ type: 'waitForSelector', selector: ':ctx .inner', timeout: 0 }]
-                    }], null, 0, ctx, localVars, 0, null)
-                );
+                ctx._ctxScope = '[data-wf-scope="scope_xyz"]';
+                await applyActions(page, [{
+                    type: 'if',
+                    selectorExists: '.always-there',
+                    actions: [{ type: 'group', actions: [{ type: 'waitForSelector', selector: ':ctx .inner', timeout: 0 }] }]
+                }], null, 0, ctx, Object.create(null), 0, null);
                 assert.ok(seenSelectors.includes('[data-wf-scope="scope_xyz"] .inner'));
             });
         });
@@ -3176,6 +3146,30 @@ describe('forEachElement', () => {
         assert.deepEqual(seenTexts, ['Alpha', 'Beta']);
     });
 
+    test(':ctx in a custom step called from the loop body is the current element, inside its branches too', async () => {
+        const { page, elements } = makeForEachPage({ items: [{ text: 'Alpha' }, { text: 'Beta' }] });
+        const ctx = makeCtx();
+        ctx.customSteps = {
+            'read-item': {
+                id: 'read-item',
+                actions: [
+                    { type: 'getText', selector: ':ctx', var: 'txt' },
+                    { type: 'if', selectorExists: '.never', elseActions: [{ type: 'getText', selector: ':ctx', var: 'txt' }] }
+                ]
+            }
+        };
+        const seenTexts = [];
+        const realVars = ctx.vars;
+        ctx.vars = new Proxy(realVars, { set(t, k, v) { if (k === 'txt') seenTexts.push(v); t[k] = v; return true; } });
+
+        await stubDomGlobals(elements, () => applyActions(page, [{
+            type: 'forEachElement', targetSelector: SEL, dedupeBy: 'text',
+            actions: [{ type: 'runCustomStep', customStepId: 'read-item' }]
+        }], null, 0, ctx, Object.create(null), 0, null));
+
+        assert.deepEqual(seenTexts, ['Alpha', 'Alpha', 'Beta', 'Beta']);
+    });
+
     test('preActions run before the main nested actions, both scoped to the same element', async () => {
         const { page, elements } = makeForEachPage({ items: [{}] });
         const ctx = makeCtx();
@@ -3835,6 +3829,30 @@ describe('forEachElement', () => {
                         type: 'forEachElement', targetSelector: ':ctx .child',
                         actions: [{ type: 'getText', selector: ':ctx', var: 'viewTitle' }]
                     }]
+                }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(ctx.iterationFailures || [], []);
+            assert.deepEqual(textReads.slice().sort(), ['A1', 'A2', 'B1']);
+        });
+
+        test(':ctx in a custom step called from a nested loop is the nested loop\'s element', async () => {
+            const { mainPage, allElements, textReads } = makeConcurrentForEachPage({
+                items: [{ text: 'Section A', children: ['A1', 'A2'] }, { text: 'Section B', children: ['B1'] }]
+            });
+            const ctx = makeCtx();
+            ctx.customSteps = {
+                'read-view': {
+                    id: 'read-view',
+                    actions: [{ type: 'if', selectorExists: '.never', elseActions: [{ type: 'getText', selector: ':ctx', var: 'viewTitle' }] }]
+                }
+            };
+
+            await stubDomGlobals(allElements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{
+                    type: 'forEachElement', targetSelector: ':ctx .child',
+                    actions: [{ type: 'runCustomStep', customStepId: 'read-view' }]
                 }]
             }], null, 0, ctx, Object.create(null), 0, null));
 
