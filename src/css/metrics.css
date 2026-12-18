@@ -1055,6 +1055,13 @@ dialog.paged-dialog .axd-body {
     border-radius: 10px;
     background: var(--surface-0);
 }
+/* A picture narrower than the dialog sits in its middle, outlined so a page
+   the colour of the dialog does not look as wide as it. */
+dialog.paged-dialog .axd-body > img {
+    margin-inline: auto;
+    outline: 1px solid var(--border-strong);
+    outline-offset: -1px;
+}
 dialog.paged-dialog .axd-nav,
 dialog.paged-dialog .axd-nav:active {
     width: 40px;
@@ -1068,6 +1075,7 @@ dialog.paged-dialog .axd-nav--next { right: 8px; }
 dialog.paged-dialog .axd-footer { border-top-left-radius: 8px; background: var(--card); }
 @media (forced-colors: active) {
     dialog.paged-dialog, dialog.paged-dialog .axd-body { border: 1px solid CanvasText; }
+    dialog.paged-dialog .axd-body > img { outline-color: CanvasText; }
     dialog.paged-dialog .axd-header { border-bottom: 1px solid CanvasText; }
 }
 /* report:shared:end */

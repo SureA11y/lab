@@ -171,6 +171,40 @@ test('a report\'s JSON opened without its zip says its pictures are in the zip',
     await other.page.close();
 });
 
+test('a screenshot narrower than its dialog is shown in its middle, outlined', async () => {
+    const payload = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
+    const png = async (width) => `data:image/png;base64,${(await sharp({ create: { width, height: 160, channels: 3, background: '#ffffff' } }).png().toBuffer()).toString('base64')}`;
+    payload.scans[0].screenshots = [{ dataUrl: await png(3000) }, { dataUrl: await png(240) }];
+    const file = path.join(path.dirname(reportFile), 'narrow-shot.a11y-report.json');
+    fs.writeFileSync(file, JSON.stringify(payload));
+
+    const { page, errors } = await openApp();
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(file);
+    await page.waitForSelector('#results .screenshot-btn', { visible: true, timeout: 30000 });
+    await page.click('#results .screenshot-btn');
+    await page.waitForSelector('dialog.paged-dialog[open] .axd-nav--next', { visible: true });
+    await page.click('dialog.paged-dialog[open] .axd-nav--next');
+    await page.waitForFunction(() => {
+        const dialog = document.querySelector('dialog.paged-dialog[open]');
+        const img = dialog?.querySelector('.axd-body > img');
+        return img && img.complete && img.naturalWidth === 240 && dialog.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
+    }, { timeout: 10000 });
+    const at = await page.$eval('dialog.paged-dialog[open] .axd-body > img', (img) => {
+        const body = img.parentElement.getBoundingClientRect();
+        const pic = img.getBoundingClientRect();
+        const style = getComputedStyle(img);
+        return { body: body.width, width: pic.width, left: pic.left - body.left, right: body.right - pic.right, outline: style.outlineStyle, outlineWidth: style.outlineWidth };
+    });
+    assert.equal(at.width, 240);
+    assert.ok(at.body > 600, `the dialog keeps the wide picture's width (${at.body}px)`);
+    assert.ok(Math.abs(at.left - at.right) <= 2, `centred: ${at.left}px left, ${at.right}px right`);
+    assert.equal(at.outline, 'solid');
+    assert.equal(at.outlineWidth, '1px');
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('the Sort select is as tall as the Hide excluded button beside it', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-open');
