@@ -531,58 +531,9 @@ function computeInitialZoom(actions) {
 }
 
 async function applyReducedMotion(page) {
-    // 1) Tell the page we prefer reduced motion (applies across navigations)
+    // Only the preference: a style ending every animation would hide moving content from the WCAG 2.2.2 check.
     try {
         await page.emulateMediaFeatures([{name: 'prefers-reduced-motion', value: 'reduce'}]);
-    } catch {
-    }
-
-    // 2) Ensure CSS kill-switch is present on every document (including after goto)
-    try {
-        await page.evaluateOnNewDocument(() => {
-            const STYLE_ID = '__a11y_runner_reduce_motion__';
-            const css = `
-        *,
-        *::before,
-        *::after {
-          animation-duration: 0.001ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.001ms !important;
-          transition-delay: 0ms !important;
-          scroll-behavior: auto !important;
-        }
-      `;
-
-            const inject = () => {
-                if (document.getElementById(STYLE_ID)) return;
-                const style = document.createElement('style');
-                style.id = STYLE_ID;
-                style.textContent = css;
-                document.documentElement.appendChild(style);
-            };
-
-            // Run as early as possible and also on DOM ready (belt and suspenders)
-            inject();
-            document.addEventListener('DOMContentLoaded', inject, {once: true});
-        });
-    } catch {
-    }
-
-    // 3) Optional: also apply to the current document (useful if you call it after navigation too)
-    try {
-        await page.addStyleTag({
-            content: `
-      *,
-      *::before,
-      *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-        transition-delay: 0ms !important;
-        scroll-behavior: auto !important;
-      }
-    `
-        });
     } catch {
     }
 }
