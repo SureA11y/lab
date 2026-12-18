@@ -3,7 +3,7 @@
 // lines then arrive without moving it. Scrolling back down until the last
 // line shows follows the log again.
 //
-// Whether the user is at the end is read when the log scrolls, never as a
+// Whether the user is at the end is read when they scroll it, never as a
 // line is added: measuring it then would lay out the whole log once per line,
 // and a run's log can arrive thousands of lines at once. Scrolling to the end
 // waits for the next frame, so a batch of lines scrolls once.
@@ -11,6 +11,11 @@
 // How far from the very end still counts as at it: fractional scroll
 // positions under zoom stop a pixel or so short.
 const END_SLACK_PX = 2;
+
+// How long after a wheel, touch or key a scroll is still the user's. The box
+// also scrolls by itself (it grows, its scrollbar comes and lines rewrap):
+// only a scroll the user made stops it following.
+const INPUT_MS = 600;
 
 export function isAtLogEnd(el) {
     return el.scrollHeight - el.scrollTop - el.clientHeight <= END_SLACK_PX;
@@ -35,12 +40,33 @@ export function createLogFollow(el) {
     // only one above it is the user leaving the end.
     let followedTop = -1;
 
+    let inputAt = -Infinity;
+    let dragging = false;
+    const win = el.ownerDocument?.defaultView || globalThis;
+    const noteInput = () => { inputAt = performance.now(); };
+    const onPointerDown = () => { dragging = true; noteInput(); };
+    const onPointerUp = () => { if (dragging) { dragging = false; noteInput(); } };
+    const byUser = () => dragging || performance.now() - inputAt < INPUT_MS;
+    for (const type of ['wheel', 'touchmove', 'keydown']) el.addEventListener(type, noteInput, {passive: true});
+    el.addEventListener('pointerdown', onPointerDown, {passive: true});
+    win.addEventListener?.('pointerup', onPointerUp, {passive: true});
+
     function onScroll() {
+        if (!byUser()) {
+            if (following) lineAdded();
+            return;
+        }
         if (following && followedTop >= 0 && el.scrollTop >= followedTop - 1) return;
         following = isAtLogEnd(el);
         followedTop = -1;
     }
     el.addEventListener('scroll', onScroll, {passive: true});
+
+    // Grown to its full height, or narrowed by its scrollbar: back to its end.
+    const resized = typeof win.ResizeObserver === 'function'
+        ? new win.ResizeObserver(() => { if (following) lineAdded(); })
+        : null;
+    resized?.observe(el);
 
     function toEnd() {
         el.scrollTop = el.scrollHeight;
@@ -91,6 +117,10 @@ export function createLogFollow(el) {
 
     function destroy() {
         el.removeEventListener('scroll', onScroll);
+        for (const type of ['wheel', 'touchmove', 'keydown']) el.removeEventListener(type, noteInput);
+        el.removeEventListener('pointerdown', onPointerDown);
+        win.removeEventListener?.('pointerup', onPointerUp);
+        resized?.disconnect();
         if (frame) cancelAnimationFrame(frame);
         frame = 0;
     }

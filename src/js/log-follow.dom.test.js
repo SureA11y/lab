@@ -56,12 +56,17 @@ function makeLog() {
         }
     };
     const follow = createLogFollow(el);
-    return {el, follow, add, max};
+    // The user scrolling it, as a wheel does: input, then the scroll.
+    const scrollTo = (v) => {
+        el.dispatchEvent(new win.Event('wheel'));
+        el.scrollTop = v;
+    };
+    return {el, follow, add, max, scrollTo};
 }
 
 describe('createLogFollow', () => {
     test('new lines keep the log at its end', async () => {
-        const {el, add, max} = makeLog();
+        const {el, add, max, scrollTo} = makeLog();
         add(10);
         await frame();
         assert.equal(el.scrollTop, max());
@@ -71,7 +76,7 @@ describe('createLogFollow', () => {
     });
 
     test('the scroll event of its own scroll, after more lines came, does not stop it following', async () => {
-        const {el, follow, add, max} = makeLog();
+        const {el, follow, add, max, scrollTo} = makeLog();
         add(10);
         await frame();
         // More lines before the scroll event of the scroll to the end arrives.
@@ -83,10 +88,10 @@ describe('createLogFollow', () => {
     });
 
     test('scrolled up to read, new lines leave the scroll where it is', async () => {
-        const {el, follow, add} = makeLog();
+        const {el, follow, add, scrollTo} = makeLog();
         add(20);
         await frame();
-        el.scrollTop = 40;
+        scrollTo(40);
         await frame();
         assert.equal(follow.isFollowing(), false);
         add(10);
@@ -96,11 +101,11 @@ describe('createLogFollow', () => {
     });
 
     test('scrolled up while lines stream, it stays where the user left it', async () => {
-        const {el, follow, add} = makeLog();
+        const {el, follow, add, scrollTo} = makeLog();
         add(20);
         await frame();
         add(1);
-        el.scrollTop = 100;
+        scrollTo(100);
         add(1);
         await frame();
         await frame();
@@ -109,14 +114,14 @@ describe('createLogFollow', () => {
     });
 
     test('back down to the last line, it follows again', async () => {
-        const {el, follow, add, max} = makeLog();
+        const {el, follow, add, max, scrollTo} = makeLog();
         add(20);
         await frame();
-        el.scrollTop = 40;
+        scrollTo(40);
         await frame();
         add(5);
         await frame();
-        el.scrollTop = max();
+        scrollTo(max());
         await frame();
         assert.equal(follow.isFollowing(), true);
         add(5);
@@ -125,19 +130,19 @@ describe('createLogFollow', () => {
     });
 
     test('a line short of the end is not the end', async () => {
-        const {el, follow, add, max} = makeLog();
+        const {el, follow, add, max, scrollTo} = makeLog();
         add(20);
         await frame();
-        el.scrollTop = max() - LINE;
+        scrollTo(max() - LINE);
         await frame();
         assert.equal(follow.isFollowing(), false);
     });
 
     test('an emptied log follows again', async () => {
-        const {el, follow, add} = makeLog();
+        const {el, follow, add, scrollTo} = makeLog();
         add(20);
         await frame();
-        el.scrollTop = 0;
+        scrollTo(0);
         await frame();
         assert.equal(follow.isFollowing(), false);
         el.innerHTML = '';
@@ -146,10 +151,10 @@ describe('createLogFollow', () => {
     });
 
     test('moved elsewhere while being read, it keeps the line at its top', async () => {
-        const {el, follow, add} = makeLog();
+        const {el, follow, add, scrollTo} = makeLog();
         add(20);
         await frame();
-        el.scrollTop = 60;
+        scrollTo(60);
         await frame();
         follow.move(() => { el.scrollTop = 0; });
         assert.equal(el.scrollTop, 60);
@@ -157,12 +162,38 @@ describe('createLogFollow', () => {
     });
 
     test('moved elsewhere while following, it goes back to its end', async () => {
-        const {el, follow, add, max} = makeLog();
+        const {el, follow, add, max, scrollTo} = makeLog();
         add(20);
         await frame();
         follow.move(() => { el.scrollTop = 0; });
         assert.equal(el.scrollTop, max());
         await frame();
         assert.equal(follow.isFollowing(), true);
+    });
+
+    test('a scroll the user did not make, as the box grows or its lines rewrap, does not stop it following', async () => {
+        const {el, follow, add, max} = makeLog();
+        add(10);
+        await frame();
+        // The browser moves it a line up by itself, with no input.
+        el.scrollTop = max() - LINE;
+        await frame();
+        await frame();
+        assert.equal(follow.isFollowing(), true);
+        assert.equal(el.scrollTop, max());
+    });
+
+    test('a scroll by dragging its scrollbar is the user\'s until the pointer is let go', async () => {
+        const {el, follow, add} = makeLog();
+        add(20);
+        await frame();
+        el.dispatchEvent(new win.Event('pointerdown'));
+        el.scrollTop = 40;
+        await frame();
+        assert.equal(follow.isFollowing(), false);
+        win.dispatchEvent(new win.Event('pointerup'));
+        add(5);
+        await frame();
+        assert.equal(el.scrollTop, 40);
     });
 });
