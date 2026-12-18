@@ -4,7 +4,7 @@
 // of a11y-ui.js; what it shares with the rest of the app it reaches through
 // `app`.
 
-import {buildLabeledSelect, createImg, escapeAttr, escapeHtml, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
+import {buildLabeledSelect, createImg, escapeAttr, escapeHtml, pageScroller, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {renderAllScansCard} from './stream-ui.js';
 import {scanToAllScansCardProps} from './all-scans-data.js';
 import {enginesHTML} from './engine-brand.js';
@@ -100,7 +100,7 @@ export function createReportView(app) {
     }
 
     function refreshDerivedReportUi() {
-        const previousScrollY = window.scrollY;
+        const previousScrollY = pageScroller().scrollTop;
 
         const bucket = app.getActiveBucket();
         if (!bucket?.payload) return;
@@ -174,7 +174,7 @@ export function createReportView(app) {
         app.applyScanSort();
 
         requestAnimationFrame(() => {
-            window.scrollTo({ top: previousScrollY });
+            pageScroller().scrollTo({ top: previousScrollY });
         });
     }
 

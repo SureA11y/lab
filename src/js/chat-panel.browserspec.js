@@ -301,6 +301,37 @@ test('a new chat leaves the earlier messages folded and unsent, and can be undon
     assert.deepEqual(errors, []);
 });
 
+test('docked, the page scrolls beside the panel and keeps its place as the panel opens and closes', async () => {
+    await openReport();
+    await page.setViewport({ width: 1440, height: 400 });
+    await page.evaluate(() => window.scrollTo(0, (document.scrollingElement.scrollHeight - innerHeight) / 2));
+    const middle = () => page.evaluate(() => {
+        const box = document.querySelector('main').getBoundingClientRect();
+        const el = document.elementFromPoint(box.left + 40, innerHeight / 2);
+        window.__middle = window.__middle || el;
+        return Math.round(window.__middle.getBoundingClientRect().top);
+    });
+    const before = await middle();
+    assert.ok(await page.evaluate(() => scrollY > 0));
+
+    await page.click('.chat-button');
+    const open = await page.evaluate(() => {
+        const html = document.documentElement;
+        return {
+            documentScrolls: html.scrollHeight > html.clientHeight,
+            bodyScrolls: document.body.scrollHeight > document.body.clientHeight,
+            gap: document.querySelector('#chat-panel').getBoundingClientRect().left - document.body.getBoundingClientRect().right,
+        };
+    });
+    assert.deepEqual(open, { documentScrolls: false, bodyScrolls: true, gap: 0 });
+    assert.equal(await middle(), before);
+
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    assert.equal(await middle(), before);
+    assert.deepEqual(errors, []);
+});
+
 test('a short window keeps room for the conversation, and the panel scrolls to the rest', async () => {
     await openReport();
     await page.click('.chat-button');

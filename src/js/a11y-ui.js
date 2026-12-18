@@ -1,5 +1,5 @@
 import {createActionsBuilder} from './actions-builder.module.js';
-import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
+import {createEl, escapeAttr, escapeHtml, iconButton, indentPrefix, jsonBlob, linkifyUrlsToHtml, pageScroller, safeBaseName, scanTagChipsHtml, svgIcon} from './a11y-ui.utils.js';
 import {setupRunSettings} from './run-settings.js';
 import {getRunNotifier} from './run-notify.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
@@ -1379,7 +1379,7 @@ function storeActiveMode(mode) {
 
     function renderActiveBucket() {
         resultsRenderSeq += 1;
-        drawScansInBatches = window.scrollY < window.innerHeight;
+        drawScansInBatches = pageScroller().scrollTop < window.innerHeight;
         clearResultsPending();
         clearRenderedResultsUi();
         // Drawn afresh: what was set aside for this tab, and the dialog bodies

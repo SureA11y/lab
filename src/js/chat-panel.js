@@ -6,7 +6,7 @@
 // a digest of it (shared/report-digest.js, comparison-digest.js) and the whole
 // conversation; the server keeps neither for long. Nothing of it is drawn when the server has it off.
 
-import {createEl as el} from './a11y-ui.utils.js';
+import {createEl as el, pageScroller} from './a11y-ui.utils.js';
 import {callJson} from './chat-calls.js';
 import {renderMarkdown} from './chat-markdown.js';
 import {openChatSettings} from './chat-settings.js';
@@ -309,7 +309,23 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     function showPanel(on) {
         panel.hidden = !on;
         coverPage();
+        // Opening or closing moves the page's scrolling to or from the body, and the
+        // page's width with it: keep what was in the middle of the view where it was.
+        const from = pageScroller();
+        const top = from.scrollTop;
+        const main = document.querySelector('main');
+        const box = main && main.getBoundingClientRect();
+        const anchor = box && document.elementFromPoint(box.left + Math.min(40, box.width / 2), innerHeight / 2);
+        const anchorTop = anchor && main.contains(anchor) ? anchor.getBoundingClientRect().top : null;
         document.documentElement.classList.toggle('has-chat', on);
+        const to = pageScroller();
+        to.scrollTop = top;
+        if (from !== to) from.scrollTop = 0;
+        if (anchorTop !== null) {
+            const settle = () => { to.scrollTop += anchor.getBoundingClientRect().top - anchorTop; };
+            settle();
+            requestAnimationFrame(settle);
+        }
         toggle.setAttribute('aria-expanded', String(on));
     }
 

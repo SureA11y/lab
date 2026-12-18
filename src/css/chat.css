@@ -17,6 +17,12 @@
     border-left: 1px solid var(--border-strong);
     box-shadow: var(--elev-2);
 }
+/* Open, the page scrolls in the body, which ends where a docked panel starts:
+   the window's scrollbar would sit on the panel's outer edge. */
+html.has-chat { overflow: hidden; }
+html.has-chat body { position: relative; height: 100vh; overflow-y: auto; }
+html.has-chat.has-open-dialog body { overflow: hidden; }
+
 .chat-panel[hidden],
 header.app-bar .chat-button[hidden],
 .chat-panel button[hidden] { display: none; }
@@ -25,7 +31,7 @@ header.app-bar .chat-button[hidden],
 .has-chat .activity-panel { z-index: 60; }
 
 @media (min-width: 1280px) {
-    .has-chat body { padding-right: calc(var(--chat-width) + 1.75rem); }
+    .has-chat body { margin-right: var(--chat-width); }
     .has-chat .chat-panel { box-shadow: none; }
     .has-chat .activity-panel { right: calc(var(--chat-width) + var(--space-4)); }
 }
@@ -147,7 +153,7 @@ form.chat-form { margin: 0; padding: var(--space-3) var(--space-4); border: 0; b
 
 @media print {
     .chat-panel { display: none; }
-    .has-chat body { padding-right: 0; }
+    html.has-chat, html.has-chat body { height: auto; margin-right: 0; overflow: visible; }
 }
 @media (forced-colors: active) {
     .chat-question, .chat-answer, .chat-proposal { border-color: CanvasText; }

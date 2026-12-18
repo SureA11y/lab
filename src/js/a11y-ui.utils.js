@@ -3,6 +3,11 @@
 /** URLs in plain text log messages */
 export const URL_REGEX = /\bhttps?:\/\/[^\s<>\]]+/gi;
 
+/** What scrolls the page: the body while the chat panel is open (chat.css), else the window. */
+export function pageScroller() {
+    return document.documentElement.classList.contains('has-chat') ? document.body : (document.scrollingElement || document.documentElement);
+}
+
 export function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
