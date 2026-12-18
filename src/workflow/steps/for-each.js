@@ -6,7 +6,6 @@
 const {
     _isVisible,
     clearScopeAttr,
-    rewriteCtxTokenShallow,
     setScopeAttr,
     waitForOneDeep
 } = require('../engine/deep-query');
@@ -27,7 +26,7 @@ const {isDisabled, isNonEmptyString, sleep, toNumber} = require('../engine/utils
 const {postStepDelay} = require('../engine/post-step-delay');
 const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
-const {rewriteSelectorsWithCtx} = require('../engine/vars');
+const {rewriteCtxInLoopBody} = require('../engine/vars');
 
 // The engine's own functions these steps call, to run the steps inside them;
 // set by the engine when it loads (it requires this module first).
@@ -299,12 +298,12 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
         // 3) PreActions are element-scoped (run before main nested actions)
         const preActions = Array.isArray(action.preActions) ? action.preActions.filter(s => !isDisabled(s)) : null;
         const preparedPre = (preActions && preActions.length)
-            ? preActions.map(s => rewriteCtxTokenShallow(s, scopeSel))
+            ? preActions.map(s => rewriteCtxInLoopBody(s, scopeSel))
             : null;
 
         // 4) Main nested actions are element-scoped
         const nestedFiltered = nested.filter(s => !isDisabled(s));
-        const prepared = nestedFiltered.map(s => rewriteCtxTokenShallow(s, scopeSel));
+        const prepared = nestedFiltered.map(s => rewriteCtxInLoopBody(s, scopeSel));
 
         const previousIter = ctx._iterVars;
         ctx._iterVars = {index: processed, total: staticTotal};
@@ -598,7 +597,7 @@ async function runForEachElementIterationOnPage({
 
     const loopVars = Object.create(null);
     const nestedFiltered = nested.filter(s => !isDisabled(s));
-    const prepared = nestedFiltered.map(s => rewriteSelectorsWithCtx(s, scopeSel));
+    const prepared = nestedFiltered.map(s => rewriteCtxInLoopBody(s, scopeSel));
 
     const previousIter = ctx._iterVars;
     ctx._iterVars = {index: iterationIndex, total: iterationTotal};
@@ -620,7 +619,7 @@ async function runForEachElementIterationOnPage({
     });
 
     const preActions = Array.isArray(action.preActions) ? action.preActions.filter(s => !isDisabled(s)) : null;
-    const preparedPre = preActions ? preActions.map(s => rewriteSelectorsWithCtx(s, scopeSel)) : null;
+    const preparedPre = preActions ? preActions.map(s => rewriteCtxInLoopBody(s, scopeSel)) : null;
 
     let loopHomeUrl = null;
 

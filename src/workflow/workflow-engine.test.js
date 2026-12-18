@@ -3161,6 +3161,21 @@ describe('forEachElement', () => {
         assert.deepEqual(seenTexts, ['Alpha', 'Beta']);
     });
 
+    test(':ctx inside a group in the loop body is the current element', async () => {
+        const { page, elements } = makeForEachPage({ items: [{ text: 'Alpha' }, { text: 'Beta' }] });
+        const ctx = makeCtx();
+        const seenTexts = [];
+        const realVars = ctx.vars;
+        ctx.vars = new Proxy(realVars, { set(t, k, v) { if (k === 'txt') seenTexts.push(v); t[k] = v; return true; } });
+
+        await stubDomGlobals(elements, () => applyActions(page, [{
+            type: 'forEachElement', targetSelector: SEL, dedupeBy: 'text',
+            actions: [{ type: 'group', actions: [{ type: 'getText', selector: ':ctx', var: 'txt' }] }]
+        }], null, 0, ctx, Object.create(null), 0, null));
+
+        assert.deepEqual(seenTexts, ['Alpha', 'Beta']);
+    });
+
     test('preActions run before the main nested actions, both scoped to the same element', async () => {
         const { page, elements } = makeForEachPage({ items: [{}] });
         const ctx = makeCtx();
@@ -3674,8 +3689,10 @@ describe('forEachElement', () => {
                 href: it.href !== undefined ? it.href : `https://example.com/item-${i}`,
                 text: it.text !== undefined ? it.text : `Item ${i}`,
                 visible: it.visible !== false,
-                disposed: 0
+                disposed: 0,
+                children: (it.children || []).map(text => ({ attrs: {}, href: '', text, visible: true, disposed: 0 }))
             }));
+            const allElements = elements.concat(...elements.map(e => e.children));
 
             function makeHandle(elData) {
                 return {
@@ -3684,14 +3701,19 @@ describe('forEachElement', () => {
                 };
             }
 
+            const findByScopeId = (id) => allElements.find(e => e.attrs['data-wf-scope'] === id) || null;
             const findByScopeSel = (sel) => {
                 const m = /^\[data-wf-scope="([^"]+)"\]$/.exec(sel);
-                if (!m) return null;
-                return elements.find(e => e.attrs['data-wf-scope'] === m[1]) || null;
+                return m ? findByScopeId(m[1]) : null;
             };
 
             function pageQuery(selector) {
                 if (selector === SEL) return elements.map(makeHandle);
+                const childOf = /^\[data-wf-scope="([^"]+)"\] \.child$/.exec(selector);
+                if (childOf) {
+                    const parent = findByScopeId(childOf[1]);
+                    return parent ? parent.children.map(makeHandle) : [];
+                }
                 const found = findByScopeSel(selector);
                 return found ? [makeHandle(found)] : [];
             }
@@ -3702,11 +3724,13 @@ describe('forEachElement', () => {
             const gotoCalls = [];
             const goBackCalls = [];
             const $evalCalls = [];
+            const textReads = [];
 
             function makeWorkerPage() {
                 let currentUrl = null;
                 const wp = {
                     $$: async (selector) => pageQuery(selector),
+                    $: async (selector) => pageQuery(selector)[0] || null,
                     url: () => currentUrl,
                     goto: async (url) => {
                         if (nav.gotoFailsFor && url === nav.gotoFailsFor) {
@@ -3725,13 +3749,16 @@ describe('forEachElement', () => {
                     // navigateBy:'click' also races a `(u) => location.href !== u` waitForFunction
                     // to detect an in-page navigation; route it by nav.navigates instead of really
                     // running the callback (there's no real `location` global here). Any other
-                    // waitForFunction shape isn't used by this describe block.
-                    waitForFunction: async (fn) => {
+                    // shape is getText's deep find, run against the stubbed document.
+                    waitForFunction: async (fn, _opts, ...args) => {
                         if (fn.toString().includes('location.href')) {
                             if (nav.navigates === false) throw new Error('waitForFunction: url unchanged (simulated timeout)');
                             return true;
                         }
-                        throw new Error('waitForFunction: not implemented in this mock');
+                        const found = await fn(...args);
+                        if (!found) throw new Error('waitForFunction: not found (simulated timeout)');
+                        textReads.push(found.textContent);
+                        return { asElement: () => ({ evaluate: async (evalFn, cfg) => evalFn(found, cfg), dispose: async () => {} }) };
                     },
                     goBack: async () => {
                         goBackCalls.push(currentUrl);
@@ -3767,7 +3794,7 @@ describe('forEachElement', () => {
                 })
             };
 
-            return { mainPage, elements, createdWorkerPages, closedPages, closedContexts, gotoCalls, goBackCalls, $evalCalls };
+            return { mainPage, elements, allElements, textReads, createdWorkerPages, closedPages, closedContexts, gotoCalls, goBackCalls, $evalCalls };
         }
 
         function iterationLogNumbers(ctx, total) {
@@ -3792,6 +3819,27 @@ describe('forEachElement', () => {
             assert.equal(createdWorkerPages.length, 2);
             assert.equal(closedPages.size, 2);
             assert.equal(closedContexts.length, 0); // isolation:"page" never creates a browser context
+        });
+
+        test(':ctx in a nested forEachElement\'s steps is the nested loop\'s element, not the outer one', async () => {
+            const { mainPage, allElements, textReads } = makeConcurrentForEachPage({
+                items: [{ text: 'Section A', children: ['A1', 'A2'] }, { text: 'Section B', children: ['B1'] }]
+            });
+            const ctx = makeCtx();
+
+            await stubDomGlobals(allElements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{
+                    type: 'group',
+                    actions: [{
+                        type: 'forEachElement', targetSelector: ':ctx .child',
+                        actions: [{ type: 'getText', selector: ':ctx', var: 'viewTitle' }]
+                    }]
+                }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(ctx.iterationFailures || [], []);
+            assert.deepEqual(textReads.slice().sort(), ['A1', 'A2', 'B1']);
         });
 
         test('a concurrency above the number of items opens one worker per item, not one per unit of concurrency', async () => {

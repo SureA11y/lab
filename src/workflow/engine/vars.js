@@ -51,22 +51,30 @@ function createVarScopes(seedInitial = {}) {
     return api;
 }
 
-function rewriteSelectorsWithCtx(actionLike, scopeSel) {
-    const clone = cloneDeep(actionLike);
-    const visit = (o) => {
-        if (!o || typeof o !== 'object') return;
-        for (const [k, v] of Object.entries(o)) {
-            if (k === 'selector' && typeof v === 'string') {
-                o[k] = v.includes(':ctx') ? v.replaceAll(':ctx', scopeSel) : v;
-            } else if (Array.isArray(v)) {
-                v.forEach(visit);
-            } else if (v && typeof v === 'object') {
-                visit(v);
+const CTX_SELECTOR_FIELDS = new Set(['selector', 'targetSelector', 'context', 'selectorExists']);
+
+/**
+ * Binds :ctx in a loop step, and in the steps nested inside it, to the loop's current element.
+ * A nested forEachElement's own steps are left alone: there :ctx is that loop's element.
+ */
+function rewriteCtxInLoopBody(actionLike, scopeSel) {
+    const visit = (node) => {
+        if (Array.isArray(node)) return node.map(visit);
+        if (!node || typeof node !== 'object') return node;
+        const ownsCtx = node.type === 'forEachElement';
+        const out = {};
+        for (const [k, v] of Object.entries(node)) {
+            if (CTX_SELECTOR_FIELDS.has(k) && typeof v === 'string') {
+                out[k] = v.includes(':ctx') ? v.split(':ctx').join(scopeSel) : v;
+            } else if (ownsCtx && (k === 'actions' || k === 'preActions')) {
+                out[k] = cloneDeep(v);
+            } else {
+                out[k] = visit(v);
             }
         }
+        return out;
     };
-    visit(clone);
-    return clone;
+    return visit(actionLike);
 }
 
 function interpolateIndexVars(actionLike, vars) {
@@ -234,7 +242,7 @@ function interpolateVarTokensLoose(str, {localVars, ctx} = {}) {
 }
 module.exports = {
     createVarScopes,
-    rewriteSelectorsWithCtx,
+    rewriteCtxInLoopBody,
     interpolateIndexVars,
     interpolateTemplate,
     interpolateVarsDeep,

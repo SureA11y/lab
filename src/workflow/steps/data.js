@@ -270,10 +270,8 @@ async function stepCollectOutput(page, action, ctx, localVars, _depth, _actionPa
 }
 
 async function stepSkipIteration(page, action, ctx, localVars) {
-    // Top-level fields are the documented contract (and what forEachElement's
-    // :ctx rewriting targets - see rewriteCtxTokenShallow, which only rewrites
-    // action.selector/selectorExists, not anything nested under config).
-    // action.config is kept as a legacy alias so existing callers still work.
+    // Top-level fields are the documented contract; action.config is kept as a
+    // legacy alias so existing callers still work.
     // Predicate evaluation is shared with collectOutput's `when` clause via
     // evaluateConditionPredicate/buildConditionConfig (defined above runActionAction).
     const shouldSkip = await evaluateConditionPredicate(page, ctx, action);
