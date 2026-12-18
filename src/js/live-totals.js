@@ -124,10 +124,8 @@ export function createLiveTotals(deps = {}) {
     let minimizeBtn = null;
     let restoreBtn = null;      // the round button the card collapses to
     let restoreCountEl = null;
-    // Collapsed to its button unless the user last left it open.
-    const storage = deps.storage !== undefined ? deps.storage : globalThis.localStorage;
-    const MINIMIZED_KEY = 'a11y-lab-live-totals-minimized';
-    let minimized = inline ? false : readMinimized();
+    // Each run starts collapsed to its button; the card opens only on demand.
+    let minimized = !inline;
     let announcerEl = null;     // the status a screen reader hears the tally from
 
     // Group thousands with commas. Locale-independent so tests stay stable.
@@ -183,14 +181,6 @@ export function createLiveTotals(deps = {}) {
         );
     }
 
-    function readMinimized() {
-        try {
-            return storage?.getItem(MINIMIZED_KEY) !== 'false';
-        } catch {
-            return true;
-        }
-    }
-
     function applyMinimizedState() {
         if (!el || inline) return;
         el.classList.toggle('is-minimized', minimized);
@@ -201,7 +191,6 @@ export function createLiveTotals(deps = {}) {
 
     function setMinimized(next) {
         minimized = next;
-        try { storage?.setItem(MINIMIZED_KEY, String(next)); } catch { /* storage unavailable */ }
         applyMinimizedState();
         (minimized ? restoreBtn : minimizeBtn)?.focus();
     }
@@ -1010,6 +999,7 @@ export function createLiveTotals(deps = {}) {
             untagged.seen = false;
             steps = null;
             stepsExpanded = false;
+            minimized = !inline;
             finished = false;
             if (announcerEl) announcerEl.textContent = '';
             expanded = false;

@@ -15,14 +15,6 @@ before(async () => {
     ({createLiveTotals} = await import('./live-totals.js'));
 });
 
-function memoryStorage(kept = {}) {
-    return {
-        getItem: (k) => (k in kept ? kept[k] : null),
-        setItem: (k, v) => { kept[k] = String(v); },
-        kept,
-    };
-}
-
 const SCAN = {counts: {violations: 3, incomplete: 2, passes: 10}, domNodes: 1200};
 const $ = (sel) => document.querySelector(sel);
 
@@ -33,14 +25,15 @@ beforeEach(() => {
 
 describe('minimizing the floating scan totals', () => {
     test('Minimize collapses the card to a button that opens it again, focus going with it', () => {
-        const storage = memoryStorage({'a11y-lab-live-totals-minimized': 'false'});
-        const totals = createLiveTotals({storage});
+        const totals = createLiveTotals();
         totals.add(SCAN);
         const panel = $('.live-totals-panel');
         const minimize = $('.live-totals-minimize');
         const restore = $('.live-totals-restore');
+        restore.click();
         assert.equal(panel.hidden, false);
         assert.equal(restore.hidden, true);
+        assert.equal(document.activeElement, minimize);
         assert.equal(minimize.getAttribute('aria-controls'), panel.id);
         assert.equal(restore.getAttribute('aria-controls'), panel.id);
 
@@ -60,7 +53,7 @@ describe('minimizing the floating scan totals', () => {
     });
 
     test('the button shows the scans and names them with the failures', () => {
-        const totals = createLiveTotals({storage: memoryStorage()});
+        const totals = createLiveTotals();
         totals.add(SCAN);
         totals.add(SCAN);
         const restore = $('.live-totals-restore');
@@ -69,32 +62,26 @@ describe('minimizing the floating scan totals', () => {
         assert.equal(restore.querySelectorAll('svg rect').length, 3);
     });
 
-    test('the choice is kept for the next run', () => {
-        const storage = memoryStorage({'a11y-lab-live-totals-minimized': 'false'});
-        let totals = createLiveTotals({storage});
+    test('every run starts collapsed, even after the last one was left open', () => {
+        let totals = createLiveTotals();
         totals.add(SCAN);
-        $('.live-totals-minimize').click();
-        assert.equal(storage.kept['a11y-lab-live-totals-minimized'], 'true');
+        assert.equal($('.live-totals-panel').hidden, true);
+        assert.equal($('.live-totals-restore').hidden, false);
+        $('.live-totals-restore').click();
+        assert.equal($('.live-totals-panel').hidden, false);
+
         totals.reset();
-
-        totals = createLiveTotals({storage});
         totals.add(SCAN);
-        assert.equal($('.live-totals-panel').hidden, true);
-        assert.equal($('.live-totals-restore').hidden, false);
-    });
-
-    test('with no choice yet it starts collapsed; left open, it starts open', () => {
-        createLiveTotals({storage: memoryStorage()}).add(SCAN);
-        assert.equal($('.live-totals-panel').hidden, true);
-        assert.equal($('.live-totals-restore').hidden, false);
+        assert.equal($('.live-totals-panel').hidden, true, 'the same counter, for the next run');
 
         document.body.innerHTML = '';
-        createLiveTotals({storage: memoryStorage({'a11y-lab-live-totals-minimized': 'false'})}).add(SCAN);
-        assert.equal($('.live-totals-panel').hidden, false);
+        totals = createLiveTotals();
+        totals.add(SCAN);
+        assert.equal($('.live-totals-panel').hidden, true, 'a new page');
     });
 
     test('inline, as in the watch dialog, it neither minimizes nor collapses', () => {
-        createLiveTotals({inline: true, storage: memoryStorage({'a11y-lab-live-totals-minimized': 'true'})}).add(SCAN);
+        createLiveTotals({inline: true}).add(SCAN);
         assert.equal($('.live-totals-minimize'), null);
         assert.equal($('.live-totals-restore'), null);
         assert.equal($('.live-totals-panel').hidden, false);
