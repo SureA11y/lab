@@ -567,6 +567,18 @@ describe('a11y-labs-engine: rule catalog metadata', () => {
         assert.ok(rules[0].wcag.sc.includes('4.1.2'));
     });
 
+    test('getRulesForRunOnly lists a WCAG target\'s or a standard\'s rules without warning of empty filters', async (t) => {
+        const { getRulesForRunOnly } = require('./a11y-labs-engine');
+        const warn = t.mock.method(console, 'warn', () => {});
+        const none = { includeRuleIds: [], excludeRuleIds: [] };
+        const target = await getRulesForRunOnly({}, none, { selection: { version: '2.2', level: 'AA' } });
+        const standard = await getRulesForRunOnly({}, none, { selection: { version: '2.2', level: 'AA' }, engineOptions: { profile: 'en301549-v3.2.1' } });
+        assert.equal(warn.mock.callCount(), 0);
+        assert.ok(target.some((r) => r.ruleId === 'contrast-minimum'));
+        assert.ok(!target.some((r) => r.ruleId === 'contrast-enhanced'));
+        assert.ok(standard.length > 0);
+    });
+
     test('every catalog rule exposes wcag.scNormative as a subset of wcag.sc', async () => {
         const { getRulesForRunOnly } = require('./a11y-labs-engine');
         const rules = await getRulesForRunOnly({}, null);

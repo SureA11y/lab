@@ -405,6 +405,15 @@ function gatedRuleTags() {
  * opt-in rules included), so the list recorded beside a scan matches what
  * the scan ran.
  */
+// Core reads an empty list as a filter that selects nothing and warns about
+// it, once per scan; the builder a scan goes through leaves them out too.
+function withoutEmptyLists(runOnly) {
+    if (!runOnly) return runOnly;
+    const kept = Object.fromEntries(Object.entries(runOnly)
+        .filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0)));
+    return Object.keys(kept).length ? kept : null;
+}
+
 async function getRulesForRunOnly(_page, runOnly, { selection, wcagLevel = null, engineOptions = null } = {}) {
     // Prefer core implementation if present; fallback to local filtering.
     if (typeof coreGetChecksForRunOnly === 'function') {
@@ -413,7 +422,7 @@ async function getRulesForRunOnly(_page, runOnly, { selection, wcagLevel = null,
             resolveRunSelection({ selection, runOnly, wcagLevel, cfg, requestedProfile });
         if (noKnownRuleIncluded) return [];
         applyTargetToOptions(cfg, { wcagVersion: targetVersion, wcagLevel: targetLevel });
-        const rules = coreGetChecksForRunOnly(runOnlyForCore, cfg);
+        const rules = coreGetChecksForRunOnly(withoutEmptyLists(runOnlyForCore), cfg);
         return Array.isArray(rules) ? rules.map(projectRule) : [];
     }
 
