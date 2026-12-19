@@ -683,7 +683,7 @@ function createRunQueue({
         // from the sampling tick once memory is back down (§5.2).
         let waitingFor = 0;
         while (running.size < concurrency && governor.allowsStart(running.size)) {
-            const next = session.items.find((i) => i.status === 'waiting');
+            const next = nextWaiting();
             if (!next) break;
             // One run at a time on its way to its first parallel loop, so the budget
             // sees each run's load before the next starts.
@@ -1165,6 +1165,28 @@ function createRunQueue({
         metric({ kind: 'concurrency', concurrency });
         pump();
         return concurrency;
+    }
+
+    // The waiting run that starts next: the last one moved with Run next, else the first queued.
+    let runNextCount = 0;
+    function nextWaiting() {
+        let next = null;
+        for (const i of session.items) {
+            if (i.status !== 'waiting') continue;
+            if (!next || (i.runNext || 0) > (next.runNext || 0)) next = i;
+        }
+        return next;
+    }
+
+    /** Moves a waiting run ahead of the others; returns its status. */
+    function runNext(itemId) {
+        const item = session && session.items.find((i) => i.id === itemId);
+        if (!item) throw queueError(404, 'No such item in the running queue');
+        if (item.status !== 'waiting') throw queueError(409, 'Only a waiting run can be moved');
+        runNextCount += 1;
+        item.runNext = runNextCount;
+        pump();
+        return item.status;
     }
 
     function cancelItem(itemId) {
@@ -1725,6 +1747,7 @@ function createRunQueue({
             workflowKey: workflowInfo(item).key,
             needsValues: !!item.needsValues,
             hasConfig: !!item.config,
+            upNext: live && item.status === 'waiting' && nextWaiting() === item,
             row: item.row ?? null,
             vars: item.vars ?? null,
             reruns: item.reruns || 0,
@@ -1927,6 +1950,7 @@ function createRunQueue({
         addItems,
         setConcurrency,
         cancelItem,
+        runNext,
         cancelAll,
         resumeSession,
         rerunItem,

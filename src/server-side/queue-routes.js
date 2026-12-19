@@ -127,6 +127,10 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
         status: queue.cancelItem(req.params.itemId),
     })));
 
+    app.post('/queue/items/:itemId/run-next', (req, res) => respond(res, () => ({
+        status: queue.runNext(req.params.itemId),
+    })));
+
     app.post('/queue/cancel', (_req, res) => respond(res, () => ({ cancelled: queue.cancelAll() })));
 
     app.get('/queue/sessions/:sessionId/masked-fields', (req, res) => respond(res, () => queue.getMaskedFields(

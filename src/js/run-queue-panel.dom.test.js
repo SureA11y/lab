@@ -811,10 +811,10 @@ describe('run queue panel', () => {
         assert.deepEqual(watched, [['r', '2026-10-12T14-03-27']]);
     });
 
-    test('a waiting row keeps an empty place for Watch, so its Cancel lines up with a running row\'s', async () => {
+    test('the run that starts next keeps an empty place for Watch, so its Cancel lines up with a running row\'s', async () => {
         const items = [
             baseItem({id: 'r', status: 'running', file: null, fileUrl: null}),
-            baseItem({id: 'w', status: 'waiting', file: null, fileUrl: null}),
+            baseItem({id: 'w', status: 'waiting', upNext: true, file: null, fileUrl: null}),
         ];
         const {p} = panel([{concurrency: 1, maxConcurrency: 4, sessions: [session({state: 'running'}, items)]}]);
         await p.refresh();
@@ -1579,13 +1579,30 @@ describe('changing a finished batch', () => {
         assert.equal(server.posts[1].url, '/queue/sessions/live/items/bad/delete');
     });
 
+    test('Run next moves a waiting run ahead of the others', async () => {
+        const {p, server} = panel([{concurrency: 1, maxConcurrency: 8, sessions: [
+            session({id: 'live', state: 'running'}, [
+                baseItem({id: 'run', status: 'running', file: null, fileUrl: null, zipUrl: null}),
+                baseItem({id: 'wait', status: 'waiting', upNext: true, file: null, fileUrl: null, zipUrl: null}),
+                baseItem({id: 'later', status: 'waiting', upNext: false, file: null, fileUrl: null, zipUrl: null}),
+            ]),
+        ]}]);
+        await p.refresh();
+        const button = document.querySelector('tr[data-item-id="later"] [title="Run next"]');
+        assert.equal(button.querySelector('.visually-hidden').textContent, `Run next ${baseItem({}).name}`);
+        button.click();
+        await until(() => server.posts.length === 1, 'the move');
+        assert.equal(server.posts[0].url, '/queue/items/later/run-next');
+    });
+
     test('each action keeps its place in the row, whatever the row\'s state', async () => {
         const {p} = panel([{concurrency: 1, maxConcurrency: 8, sessions: [
             session({id: 'live', state: 'running'}, [
                 baseItem({id: 'done'}),
                 baseItem({id: 'bad', status: 'error', error: 'Site down', file: null, fileUrl: null, zipUrl: null}),
                 baseItem({id: 'run', status: 'running', file: null, fileUrl: null, zipUrl: null}),
-                baseItem({id: 'wait', status: 'waiting', file: null, fileUrl: null, zipUrl: null}),
+                baseItem({id: 'wait', status: 'waiting', upNext: true, file: null, fileUrl: null, zipUrl: null}),
+                baseItem({id: 'later', status: 'waiting', upNext: false, file: null, fileUrl: null, zipUrl: null}),
                 baseItem({id: 'imp', imported: {at: 'x'}, hasConfig: false}),
             ]),
         ]}]);
@@ -1596,7 +1613,8 @@ describe('changing a finished batch', () => {
         assert.deepEqual(places('done'), ['Open', 'Download', 'Run again', 'Delete']);
         assert.deepEqual(places('bad'), ['', '', 'Run again', 'Delete'], 'no result: Run again and Delete stay where they are');
         assert.deepEqual(places('run'), ['Watch', 'Cancel']);
-        assert.deepEqual(places('wait'), ['', 'Cancel']);
+        assert.deepEqual(places('wait'), ['', 'Cancel'], 'already the next to start');
+        assert.deepEqual(places('later'), ['Run next', 'Cancel']);
         assert.deepEqual(places('imp'), ['Open', 'Download', '', 'Delete'], 'nothing to run again');
         // Empty places are not read out or reached with Tab.
         for (const empty of document.querySelectorAll('.queue-icon-slot')) {

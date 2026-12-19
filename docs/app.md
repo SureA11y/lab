@@ -474,6 +474,11 @@ status says when it was reached, in full (*6 Nov 2026, 11:33*; a running
 one when it started), and *Ran again* under it when its result came from
 Run again, so a result from another day stands out from the batch's.
 
+A batch keeps as many runs going as still make it faster on the machine, so
+runs finish one after another; the line under the batch's name says why the
+others wait. **Run next**, on a waiting run, starts it before the runs
+queued ahead of it, so the report you need first comes first.
+
 A run that has ended can change, while no other batch runs: in a finished
 batch, and in the running one too, so a run that failed is run again or
 deleted without waiting for the rest of its batch. Run again there joins

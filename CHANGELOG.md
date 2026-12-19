@@ -336,6 +336,8 @@ The first public release.
   another, and the first results come sooner. The queue tab says why runs
   wait. A loop with fewer workers than it asked for says so in its log. A
   number fixes the size, `off` removes it.
+- **Run next**, on a waiting run of a batch, starts it before the runs queued
+  ahead of it.
 - **Passwords from the environment** (`{"$env": "NAME"}`), so workflows that
   log in can be saved, shared and run unattended with no password in them.
 - **Reports opened by address**: `?report=<url>` and `?compare=<url>`.

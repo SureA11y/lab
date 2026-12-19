@@ -438,6 +438,27 @@ describe('run queue', () => {
         assert.equal(runner.calls.length, 2, 'B never ran');
     });
 
+    test('Run next starts a waiting run before the ones queued ahead of it, the last moved first', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun);
+        queue.addItems([item('A'), item('B'), item('C'), item('D')]);
+        const [a, , c, d] = onlySession(queue).items;
+        const upNext = () => queue.getItems(onlySession(queue).id).items.filter((i) => i.upNext).map((i) => i.name);
+        assert.deepEqual(upNext(), ['B']);
+        assert.throws(() => queue.runNext(a.id), /Only a waiting run/);
+
+        assert.equal(queue.runNext(c.id), 'waiting');
+        assert.equal(queue.runNext(d.id), 'waiting');
+        assert.deepEqual(upNext(), ['D']);
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        assert.equal(runner.calls[1].spec.scenarioName, 'D');
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+        assert.equal(runner.calls[2].spec.scenarioName, 'C');
+        await settle(queue, runner.calls[2], { status: 'done', payload: payloadWith() });
+        assert.equal(runner.calls[3].spec.scenarioName, 'B');
+        await settle(queue, runner.calls[3], { status: 'done', payload: payloadWith() });
+    });
+
     test('cancel all stops the running items and starts none of the waiting ones', async () => {
         const runner = controlledRunner();
         const queue = newQueue(runner.executeRun);

@@ -225,6 +225,7 @@ function el(doc, tag, attrs = {}, children = []) {
 const ICONS = {
     open: ['M7 3h7l5 5v13H7z', 'M14 3v5h5', 'M10 13h6', 'M10 17h6'],
     watch: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+    runNext: ['M5 4h14', 'M12 20V8', 'M7 13l5-5 5 5'],
     download: ['M12 4v11', 'M7 10l5 5 5-5', 'M5 20h14'],
     cancel: ['M6 6l12 12', 'M18 6L6 18'],
     warning: ['M12 3L2 21h20z', 'M12 10v5', 'M12 18h.01'],
@@ -393,7 +394,7 @@ export function loopFailuresText(loopFailures) {
  * A row's actions, each in its own place, so none moves when the row's state
  * changes and the columns line up down the table:
  *
- *   1–2  Watch and Cancel while it waits or runs; Open and Download once it
+ *   1–2  Watch (Run next while it waits) and Cancel; Open and Download once it
  *        has a result (Load workflow in the first when it needs passwords);
  *   3–4  Run again and Delete once it has ended.
  *
@@ -418,14 +419,27 @@ function actionsCell(doc, session, item, { queueBusy = false } = {}) {
     });
 
     if (going) {
-        // A waiting run has no Watch yet: its place stays, so Cancel lines up
-        // with the Cancel of the running rows.
-        cell.append(item.status === 'running' ? iconAction(doc, 'button', 'Watch', 'watch', item.name, {
-            type: 'button',
-            'data-queue-action': 'watch',
-            'data-item-id': item.id,
-            'data-focus-key': `watch:${item.id}`,
-        }) : slot());
+        // A waiting run has no Watch yet: in its place, Run next, unless it is
+        // already the next to start; Cancel lines up with the running rows'.
+        let first;
+        if (item.status === 'running') {
+            first = iconAction(doc, 'button', 'Watch', 'watch', item.name, {
+                type: 'button',
+                'data-queue-action': 'watch',
+                'data-item-id': item.id,
+                'data-focus-key': `watch:${item.id}`,
+            });
+        } else if (!item.upNext) {
+            first = iconAction(doc, 'button', 'Run next', 'runNext', item.name, {
+                type: 'button',
+                'data-queue-action': 'run-next',
+                'data-item-id': item.id,
+                'data-focus-key': `run-next:${item.id}`,
+            });
+        } else {
+            first = slot();
+        }
+        cell.append(first);
         cell.append(iconAction(doc, 'button', 'Cancel', 'cancel', item.name, {
             type: 'button',
             'data-queue-action': 'cancel',
@@ -1699,6 +1713,8 @@ export function createRunQueuePanel({
             }
         } else if (action === 'cancel') {
             track(act(() => post(`/queue/items/${encodeURIComponent(itemId)}/cancel`), 'Cancel requested.'));
+        } else if (action === 'run-next') {
+            track(act(() => post(`/queue/items/${encodeURIComponent(itemId)}/run-next`), 'Moved: it starts next.'));
         } else if (action === 'resume') {
             const session = state?.sessions.find((s) => s.id === sessionId);
             track(act(() => asTask(`Resume ${session ? describeBatch(session) : 'the batch'}`, async (task) => {

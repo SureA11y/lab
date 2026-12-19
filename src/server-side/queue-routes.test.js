@@ -216,6 +216,7 @@ describe('queue routes', () => {
         assert.equal((await api('POST', '/queue/settings', { concurrency: 2 })).body.concurrency, 2);
         assert.equal((await api('POST', '/queue/settings', { concurrency: 9 })).status, 400);
         assert.equal((await api('POST', '/queue/items/nope/cancel')).status, 404);
+        assert.equal((await api('POST', '/queue/items/nope/run-next')).status, 404);
         assert.equal((await api('POST', '/queue/sessions/2020-01-01T00-00-00/resume')).status, 404);
         assert.equal((await api('POST', '/queue/cancel')).body.cancelled, 0);
     });
