@@ -207,7 +207,9 @@ async function executeWorkflowRun(spec, hooks = {}) {
         // Every step but the scans, screenshots and evidence (--dry-run).
         dryRun = false,
         // Where secret references ({"$env": "NAME"}) are read from.
-        env = process.env
+        env = process.env,
+        // The place the queue took for the run's page (page-budget.js).
+        runPlace = null
     } = hooks;
 
     // The steps' check (step-check.js), before a browser opens: a workflow
@@ -286,6 +288,7 @@ async function executeWorkflowRun(spec, hooks = {}) {
             reportsSubdir: wantReport ? scenarioName : null,
             isCancelled,
             abortSignal,
+            runPlace,
         });
 
         const cancelled = !!out.cancelled;

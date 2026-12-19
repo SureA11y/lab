@@ -63,6 +63,7 @@ const { languageNotice } = require('../shared/scan-notes.js');
 const { pageLanguage, canonicalLanguageTag } = require('../workflow/engine/page-language');
 const { interpolateVarTokensLoose } = require('../workflow/engine/vars');
 const { takeOrderKey, inPlanOrder } = require('../workflow/engine/plan-order');
+const { sharedPageBudget } = require('../workflow/engine/page-budget');
 
 const DEFAULT_SCAN_CSS = `{filter: opacity(.8) blur(5px);}`;
 
@@ -1144,6 +1145,10 @@ async function runA11yWorkflow(url, tags, options = {}) {
         spool = null,
         // Every step but the scans, screenshots and evidence (see workflowCtx).
         dryRun = false,
+        // page-budget.js: the budget the run's pages count in, and the place
+        // its own page already holds when the queue took one to start it.
+        pageBudget = null,
+        runPlace = null,
     } = options;
 
     const effectiveWaitUntil = normalizeWaitUntil(waitUntil);
@@ -1166,7 +1171,16 @@ async function runA11yWorkflow(url, tags, options = {}) {
         };
     }
 
-    const {context: ctx, page, usedIsolated} = await openContextAndPage(determinism, {acceptUntrustedCerts, httpsFirst});
+    const budget = pageBudget || sharedPageBudget();
+    const givePlace = typeof runPlace === 'function' ? runPlace : budget.takeAlways();
+    let opened;
+    try {
+        opened = await openContextAndPage(determinism, {acceptUntrustedCerts, httpsFirst});
+    } catch (err) {
+        givePlace();
+        throw err;
+    }
+    const {context: ctx, page, usedIsolated} = opened;
 
     const hardCancelWatch = hardCancel
         ? startHardCancelWatch({context: ctx, page, usedIsolated, isCancelled, progress})
@@ -1197,6 +1211,8 @@ async function runA11yWorkflow(url, tags, options = {}) {
         if (determinism && typeof determinism === 'object' && !determinism.runId) determinism.runId = runId;
     } catch {}
     workflowCtx.runId = runId;
+    // Worker pages the workflow opens take their places in the same budget.
+    workflowCtx.pageBudget = budget;
     // A worker page the workflow opens itself (crawl or forEachElement
     // concurrency) is readied the same way, before it navigates.
     workflowCtx.preparePage = async (workerPage) => {
@@ -2298,6 +2314,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
         } catch {
         }
         await closeContextAndPage(ctx, page, usedIsolated);
+        givePlace();
     }
 }
 

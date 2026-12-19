@@ -30,6 +30,7 @@ const { writeJsonFile } = require('./json-file-writer.js');
 const { ACTION_DEFINITIONS } = require('../workflow/action-definitions');
 const { SPOOL_PREFIX, createScanSpool, spoolDirFor } = require('./scan-spool');
 const { createQueueGovernor } = require('./queue-governor');
+const { sharedPageBudget } = require('../workflow/engine/page-budget');
 const { createRunActivity } = require('./run-activity');
 const { createBatchImages, packResultImages, imagePathsInFile, IMAGES_DIR } = require('./batch-package');
 const { isConfig } = require('../shared/batch-config.js');
@@ -368,6 +369,10 @@ function scanCounts(entry) {
  * @param {boolean} [opts.writeMetrics] Whether a session writes metrics.jsonl.
  * @param {object} [opts.governor]     queue-governor.js: holds the next run
  *                                     while the server's memory is high.
+ * @param {object} [opts.pageBudget]   page-budget.js: a run starts only when its
+ *                                     page has a place.
+ * @param {object} [opts.budgetController] page-budget-controller.js: sizes the
+ *                                     budget from the samples while a batch runs.
  */
 function createRunQueue({
     baseDir,
@@ -382,6 +387,8 @@ function createRunQueue({
     writeMetrics = true,
     metricsIntervalMs = METRICS_INTERVAL_MS,
     governor = createQueueGovernor({ now }),
+    pageBudget = sharedPageBudget(),
+    budgetController = null,
     logError = (msg, err) => console.error(`[run-queue] ${msg}`, err && err.message ? err.message : err),
 } = {}) {
     if (!baseDir) throw new Error('createRunQueue: baseDir is required');
@@ -398,6 +405,8 @@ function createRunQueue({
     const watchable = new Map(); // item id -> item
 
     const iso = () => new Date(now()).toISOString();
+    // A place given back anywhere (a run, a loop's worker) may let a run start.
+    pageBudget.onFree(() => pump());
 
     /* ---------- manifest ---------- */
 
@@ -535,12 +544,15 @@ function createRunQueue({
                 write({
                     kind: 'sample',
                     concurrency,
+                    pages: pageBudget.view(),
                     running: running.size,
                     waiting: s.items.filter((i) => i.status === 'waiting').length,
                     runs,
                     ...resources,
                 });
                 recordPeak(s, resources);
+                const sized = budgetController ? budgetController.observe(resources) : null;
+                if (sized) write({ kind: 'budget', ...sized, ...pageBudget.view() });
                 const change = governor.observe(resources);
                 if (change === 'hold') s.stats.holds += 1;
                 if (change) {
@@ -557,6 +569,7 @@ function createRunQueue({
         let host = null;
         try { host = typeof resourceSampler.host === 'function' ? resourceSampler.host() : null; } catch {}
         write({ kind: 'session', session: s.id, concurrency, maxConcurrency, host });
+        if (budgetController) write({ kind: 'budget', ...budgetController.start(), ...pageBudget.view() });
         const timer = setInterval(tick, metricsIntervalMs);
         if (typeof timer.unref === 'function') timer.unref();
         s.metrics = {
@@ -567,6 +580,7 @@ function createRunQueue({
                 // A sample still being taken is not written after it.
                 closed = true;
                 governor.reset();
+                if (budgetController) budgetController.stop();
                 return pending;
             },
         };
@@ -646,15 +660,19 @@ function createRunQueue({
         while (running.size < concurrency && governor.allowsStart(running.size)) {
             const next = session.items.find((i) => i.status === 'waiting');
             if (!next) break;
-            start(next);
+            // With nothing running a run always starts, so a batch is never held for good;
+            // otherwise only into a place no loop of a run going has asked for.
+            const place = running.size === 0 ? pageBudget.takeAlways() : pageBudget.takeForNew();
+            if (!place) break;
+            start(next, place);
         }
         if (running.size === 0 && !session.items.some((i) => UNFINISHED.has(i.status))) {
             closeSession();
         }
     }
 
-    function start(item) {
-        const ctl = { abortController: new AbortController(), cancelled: false };
+    function start(item, place) {
+        const ctl = { abortController: new AbortController(), cancelled: false, place };
         running.set(item.id, ctl);
         item.status = 'running';
         item.startedAt = iso();
@@ -710,6 +728,7 @@ function createRunQueue({
                 }, WATCH_GRACE_MS);
                 if (typeof dropLog.unref === 'function') dropLog.unref();
                 persist();
+                place();
                 pump();
             });
     }
@@ -795,6 +814,7 @@ function createRunQueue({
                 },
                 isCancelled: () => ctl.cancelled,
                 abortSignal: ctl.abortController.signal,
+                runPlace: ctl.place,
                 spool,
             });
         } catch (err) {
@@ -1781,7 +1801,8 @@ function createRunQueue({
             if (manifest) sessions.push(sessionView(manifest, { live: false, withItems: items }));
         }
         const { hold, resources } = session ? governor.view() : { hold: null, resources: null };
-        return { concurrency, concurrencyChosen, maxConcurrency, hold, resources, sessions };
+        const pages = session ? { ...pageBudget.view(), change: budgetController ? budgetController.view() : null } : null;
+        return { concurrency, concurrencyChosen, maxConcurrency, hold, resources, pages, sessions };
     }
 
     /**

@@ -22,6 +22,9 @@ const { createRunQueue } = require("./src/server-side/run-queue");
 const { createResourceSampler } = require("./src/server-side/resource-sampler");
 const { registerChatRoutes } = require("./src/server-side/agent/chat-routes");
 const { registerQueueRoutes, resolveQueueBaseDir } = require("./src/server-side/queue-routes");
+const os = require("os");
+const { createBudgetController } = require("./src/server-side/page-budget-controller");
+const { sharedPageBudget } = require("./src/workflow/engine/page-budget");
 const { createRequestGuard } = require("./src/server-side/request-guard");
 const { checkRunRequest, refusal } = require("./src/server-side/run-request-check");
 const { retentionHoursFrom, startRunFilesRetention } = require("./src/server-side/run-files-retention");
@@ -831,6 +834,14 @@ const runQueue = createRunQueue({
     // A11Y_QUEUE_METRICS=0 turns the file off, not the governor.
     resourceSampler: createResourceSampler({ browserPid: getBrowserPid }),
     writeMetrics: envFlag("A11Y_QUEUE_METRICS", true),
+    // A11Y_PAGE_BUDGET unset or auto: the page budget is sized while a batch runs.
+    budgetController: sharedPageBudget().setting.mode === "auto"
+        ? createBudgetController({
+            budget: sharedPageBudget(),
+            totalMemMb: Math.round(os.totalmem() / (1024 * 1024)),
+            cpus: os.cpus().length,
+        })
+        : null,
 });
 const interruptedSessions = runQueue.init();
 if (interruptedSessions.length) {

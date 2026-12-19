@@ -28,6 +28,7 @@ const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
 const {rewriteCtxInLoopBody} = require('../engine/vars');
 const {loopOrder} = require('../engine/plan-order');
+const {budgetOver, takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
 
 // The engine's own functions these steps call, to run the steps inside them;
 // set by the engine when it loads (it requires this module first).
@@ -965,40 +966,58 @@ async function runForEachElementConcurrent({
     const workerCount = Math.max(1, Math.min(concurrency, plan.length));
     const workers = [];
     const start = await readStartState(mainPage);
-    for (let i = 0; i < workerCount; i++) {
-        const {workerPage, workerContext} = await createCrawlWorkerTarget(mainPage, parentCtx, {
-            isolation,
-            inheritViewport: true
-        });
-        await seedSessionStorage(workerPage, start, isolation);
+    let stopped = false;
 
-        const workerCtx = createChildContext(parentCtx);
-        workerCtx.bindAbortToPage?.(workerPage);
+    // A worker page on the loop's start page, holding `place` in the page budget.
+    async function openWorker(place) {
+        const w = {page: null, ctx: null, browserContext: null, place, released: false};
+        workers.push(w);
+        try {
+            const {workerPage, workerContext} = await createCrawlWorkerTarget(mainPage, parentCtx, {
+                isolation,
+                inheritViewport: true
+            });
+            w.page = workerPage;
+            w.browserContext = workerContext;
+            // The loop ended while the page opened.
+            if (w.released) {
+                await closeWorker(w);
+                return w;
+            }
+            await seedSessionStorage(workerPage, start, isolation);
 
-        // Ensure worker is on the same page as the main thread before doing anything else
-        await runActionAction(workerPage, {
-            type: 'navigate',
-            url: homeUrl,
-            waitUntil,
-            timeout: navTimeout
-        }, workerCtx, null, depth + 1, actionPathPrefix);
-        await addStartCss(workerPage, start);
+            const workerCtx = createChildContext(parentCtx);
+            workerCtx.bindAbortToPage?.(workerPage);
 
-        // Optional readiness selector (if configured on the action)
-        if (waitForSelectorSel) {
+            // Ensure worker is on the same page as the main thread before doing anything else
+            await runActionAction(workerPage, {
+                type: 'navigate',
+                url: homeUrl,
+                waitUntil,
+                timeout: navTimeout
+            }, workerCtx, null, depth + 1, actionPathPrefix);
+            await addStartCss(workerPage, start);
+
+            // Optional readiness selector (if configured on the action)
+            if (waitForSelectorSel) {
+                await workerCtx.race(
+                    waitForSel(workerPage, waitForSelectorSel, {visible: waitVisible, timeout: waitTimeout}),
+                    `forEachElement worker waitForSel ${waitForSelectorSel}`
+                ).catch(() => {});
+            }
+
+            // Always ensure the target list exists before building/resolving plan items
             await workerCtx.race(
-                waitForSel(workerPage, waitForSelectorSel, {visible: waitVisible, timeout: waitTimeout}),
-                `forEachElement worker waitForSel ${waitForSelectorSel}`
+                waitForSel(workerPage, sel, {visible: false, timeout: waitTimeout}),
+                `forEachElement worker waitForSel target ${sel}`
             ).catch(() => {});
+
+            w.ctx = workerCtx;
+            return w;
+        } catch (err) {
+            await release(w);
+            throw err;
         }
-
-        // Always ensure the target list exists before building/resolving plan items
-        await workerCtx.race(
-            waitForSel(workerPage, sel, {visible: false, timeout: waitTimeout}),
-            `forEachElement worker waitForSel target ${sel}`
-        ).catch(() => {});
-
-        workers.push({page: workerPage, ctx: workerCtx, browserContext: workerContext});
     }
 
     const total = plan.length;
@@ -1008,14 +1027,12 @@ async function runForEachElementConcurrent({
     const maxIterationErrors = Number.isFinite(action.maxIterationErrors) ? action.maxIterationErrors : Infinity;
     let iterationErrors = 0;
 
-    // A worker with nothing left to take closes its page at once: the others
-    // can run on for a long while.
-    async function release(w) {
-        if (!closeWorkerPages || w.released) return;
-        w.released = true;
-        try {
-            await w.page.close();
-        } catch {
+    async function closeWorker(w) {
+        if (w.page) {
+            try {
+                await w.page.close();
+            } catch {
+            }
         }
         if (w.browserContext) {
             try {
@@ -1025,9 +1042,64 @@ async function runForEachElementConcurrent({
         }
     }
 
+    // A worker with nothing left to take gives its place back and closes its
+    // page at once: the others can run on for a long while.
+    async function release(w) {
+        if (w.released) return;
+        w.released = true;
+        w.place();
+        if (closeWorkerPages || w.ctx === null) await closeWorker(w);
+    }
+
+    const live = () => workers.filter((w) => !w.released).length;
+    const wantKey = {};
+    // How many more workers the loop could use now, so a new run waits while it wants them.
+    const updateWant = () => wantPlaces(parentCtx, wantKey,
+        stopped ? 0 : Math.min(workerCount - live(), total - nextJob - live()));
+
+    // A first error ends the loop, as it stops every worker.
+    let fail;
+    const failed = new Promise((_, reject) => {
+        fail = reject;
+    });
+    failed.catch(() => {});
+    const loops = [];
+    const run = (w) => loops.push(runWorkerLoop(w).catch((err) => fail(err)));
+
+    // Another worker when a place comes free, while there are items for it.
+    function grow() {
+        try {
+            addWorkers();
+        } finally {
+            updateWant();
+        }
+    }
+
+    function addWorkers() {
+        while (!stopped && live() < workerCount && total - nextJob > live()) {
+            const place = takePlace(parentCtx);
+            if (!place) return;
+            loops.push(openWorker(place).then((w) => {
+                if (w.released) return undefined;
+                if (stopped) return release(w);
+                return runWorkerLoop(w);
+            }, (err) => {
+                if (err && err._wfCancelled) throw err;
+                pushLog(parentCtx, 'warning', `${formatActionPrefix(actionPathPrefix)}forEachElement: could not open another worker: ${String(err && err.message ? err.message : err)}`, {depth});
+                return undefined;
+            }).catch((err) => fail(err)));
+        }
+    }
+
     async function runWorkerLoop(w) {
         while (true) {
             w.ctx.checkCancel?.('forEachElement worker');
+            // Over the page budget: a worker gives its place back between items, the last one stays.
+            if (budgetOver(parentCtx) && live() > 1) {
+                await release(w);
+                return;
+            }
+            grow();
             const myIndex = nextJob++;
             if (myIndex >= total) {
                 await release(w);
@@ -1148,8 +1220,24 @@ async function runForEachElementConcurrent({
     }
 
     try {
-        await Promise.all(workers.map(runWorkerLoop));
+        await openWorker(takePlaceAlways(parentCtx));
+        while (workers.length < workerCount) {
+            const place = takePlace(parentCtx);
+            if (!place) break;
+            await openWorker(place);
+        }
+        if (workers.length < workerCount) {
+            pushLog(parentCtx, 'info', `${formatActionPrefix(actionPathPrefix)}forEachElement: starts with ${workers.length} of ${workerCount} workers, as many as the server's page budget has room for; more join as places come free`, {depth});
+        }
+        updateWant();
+        for (const w of [...workers]) run(w);
+        const allEnded = (async () => {
+            for (let i = 0; i < loops.length; i += 1) await loops[i];
+        })();
+        await Promise.race([allEnded, failed]);
     } finally {
+        stopped = true;
+        updateWant();
         for (const w of workers) await release(w);
     }
 }

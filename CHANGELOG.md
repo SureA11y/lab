@@ -325,6 +325,14 @@ The first public release.
   reach the batch's folder, its download and Send to Compare. Runs are not
   added to a finished batch: adding them made it say it took as long as
   from its start to the last run added.
+- **Batches size themselves to the machine**: a page budget
+  (`A11Y_PAGE_BUDGET`) holds how many pages runs may have open at once, runs
+  and parallel loop or crawl workers alike. A batch starts at one page per
+  processor core, adds more while the machine has room, and takes a quarter
+  away when the processor is saturated or memory is short; loops of runs
+  already going get free places before a new run starts, and a loop with
+  fewer workers than it asked for says so in its log. A number fixes the
+  size, `off` removes it.
 - **Passwords from the environment** (`{"$env": "NAME"}`), so workflows that
   log in can be saved, shared and run unattended with no password in them.
 - **Reports opened by address**: `?report=<url>` and `?compare=<url>`.

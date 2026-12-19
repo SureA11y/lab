@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const { applyActions, createWorkflowContext, countPlannedArtifacts, buildViewportFromPreset, resolveZoomFactor, applyZoomToViewport, runEvidenceCaptureShared } = require('./workflow-engine');
 const sharp = require('sharp');
+const { createPageBudget } = require('./engine/page-budget');
 
 // None of the action types exercised below (group/if/repeat/setVar/clearVar/runCustomStep)
 // touch the page, so a minimal stub is enough. forEachElement's real DOM traversal needs a
@@ -2674,6 +2675,39 @@ describe('crawlQueue', () => {
         assert.equal(gotoCalls.length, 2);
     });
 
+    test('opens no more pages at once than the page budget has room for, and gives every place back', async () => {
+        const { mainPage } = makeCrawlPage({
+            startUrl: 'https://example.com/',
+            hrefsByUrl: { 'https://example.com/': ['/a', '/b', '/c', '/d'] }
+        });
+        const context = mainPage.browserContext();
+        let open = 0;
+        let most = 0;
+        mainPage.browserContext = () => ({
+            newPage: async () => {
+                const wp = await context.newPage();
+                open += 1;
+                most = Math.max(most, open);
+                const goto = wp.goto;
+                wp.goto = async (url) => { await new Promise((r) => setTimeout(r, 5)); return goto(url); };
+                const close = wp.close;
+                wp.close = async () => { open -= 1; return close(); };
+                return wp;
+            }
+        });
+        const ctx = makeCtx();
+        ctx.pageBudget = createPageBudget({ size: 2 });
+
+        await runCrawl(mainPage, [{
+            type: 'crawlQueue', maxDepth: 1, maxPages: 5, concurrency: 3, perPageDelayMs: 0, perItemTimeoutMs: 1000, actions: []
+        }], ctx);
+
+        assert.deepEqual(ctx.getVar('crawl.visited').length, 5);
+        assert.equal(most, 2);
+        assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+        assert.equal(ctx.runLogs.filter((e) => /page budget/.test(e.message)).length, 1);
+    });
+
     describe('include/exclude patterns', () => {
         // Note: include/exclude gate EVERY scheduled item, not just discovered links - the seed
         // itself goes through the same gate (see the dedicated test below for that). So this test
@@ -3931,6 +3965,96 @@ describe('forEachElement', () => {
 
             assert.equal(iterationLogNumbers(ctx, 20).length, 20);
             assert.equal(createdWorkerPages.length, 8);
+        });
+
+        // Calls `onFind(n)` each time a worker looks up an item's element, the n-th of the loop, and logs which page did it.
+        function watchWorkers(mainPage, onFind = () => {}) {
+            const context = mainPage.browserContext();
+            const events = [];
+            mainPage.browserContext = () => ({
+                newPage: async () => {
+                    const wp = await context.newPage();
+                    const find = wp.$$;
+                    wp.$$ = async (selector) => {
+                        await new Promise((r) => setTimeout(r, 2));
+                        events.push(wp);
+                        onFind(events.length);
+                        return find(selector);
+                    };
+                    return wp;
+                }
+            });
+            return events;
+        }
+
+        test('starts with as many workers as the page budget has room for, and gives every place back', async () => {
+            const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: [{}, {}, {}, {}, {}, {}] });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 4,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(iterationLogNumbers(ctx, 6).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
+            assert.equal(createdWorkerPages.length, 2);
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+            assert.ok(ctx.runLogs.some((e) => /starts with 2 of 4 workers/.test(e.message)));
+        });
+
+        test('while it has items left, a loop asks the page budget for the workers it could not open', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: Array.from({ length: 8 }, () => ({})) });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+            const wanted = [];
+            watchWorkers(mainPage, () => wanted.push(ctx.pageBudget.view().wanted));
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 4,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.equal(wanted[0], 2);
+            assert.equal(ctx.pageBudget.view().wanted, 0);
+        });
+
+        test('a worker joins when a place in the page budget comes free', async () => {
+            const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: [{}, {}, {}, {}, {}, {}] });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+            const elsewhere = ctx.pageBudget.takeAlways();
+            watchWorkers(mainPage, (n) => { if (n === 2) elsewhere(); });
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 3,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(iterationLogNumbers(ctx, 6).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
+            assert.equal(createdWorkerPages.length, 2);
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+        });
+
+        test('over the page budget, a worker gives its place back between items and the others finish', async () => {
+            const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: Array.from({ length: 8 }, () => ({})) });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+            let elsewhere = null;
+            const finds = watchWorkers(mainPage, (n) => { if (n === 3) elsewhere = ctx.pageBudget.takeAlways(); });
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(iterationLogNumbers(ctx, 8).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+            assert.equal(createdWorkerPages.length, 2);
+            // The other worker may already be looking up its item when the budget goes over.
+            assert.equal(new Set(finds.slice(4)).size, 1);
+            assert.ok(finds.length - 4 >= 3);
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 1, wanted: 0 });
+            elsewhere();
         });
 
         test('isolation:"context": creates one browser context per worker via browser().createBrowserContext(); closeWorkerPages:false leaves pages and contexts open', async () => {

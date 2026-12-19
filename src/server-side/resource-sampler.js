@@ -12,6 +12,7 @@
 
 const os = require('os');
 const v8 = require('v8');
+const fs = require('fs');
 const { execFile } = require('child_process');
 const { monitorEventLoopDelay } = require('perf_hooks');
 
@@ -53,6 +54,55 @@ function processTreeRss(psOutput, rootPid) {
     return { rssKb, processes };
 }
 
+/**
+ * Memory the system can give without swapping, from `vm_stat` (macOS): free
+ * and inactive pages, at the page size it states. Node's os.freemem() leaves
+ * the inactive ones out, and reads near zero on a Mac with gigabytes to spare.
+ */
+function vmStatAvailableBytes(text) {
+    const pageSize = Number((/page size of (\d+) bytes/.exec(text || '') || [])[1]);
+    const pages = (name) => Number((new RegExp(`Pages ${name}:\\s+(\\d+)`).exec(text || '') || [])[1]);
+    const free = pages('free');
+    const inactive = pages('inactive');
+    if (!(pageSize > 0) || !Number.isFinite(free) || !Number.isFinite(inactive)) return null;
+    return (free + inactive) * pageSize;
+}
+
+/** MemAvailable from /proc/meminfo (Linux), in bytes. */
+function memInfoAvailableBytes(text) {
+    const kb = Number((/^MemAvailable:\s+(\d+) kB/m.exec(text || '') || [])[1]);
+    return Number.isFinite(kb) ? kb * 1024 : null;
+}
+
+/** All cores' busy and total time, from os.cpus(). */
+function cpuTimes(cpus) {
+    let idle = 0;
+    let total = 0;
+    for (const c of cpus || []) {
+        const t = c && c.times;
+        if (!t) continue;
+        idle += t.idle;
+        total += t.user + t.nice + t.sys + t.idle + t.irq;
+    }
+    return { idle, total };
+}
+
+function readCommand(cmd, args) {
+    return new Promise((resolve) => {
+        execFile(cmd, args, { timeout: PS_TIMEOUT_MS, maxBuffer: 4 * MB }, (err, stdout) => {
+            resolve(err ? null : stdout);
+        });
+    });
+}
+
+function defaultReadAvailable(platform) {
+    if (platform === 'darwin') return readCommand('vm_stat', []).then(vmStatAvailableBytes);
+    if (platform === 'linux') {
+        return fs.promises.readFile('/proc/meminfo', 'utf8').then(memInfoAvailableBytes, () => null);
+    }
+    return Promise.resolve(os.freemem());
+}
+
 function defaultReadPs() {
     return new Promise((resolve) => {
         execFile('ps', ['-A', '-o', 'pid=,ppid=,rss='], { timeout: PS_TIMEOUT_MS, maxBuffer: 4 * MB }, (err, stdout) => {
@@ -69,12 +119,32 @@ function defaultReadPs() {
 function createResourceSampler({
     browserPid = () => null,
     readPs = defaultReadPs,
+    readAvailable = defaultReadAvailable,
+    readCpus = () => os.cpus(),
     platform = process.platform,
 } = {}) {
     const loop = monitorEventLoopDelay({ resolution: 20 });
     loop.enable();
     let lastCpu = process.cpuUsage();
     let lastAt = process.hrtime.bigint();
+    let lastCpus = cpuTimes(readCpus());
+
+    function systemCpuPct() {
+        const now = cpuTimes(readCpus());
+        const total = now.total - lastCpus.total;
+        const idle = now.idle - lastCpus.idle;
+        lastCpus = now;
+        return total > 0 ? round1((1 - idle / total) * 100) : null;
+    }
+
+    async function availableMemMb() {
+        try {
+            const bytes = await readAvailable(platform);
+            return Number.isFinite(bytes) ? mb(bytes) : null;
+        } catch {
+            return null;
+        }
+    }
 
     async function browserMemory() {
         if (platform === 'win32') return null;
@@ -115,7 +185,10 @@ function createResourceSampler({
             // Of one core: above 100 when Node's own threads (GC, I/O) add up.
             cpuPct: elapsedUs > 0 ? round1(((cpu.user + cpu.system) / elapsedUs) * 100) : null,
             loadAvg1: platform === 'win32' ? null : round1(os.loadavg()[0]),
+            // Every core of the machine, Chromium's included.
+            systemCpuPct: systemCpuPct(),
             freeMemMb: mb(os.freemem()),
+            availableMemMb: await availableMemMb(),
             browser: await browserMemory(),
         };
     }
@@ -138,4 +211,4 @@ function createResourceSampler({
     return { sample, host, stop };
 }
 
-module.exports = { createResourceSampler, processTreeRss };
+module.exports = { createResourceSampler, processTreeRss, vmStatAvailableBytes, memInfoAvailableBytes, cpuTimes };

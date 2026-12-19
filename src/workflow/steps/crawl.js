@@ -15,6 +15,7 @@ const {
 const {clampConcurrency} = require('../engine/step-helpers');
 const {createChildContext} = require('../engine/context');
 const {createCrawlWorkerTarget, readStartState, seedSessionStorage} = require('../engine/worker-pages');
+const {takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
 const {isNonEmptyString, sleep, toNumber} = require('../engine/utils');
 const {normalizeWaitUntil, safePageUrl, waitForSel} = require('../engine/nav');
 const {pushLog} = require('../engine/log');
@@ -112,6 +113,11 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
 
     // Track active workers
     const active = new Set();
+    let budgetNoted = false;
+    const wantKey = {};
+    // How many more pages the crawl could use now, so a new run waits while it wants them.
+    const updateWant = () => wantPlaces(ctx, wantKey,
+        visitedSet.size < maxPages ? Math.min(concurrency - active.size, q.length) : 0);
 
     // Allow coordinator to force-stop active workers (used on cancel)
     const activeCleanup = new Map(); // entry -> async () => void
@@ -325,6 +331,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
 
             active.clear();
             activeCleanup.clear();
+            wantPlaces(ctx, wantKey, 0);
 
             throw e;
         }
@@ -337,17 +344,32 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
 
         // Fill worker slots
         while (q.length && active.size < concurrency && visitedSet.size < maxPages) {
+            // Each page takes a place in the page budget; the first always does, so the crawl goes on.
+            const place = active.size === 0 ? takePlaceAlways(ctx) : takePlace(ctx);
+            if (!place) {
+                if (!budgetNoted) {
+                    budgetNoted = true;
+                    pushLog(ctx, 'info', `crawlQueue: fewer pages at once than its concurrency of ${concurrency}, as many as the server's page budget has room for`, {depth});
+                }
+                break;
+            }
             const item = (strategy === 'dfs') ? q.pop() : q.shift();
-            if (!item) break;
+            if (!item) {
+                place();
+                break;
+            }
 
-            if (visitedSet.has(item.url)) continue;
-            if (item.depth > maxDepth) continue;
+            if (visitedSet.has(item.url) || item.depth > maxDepth) {
+                place();
+                continue;
+            }
 
             // include/exclude gate
             let ok = true;
             if (includePatterns.length) ok = includePatterns.some(p => testPattern(p, item.url));
             if (ok && excludePatterns.length) ok = !excludePatterns.some(p => testPattern(p, item.url));
             if (!ok) {
+                place();
                 pushLog(ctx, 'info', `crawlQueue: skipping by include/exclude: ${item.url}`, {depth});
                 continue;
             }
@@ -405,6 +427,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
             });
 
             entry.p = Promise.race([workerPromise, watchdog])
+                .finally(place)
                 .then((res) => ({res, thisIndex, entry}))
                 .catch((err) => ({
                     res: {
@@ -424,6 +447,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
             if (perPageDelayMs) await sleep(perPageDelayMs);
         }
 
+        updateWant();
         if (!active.size) break;
 
         // Wait for the next worker to finish
@@ -449,6 +473,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
         active.clear();
     }
 
+    wantPlaces(ctx, wantKey, 0);
     ctx._iterVars = prevIter;
 
     ctx.setVar(queueVar, q.map(x => x.url));
