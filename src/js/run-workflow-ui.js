@@ -13,7 +13,7 @@ import {getRunNotifier} from './run-notify.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * (actionsBuilder, appendLog, batchUi, cancelButton, cfgIO, clearLogsPanel, clearResults, clearScreenshots, colorSchemeSelect, currentRunId, customStepActionsBuilder, customStepsInput, customStepsUi, dryRunButton, dryRunReportEl, formatElapsedHuman, getPlannedLiveStreamMode, expectedScansInput, highContrastSelect, httpsFirstSelect, languageOtherError, languageOtherField, languageOtherInput, languageSelect, lastWorkflowResponse, liveStreamDialog, liveUi, loadAndRun, resultsState, retryUntrustedButton, revealCustomStepError, runResultText, runSettings, runStartedAtMs, scanButton, scansDialog, scenarioInput, screenshotsDialog, setConfigExpanded, setRunPayload, setStatusRun, setUiState, summaryEl, untrustedCertsSelect, urlInput, useLiveStream, validateRunInputs, viewportSelect).
+ * (actionsBuilder, appendLog, batchUi, cancelButton, cfgIO, clearLogsPanel, clearResults, clearScreenshots, colorSchemeSelect, currentRunId, customStepActionsBuilder, customStepsInput, customStepsUi, dryRunButton, dryRunReportEl, formatElapsedHuman, getPlannedLiveStreamMode, expectedScansInput, highContrastSelect, httpsFirstSelect, languageOtherError, languageOtherField, languageOtherInput, languageSelect, lastWorkflowResponse, liveStreamDialog, liveUi, loadAndRun, resultsState, retryUntrustedButton, revealCustomStepError, runResultText, runSettings, runStartedAtMs, scanButton, scansDialog, scenarioInput, screenshotsDialog, setConfigExpanded, setRunPayload, setStatusRun, setUiState, summaryEl, syncRunResultsNote, untrustedCertsSelect, urlInput, useLiveStream, validateRunInputs, viewportSelect).
  */
 export function createRunWorkflowUi(app) {
     /** The languages Set language lists, as the Language field's choices. */
@@ -301,6 +301,8 @@ export function createRunWorkflowUi(app) {
 
         app.resultsState.run.payload = null;
         app.resultsState.run.meta = {};
+        app.resultsState.run.dryRunAt = null;
+        app.syncRunResultsNote();
         app.lastWorkflowResponse = null;
         setRunTabBadge(false);
 
@@ -518,6 +520,10 @@ export function createRunWorkflowUi(app) {
             }
             const summary = final.dryRun || null;
             dryRunSummary = summary;
+            if (summary?.outcome === 'finished' && app.resultsState.run.payload) {
+                app.resultsState.run.dryRunAt = Date.now();
+                app.syncRunResultsNote();
+            }
             if (summary?.outcome !== 'cancelled') app.lastRun = runOutcome('dry run', final);
             renderDryRunReport(summary);
             document.body.classList.remove('is-running');

@@ -585,6 +585,14 @@
     gap: .5rem;
 }
 
+.results-dry-run-note {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+}
+.results-dry-run-note[hidden] { display: none; }
+
 .hide-excluded-scans .scan-summary-excluded,
 .hide-excluded-scans .scan-excluded-from-report {
     display: none;

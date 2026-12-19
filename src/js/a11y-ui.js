@@ -296,6 +296,7 @@ function storeActiveMode(mode) {
         set runStartedAtMs(value) { runStartedAtMs = value; },
         get setConfigExpanded() { return setConfigExpanded; },
         get setRunPayload() { return setRunPayload; },
+        get syncRunResultsNote() { return syncRunResultsNote; },
         get untrustedCertsSelect() { return untrustedCertsSelect; },
         get httpsFirstSelect() { return httpsFirstSelect; },
         get expectedScansInput() { return expectedScansInput; },
@@ -535,7 +536,9 @@ function storeActiveMode(mode) {
 
     const resultsState = {
         activeMode: 'run', // 'run' | 'report'
-        run: {payload: null, meta: {}},
+        // endedAt: when its results came; dryRunAt: a dry run since, which
+        // left them on screen.
+        run: {payload: null, meta: {}, endedAt: null, dryRunAt: null},
         report: {payload: null, meta: {}}
     };
     let reportEditMode = false;
@@ -755,6 +758,7 @@ function storeActiveMode(mode) {
         resultsState.activeMode = mode === 'report' ? 'report' : 'run';
 
         storeActiveMode(resultsState.activeMode);
+        syncRunResultsNote();
 
         if (resultsState.activeMode === 'run') {
             setRunTabBadge(false);
@@ -1327,6 +1331,9 @@ function storeActiveMode(mode) {
 
         resultsState.run.payload = normalizedPayload;
         resultsState.run.meta = meta || {};
+        resultsState.run.endedAt = normalizedPayload ? Date.now() : null;
+        resultsState.run.dryRunAt = null;
+        syncRunResultsNote();
 
         // run ended, spinner off always
         setRunTabSpinner(false);
@@ -1368,8 +1375,28 @@ function storeActiveMode(mode) {
 
         resultsState.run.payload = null;
         resultsState.run.meta = {};
+        resultsState.run.dryRunAt = null;
+        syncRunResultsNote();
         setRunTabBadge(false);
         setRunTabSpinner(false);
+    }
+
+    /**
+     * Over the Run tab's results, after a dry run: they are an earlier run's,
+     * which the dry run left on screen.
+     */
+    function syncRunResultsNote() {
+        const note = document.getElementById('results-dry-run-note');
+        if (!note) return;
+        const {payload, endedAt, dryRunAt} = resultsState.run;
+        const show = resultsState.activeMode === 'run' && !!payload && !!endedAt && !!dryRunAt;
+        note.hidden = !show;
+        if (!show) return;
+        const sameDay = new Date(endedAt).toDateString() === new Date(dryRunAt).toDateString();
+        const when = (ms, withDate) => new Date(ms).toLocaleString([], withDate
+            ? {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}
+            : {hour: '2-digit', minute: '2-digit'});
+        note.textContent = `Results of the run at ${when(endedAt, !sameDay)}, before the dry run at ${when(dryRunAt, false)}.`;
     }
 
     function clearRenderedResultsUi() {

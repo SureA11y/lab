@@ -134,6 +134,34 @@ test('a workflow runs and ends with its summary', async () => {
     await page.close();
 });
 
+test('after a dry run, the last run\'s results say they are from before it, until the next run', async () => {
+    const { page, errors } = await openApp();
+    await page.$eval('#url-input', (el, url) => { el.value = url; el.dispatchEvent(new Event('input', { bubbles: true })); }, siteUrl);
+    const finished = () => page.waitForFunction(() => /^(Finished:|Workflow failed)/.test(document.querySelector('#statusRun').textContent.trim()), { timeout: 120000 });
+    const note = () => page.$eval('#results-dry-run-note', (el) => (el.hidden ? null : el.textContent.trim()));
+
+    await page.click('#scan-button');
+    await finished();
+    assert.equal(await note(), null);
+
+    await page.click('#dry-run-button');
+    await page.waitForFunction(() => /^Dry run: (every step ran|the workflow does not fit)/.test(document.querySelector('#statusRun').textContent.trim()), { timeout: 120000 });
+    assert.match(await note(), /^Results of the run at .+, before the dry run at .+\.$/);
+    assert.ok((await page.$$('#results .scan-results-wrapper')).length >= 1, 'the run\'s scan is still drawn');
+
+    await page.click('#mode-open');
+    assert.equal(await note(), null, 'not over the Report tab');
+    await page.click('#mode-run');
+    assert.notEqual(await note(), null);
+
+    await page.$eval('#statusRun', (el) => { el.textContent = ''; });
+    await page.click('#scan-button');
+    await finished();
+    assert.equal(await note(), null);
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('a run with a number of scans shows its time left beside its Steps, as the queue would', async () => {
     const actions = [];
     for (let i = 1; i <= 4; i++) actions.push({ type: 'wait', ms: 1200 }, { type: 'a11yScan', label: `Page ${i}`, screenshotView: false });

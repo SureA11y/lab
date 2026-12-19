@@ -128,6 +128,8 @@ to use.
 says which steps would fail, and where: the quick way to see whether a
 workflow still fits a site that has changed. The scan totals say how many
 scans a run would take, as in "12 scans not run (20 before merging)".
+The last run's results stay on screen, with a line over them saying they
+are from the run before the dry run.
 
 **Export config**, in the Configuration header beside **Load config**,
 downloads the workflow, with the form as you left it, as a `*.a11y-config.json`
