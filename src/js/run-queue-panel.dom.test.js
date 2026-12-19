@@ -1085,6 +1085,15 @@ describe('run queue panel: server memory and the governor', () => {
         assert.equal(status(), 'Product v2.3: done.', 'the run that finished, and nothing about memory');
     });
 
+    test('describePace says why runs wait, and nothing when none waits', () => {
+        assert.equal(mod.describePace({limit: 3, measuring: false, waiting: 4}), '3 runs at once: more would not make this batch faster on this server, so the next starts when one ends.');
+        assert.equal(mod.describePace({limit: null, measuring: true, waiting: 2}), 'Measuring what the last run added before starting the next.');
+        assert.equal(mod.describePace({limit: 3, measuring: false, waiting: 0}), '');
+        assert.equal(mod.describePace(null), '');
+        assert.equal(mod.describeHealth({resources: {heapPct: 20, heapLimitMb: 900}, pace: {limit: 1, waiting: 1}}),
+            'Server memory: 20% of its 900 MB limit. 1 run at once: more would not make this batch faster on this server, so the next starts when one ends.');
+    });
+
     test('describeHealth sizes the limit, and copes with no limit known', () => {
         assert.equal(mod.describeHealth({resources: {heapPct: 9.6, heapLimitMb: 900}}), 'Server memory: 10% of its 900 MB limit.');
         assert.equal(mod.describeHealth({resources: {heapPct: 9.6}}), 'Server memory: 10% of its limit.');

@@ -78,6 +78,12 @@ Chromium 7.3 GB.
 | 8 at once | sized (§5), 10 to 77, one shrink | 16.9 min | 199.3 | 17.8 GB | 49% | 413 ms |
 | 5 at once | sized, runs started gradually (§6), 10 to 51 | 10.9 min | 192.7 | 19.7 GB | 28% | 146 ms |
 | 8 at once | sized, runs started gradually (§6), 10 to 70 | 15.7 min | 214.2 | 19.5 GB | 40% | 373 ms |
+| 5 at once | gradually, growing at once for a waiting run | 9.1 min | 231.0 | 20.6 GB | 43% | 268 ms |
+| 8 at once | gradually, growing at once for a waiting run | 16.7 min | 201.1 | 20.4 GB | 55% | 477 ms |
+| 5 at once | paced on each run reaching its loop, first-started first | 11.2 min | 186.9 | — | 35% | 300 ms |
+| 8 at once | paced on each run reaching its loop, first-started first | 17.5 min | 192.5 | — | 44% | 395 ms |
+| 8 at once | paced on speed (§6), half a run's share, settled at 3 runs | 18.9 min | 177.6 | 18.2 GB | 27% | 162 ms |
+| 8 at once | paced on speed, a quarter of a run's share, measured again as runs end | 15.7 min | 213.3 | 17.9 GB | 29% | 216 ms |
 
 - No batch swapped; available memory stayed above 7.3 GB.
 - Every run finished with the findings of the run alone, but for one copy
@@ -102,6 +108,41 @@ Chromium 7.3 GB.
   a second run needs only after 1.7 minutes, with the processors 17% busy.
 - In the 8-copy batch started gradually, two copies differed from the run
   alone: one result from can't tell to pass in one, two in the other (§8).
+- Every copy that differed did so on pages whose content changes on its own
+  timers: the button page's focus check, the carousel's and the spacing
+  page's status messages, a notification toast gone before its scan (one
+  copy: 60 failures instead of 61). A scan started later under load catches
+  another moment of the page. Paced on speed, all 8 copies matched the run
+  alone.
+- When each run's result came, 8 copies:
+
+  | | First | Average | Last |
+  |---|---|---|---|
+  | All started at once (sized) | 13.8 min | 15.6 min | 16.7 min |
+  | Started gradually, slow growth | 5.7 min | 12.9 min | 15.7 min |
+  | Paced on loops, first-started first | 9.5 min | 14.7 min | 17.5 min |
+  | Paced on speed, half a share, 3 runs | 5.6 min | 12.3 min | 18.9 min |
+  | Paced on speed, a quarter, measured again | 5.4 min | 11.1 min | 15.7 min |
+
+  The last of these held 4 to 5 runs (100, 195, 264, 288 scans a minute for
+  1 to 4) and all 8 copies matched the run alone. Its 5-copy batch gave
+  results at 5.3, 7.4 and 8.9 minutes before another test suite took the
+  processors for its last two; there a fourth run added nothing (264
+  against 265), the pacer went back to 3 and tried a fourth again after the
+  next run ended.
+- With another program's tests taking every processor for nine minutes
+  mid-batch, the budget shrank to 1-4 pages, the pacer held 2 runs, and a
+  minute after those tests ended the batch was back at 3 runs and 27-30
+  pages. The runs that finished matched the run alone.
+
+- Scans a minute by runs going (minute by minute over these batches): 1
+  run about 100, 2 about 190, 3 about 220-260, 4 to 5.5 about 280, 6 to 8
+  180-250. Past about 4 runs a run added slows the others more than it
+  adds. The processors' load does not show that point: they were 60-90%
+  busy at it.
+- Giving free places to the first-started run did not make it faster: it
+  already had every worker its loop asks for, and slowed as others shared
+  the machine.
 
 ## 3. Goals
 
@@ -208,48 +249,50 @@ source, which has to be chosen and checked on Windows itself (§8). The
 budget must also work while one signal is missing: it then relies on the
 others and grows more cautiously.
 
-## 6. Slowing one thing so another goes faster
+## 6. How many runs go at once
 
-When places are short, the order in which they are handed out decides who
-waits. In the batches above the machine was CPU-bound, so moving places from
-one run to another moves speed between runs. It does not add any.
-That is still worth doing for memory: a run holds its findings in the heap
-until it ends (queue design §6), so a run that finishes sooner gives its
-memory back sooner.
+A batch is most useful when its runs finish one after another at close to
+the speed of a run alone, rather than all together at the end (§2.1). Past
+the point where one more run adds speed, it only slows the others, and that
+point depends on the machine, the site and the workflow.
 
-- **Built in phase 3: runs already going before new runs.** A loop says how
-  many more workers it could use. A run, as it starts, asks for the most
-  workers its parallel loops and crawls open at once (read from its
-  workflow; a concurrency known only at run time counts as the most allowed),
-  until its first parallel loop asks for itself. A new run starts only when
-  the budget has room for its page and those workers beside what runs going
-  ask for, and a run kept waiting counts toward the budget's growth. 8 runs
-  in 27 pages made 187 scans a minute against 3 runs' 215 in the same pages,
-  and held more of Node's heap.
-- **Who gets a free place first among the runs going:** the run that started first. It is
-  closest to finishing and to releasing its heap and pages. A batch then
-  finishes runs one after another, not all of them together at the end, so
-  the heap peaks lower and results show up sooner.
-- **How a run is slowed:** its workers take fewer places, down to its one
-  page. That happens between items, so it costs nothing and changes no
-  result.
-- **What is not proposed:**
-  - **Pausing a run between its own steps** (not just between loop items) is
-    possible in principle but not checked in the code. A held page can also
-    lose what it depends on: a signed-in session may expire, a page may time
-    out.
-  - **Slowing Chromium itself** (CPU throttling through DevTools, lower
-    process priority, background tabs) changes how pages behave while they
-    are scanned. Worker pages are already in windows of their own because
-    hidden tabs broke scans. This would put goal 4 at risk.
+- **Built: runs started on what they add.** A run, as it starts, asks for
+  the most workers its parallel loops and crawls open at once (read from its
+  workflow; a concurrency known only at run time counts as the most
+  allowed), until its first parallel loop asks for itself. While a run is on
+  its way to that loop, no other starts. Once it is there, the queue
+  measures the batch's scans a minute (`run-pacer.js`: 15 seconds to settle,
+  then 45 seconds) and starts the next run only if the last one added at
+  least a quarter of an average run's share. When one adds less, it goes
+  on, but is not replaced when it ends. After each run ends the batch is
+  measured again and one more run tried, so the count follows a machine
+  that gets busier or freer. A run with nothing running always starts.
+- **Built: a new run starts only with room for its page and its workers**
+  in the page budget, beside what runs going ask for; a run kept waiting
+  counts toward the budget's growth, which goes straight to what it needs.
+- **Built: free places go to the run that started first** (its loops'
+  workers before a later run's; a later run's workers give theirs back
+  between items while an earlier run asks). It costs nothing, but the
+  measurements did not show it making the first run faster (§2.1).
+- **The settings are upper limits.** The queue's concurrency and a step's
+  `concurrency` stay, as the most a batch or loop may use, for what the
+  queue cannot measure: a site that does not take many pages at once, an
+  account that allows one session, room left on a machine in use.
+- **Not proposed:** pausing a run between its own steps (a held page can
+  lose a signed-in session), or slowing Chromium itself (it changes how
+  pages behave while scanned).
 
 ## 7. What the user sees
 
 Built: a loop or crawl that opens fewer workers than its `concurrency` says
 so once in the run's log; each `metrics.jsonl` sample carries `pages`
 (`{ size, used, wanted }`, `size` null when unlimited), and each change of
-size is a `budget` record with its reason; `GET /queue` carries `pages` with
-the last change. The queue tab's line is proposed.
+size is a `budget` record with its reason; each measurement of what a run
+added is a `pace` record (`runs`, `rate`, `before`, `limit`, `decision`).
+`GET /queue` carries `pages` with the last change, and `pace` (`limit`,
+`measuring`, `waiting`). The queue tab says why runs wait ("3 runs at once:
+more would not make this batch faster on this server, so the next starts
+when one ends").
 
 - The queue tab says how many pages the budget allows at the moment and why
   it last changed ("Fewer pages at once: memory is short"), beside the
@@ -265,14 +308,14 @@ the last change. The queue tab's line is proposed.
   memory there, and whether they are cheap enough to take every 5 seconds,
   is to be found out on a Windows machine. Whether the laptop's security
   software slows Chromium or blocks reading its processes is not known.
-- **Findings shifting under load** (§2). Which rule changed and why, and
-  whether the budget's lower load is enough to prevent it, or a scan needs
-  its own protection.
-- **What limits scans a minute on this machine** (§2.1), below the
-  processors' saturation and with memory to spare.
-- **How fast the budget grows at the start of a batch.** A tenth every 20
-  seconds kept a second run waiting 1.7 minutes with the processors mostly
-  idle, which cost a 5-copy batch 9% of its time (§2.1).
+- **Findings shifting under load** (§2.1): pages with content on timers.
+  Fewer runs at once avoided it in the batch measured; whether such pages
+  need their own handling in workflows is not decided.
+- **What limits scans a minute on this machine** (§2.1): Chromium's GPU
+  process ran at up to 1.8 cores and the renderers at about 3 while system
+  CPU stayed below saturation; no single process was at its limit.
+- **Other workflows and machines.** The pacer was measured on one workflow
+  and one machine.
 - **Chromium's memory growing less than in proportion** (§2): whether `ps`
   under-reads it on macOS. This decides how much the Chromium signal can be
   trusted there.
@@ -288,5 +331,5 @@ the last change. The queue tab's line is proposed.
 3. **Built.** Sizing the budget while running (§5), and runs already going
    before new runs (§6). Check: the same batches reach at least the scans a
    minute of the best fixed size, and never swap.
-4. First-started runs first (§6). Check: the heap's peak and when the first
-   results appear, against phase 3.
+4. **Built.** How many runs go at once (§6). Check: when each result
+   appears and the heap's peak, against phase 3.

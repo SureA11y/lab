@@ -332,6 +332,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
             active.clear();
             activeCleanup.clear();
             wantPlaces(ctx, wantKey, 0);
+            if (concurrency > 1) loopAsksForItself(ctx);
 
             throw e;
         }
@@ -475,6 +476,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
     }
 
     wantPlaces(ctx, wantKey, 0);
+    if (concurrency > 1) loopAsksForItself(ctx);
     ctx._iterVars = prevIter;
 
     ctx.setVar(queueVar, q.map(x => x.url));

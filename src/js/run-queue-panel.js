@@ -152,14 +152,25 @@ function formatMb(mb) {
  * `resources`), or '' with no reading yet. While the governor holds the next
  * run it says so, why, and when it will start.
  */
-export function describeHealth({ hold = null, resources = null } = {}) {
+export function describeHealth({ hold = null, resources = null, pace = null } = {}) {
     const reading = hold || resources;
-    if (!reading || !Number.isFinite(reading.heapPct)) return '';
+    const pacing = describePace(pace);
+    if (!reading || !Number.isFinite(reading.heapPct)) return pacing;
     const limit = resources && Number.isFinite(resources.heapLimitMb) ? ` of its ${formatMb(resources.heapLimitMb)} limit` : ' of its limit';
     const pct = `${Math.round(reading.heapPct)}%${limit}`;
-    if (!hold) return `Server memory: ${pct}.`;
+    if (!hold) return [`Server memory: ${pct}.`, pacing].filter(Boolean).join(' ');
     return `Holding the next run while server memory is high: ${pct}. `
         + `It starts once memory is below ${hold.resumeBelowPct}%; the runs already going carry on.`;
+}
+
+/** Why runs wait while the queue finds how many at once are fastest; '' when none waits. */
+export function describePace(pace) {
+    if (!pace || !pace.waiting) return '';
+    if (Number.isInteger(pace.limit)) {
+        return `${plural(pace.limit, 'run')} at once: more would not make this batch faster on this server, so the next starts when one ends.`;
+    }
+    if (pace.measuring) return 'Measuring what the last run added before starting the next.';
+    return '';
 }
 
 /**
@@ -1113,7 +1124,7 @@ export function renderQueueSessions(doc, state, { isExpanded = () => true, compa
     }
     const queueBusy = sessions.some((s) => s.state === 'running');
     const frag = doc.createDocumentFragment();
-    const health = { hold: state.hold || null, resources: state.resources || null };
+    const health = { hold: state.hold || null, resources: state.resources || null, pace: state.pace || null };
     for (const s of sessions) frag.append(sessionSection(doc, s, { expanded: isExpanded(s), queueBusy, health, compareBlocked, sendingToCompare, openVersions, slots: Number.isInteger(state.concurrency) ? state.concurrency : null }));
     return frag;
 }

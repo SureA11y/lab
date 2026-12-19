@@ -4035,8 +4035,21 @@ describe('forEachElement', () => {
                 actions: [{ type: 'setVar', key: 'x', value: '1' }]
             }], null, 0, ctx, Object.create(null), 0, null));
 
-            assert.deepEqual(wantedAtRelease, [4 + 2]);
+            assert.equal(wantedAtRelease[0], 4 + 2);
             assert.equal(ctx.pageBudget.view().wanted, 0);
+        });
+
+        test('a parallel loop that fails before opening workers still lets go of what its run asked for', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: [{}, {}] });
+            const ctx = makeCtx();
+            let released = 0;
+            ctx.releaseAskedPages = () => { released += 1; };
+
+            await assert.rejects(stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2, dynamic: true, actions: []
+            }], null, 0, ctx, Object.create(null), 0, null)));
+
+            assert.equal(released, 1);
         });
 
         test('a worker joins when a place in the page budget comes free', async () => {
@@ -4075,6 +4088,25 @@ describe('forEachElement', () => {
             assert.ok(finds.length - 4 >= 3);
             assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 1, wanted: 0, waiting: 0 });
             elsewhere();
+        });
+
+        test('a run that started later gives workers back between items while one that started earlier asks for places', async () => {
+            const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: Array.from({ length: 8 }, () => ({})) });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+            ctx.pageRank = 1;
+            const older = {};
+            const finds = watchWorkers(mainPage, (n) => { if (n === 3) ctx.pageBudget.want(older, 1, 0); });
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(iterationLogNumbers(ctx, 8).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+            assert.equal(createdWorkerPages.length, 2);
+            assert.equal(new Set(finds.slice(4)).size, 1);
+            assert.equal(typeof ctx.pageBudget.take(0), 'function');
         });
 
         test('isolation:"context": creates one browser context per worker via browser().createBrowserContext(); closeWorkerPages:false leaves pages and contexts open', async () => {

@@ -2,11 +2,13 @@
 
 /**
  * Sizes the page budget while a batch runs (docs/design/adaptive-load-design.md
- * §5), from the queue's samples: it grows while what runs use and ask for,
- * with what the next waiting run needs, fills it and the machine has room,
- * and shrinks by a quarter when the processor is saturated or memory is short. A high heap or a slow event loop only stops it growing:
- * fewer pages would not give back what the runs going hold. A smaller budget
- * never stops a run: loops take fewer workers between items, and new runs wait.
+ * §5), from the queue's samples. While what runs use and ask for, with what
+ * the next waiting run needs, fills it and the machine has room, it grows: to
+ * what a waiting run needs at once, else by a tenth. It shrinks by a quarter
+ * when the processor is saturated or memory is short. A high heap or a slow
+ * event loop only stop it growing: fewer pages would not give back what the
+ * runs going hold. A smaller budget never stops a run: loops take fewer
+ * workers between items, and new runs wait.
  */
 
 const DEFAULTS = {
@@ -71,8 +73,11 @@ function createBudgetController({ budget, totalMemMb = null, cpus = 1, ...option
                 const next = Math.max(1, Math.floor(size * o.shrinkTo));
                 return next < size ? change(next, shrink) : null;
             }
-            if (used + wanted + waiting < size || holdReason(s)) return null;
-            return change(size + Math.max(1, Math.ceil(size * o.growPct / 100)), 'there is room');
+            const needed = used + wanted + waiting;
+            if (needed < size || holdReason(s)) return null;
+            const step = size + Math.max(1, Math.ceil(size * o.growPct / 100));
+            if (waiting > 0 && needed > step) return change(needed, 'a run is waiting');
+            return change(step, 'there is room');
         },
 
         /** Unlimited again once the batch ends. */

@@ -45,7 +45,25 @@ describe('page budget controller', () => {
         budget.want('run', 8);
         assert.equal(controller.observe(CALM), null);
         budget.setWaiting(9);
+        assert.deepEqual(controller.observe(CALM), { size: 18, reason: 'a run is waiting' });
+    });
+
+    test('grows by a tenth for a waiting run that needs less than that', () => {
+        const { budget, controller } = setup();
+        controller.start();
+        fill(budget);
+        budget.setWaiting(1);
         assert.deepEqual(controller.observe(CALM), { size: 11, reason: 'there is room' });
+    });
+
+    test('a busy processor keeps a waiting run waiting', () => {
+        const { budget, controller } = setup();
+        controller.start();
+        budget.take();
+        budget.want('run', 8);
+        budget.setWaiting(9);
+        assert.equal(controller.observe({ ...CALM, systemCpuPct: 88 }), null);
+        assert.equal(budget.view().size, 10);
     });
 
     test('does not grow while places are free', () => {

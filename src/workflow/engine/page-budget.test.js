@@ -55,6 +55,32 @@ describe('page budget', () => {
         assert.equal(typeof budget.takeForNew(8), 'function');
     });
 
+    test('a free place goes to a run that started earlier before one that started later', () => {
+        const budget = createPageBudget({ size: 4 });
+        budget.take(0);
+        budget.take(1);
+        budget.want('older loop', 2, 0);
+        assert.equal(budget.take(1), null);
+        assert.equal(budget.over(1), false);
+        budget.want('older loop', 3, 0);
+        assert.equal(budget.over(1), true);
+        assert.equal(budget.over(0), false);
+        budget.want('older loop', 2, 0);
+        assert.equal(typeof budget.take(0), 'function');
+        budget.want('older loop', 1, 0);
+        assert.equal(budget.take(1), null);
+        budget.want('older loop', 0, 0);
+        assert.equal(typeof budget.take(1), 'function');
+    });
+
+    test('a run that started earlier does not wait for what later runs ask for', () => {
+        const budget = createPageBudget({ size: 2 });
+        budget.want('later loop', 5, 3);
+        assert.equal(typeof budget.take(0), 'function');
+        assert.equal(typeof budget.take(0), 'function');
+        assert.equal(budget.take(0), null);
+    });
+
     test('says what the next waiting run needs', () => {
         const budget = createPageBudget({ size: 4 });
         budget.setWaiting(9);

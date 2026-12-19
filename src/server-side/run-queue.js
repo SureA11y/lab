@@ -30,6 +30,7 @@ const { writeJsonFile } = require('./json-file-writer.js');
 const { ACTION_DEFINITIONS } = require('../workflow/action-definitions');
 const { SPOOL_PREFIX, createScanSpool, spoolDirFor } = require('./scan-spool');
 const { createQueueGovernor } = require('./queue-governor');
+const { createRunPacer } = require('./run-pacer');
 const { sharedPageBudget, workersAskedBy } = require('../workflow/engine/page-budget');
 const { createRunActivity } = require('./run-activity');
 const { createBatchImages, packResultImages, imagePathsInFile, IMAGES_DIR } = require('./batch-package');
@@ -38,6 +39,9 @@ const { planWorkflowSteps } = require('../shared/workflow-step-plan.js');
 const timeEstimate = require('../shared/scan-time-estimate.js');
 
 const DEFAULT_CONCURRENCY = 1;
+// The longest a new run waits for one going to reach its first parallel loop,
+// for a loop that never runs (in a branch not taken).
+const PACE_MAX_MS = 2 * 60 * 1000;
 const MAX_CONCURRENCY = 8;
 
 /**
@@ -386,6 +390,8 @@ function createRunQueue({
     resourceSampler = null,
     writeMetrics = true,
     metricsIntervalMs = METRICS_INTERVAL_MS,
+    paceMaxMs = PACE_MAX_MS,
+    createPacer = () => createRunPacer({ now }),
     governor = createQueueGovernor({ now }),
     pageBudget = sharedPageBudget(),
     budgetController = null,
@@ -653,14 +659,37 @@ function createRunQueue({
 
     /* ---------- running ---------- */
 
+    function pacerOf(s = session) {
+        if (!s.pacer) s.pacer = createPacer();
+        return s.pacer;
+    }
+
+    function pumpIn(ms) {
+        if (!ms) return;
+        const timer = setTimeout(pump, ms + 50);
+        if (typeof timer.unref === 'function') timer.unref();
+    }
+
+    // The run is underway with its loop's workers open: the pacer measures what it added.
+    function measureWhatItAdds() {
+        pumpIn(pacerOf().underway(running.size));
+    }
+
     function pump() {
         if (!session) return;
+        const paced = pacerOf().settle();
+        if (paced) metric({ kind: 'pace', ...paced });
         // The governor may hold the next run while memory is high; it starts
         // from the sampling tick once memory is back down (§5.2).
         let waitingFor = 0;
         while (running.size < concurrency && governor.allowsStart(running.size)) {
             const next = session.items.find((i) => i.status === 'waiting');
             if (!next) break;
+            // One run at a time on its way to its first parallel loop, so the budget
+            // sees each run's load before the next starts.
+            if (pageBudget.view().size !== null && [...running.values()].some((c) => c.starting)) break;
+            // Past the point where one more run adds speed, it only slows the others.
+            if (pageBudget.view().size !== null && !pacerOf().allowsStart(running.size)) break;
             // With nothing running a run always starts, so a batch is never held for good;
             // otherwise only once there is room for its page and the workers its loops will
             // open, beside what the runs going ask for.
@@ -678,15 +707,34 @@ function createRunQueue({
         }
     }
 
+    // The order runs started in: free places go first to the run that started first.
+    let nextRank = 0;
+
     function start(item, place, asked = 0) {
         // The workers its loops will open, asked for until its first loop asks for itself.
         const askKey = {};
-        pageBudget.want(askKey, asked);
+        const rank = nextRank++;
+        pageBudget.want(askKey, asked, rank);
         const ctl = {
-            abortController: new AbortController(), cancelled: false, place,
-            releaseAsked: () => pageBudget.want(askKey, 0),
+            abortController: new AbortController(), cancelled: false, place, rank,
+            starting: asked > 0,
+            releaseAsked: () => {
+                const wasStarting = ctl.starting;
+                ctl.starting = false;
+                clearTimeout(paceTimer);
+                // Measuring first: letting go of the places wakes the queue.
+                if (wasStarting && running.get(item.id) === ctl) measureWhatItAdds();
+                pageBudget.want(askKey, 0);
+            },
         };
+        // A loop that never runs (in a branch not taken) would hold its places for good.
+        const paceTimer = asked > 0 ? setTimeout(() => {
+            ctl.releaseAsked();
+            pump();
+        }, paceMaxMs) : null;
+        if (paceTimer && typeof paceTimer.unref === 'function') paceTimer.unref();
         running.set(item.id, ctl);
+        if (!ctl.starting) measureWhatItAdds();
         item.status = 'running';
         item.startedAt = iso();
         item.scansDone = 0;
@@ -726,6 +774,7 @@ function createRunQueue({
                     item.durationMs = now() - startedMs;
                 }
                 running.delete(item.id);
+                if (owner.pacer) pumpIn(owner.pacer.ended(running.size));
                 item.activity = null;
                 item.scanGaps = null;
                 item.timer = null;
@@ -770,6 +819,7 @@ function createRunQueue({
                         // scansRun counts every scan.
                         const key = entry.extra && entry.extra.mergedScanKey;
                         item.scansRun += 1;
+                        pacerOf(owner).scan();
                         if (!key || !item.mergedSeen.has(key)) item.scansDone += 1;
                         if (key) item.mergedSeen.add(key);
                         const counts = scanCounts(entry);
@@ -829,6 +879,7 @@ function createRunQueue({
                 isCancelled: () => ctl.cancelled,
                 abortSignal: ctl.abortController.signal,
                 runPlace: ctl.place,
+                pageRank: ctl.rank,
                 releaseAskedPages: ctl.releaseAsked,
                 spool,
             });
@@ -1817,7 +1868,10 @@ function createRunQueue({
         }
         const { hold, resources } = session ? governor.view() : { hold: null, resources: null };
         const pages = session ? { ...pageBudget.view(), change: budgetController ? budgetController.view() : null } : null;
-        return { concurrency, concurrencyChosen, maxConcurrency, hold, resources, pages, sessions };
+        const pace = session && pageBudget.view().size !== null
+            ? { ...pacerOf().view(), waiting: session.items.filter((i) => i.status === 'waiting').length }
+            : null;
+        return { concurrency, concurrencyChosen, maxConcurrency, hold, resources, pages, pace, sessions };
     }
 
     /**

@@ -85,38 +85,44 @@ async function stepForEachElement(page, action, ctx, _localVars, depth, actionPa
     const insideOuterItem = sel.includes('[data-wf-scope=');
     if (concurrency > 1 && insideOuterItem) {
         pushLog(ctx, 'warning', `${formatActionPrefix(actionPathPrefix)}forEachElement: its items are inside an outer loop's item, so they run one at a time`, {depth});
+        loopAsksForItself(ctx);
     }
 
     if (concurrency > 1 && !insideOuterItem) {
-        // v1 safety: concurrent mode requires a stable target list
-        if (dynamic) {
-            throw new Error("forEachElement: concurrency > 1 does not support dynamic=true yet.");
+        try {
+            // v1 safety: concurrent mode requires a stable target list
+            if (dynamic) {
+                throw new Error("forEachElement: concurrency > 1 does not support dynamic=true yet.");
+            }
+
+            const plan = await buildForEachElementPlan(page, sel, {
+                reverse,
+                limit,
+                dedupeBy,
+                timeout,
+                onlyVisible
+            });
+
+            await runForEachElementConcurrent({
+                action,
+                parentCtx: ctx,
+                mainPage: page,
+                sel,
+                plan,
+                concurrency,
+                isolation,
+                closeWorkerPages,
+                maxSeconds,
+                perPageDelayMs,
+                timeout,
+                depth,
+                actionPathPrefix,
+                itemOrder
+            });
+        } finally {
+            // Also when the loop failed before opening its workers.
+            loopAsksForItself(ctx);
         }
-
-        const plan = await buildForEachElementPlan(page, sel, {
-            reverse,
-            limit,
-            dedupeBy,
-            timeout,
-            onlyVisible
-        });
-
-        await runForEachElementConcurrent({
-            action,
-            parentCtx: ctx,
-            mainPage: page,
-            sel,
-            plan,
-            concurrency,
-            isolation,
-            closeWorkerPages,
-            maxSeconds,
-            perPageDelayMs,
-            timeout,
-            depth,
-            actionPathPrefix,
-            itemOrder
-        });
 
         return;
     }

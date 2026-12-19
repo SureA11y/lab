@@ -9,6 +9,7 @@ const path = require('path');
 const { automaticConcurrency, createRunQueue, describeMaskedSlot, findMaskedSlots, hasMaskedValues, summarizePayload } = require('./run-queue');
 const files = require('./queue-files');
 const { createPageBudget } = require('../workflow/engine/page-budget');
+const { createRunPacer } = require('./run-pacer');
 
 /* ---------- helpers ---------- */
 
@@ -81,8 +82,10 @@ function onlySession(queue) {
 
 // Most tests follow one run at a time, so set it; `automatic: true` leaves
 // the queue's own number of runs at once.
+const NO_PACING = () => ({ scan() {}, underway: () => null, ended: () => null, settle: () => null, allowsStart: () => true, view: () => ({ limit: null, measuring: false }) });
+
 function newQueue(executeRun, { automatic = false, ...opts } = {}) {
-    const queue = createRunQueue({ baseDir, executeRun, logError: () => {}, ...opts });
+    const queue = createRunQueue({ baseDir, executeRun, logError: () => {}, createPacer: NO_PACING, ...opts });
     queue.init();
     if (!automatic) queue.setConcurrency(1);
     return queue;
@@ -1801,36 +1804,126 @@ describe('run queue page budget', () => {
         await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
         await waitUntil(() => pageBudget.view().size === null, 'the batch to end');
         const file = path.join(baseDir, onlySession(queue).id, files.METRICS_NAME);
-        const budgets = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind === 'budget');
-        assert.deepEqual(budgets.map((r) => [r.size, r.reason]), [[4, 'start'], [2, 'memory is short']]);
+        const budgets = () => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind === 'budget');
+        await waitUntil(() => budgets().length === 2, 'the metrics file to be written');
+        assert.deepEqual(budgets().map((r) => [r.size, r.reason]), [[4, 'start'], [2, 'memory is short']]);
         assert.equal(queue.getState().pages, null);
     });
 
-    test('a run with a parallel loop starts once there is room for its workers too, and the batch says what it waits for', async () => {
+    function withLoop(name) {
+        const it = item(name);
+        it.run.actions.push({ type: 'forEachElement', targetSelector: 'a', concurrency: 8, actions: [] });
+        return it;
+    }
+
+    test('a run with a parallel loop starts once the one before reached its loop and there is room for its workers', async () => {
         const runner = controlledRunner();
         const pageBudget = createPageBudget({ size: 10 });
         const queue = newQueue(runner.executeRun, { pageBudget });
         queue.setConcurrency(2);
-        const withLoop = (name) => {
-            const it = item(name);
-            it.run.actions.push({ type: 'forEachElement', targetSelector: 'a', concurrency: 8, actions: [] });
-            return it;
-        };
         queue.addItems([withLoop('A'), withLoop('B')]);
         await tick();
         assert.equal(runner.calls.length, 1);
-        assert.deepEqual(pageBudget.view(), { size: 10, used: 1, wanted: 8, waiting: 9 });
+        assert.deepEqual(pageBudget.view(), { size: 10, used: 1, wanted: 8, waiting: 0 });
 
         pageBudget.setSize(18);
         await tick();
-        assert.equal(runner.calls.length, 2);
-        assert.deepEqual(pageBudget.view(), { size: 18, used: 2, wanted: 16, waiting: 0 });
+        assert.equal(runner.calls.length, 1, 'A has not reached its loop');
 
         runner.calls[0].hooks.releaseAskedPages();
-        assert.equal(pageBudget.view().wanted, 8);
+        await tick();
+        assert.equal(runner.calls.length, 2);
+        assert.deepEqual(pageBudget.view(), { size: 18, used: 2, wanted: 8, waiting: 0 });
+
         await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
         await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
         assert.deepEqual(pageBudget.view(), { size: 18, used: 0, wanted: 0, waiting: 0 });
+    });
+
+    test('once a run reached its loop, the next says what it waits for while the budget has no room', async () => {
+        const runner = controlledRunner();
+        const pageBudget = createPageBudget({ size: 10 });
+        const queue = newQueue(runner.executeRun, { pageBudget });
+        queue.setConcurrency(2);
+        queue.addItems([withLoop('A'), withLoop('B')]);
+        await tick();
+        const workers = Array.from({ length: 8 }, () => pageBudget.take());
+        runner.calls[0].hooks.releaseAskedPages();
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        assert.equal(pageBudget.view().waiting, 9);
+        workers.forEach((give) => give());
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+    });
+
+    test('a run whose loop never runs holds the next one back only for a while', async () => {
+        const runner = controlledRunner();
+        const pageBudget = createPageBudget({ size: 30 });
+        const queue = newQueue(runner.executeRun, { pageBudget, paceMaxMs: 20 });
+        queue.setConcurrency(2);
+        queue.addItems([withLoop('A'), withLoop('B')]);
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        await waitUntil(() => runner.calls.length === 2, 'the second run');
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+    });
+
+    test('each run gets its start order, for free places to go to the run that started first', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun, { pageBudget: createPageBudget() });
+        queue.setConcurrency(2);
+        queue.addItems([item('A'), item('B')]);
+        await tick();
+        assert.deepEqual(runner.calls.map((c) => c.hooks.pageRank), [0, 1]);
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+    });
+
+    test('holds the next run until it has measured what the one going adds, then starts it', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun, {
+            pageBudget: createPageBudget({ size: 10 }),
+            createPacer: () => createRunPacer({ settleMs: 5, windowMs: 30 }),
+        });
+        queue.setConcurrency(2);
+        queue.addItems([item('A'), item('B')]);
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        await waitUntil(() => runner.calls.length === 2, 'the second run');
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+    });
+
+    test('a run reaching its loop is measured before the next one starts, even with room for it', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun, {
+            pageBudget: createPageBudget({ size: 100 }),
+            createPacer: () => createRunPacer({ settleMs: 60000, windowMs: 60000 }),
+        });
+        queue.setConcurrency(3);
+        queue.addItems([withLoop('A'), withLoop('B')]);
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        runner.calls[0].hooks.releaseAskedPages();
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        assert.deepEqual(queue.getState().pace, { limit: null, measuring: true, waiting: 1 });
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await waitUntil(() => runner.calls.length === 2, 'the second run');
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+    });
+
+    test('with no budget size, runs start as before', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun, { pageBudget: createPageBudget() });
+        queue.setConcurrency(2);
+        queue.addItems([withLoop('A'), withLoop('B')]);
+        await tick();
+        assert.equal(runner.calls.length, 2);
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
     });
 
     test('with nothing running, a run starts even when the budget is full', async () => {

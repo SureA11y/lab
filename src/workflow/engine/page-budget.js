@@ -14,8 +14,9 @@ function createPageBudget({size: initialSize = Infinity} = {}) {
     let size = initialSize;
     let used = 0;
     const listeners = new Set();
-    // What each loop, or run before its loop starts, still asks for, so free
-    // places go to runs already going.
+    // What each loop, or run before its loop starts, still asks for, with its
+    // run's rank (lower started first), so free places go to runs going and,
+    // among them, to the one that started first.
     const wants = new Map();
     // What the next waiting run needs, for sizing: places no run holds yet.
     let waiting = 0;
@@ -40,24 +41,25 @@ function createPageBudget({size: initialSize = Infinity} = {}) {
         };
     }
 
-    const wanted = () => {
+    const wanted = (belowRank = Infinity) => {
         let n = 0;
-        for (const w of wants.values()) n += w;
+        for (const w of wants.values()) if (w.rank < belowRank) n += w.n;
         return n;
     };
 
     return {
-        /** A free place, as the function that gives it back; null when none is free. */
-        take: () => (used < size ? place() : null),
+        /** A free place no run started earlier asks for, as the function that gives it back; null when none. */
+        take: (rank = 0) => (used + wanted(rank) < size ? place() : null),
         /** A place for a new run, when there is room for it and the `asked` workers it will open beside what runs going ask for. */
         takeForNew: (asked = 0) => (used + wanted() + 1 + asked <= size ? place() : null),
         /** A place even when none is free, for a page that has to open. */
         takeAlways: place,
-        over: () => used > size,
-        /** How many more places `key` (a loop) could use now; 0 when it is done. */
-        want(key, n) {
-            const before = wants.get(key) || 0;
-            if (n > 0) wants.set(key, n);
+        /** Over the size, or holding places a run started earlier asks for. */
+        over: (rank = 0) => used + wanted(rank) > size,
+        /** How many more places `key` (a loop of the run ranked `rank`) could use now; 0 when it is done. */
+        want(key, n, rank = 0) {
+            const before = wants.get(key)?.n || 0;
+            if (n > 0) wants.set(key, {n, rank});
             else wants.delete(key);
             if (n < before) notify();
         },
@@ -130,10 +132,14 @@ function budgetOf(ctx) {
     return ctx?.pageBudget || ctx?._rootCtx?.pageBudget || null;
 }
 
+function rankOf(ctx) {
+    return ctx?.pageRank ?? ctx?._rootCtx?.pageRank ?? 0;
+}
+
 /** A free place in the run's budget, or null; a run without one is unlimited. */
 function takePlace(ctx) {
     const budget = budgetOf(ctx);
-    return budget ? budget.take() : NO_PLACE;
+    return budget ? budget.take(rankOf(ctx)) : NO_PLACE;
 }
 
 function takePlaceAlways(ctx) {
@@ -143,12 +149,12 @@ function takePlaceAlways(ctx) {
 
 function budgetOver(ctx) {
     const budget = budgetOf(ctx);
-    return budget ? budget.over() : false;
+    return budget ? budget.over(rankOf(ctx)) : false;
 }
 
 function wantPlaces(ctx, key, n) {
     const budget = budgetOf(ctx);
-    if (budget) budget.want(key, n);
+    if (budget) budget.want(key, n, rankOf(ctx));
 }
 
 /** A run's first parallel loop now asks for its own workers: what the run asked for as it started is let go. */

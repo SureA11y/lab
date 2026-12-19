@@ -330,11 +330,12 @@ The first public release.
   and parallel loop or crawl workers alike. A batch starts at one page per
   processor core, adds more while the machine has room, and takes a quarter
   away when the processor is saturated or memory is short. A queued run
-  starts once there is room for its page and its loops' workers, beside
-  what runs already going ask for, so runs start one after another and
-  their results come sooner; a loop with
-  fewer workers than it asked for says so in its log. A number fixes the
-  size, `off` removes it.
+  starts once there is room for its page and its loops' workers, and only
+  while one more run still makes the batch faster, measured from the scans
+  a minute each run adds and again as runs end: runs finish one after
+  another, and the first results come sooner. The queue tab says why runs
+  wait. A loop with fewer workers than it asked for says so in its log. A
+  number fixes the size, `off` removes it.
 - **Passwords from the environment** (`{"$env": "NAME"}`), so workflows that
   log in can be saved, shared and run unattended with no password in them.
 - **Reports opened by address**: `?report=<url>` and `?compare=<url>`.

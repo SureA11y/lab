@@ -1150,6 +1150,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
         pageBudget = null,
         runPlace = null,
         releaseAskedPages = null,
+        pageRank = 0,
     } = options;
 
     const effectiveWaitUntil = normalizeWaitUntil(waitUntil);
@@ -1214,6 +1215,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
     workflowCtx.runId = runId;
     // Worker pages the workflow opens take their places in the same budget.
     workflowCtx.pageBudget = budget;
+    workflowCtx.pageRank = pageRank;
     if (typeof releaseAskedPages === 'function') workflowCtx.releaseAskedPages = releaseAskedPages;
     // A worker page the workflow opens itself (crawl or forEachElement
     // concurrency) is readied the same way, before it navigates.
