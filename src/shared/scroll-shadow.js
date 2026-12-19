@@ -93,6 +93,21 @@
         return Math.max(0, Math.round(bottom - top));
     }
 
+    // The scrollport's size, unrounded: clientWidth and clientHeight round a
+    // box 54.5px tall up to 55, and an overlay that much bigger than the box
+    // makes it scroll. A transformed box, whose rect is not its layout size,
+    // keeps the rounded one.
+    function scrollportOf(box) {
+        const rect = typeof box.getBoundingClientRect === 'function' ? box.getBoundingClientRect() : null;
+        const exact = (size, offset, client) => (rect && Math.abs(size - offset) < 1
+            ? Math.min(client, size - (offset - client))
+            : client);
+        return {
+            width: exact(rect ? rect.width : 0, box.offsetWidth, box.clientWidth),
+            height: exact(rect ? rect.height : 0, box.offsetHeight, box.clientHeight),
+        };
+    }
+
     // The overlay the shadows are drawn on is as big as the box's scrollport,
     // and starts where its padding does. These are what it needs, read from
     // the box; null for a box not shown (in a closed dialog, say), measured
@@ -107,9 +122,10 @@
         const flex = !!cs && /flex/.test(cs.display);
         const row = flex && !/column/.test(cs.flexDirection);
         const stacked = !!cs && (/grid/.test(cs.display) || flex);
+        const port = scrollportOf(box);
         return {
-            '--scroll-shadow-w': box.clientWidth + 'px',
-            '--scroll-shadow-h': box.clientHeight + 'px',
+            '--scroll-shadow-w': port.width + 'px',
+            '--scroll-shadow-h': port.height + 'px',
             '--scroll-shadow-pt': (cs ? px(cs.paddingTop) : 0) + 'px',
             '--scroll-shadow-pl': (cs ? px(cs.paddingLeft) : 0) + 'px',
             '--scroll-shadow-pr': (cs ? px(cs.paddingRight) : 0) + 'px',

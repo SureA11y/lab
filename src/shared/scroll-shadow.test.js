@@ -108,6 +108,18 @@ describe('a box that takes the shadows', () => {
         assert.equal(b.style.getPropertyValue('--scroll-shadow-row'), '0');
     });
 
+    test('a box of a fractional height gets an overlay no taller than it, so it does not scroll', () => {
+        const win = domWith('<ol class="run-timeline__list" style="display: grid; row-gap: 8px" data-box></ol>');
+        const b = win.document.querySelector('[data-box]');
+        setSize(b, { clientWidth: 1010, clientHeight: 55, scrollHeight: 55 });
+        Object.defineProperty(b, 'offsetWidth', { configurable: true, value: 1010 });
+        Object.defineProperty(b, 'offsetHeight', { configurable: true, value: 55 });
+        b.getBoundingClientRect = () => ({ top: 0, left: 0, width: 1010, height: 54.5, right: 1010, bottom: 54.5 });
+        measure(b);
+        assert.equal(b.style.getPropertyValue('--scroll-shadow-h'), '54.5px');
+        assert.equal(b.style.getPropertyValue('--scroll-shadow-w'), '1010px');
+    });
+
     test('a box not shown is left to be measured once it is', () => {
         const win = domWith('<div class="src-dialog-body" data-box></div>');
         const b = win.document.querySelector('[data-box]');
