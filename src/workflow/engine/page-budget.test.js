@@ -2,7 +2,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { createPageBudget, budgetSettingFrom, takePlace, takePlaceAlways, budgetOver, wantPlaces } = require('./page-budget');
+const { createPageBudget, budgetSettingFrom, takePlace, takePlaceAlways, budgetOver, wantPlaces, workersAskedBy, loopAsksForItself } = require('./page-budget');
 
 describe('page budget', () => {
     test('gives places until it is full, and takes each back once', () => {
@@ -12,7 +12,7 @@ describe('page budget', () => {
         assert.equal(budget.take(), null);
         a();
         a();
-        assert.deepEqual(budget.view(), { size: 2, used: 1, wanted: 0 });
+        assert.deepEqual(budget.view(), { size: 2, used: 1, wanted: 0, waiting: 0 });
         assert.equal(typeof budget.take(), 'function');
         b();
     });
@@ -38,6 +38,29 @@ describe('page budget', () => {
         budget.want(loop, 0);
         assert.equal(typeof budget.takeForNew(), 'function');
         assert.equal(budget.view().wanted, 0);
+    });
+
+    test('a new run starts only with room for its page and the workers it will open', () => {
+        const budget = createPageBudget({ size: 10 });
+        budget.take();
+        budget.want('run', 8);
+        assert.equal(budget.takeForNew(8), null);
+        const noLoop = budget.takeForNew(0);
+        assert.equal(typeof noLoop, 'function');
+        assert.equal(budget.takeForNew(0), null);
+        noLoop();
+        budget.setSize(17);
+        assert.equal(budget.takeForNew(8), null);
+        budget.setSize(18);
+        assert.equal(typeof budget.takeForNew(8), 'function');
+    });
+
+    test('says what the next waiting run needs', () => {
+        const budget = createPageBudget({ size: 4 });
+        budget.setWaiting(9);
+        assert.equal(budget.view().waiting, 9);
+        budget.setWaiting(0);
+        assert.equal(budget.view().waiting, 0);
     });
 
     test('tells its listeners when a place is given back, the size grows or a loop wants fewer, until they stop listening', () => {
@@ -69,7 +92,7 @@ describe('page budget', () => {
     test('is unlimited without a size', () => {
         const budget = createPageBudget();
         for (let i = 0; i < 100; i += 1) assert.ok(budget.take());
-        assert.deepEqual(budget.view(), { size: null, used: 100, wanted: 0 });
+        assert.deepEqual(budget.view(), { size: null, used: 100, wanted: 0, waiting: 0 });
     });
 
     test('reads A11Y_PAGE_BUDGET: auto unless a whole number above zero or off', () => {
@@ -94,5 +117,27 @@ describe('page budget', () => {
         assert.equal(typeof takePlace({}), 'function');
         assert.equal(budgetOver({}), false);
         wantPlaces({}, 'loop', 2);
+    });
+
+    test('reads the most workers a workflow opens at once from its parallel loops and crawls', () => {
+        assert.equal(workersAskedBy({ actions: [{ type: 'a11yScan' }] }), 0);
+        assert.equal(workersAskedBy({ actions: [{ type: 'forEachElement', concurrency: 1 }] }), 0);
+        assert.equal(workersAskedBy({
+            actions: [{ type: 'group', actions: [{ type: 'forEachElement', concurrency: 3 }] }],
+            customSteps: [{ id: 'menu', actions: [{ type: 'crawlQueue', concurrency: 5 }] }],
+        }), 5);
+        assert.equal(workersAskedBy({ actions: [{ type: 'crawlQueue', concurrency: '{var:workers}' }] }), 8);
+        assert.equal(workersAskedBy({ actions: [{ type: 'forEachElement', concurrency: 500 }] }), 8);
+        assert.equal(workersAskedBy({ actions: [{ type: 'forEachElement', concurrency: 4, disabled: true }] }), 0);
+        assert.equal(workersAskedBy(null), 0);
+    });
+
+    test('a loop lets go of what its run asked for, through the run\'s context', () => {
+        let released = 0;
+        const root = { releaseAskedPages: () => { released += 1; } };
+        loopAsksForItself({ _rootCtx: root });
+        loopAsksForItself(root);
+        loopAsksForItself({});
+        assert.equal(released, 2);
     });
 });

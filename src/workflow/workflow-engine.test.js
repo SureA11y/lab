@@ -2704,7 +2704,7 @@ describe('crawlQueue', () => {
 
         assert.deepEqual(ctx.getVar('crawl.visited').length, 5);
         assert.equal(most, 2);
-        assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+        assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0, waiting: 0 });
         assert.equal(ctx.runLogs.filter((e) => /page budget/.test(e.message)).length, 1);
     });
 
@@ -3999,7 +3999,7 @@ describe('forEachElement', () => {
 
             assert.deepEqual(iterationLogNumbers(ctx, 6).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
             assert.equal(createdWorkerPages.length, 2);
-            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0, waiting: 0 });
             assert.ok(ctx.runLogs.some((e) => /starts with 2 of 4 workers/.test(e.message)));
         });
 
@@ -4019,6 +4019,26 @@ describe('forEachElement', () => {
             assert.equal(ctx.pageBudget.view().wanted, 0);
         });
 
+        test('a loop lets go of what its run asked for only once it asks for its own workers', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: Array.from({ length: 8 }, () => ({})) });
+            const ctx = makeCtx();
+            ctx.pageBudget = createPageBudget({ size: 2 });
+            ctx.pageBudget.want('run', 4);
+            const wantedAtRelease = [];
+            ctx.releaseAskedPages = () => {
+                wantedAtRelease.push(ctx.pageBudget.view().wanted);
+                ctx.pageBudget.want('run', 0);
+            };
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 4,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(wantedAtRelease, [4 + 2]);
+            assert.equal(ctx.pageBudget.view().wanted, 0);
+        });
+
         test('a worker joins when a place in the page budget comes free', async () => {
             const { mainPage, elements, createdWorkerPages } = makeConcurrentForEachPage({ items: [{}, {}, {}, {}, {}, {}] });
             const ctx = makeCtx();
@@ -4033,7 +4053,7 @@ describe('forEachElement', () => {
 
             assert.deepEqual(iterationLogNumbers(ctx, 6).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
             assert.equal(createdWorkerPages.length, 2);
-            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0 });
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 0, wanted: 0, waiting: 0 });
         });
 
         test('over the page budget, a worker gives its place back between items and the others finish', async () => {
@@ -4053,7 +4073,7 @@ describe('forEachElement', () => {
             // The other worker may already be looking up its item when the budget goes over.
             assert.equal(new Set(finds.slice(4)).size, 1);
             assert.ok(finds.length - 4 >= 3);
-            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 1, wanted: 0 });
+            assert.deepEqual(ctx.pageBudget.view(), { size: 2, used: 1, wanted: 0, waiting: 0 });
             elsewhere();
         });
 

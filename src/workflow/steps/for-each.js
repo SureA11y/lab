@@ -28,7 +28,7 @@ const {pushLog} = require('../engine/log');
 const {recordIterationFailure} = require('../engine/iteration-failures');
 const {rewriteCtxInLoopBody} = require('../engine/vars');
 const {loopOrder} = require('../engine/plan-order');
-const {budgetOver, takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
+const {budgetOver, loopAsksForItself, takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
 
 // The engine's own functions these steps call, to run the steps inside them;
 // set by the engine when it loads (it requires this module first).
@@ -1230,6 +1230,7 @@ async function runForEachElementConcurrent({
             pushLog(parentCtx, 'info', `${formatActionPrefix(actionPathPrefix)}forEachElement: starts with ${workers.length} of ${workerCount} workers, as many as the server's page budget has room for; more join as places come free`, {depth});
         }
         updateWant();
+        loopAsksForItself(parentCtx);
         for (const w of [...workers]) run(w);
         const allEnded = (async () => {
             for (let i = 0; i < loops.length; i += 1) await loops[i];

@@ -5,14 +5,20 @@
 // page). A11Y_PAGE_BUDGET: unset or `auto`, sized while a batch runs
 // (page-budget-controller.js); a number, that size; `off`, unlimited.
 
+const {clampConcurrency} = require('./step-helpers');
+
 const NO_PLACE = () => {};
+const PARALLEL_STEPS = new Set(['forEachElement', 'crawlQueue']);
 
 function createPageBudget({size: initialSize = Infinity} = {}) {
     let size = initialSize;
     let used = 0;
     const listeners = new Set();
-    // What each loop still asks for, so free places go to runs already going.
+    // What each loop, or run before its loop starts, still asks for, so free
+    // places go to runs already going.
     const wants = new Map();
+    // What the next waiting run needs, for sizing: places no run holds yet.
+    let waiting = 0;
 
     function notify() {
         for (const fn of [...listeners]) {
@@ -43,8 +49,8 @@ function createPageBudget({size: initialSize = Infinity} = {}) {
     return {
         /** A free place, as the function that gives it back; null when none is free. */
         take: () => (used < size ? place() : null),
-        /** A free place no loop of a run going has asked for: for a new run. */
-        takeForNew: () => (used + wanted() < size ? place() : null),
+        /** A place for a new run, when there is room for it and the `asked` workers it will open beside what runs going ask for. */
+        takeForNew: (asked = 0) => (used + wanted() + 1 + asked <= size ? place() : null),
         /** A place even when none is free, for a page that has to open. */
         takeAlways: place,
         over: () => used > size,
@@ -54,6 +60,9 @@ function createPageBudget({size: initialSize = Infinity} = {}) {
             if (n > 0) wants.set(key, n);
             else wants.delete(key);
             if (n < before) notify();
+        },
+        setWaiting(n) {
+            waiting = n > 0 ? n : 0;
         },
         setSize(n) {
             const grew = n > size;
@@ -65,7 +74,7 @@ function createPageBudget({size: initialSize = Infinity} = {}) {
             listeners.add(fn);
             return () => listeners.delete(fn);
         },
-        view: () => ({size: Number.isFinite(size) ? size : null, used, wanted: wanted()}),
+        view: () => ({size: Number.isFinite(size) ? size : null, used, wanted: wanted(), waiting}),
     };
 }
 
@@ -88,6 +97,33 @@ function sharedPageBudget() {
         shared.setting = setting;
     }
     return shared;
+}
+
+/**
+ * The most workers a run of `spec` opens at once: the highest concurrency of
+ * its parallel loops and crawls, custom steps included, a concurrency known
+ * only at run time counting as the most allowed; 0 without one.
+ */
+function workersAskedBy(spec) {
+    let most = 0;
+    const seen = new Set();
+    const walk = (node) => {
+        if (!node || typeof node !== 'object' || seen.has(node)) return;
+        seen.add(node);
+        if (Array.isArray(node)) {
+            node.forEach(walk);
+            return;
+        }
+        if (PARALLEL_STEPS.has(node.type) && node.disabled !== true && node.concurrency !== undefined) {
+            const raw = node.concurrency;
+            const n = (typeof raw === 'string' && raw.includes('{')) ? clampConcurrency(Number.MAX_SAFE_INTEGER) : clampConcurrency(raw);
+            if (n > 1) most = Math.max(most, n);
+        }
+        for (const value of Object.values(node)) walk(value);
+    };
+    walk(spec && spec.actions);
+    walk(spec && spec.customSteps);
+    return most;
 }
 
 function budgetOf(ctx) {
@@ -115,6 +151,12 @@ function wantPlaces(ctx, key, n) {
     if (budget) budget.want(key, n);
 }
 
+/** A run's first parallel loop now asks for its own workers: what the run asked for as it started is let go. */
+function loopAsksForItself(ctx) {
+    const root = ctx?._rootCtx || ctx;
+    if (typeof root?.releaseAskedPages === 'function') root.releaseAskedPages();
+}
+
 module.exports = {
     createPageBudget,
     budgetSettingFrom,
@@ -123,4 +165,6 @@ module.exports = {
     takePlaceAlways,
     budgetOver,
     wantPlaces,
+    workersAskedBy,
+    loopAsksForItself,
 };

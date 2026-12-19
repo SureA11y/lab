@@ -38,6 +38,16 @@ describe('page budget controller', () => {
         assert.deepEqual(controller.observe(CALM), { size: 13, reason: 'there is room' });
     });
 
+    test('grows for what loops ask for and the next waiting run needs, before places are used', () => {
+        const { budget, controller } = setup();
+        controller.start();
+        budget.take();
+        budget.want('run', 8);
+        assert.equal(controller.observe(CALM), null);
+        budget.setWaiting(9);
+        assert.deepEqual(controller.observe(CALM), { size: 11, reason: 'there is room' });
+    });
+
     test('does not grow while places are free', () => {
         const { budget, controller } = setup();
         controller.start();

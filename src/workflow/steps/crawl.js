@@ -15,7 +15,7 @@ const {
 const {clampConcurrency} = require('../engine/step-helpers');
 const {createChildContext} = require('../engine/context');
 const {createCrawlWorkerTarget, readStartState, seedSessionStorage} = require('../engine/worker-pages');
-const {takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
+const {loopAsksForItself, takePlace, takePlaceAlways, wantPlaces} = require('../engine/page-budget');
 const {isNonEmptyString, sleep, toNumber} = require('../engine/utils');
 const {normalizeWaitUntil, safePageUrl, waitForSel} = require('../engine/nav');
 const {pushLog} = require('../engine/log');
@@ -448,6 +448,7 @@ async function stepCrawlQueue(page, action, ctx, _localVars, depth, actionPathPr
         }
 
         updateWant();
+        if (concurrency > 1) loopAsksForItself(ctx);
         if (!active.size) break;
 
         // Wait for the next worker to finish

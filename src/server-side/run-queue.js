@@ -30,7 +30,7 @@ const { writeJsonFile } = require('./json-file-writer.js');
 const { ACTION_DEFINITIONS } = require('../workflow/action-definitions');
 const { SPOOL_PREFIX, createScanSpool, spoolDirFor } = require('./scan-spool');
 const { createQueueGovernor } = require('./queue-governor');
-const { sharedPageBudget } = require('../workflow/engine/page-budget');
+const { sharedPageBudget, workersAskedBy } = require('../workflow/engine/page-budget');
 const { createRunActivity } = require('./run-activity');
 const { createBatchImages, packResultImages, imagePathsInFile, IMAGES_DIR } = require('./batch-package');
 const { isConfig } = require('../shared/batch-config.js');
@@ -657,22 +657,35 @@ function createRunQueue({
         if (!session) return;
         // The governor may hold the next run while memory is high; it starts
         // from the sampling tick once memory is back down (§5.2).
+        let waitingFor = 0;
         while (running.size < concurrency && governor.allowsStart(running.size)) {
             const next = session.items.find((i) => i.status === 'waiting');
             if (!next) break;
             // With nothing running a run always starts, so a batch is never held for good;
-            // otherwise only into a place no loop of a run going has asked for.
-            const place = running.size === 0 ? pageBudget.takeAlways() : pageBudget.takeForNew();
-            if (!place) break;
-            start(next, place);
+            // otherwise only once there is room for its page and the workers its loops will
+            // open, beside what the runs going ask for.
+            const asked = workersAskedBy(next.spec);
+            const place = running.size === 0 ? pageBudget.takeAlways() : pageBudget.takeForNew(asked);
+            if (!place) {
+                waitingFor = 1 + asked;
+                break;
+            }
+            start(next, place, asked);
         }
+        pageBudget.setWaiting(waitingFor);
         if (running.size === 0 && !session.items.some((i) => UNFINISHED.has(i.status))) {
             closeSession();
         }
     }
 
-    function start(item, place) {
-        const ctl = { abortController: new AbortController(), cancelled: false, place };
+    function start(item, place, asked = 0) {
+        // The workers its loops will open, asked for until its first loop asks for itself.
+        const askKey = {};
+        pageBudget.want(askKey, asked);
+        const ctl = {
+            abortController: new AbortController(), cancelled: false, place,
+            releaseAsked: () => pageBudget.want(askKey, 0),
+        };
         running.set(item.id, ctl);
         item.status = 'running';
         item.startedAt = iso();
@@ -728,6 +741,7 @@ function createRunQueue({
                 }, WATCH_GRACE_MS);
                 if (typeof dropLog.unref === 'function') dropLog.unref();
                 persist();
+                ctl.releaseAsked();
                 place();
                 pump();
             });
@@ -815,6 +829,7 @@ function createRunQueue({
                 isCancelled: () => ctl.cancelled,
                 abortSignal: ctl.abortController.signal,
                 runPlace: ctl.place,
+                releaseAskedPages: ctl.releaseAsked,
                 spool,
             });
         } catch (err) {

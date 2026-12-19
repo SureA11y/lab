@@ -76,6 +76,8 @@ Chromium 7.3 GB.
 | 5 at once | sized (§5), 10 to 46 | 10.0 min | 209.3 | 16.9 GB | 31% | 145 ms |
 | 8 at once | fixed 27 | 18.0 min | 187.0 | 14.8 GB | 50% | 298 ms |
 | 8 at once | sized (§5), 10 to 77, one shrink | 16.9 min | 199.3 | 17.8 GB | 49% | 413 ms |
+| 5 at once | sized, runs started gradually (§6), 10 to 51 | 10.9 min | 192.7 | 19.7 GB | 28% | 146 ms |
+| 8 at once | sized, runs started gradually (§6), 10 to 70 | 15.7 min | 214.2 | 19.5 GB | 40% | 373 ms |
 
 - No batch swapped; available memory stayed above 7.3 GB.
 - Every run finished with the findings of the run alone, but for one copy
@@ -90,8 +92,16 @@ Chromium 7.3 GB.
   one thread are all candidates, none checked). The budget cannot back off
   from a limit it does not see, so on this machine it protects without
   finding a best size.
-- Runs already going come first (§6) did not lower how many runs were going:
-  a batch's runs all start before any loop has asked for workers.
+- Runs already going come first (§6) did not lower how many runs were going
+  until runs asked for their workers as they started: a batch's runs all
+  started before any loop had asked for any. Asking as they start, 8 runs
+  started over 5.7 minutes and finished from 5.7 minutes on instead of all
+  near the end, the batch took 15.7 minutes instead of 16.9, and the heap
+  peaked at 40% instead of 49%. The 5-copy batch took 10.9 minutes instead of
+  10.0: the budget grows a tenth every 20 seconds, so it reached the 18 pages
+  a second run needs only after 1.7 minutes, with the processors 17% busy.
+- In the 8-copy batch started gradually, two copies differed from the run
+  alone: one result from can't tell to pass in one, two in the other (§8).
 
 ## 3. Goals
 
@@ -208,9 +218,14 @@ until it ends (queue design §6), so a run that finishes sooner gives its
 memory back sooner.
 
 - **Built in phase 3: runs already going before new runs.** A loop says how
-  many more workers it could use; a new run starts only into a place no loop
-  has asked for. 8 runs in 27 pages made 187 scans a minute against 3 runs'
-  215 in the same pages, and held more of Node's heap.
+  many more workers it could use. A run, as it starts, asks for the most
+  workers its parallel loops and crawls open at once (read from its
+  workflow; a concurrency known only at run time counts as the most allowed),
+  until its first parallel loop asks for itself. A new run starts only when
+  the budget has room for its page and those workers beside what runs going
+  ask for, and a run kept waiting counts toward the budget's growth. 8 runs
+  in 27 pages made 187 scans a minute against 3 runs' 215 in the same pages,
+  and held more of Node's heap.
 - **Who gets a free place first among the runs going:** the run that started first. It is
   closest to finishing and to releasing its heap and pages. A batch then
   finishes runs one after another, not all of them together at the end, so
@@ -255,8 +270,9 @@ the last change. The queue tab's line is proposed.
   its own protection.
 - **What limits scans a minute on this machine** (§2.1), below the
   processors' saturation and with memory to spare.
-- **How many runs go at once.** The budget limits pages, not runs: at the
-  start of a batch every run takes a place before any loop asks for more.
+- **How fast the budget grows at the start of a batch.** A tenth every 20
+  seconds kept a second run waiting 1.7 minutes with the processors mostly
+  idle, which cost a 5-copy batch 9% of its time (§2.1).
 - **Chromium's memory growing less than in proportion** (§2): whether `ps`
   under-reads it on macOS. This decides how much the Chromium signal can be
   trusted there.

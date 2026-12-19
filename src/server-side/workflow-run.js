@@ -208,8 +208,10 @@ async function executeWorkflowRun(spec, hooks = {}) {
         dryRun = false,
         // Where secret references ({"$env": "NAME"}) are read from.
         env = process.env,
-        // The place the queue took for the run's page (page-budget.js).
-        runPlace = null
+        // The place the queue took for the run's page (page-budget.js), and
+        // what lets go of the workers it asked for once a loop asks for itself.
+        runPlace = null,
+        releaseAskedPages = null
     } = hooks;
 
     // The steps' check (step-check.js), before a browser opens: a workflow
@@ -289,6 +291,7 @@ async function executeWorkflowRun(spec, hooks = {}) {
             isCancelled,
             abortSignal,
             runPlace,
+            releaseAskedPages,
         });
 
         const cancelled = !!out.cancelled;

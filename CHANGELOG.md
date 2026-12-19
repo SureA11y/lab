@@ -329,8 +329,10 @@ The first public release.
   (`A11Y_PAGE_BUDGET`) holds how many pages runs may have open at once, runs
   and parallel loop or crawl workers alike. A batch starts at one page per
   processor core, adds more while the machine has room, and takes a quarter
-  away when the processor is saturated or memory is short; loops of runs
-  already going get free places before a new run starts, and a loop with
+  away when the processor is saturated or memory is short. A queued run
+  starts once there is room for its page and its loops' workers, beside
+  what runs already going ask for, so runs start one after another and
+  their results come sooner; a loop with
   fewer workers than it asked for says so in its log. A number fixes the
   size, `off` removes it.
 - **Passwords from the environment** (`{"$env": "NAME"}`), so workflows that

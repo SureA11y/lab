@@ -1744,7 +1744,7 @@ describe('run queue page budget', () => {
         await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
         await waitUntil(() => runner.calls.length === 2, 'the second run');
         await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
-        assert.deepEqual(pageBudget.view(), { size: 1, used: 0, wanted: 0 });
+        assert.deepEqual(pageBudget.view(), { size: 1, used: 0, wanted: 0, waiting: 0 });
     });
 
     test('a place given back elsewhere starts a waiting run', async () => {
@@ -1796,7 +1796,7 @@ describe('run queue page budget', () => {
         });
         queue.addItems([item('A')]);
         await waitUntil(() => sizes.length === 2, 'the budget to change');
-        assert.deepEqual(queue.getState().pages, { size: 2, used: 1, wanted: 0, change: { size: 2, reason: 'memory is short' } });
+        assert.deepEqual(queue.getState().pages, { size: 2, used: 1, wanted: 0, waiting: 0, change: { size: 2, reason: 'memory is short' } });
 
         await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
         await waitUntil(() => pageBudget.view().size === null, 'the batch to end');
@@ -1804,6 +1804,33 @@ describe('run queue page budget', () => {
         const budgets = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind === 'budget');
         assert.deepEqual(budgets.map((r) => [r.size, r.reason]), [[4, 'start'], [2, 'memory is short']]);
         assert.equal(queue.getState().pages, null);
+    });
+
+    test('a run with a parallel loop starts once there is room for its workers too, and the batch says what it waits for', async () => {
+        const runner = controlledRunner();
+        const pageBudget = createPageBudget({ size: 10 });
+        const queue = newQueue(runner.executeRun, { pageBudget });
+        queue.setConcurrency(2);
+        const withLoop = (name) => {
+            const it = item(name);
+            it.run.actions.push({ type: 'forEachElement', targetSelector: 'a', concurrency: 8, actions: [] });
+            return it;
+        };
+        queue.addItems([withLoop('A'), withLoop('B')]);
+        await tick();
+        assert.equal(runner.calls.length, 1);
+        assert.deepEqual(pageBudget.view(), { size: 10, used: 1, wanted: 8, waiting: 9 });
+
+        pageBudget.setSize(18);
+        await tick();
+        assert.equal(runner.calls.length, 2);
+        assert.deepEqual(pageBudget.view(), { size: 18, used: 2, wanted: 16, waiting: 0 });
+
+        runner.calls[0].hooks.releaseAskedPages();
+        assert.equal(pageBudget.view().wanted, 8);
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await settle(queue, runner.calls[1], { status: 'done', payload: payloadWith() });
+        assert.deepEqual(pageBudget.view(), { size: 18, used: 0, wanted: 0, waiting: 0 });
     });
 
     test('with nothing running, a run starts even when the budget is full', async () => {
