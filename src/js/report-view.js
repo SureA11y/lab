@@ -929,24 +929,23 @@ export function createReportView(app) {
             containerEl.appendChild(compareReportBtn);
         }
 
-        // Named for what it does, and asked first: what is on screen goes,
-        // with the changes made to it here.
+        // Asked first: what is on screen goes, with the changes made to it here.
         const runMode = app.resultsState.activeMode === 'run';
-        const clearReportBtn = createClearReportBtn({label: runMode ? 'Close results' : 'Close report'});
+        const clearReportBtn = createClearReportBtn({accessibleName: runMode ? 'Clear results' : 'Clear report'});
 
         if (clearReportBtn) {
             clearReportBtn.addEventListener('click', async () => {
                 const confirmed = await askToConfirm(document, runMode
                     ? {
-                        title: 'Close these results?',
+                        title: 'Clear these results?',
                         text: 'They leave the screen, with any changes made to them here. Download the report first to keep them.',
-                        confirmLabel: 'Close results',
+                        confirmLabel: 'Clear results',
                         cancelLabel: 'Keep them open',
                     }
                     : {
-                        title: 'Close this report?',
+                        title: 'Clear this report?',
                         text: 'It leaves the screen, with any changes made to it here. The file it was opened from is not changed; download the report first to keep the changes.',
-                        confirmLabel: 'Close report',
+                        confirmLabel: 'Clear report',
                         cancelLabel: 'Keep it open',
                     });
                 if (!confirmed) return;
@@ -956,10 +955,10 @@ export function createReportView(app) {
                 if (app.resultsState.activeMode === 'run') {
                     app.liveUi.resetLivePanels();
                     app.clearLiveStreamDialog();
-                    app.setStatusRun('Run results closed.', STATUS.OK);
+                    app.setStatusRun('Run results cleared.', STATUS.OK);
                     app.focusRuntimeArea();
                 } else {
-                    app.setStatusReport('Report closed.', STATUS.OK);
+                    app.setStatusReport('Report cleared.', STATUS.OK);
                     focusSafely(app.resultsFileBtn);
                 }
             }, true);

@@ -1022,15 +1022,14 @@ export function createCompareReportBtn({accessibleName = 'Compare this report wi
     return compareReportBtn;
 }
 
-// The button that takes the report off the screen. Its words say what it
-// does ("Close report"); a bare "Clear" next to Download did not say what it
-// cleared. The words are its name too.
-export function createClearReportBtn({label = 'Close report'} = {}) {
+// The button that takes the report off the screen, asking first.
+export function createClearReportBtn({accessibleName = 'Clear report'} = {}) {
     const clearReportBtn =
         document.createElement('button');
 
     clearReportBtn.type = 'button';
-    clearReportBtn.textContent = label;
+    clearReportBtn.textContent = 'Clear';
+    clearReportBtn.setAttribute('aria-label', accessibleName);
     clearReportBtn.classList.add('secondary-button', 'close-report-btn');
 
     return clearReportBtn;

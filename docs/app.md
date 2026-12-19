@@ -296,7 +296,7 @@ and analysis, or failures only). Its contents list the scans by name, and
 it follows the reader's light or dark scheme until they choose one with its
 theme button.
 
-**Close report**, beside the Download menu, takes the report off the screen,
+**Clear**, beside the Download menu, takes the report off the screen,
 once you confirm: changes made to it in the app go with it, unless it was
 downloaded first.
 

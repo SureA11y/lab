@@ -339,7 +339,8 @@ The first public release.
   it, the check, why there is no picture) said at the top instead of under
   each of 120 occurrences, the occurrences grouped by page, one Close, and
   the selector Copy selector copies shown beside it.
-- **Close report** (it was "Clear") says what it does and asks first.
+- **Clear** asks first, and tells a screen reader what it clears: the
+  report or the run's results.
 - **The activity panel covers less**: a card that ended well folds to its
   title and result at once and goes after 5 seconds, as before; one with a
   warning, an error or work still running stays. On a phone it is docked
