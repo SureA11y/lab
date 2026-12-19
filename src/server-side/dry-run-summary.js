@@ -23,6 +23,12 @@ function stepTitle(result, action) {
     return label && label !== base ? `${base} "${label}"` : base;
 }
 
+/** "at least 12 scans not run (20 before merging)", as the app and the command line say it. */
+function describeDryRunScans({ scans = 0, scansNotRun = 0, scansAtLeast = false } = {}) {
+    return `${scansAtLeast ? 'at least ' : ''}${scans} scan${scans === 1 ? '' : 's'} not run`
+        + (scansNotRun > scans ? ` (${scansNotRun} before merging)` : '');
+}
+
 const STEP_STATUS = {
     'failed': 'failed',
     'failed-optional': 'failed-optional',
@@ -35,10 +41,13 @@ const STEP_STATUS = {
  *   url,
  *   steps: [{ number, title, status: 'done'|'failed'|'failed-optional'|'off'|'not-run',
  *             error, failedAt, notes: [string] }],
- *   loops: string or null, scansNotRun, scansWithNothing,
+ *   loops: string or null, scans, scansNotRun, scansAtLeast, scansText, scansWithNothing,
  *   problems, fits
  * }
  * `actions` are the spec's, to name the steps the run never reached.
+ * `scans` counts a Merged scan once, as the report would hold it;
+ * `scansNotRun` counts each of its contexts. `scansAtLeast`: a step or loop
+ * item failed, so scans after it were never reached and the counts are a floor.
  */
 function summarizeDryRun({ actions = [], payload = null, status = null, error = null, logs = [] } = {}) {
     if (status === 'cancelled') return { outcome: 'cancelled', steps: [], problems: 0, fits: false };
@@ -92,12 +101,27 @@ function summarizeDryRun({ actions = [], payload = null, status = null, error = 
     const failed = steps.filter((s) => s.status === 'failed').length;
     const problems = failed + (health.iterationFailures || 0) + withNothing.length;
 
+    const mergedKeys = new Set();
+    let scans = 0;
+    for (const e of scanEntries) {
+        const key = e.extra && e.extra.mergedScanKey;
+        if (key && mergedKeys.has(key)) continue;
+        if (key) mergedKeys.add(key);
+        scans += 1;
+    }
+    const scansAtLeast = (health.iterationFailures || 0) > 0
+        || steps.some((s) => s.status === 'failed' || s.status === 'not-run'
+            || (s.status === 'failed-optional' && Array.isArray(actions[Number(s.number) - 1]?.actions)));
+
     return {
         outcome: 'finished',
         url: payload.url || null,
         steps,
         loops,
+        scans,
         scansNotRun: scanEntries.length,
+        scansAtLeast,
+        scansText: describeDryRunScans({ scans, scansNotRun: scanEntries.length, scansAtLeast }),
         scansWithNothing: withNothing.length,
         problems,
         fits: problems === 0,

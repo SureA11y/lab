@@ -213,7 +213,8 @@ The first public release.
   it with Puppeteer: steps to navigate, click, type, wait, branch on a
   condition (`if`, `switch`), repeat, go through each element of a list, and
   run custom steps of your own. A dry run takes every step but the scans, to
-  see whether a workflow still fits a site.
+  see whether a workflow still fits a site, and says how many scans a run
+  would take, before and after merging.
 - **Scans with surea11y**, against a profile per scan: WCAG 2.2 at Level A,
   AA or AAA, or EN 301 549 (V4.1.1 and V3.2.1), applied in full. A finding
   surea11y cannot decide is a question, with the steps to check it and which

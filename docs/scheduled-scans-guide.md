@@ -613,13 +613,16 @@ Dry run    https://example.com/checkout
                 would check nothing: its context "#basket" matches nothing on the page
   FAILED   3    Checkout (at step 3.1): click failed: "#checkout" not found
   not run  4    A11y scan "Payment"
-Scans      2 scans not run, 1 of them would check nothing (said under its step)
+Scans      at least 2 scans not run, 1 of them would check nothing (said under its step)
 Result     the workflow does not fit the site as it stands: 2 problems above
 ```
 
 A step that failed inside another says where (`3.1` is the first step in step
 3). A scan is not run, but its context selector is looked for, since a scan
-whose context matches nothing would report a page with no problems. Nothing is
+whose context matches nothing would report a page with no problems. The scans
+are counted as the report would hold them, a Merged scan once, with the count
+before merging after it; "at least" when a failure kept the run from later
+scans. Nothing is
 written, so a dry run never becomes the run `--baseline auto` compares with.
 Exit 0 when every step ran, 4 when one did not.
 

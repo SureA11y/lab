@@ -40,6 +40,45 @@ describe('summarizeDryRun', () => {
         assert.equal(summary.fits, false);
     });
 
+    test('counts a Merged scan once, as the report would hold it', () => {
+        const actions = [{ type: 'mergedScan', actions: [] }, { type: 'a11yScan', label: 'Footer' }];
+        const payload = { url: 'u', actionResults: [
+            { index: 0, type: 'mergedScan', status: 'ok', actionPath: '1' },
+            { index: 1, type: 'a11yScan', status: 'ok', actionPath: '2' },
+        ] };
+        const scan = (path, key) => ({ message: 'Dry run: scan "x" not run', extra: { actionPath: path, ...(key ? { mergedScanKey: key } : {}) } });
+        const logs = [scan('1.1', 'merged-1'), scan('1.2', 'merged-1'), scan('1.3', 'merged-1'), scan('2')];
+        const summary = summarizeDryRun({ actions, payload, status: 'done', logs });
+
+        assert.equal(summary.scans, 2);
+        assert.equal(summary.scansNotRun, 4);
+        assert.equal(summary.scansAtLeast, false);
+        assert.equal(summary.scansText, '2 scans not run (4 before merging)');
+    });
+
+    test('says the scans are a minimum when a failure kept the run from later ones', () => {
+        const actions = [{ type: 'a11yScan' }, { type: 'click', selector: '#go' }, { type: 'a11yScan' }];
+        const payload = { url: 'u', actionResults: [
+            { index: 0, type: 'a11yScan', status: 'ok', actionPath: '1' },
+            { index: 1, type: 'click', status: 'failed', error: 'not found', actionPath: '2' },
+        ] };
+        const logs = [{ message: 'Dry run: scan without a label not run', extra: { actionPath: '1' } }];
+        const summary = summarizeDryRun({ actions, payload, status: 'error', logs });
+
+        assert.equal(summary.scansAtLeast, true);
+        assert.equal(summary.scansText, 'at least 1 scan not run');
+    });
+
+    test('an optional step that failed makes the scans a minimum only when it holds steps', () => {
+        const run = (action) => summarizeDryRun({
+            actions: [action],
+            payload: { url: 'u', actionResults: [{ index: 0, type: action.type, status: 'failed-optional', actionPath: '1' }] },
+            status: 'done',
+        });
+        assert.equal(run({ type: 'click', selector: '#x' }).scansAtLeast, false);
+        assert.equal(run({ type: 'group', actions: [{ type: 'a11yScan' }] }).scansAtLeast, true);
+    });
+
     test('a run that never started, or was cancelled, says so', () => {
         assert.deepEqual(
             summarizeDryRun({ payload: null, status: 'error', error: { details: 'The workflow cannot run: Step 1: …' } }),

@@ -1996,21 +1996,23 @@ async function runA11yWorkflow(url, tags, options = {}) {
         // would have had something to check: its context on the page.
         if (dryRun) {
             const name = (typeof s.label === 'string' && s.label.trim()) ? `"${s.label.trim()}"` : 'without a label';
+            // Its Merged scan, so the summary counts the scans the report would hold.
+            const merged = (ctx && ctx._mergedScan && ctx._mergedScan.key) ? { mergedScanKey: ctx._mergedScan.key } : {};
             const contextSel = (typeof s.context === 'string' && s.context.trim()) ? s.context.trim() : null;
             if (contextSel) {
                 const found = await pageRef.evaluate((sel) => {
                     try { return document.querySelectorAll(sel).length; } catch { return -1; }
                 }, contextSel).catch(() => -1);
                 if (found === 0) {
-                    pushLog(ctx || workflowCtx, 'warning', `Dry run: scan ${name} would check nothing: its context "${contextSel}" matches nothing on the page`, { dryRunProblem: 'context' });
+                    pushLog(ctx || workflowCtx, 'warning', `Dry run: scan ${name} would check nothing: its context "${contextSel}" matches nothing on the page`, { dryRunProblem: 'context', ...merged });
                     return;
                 }
                 if (found < 0) {
-                    pushLog(ctx || workflowCtx, 'warning', `Dry run: scan ${name} could not look for its context "${contextSel}"`, { dryRunProblem: 'context' });
+                    pushLog(ctx || workflowCtx, 'warning', `Dry run: scan ${name} could not look for its context "${contextSel}"`, { dryRunProblem: 'context', ...merged });
                     return;
                 }
             }
-            pushLog(ctx || workflowCtx, 'info', `Dry run: scan ${name} not run`);
+            pushLog(ctx || workflowCtx, 'info', `Dry run: scan ${name} not run`, merged);
             return;
         }
 

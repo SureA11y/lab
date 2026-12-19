@@ -468,7 +468,8 @@ export function createRunWorkflowUi(app) {
             stepsEl.append(li);
         }
 
-        scansEl.textContent = `${plural(summary.scansNotRun, 'scan')} not run`
+        const scansText = summary.scansText || '';
+        scansEl.textContent = scansText.charAt(0).toUpperCase() + scansText.slice(1)
             + (summary.scansWithNothing ? `, ${summary.scansWithNothing} of them would check nothing (said under its step).` : '.')
             + (summary.loops ? ` Loops: ${summary.loops}.` : '');
         app.dryRunReportEl.hidden = false;
@@ -500,6 +501,7 @@ export function createRunWorkflowUi(app) {
         }
 
         app.useLiveStream = false;
+        let dryRunSummary = null;
         // A dry run takes no scans, so there is no time to work out.
         app.liveUi.startStepCounter(actions, customSteps, {estimate: false});
         app.runStartedAtMs = performance.now();
@@ -515,6 +517,7 @@ export function createRunWorkflowUi(app) {
                 return;
             }
             const summary = final.dryRun || null;
+            dryRunSummary = summary;
             if (summary?.outcome !== 'cancelled') app.lastRun = runOutcome('dry run', final);
             renderDryRunReport(summary);
             document.body.classList.remove('is-running');
@@ -541,9 +544,10 @@ export function createRunWorkflowUi(app) {
                 app.appendLog(`Total time: ${app.formatElapsedHuman(performance.now() - app.runStartedAtMs)}`, STATUS.INFO);
             }
             app.runStartedAtMs = null;
-            // Its step count helped while the steps ran; its scan totals are
-            // all zero in a dry run, and it would cover the dry run's report.
-            app.liveUi.liveTotals.remove();
+            // The panel keeps the steps run and the scans that would have run,
+            // without the tallies, which a dry run never has.
+            if (dryRunSummary?.outcome === 'finished') app.liveUi.liveTotals.showDryRun(dryRunSummary);
+            else app.liveUi.liveTotals.remove();
             setRunTabSpinner(false);
             app.scanButton.setAttribute('aria-disabled', 'false');
             app.dryRunButton?.setAttribute('aria-disabled', 'false');

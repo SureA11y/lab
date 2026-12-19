@@ -36,6 +36,7 @@ describe('buildDryRunReport', () => {
         assert.match(text, /done {5}2 {4}A11y scan "Basket"\n {16}would check nothing: its context "#basket" matches nothing on the page/);
         assert.match(text, /FAILED {3}3 {4}Checkout \(at step 3\.1\): click failed: "#checkout" not found/);
         assert.match(text, /not run {2}4 {4}A11y scan "Payment"/);
+        assert.match(text, /Scans {6}at least 1 scan not run, 1 of them would check nothing/);
         assert.match(text, /Result {5}the workflow does not fit the site as it stands: 2 problems above/);
         assert.equal(exitCode, 4);
     });

@@ -126,7 +126,8 @@ to use.
 **Run** runs the workflow and shows its progress, step by step, with a log.
 **Dry run** takes every step but the scans, screenshots and evidence, and
 says which steps would fail, and where: the quick way to see whether a
-workflow still fits a site that has changed.
+workflow still fits a site that has changed. The scan totals say how many
+scans a run would take, as in "12 scans not run (20 before merging)".
 
 **Export config**, in the Configuration header beside **Load config**,
 downloads the workflow, with the form as you left it, as a `*.a11y-config.json`

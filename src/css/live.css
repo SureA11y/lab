@@ -409,6 +409,7 @@ html.has-floating-totals-minimized { --floating-totals-room: 72px; }
 }
 
 .live-totals-dom .live-totals-value { color: var(--text-main); }
+.live-totals-row[hidden], .live-totals-dom[hidden] { display: none; }
 
 /* ---- step progress ----------------------------------------------------
    Sits between the card header and the scan tallies, separated by a hairline

@@ -83,6 +83,8 @@ export function createLiveTotals(deps = {}) {
     // context; scansRun: every scan that ran, each context of a Merged scan.
     const totals = {violations: 0, incomplete: 0, passes: 0, domNodes: 0, scans: 0, scansRun: 0};
     const mergedSeen = new Set(); // Merged scans already counted, by key
+    // A dry run's scans, which did not run: {text, scans} from its summary.
+    let dryRun = null;
 
     // Per-tag tallies. Keyed by the lowercased tag so casing variants merge,
     // keeping the first-seen casing for display. The untagged bucket collects
@@ -112,6 +114,7 @@ export function createLiveTotals(deps = {}) {
     let el = null;              // wrapper (#live-totals)
     let panelEl = null;         // the visible totals card
     let valueEls = null;
+    let tallyEls = null;        // the fail / can't tell / pass row and DOM line
     let dismissBtn = null;
     let tagBtn = null;          // the "by tag" tab
     let tagCountEl = null;
@@ -633,6 +636,7 @@ export function createLiveTotals(deps = {}) {
     }
 
     function tallyText() {
+        if (dryRun) return `Dry run: ${dryRun.text}${finished ? ', run finished' : ''}`;
         return `${fmt(totals.violations)} fail, ${fmt(totals.incomplete)} can't tell, ${fmt(totals.passes)} pass, `
             + `${totals.scans} ${totals.scans === 1 ? 'scan' : 'scans'}${finished ? ', run finished' : ''}`;
     }
@@ -721,6 +725,7 @@ export function createLiveTotals(deps = {}) {
         valueEls.domNodes = domVal;
         dom.append('DOM elements scanned: ', domVal);
         panelEl.appendChild(dom);
+        tallyEls = [row, dom];
 
         panelEl.appendChild(buildByTag());
 
@@ -824,11 +829,16 @@ export function createLiveTotals(deps = {}) {
         valueEls.incomplete.textContent = fmt(totals.incomplete);
         valueEls.passes.textContent = fmt(totals.passes);
         valueEls.domNodes.textContent = fmt(totals.domNodes);
-        valueEls.scans.textContent = totals.scans + (totals.scans === 1 ? ' scan' : ' scans')
-            + (totals.scansRun > totals.scans ? ` (${totals.scansRun} before merging)` : '');
+        valueEls.scans.textContent = dryRun ? dryRun.text
+            : totals.scans + (totals.scans === 1 ? ' scan' : ' scans')
+                + (totals.scansRun > totals.scans ? ` (${totals.scansRun} before merging)` : '');
+        // Zeros would read as a clean result; a dry run has no result at all.
+        for (const t of tallyEls || []) t.hidden = !!dryRun;
         if (restoreBtn) {
-            restoreCountEl.textContent = fmt(totals.scans);
-            restoreBtn.setAttribute('aria-label', `Show scan totals: ${valueEls.scans.textContent}, ${fmt(totals.violations)} failing`);
+            restoreCountEl.textContent = fmt(dryRun ? dryRun.scans : totals.scans);
+            restoreBtn.setAttribute('aria-label', dryRun
+                ? `Show scan totals: ${dryRun.text}`
+                : `Show scan totals: ${valueEls.scans.textContent}, ${fmt(totals.violations)} failing`);
         }
 
         renderSteps();
@@ -852,6 +862,7 @@ export function createLiveTotals(deps = {}) {
         syncPageRoom();
         panelEl = null;
         valueEls = null;
+        tallyEls = null;
         dismissBtn = null;
         minimizeBtn = null;
         restoreBtn = null;
@@ -991,6 +1002,7 @@ export function createLiveTotals(deps = {}) {
             totals.scans = 0;
             totals.scansRun = 0;
             mergedSeen.clear();
+            dryRun = null;
             tagTotals.clear();
             untagged.violations = 0;
             untagged.incomplete = 0;
@@ -1017,6 +1029,19 @@ export function createLiveTotals(deps = {}) {
             applyFinishedState();
             renderSteps();
             if (el) announce(tallyText());
+        },
+
+        /**
+         * A finished dry run: the scans it would have taken, from its summary
+         * (server-side/dry-run-summary.js), in place of the tallies.
+         */
+        showDryRun({scans = 0, scansText = ''} = {}) {
+            dryRun = {text: scansText || `${scans} ${scans === 1 ? 'scan' : 'scans'} not run`, scans};
+            finished = true;
+            manageEtaTimer(false);
+            ensureEl();
+            applyFinishedState();
+            render();
         },
 
         /**

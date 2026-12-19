@@ -86,4 +86,23 @@ describe('minimizing the floating scan totals', () => {
         assert.equal($('.live-totals-restore'), null);
         assert.equal($('.live-totals-panel').hidden, false);
     });
+
+    test('a dry run shows the scans it would have taken, collapsed, without tallies', () => {
+        const totals = createLiveTotals();
+        totals.showDryRun({scans: 12, scansText: '12 scans not run (20 before merging)'});
+
+        assert.equal($('.live-totals-panel').hidden, true);
+        assert.equal($('.live-totals-restore-count').textContent, '12');
+        assert.equal($('.live-totals-restore').getAttribute('aria-label'), 'Show scan totals: 12 scans not run (20 before merging)');
+        assert.equal($('.live-totals-scans').textContent, '12 scans not run (20 before merging)');
+        assert.equal($('.live-totals-row').hidden, true);
+        assert.equal($('.live-totals-dom').hidden, true);
+        assert.ok($('#live-totals').classList.contains('is-finished'));
+        assert.equal($('.live-totals-dismiss').disabled, false);
+
+        totals.reset();
+        totals.add(SCAN);
+        assert.equal($('.live-totals-row').hidden, false);
+        assert.match($('.live-totals-scans').textContent, /^1 scan$/);
+    });
 });

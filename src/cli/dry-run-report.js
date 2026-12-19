@@ -42,7 +42,7 @@ function buildDryRunReport(run = {}) {
         for (const note of step.notes) lines.push(`                ${note}`);
     }
     if (summary.loops) lines.push(`Loops      ${summary.loops}`);
-    lines.push(`Scans      ${plural(summary.scansNotRun, 'scan')} not run`
+    lines.push(`Scans      ${summary.scansText}`
         + (summary.scansWithNothing ? `, ${summary.scansWithNothing} of them would check nothing (said under its step)` : ''));
     lines.push(summary.fits
         ? 'Result     every step ran: the workflow fits the site'
