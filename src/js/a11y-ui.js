@@ -1394,8 +1394,8 @@ function storeActiveMode(mode) {
         if (!show) return;
         const sameDay = new Date(endedAt).toDateString() === new Date(dryRunAt).toDateString();
         const when = (ms, withDate) => new Date(ms).toLocaleString([], withDate
-            ? {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}
-            : {hour: '2-digit', minute: '2-digit'});
+            ? {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false}
+            : {hour: '2-digit', minute: '2-digit', hour12: false});
         note.textContent = `Results of the run at ${when(endedAt, !sameDay)}, before the dry run at ${when(dryRunAt, false)}.`;
     }
 
