@@ -78,31 +78,41 @@ body.compare-mode-active #results-container { display: none; }
 .run-dialog-footer[hidden] { display: none; }
 .watch-dialog { width: min(1100px, 100% - 2rem); max-width: none; }
 
-.watch-view { display: grid; gap: var(--space-4); min-width: 0; }
+/* The log gives up height before the body scrolls: everything else keeps its
+   own height and the log takes what is left, up to its max-height. */
+.watch-dialog .run-dialog-body { display: flex; flex-direction: column; }
+.watch-view { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--space-4); min-width: 0; }
+.watch-view > * { flex: none; }
+.watch-view > .watch-row { flex: 0 1 auto; min-height: 0; }
 /* What the watched run is on (queue design §8.1): its step, then its last scan and pace, then a stall. */
 .watch-now { display: grid; gap: var(--space-1); }
 .watch-now p { margin: 0; overflow-wrap: anywhere; }
-.watch-now-step { font-weight: 600; color: var(--text-main); }
+/* One line, so a long step name does not move what is below it; the full name is its title. */
+.watch-now .watch-now-step { font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .watch-now-liveness { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .watch-now-stall { font-size: var(--fs-sm); color: var(--warn); font-weight: 600; }
-/* Grid items default to min-width: auto, which would let the carousel's track
+/* Flex items default to min-width: auto, which would let the carousel's track
    (every card side by side) widen the column past the dialog. */
 .watch-view > * { min-width: 0; }
 .watch-stream { margin-top: 0; }
 /* Log and totals share a row, 70/30, once the dialog is wide enough; the
    dialog's width decides, not the window's. */
 .run-dialog-body { container-type: inline-size; }
-.watch-row { display: grid; gap: var(--space-4); align-items: start; }
+.watch-row { display: grid; grid-template-rows: auto auto; align-content: start; gap: var(--space-4); align-items: start; }
 .watch-row > * { min-width: 0; }
+.watch-row > .watch-log { align-self: stretch; display: flex; flex-direction: column; }
+.watch-row > .watch-log[open] { min-height: 10rem; }
+.watch-log::details-content { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
 /* The "Log" line above the log's box has a set height, so the totals can
    start at that box's top edge, not the label's. */
 .watch-row { --watch-log-head: 1.5rem; }
 @container (min-width: 720px) {
-    .watch-row { grid-template-columns: 7fr 3fr; }
+    .watch-row { grid-template-columns: 7fr 3fr; grid-template-rows: auto; }
     .watch-row > .watch-totals { margin-top: calc(var(--watch-log-head) + var(--space-2)); }
 }
-.watch-log-summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); line-height: var(--watch-log-head); height: var(--watch-log-head); }
-.watch-log .watch-log-panel { display: block; max-height: 320px; margin-top: var(--space-2); }
+.watch-log-summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); line-height: var(--watch-log-head); height: var(--watch-log-head); flex: none; }
+.watch-log .watch-log-panel { display: block; flex: 0 1 auto; min-height: 0; max-height: 320px; margin-top: var(--space-2); }
+.watch-log .log-panel-toolbar { flex: none; }
 .watch-log-panel:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 
 /* The totals as part of the dialog's content: no fixed corner, no shadow, the

@@ -67,6 +67,7 @@ export function createQueueRunWatch(app) {
         const showNow = (details) => {
             const now = describeRunNow(details);
             nowStep.textContent = now.step;
+            nowStep.title = now.step;
             nowLiveness.textContent = now.liveness;
             nowStall.textContent = now.stall;
             nowStall.hidden = !now.stall;
