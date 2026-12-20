@@ -3874,6 +3874,56 @@ describe('forEachElement', () => {
             assert.ok(Math.min(...closedAt) < ended - 150, `first page closed at ${Math.min(...closedAt)} ms, the loop ended at ${ended} ms`);
         });
 
+        // Worker pages whose list is missing until they have loaded the page `loadsToShow` times.
+        function withWorkerListMissing(mainPage, loadsToShow) {
+            let reloads = 0;
+            const context = mainPage.browserContext();
+            mainPage.browserContext = () => ({
+                newPage: async () => {
+                    const wp = await context.newPage();
+                    let loads = 0;
+                    const goto = wp.goto;
+                    const query = wp.$$;
+                    wp.goto = async (url) => { loads += 1; return goto(url); };
+                    wp.reload = async () => { loads += 1; reloads += 1; };
+                    wp.$$ = async (selector) => (selector === SEL && loads < loadsToShow ? [] : query(selector));
+                    wp.$$eval = async (selector, fn) => fn(await wp.$$(selector));
+                    return wp;
+                }
+            });
+            return { reloads: () => reloads };
+        }
+
+        test('an item its worker page does not show is found after reloading the list page', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: [{}, {}, {}] });
+            const { reloads } = withWorkerListMissing(mainPage, 2);
+            const ctx = makeCtx();
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            assert.deepEqual(ctx.iterationFailures || [], []);
+            assert.deepEqual(iterationLogNumbers(ctx, 3).sort((a, b) => a - b), [1, 2, 3]);
+            assert.equal(reloads(), 2, 'each worker reloads its page once');
+        });
+
+        test('an item still missing after the reload fails saying what the worker page had', async () => {
+            const { mainPage, elements } = makeConcurrentForEachPage({ items: [{ href: 'https://example.com/a' }, {}] });
+            withWorkerListMissing(mainPage, Infinity);
+            const ctx = makeCtx();
+
+            await stubDomGlobals(elements, () => applyActions(mainPage, [{
+                type: 'forEachElement', targetSelector: SEL, concurrency: 2, continueOnIterationError: true,
+                actions: [{ type: 'setVar', key: 'x', value: '1' }]
+            }], null, 0, ctx, Object.create(null), 0, null));
+
+            const errors = (ctx.iterationFailures || []).map(f => f.error).sort();
+            assert.equal(errors.length, 2);
+            assert.equal(errors[0], `forEachElement: item "https://example.com/a" not found on its worker page after reloading it: nothing matches "${SEL}" on https://example.com/list.`);
+        });
+
         test(':ctx in a nested forEachElement\'s steps is the nested loop\'s element, not the outer one', async () => {
             const { mainPage, allElements, textReads } = makeConcurrentForEachPage({
                 items: [{ text: 'Section A', children: ['A1', 'A2'] }, { text: 'Section B', children: ['B1'] }]

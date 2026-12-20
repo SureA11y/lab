@@ -645,6 +645,23 @@ async function _forEachFindHandleForPlanItem(page, sel, planItem, { reverse, ded
     }
 }
 
+// Why a worker page did not have a plan item: what it is on and what the loop's selector finds there.
+async function _forEachDescribeMiss(page, sel, planItem) {
+    const item = planItem && planItem.key ? `"${planItem.key}"`
+        : planItem && planItem.label ? `"${planItem.label}"`
+            : `at position ${((planItem && planItem.index) || 0) + 1}`;
+    const url = safePageUrl(page) || 'no page';
+    let count = null;
+    try {
+        count = (await page.$$eval(sel, (els) => els.length));
+    } catch {
+    }
+    const found = count === null ? `the page could not be read (${url})`
+        : count === 0 ? `nothing matches "${sel}" on ${url}`
+            : `${count} elements match "${sel}" on ${url}, none of them this item`;
+    return `forEachElement: item ${item} not found on its worker page after reloading it: ${found}.`;
+}
+
 async function runForEachElementIterationOnPage({
                                                     page,
                                                     ctx,
@@ -1097,6 +1114,49 @@ async function runForEachElementConcurrent({
         }
     }
 
+    // `reload`: also when the page is already at the list's address, which navigate leaves as it is.
+    async function goHome(w, {reload = false} = {}) {
+        if (reload && safePageUrl(w.page) === homeUrl) {
+            await w.ctx.race(w.page.reload({waitUntil, timeout: navTimeout}), 'forEachElement worker reload');
+        } else {
+            await runActionAction(w.page, {
+                type: 'navigate',
+                url: homeUrl,
+                waitUntil,
+                timeout: navTimeout
+            }, w.ctx, null, depth + 1, actionPathPrefix);
+        }
+        await addStartCss(w.page, start);
+
+        if (waitForSelectorSel) {
+            await w.ctx.race(
+                waitForSel(w.page, waitForSelectorSel, {visible: waitVisible, timeout: waitTimeout}),
+                `forEachElement worker waitForSel ${waitForSelectorSel}`
+            ).catch(() => {});
+        }
+
+        await w.ctx.race(
+            waitForSel(w.page, sel, {visible: false, timeout: waitTimeout}),
+            `forEachElement worker waitForSel target ${sel}`
+        ).catch(() => {});
+    }
+
+    // Iteration setup actions, run before selecting the element as in sequential mode; false when they skip the item.
+    async function runIterSetup(w, myIndex) {
+        if (!iterSetupActions || !iterSetupActions.length) return true;
+        try {
+            await applyActions(w.page, iterSetupActions, null, 0, w.ctx, Object.create(null), depth + 1, actionPathPrefix);
+            return true;
+        } catch (err) {
+            if (err && err._wfSkipIteration) {
+                pushLog(parentCtx, 'info', `Iteration skipped (iterSetupActions) (${myIndex + 1}/${total})`, {depth});
+                await postStepDelay(parentCtx, w.page);
+                return false;
+            }
+            throw err;
+        }
+    }
+
     async function runWorkerLoop(w) {
         while (true) {
             w.ctx.checkCancel?.('forEachElement worker');
@@ -1121,54 +1181,32 @@ async function runForEachElementConcurrent({
 
             const planItem = plan[myIndex];
 
-            // Ensure we are back on the list page before resolving the next element
+            // Back on the list page before resolving the next element.
             const current = safePageUrl(w.page);
-            if (!current || current !== homeUrl) {
-                await runActionAction(w.page, {
-                    type: 'navigate',
-                    url: homeUrl,
-                    waitUntil,
-                    timeout: navTimeout
-                }, w.ctx, null, depth + 1, actionPathPrefix);
-                await addStartCss(w.page, start);
+            if (!current || current !== homeUrl) await goHome(w);
 
-                if (waitForSelectorSel) {
-                    await w.ctx.race(
-                        waitForSel(w.page, waitForSelectorSel, {visible: waitVisible, timeout: waitTimeout}),
-                        `forEachElement worker waitForSel ${waitForSelectorSel}`
-                    ).catch(() => {});
-                }
+            if (!(await runIterSetup(w, myIndex))) continue;
 
-                await w.ctx.race(
-                    waitForSel(w.page, sel, {visible: false, timeout: waitTimeout}),
-                    `forEachElement worker waitForSel target ${sel}`
-                ).catch(() => {});
-            }
-
-            // Iteration setup actions (match sequential semantics, run before selecting the element)
-            if (iterSetupActions && iterSetupActions.length) {
-                try {
-                    await applyActions(w.page, iterSetupActions, null, 0, w.ctx, Object.create(null), depth + 1, actionPathPrefix);
-                } catch (err) {
-                    if (err && err._wfSkipIteration) {
-                        pushLog(parentCtx, 'info', `Iteration skipped (iterSetupActions) (${myIndex + 1}/${total})`, {depth});
-                        await postStepDelay(parentCtx, w.page);
-                        continue;
-                    }
-                    throw err;
-                }
-            }
-
+            const findOptions = {
+                reverse: action.reverse === true,
+                dedupeBy: (action.dedupeBy === 'text') ? 'text' : 'href',
+                onlyVisible: action.onlyVisible === true
+            };
             let h = null;
             try {
-                h = await _forEachFindHandleForPlanItem(w.page, sel, planItem, {
-                    reverse: action.reverse === true,
-                    dedupeBy: (action.dedupeBy === 'text') ? 'text' : 'href',
-                    onlyVisible: action.onlyVisible === true
-                });
+                h = await _forEachFindHandleForPlanItem(w.page, sel, planItem, findOptions);
+
+                // The page can be at the list's address and still not show it (an
+                // error page, a load cut short): one reload before the item fails.
+                if (!h) {
+                    pushLog(parentCtx, 'info', `${formatActionPrefix(actionPathPrefix)}forEachElement item ${myIndex + 1}/${total}: not found on its worker page, reloading the list page`, {depth});
+                    await goHome(w, {reload: true});
+                    if (!(await runIterSetup(w, myIndex))) continue;
+                    h = await _forEachFindHandleForPlanItem(w.page, sel, planItem, findOptions);
+                }
 
                 if (!h) {
-                    throw new Error("forEachElement: could not resolve element on worker page.");
+                    throw new Error(await _forEachDescribeMiss(w.page, sel, planItem));
                 }
 
                 await runForEachElementIterationOnPage({
@@ -1257,4 +1295,4 @@ const STEPS = {
     'forEachElement': stepForEachElement
 };
 
-module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, _forEachGetOwnLabel, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};
+module.exports = {STEPS, bindEngine, LOOP_END_CHECK_MS, _forEachGetKey, _forEachGetOwnLabel, _forEachDescribeMiss, buildForEachElementPlan, _forEachFindHandleForPlanItem, runForEachElementIterationOnPage, runForEachElementConcurrent};
