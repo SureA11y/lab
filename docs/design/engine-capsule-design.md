@@ -1,7 +1,7 @@
 # Engine Capsule: Design Notes
 
-> Status: **proposed**. Nothing here is built, except the two trial adapters
-> of §3, on the `engine-axe-trial` branch.
+> Status: **proposed**. Step 0 of §8 is built. The two trial adapters of §3
+> are on the `engine-axe-trial` branch.
 >
 > One API between the lab and whichever engine it runs. All that is specific
 > to an engine lives in its **capsule**; the rest of the lab knows only the
@@ -148,10 +148,12 @@ feature is stated as missing.
 
 This is the main risk, so it comes before any change.
 
-1. **A record of today's output**, made before the first step: the example
-   workflows, the standards, batches, merged scans and comparisons, with
-   payloads, exports, conformance reports, summaries and exit codes. Times,
-   ids and paths are left out. Every step must give the same.
+1. **What the lab produces**, compared with `npm run output:diff`: the example
+   workflows, every scan option, a batch, a merged scan and comparisons, run
+   with the version before and the version after, with their payloads,
+   exports, conformance reports, summaries, logs and exit codes. Every step
+   must give the same. The version before is the record: files kept as a
+   reference would change with each engine, browser or machine.
 2. **The app's views**, compared with `npm run visual:diff`.
 3. **Saved files**: reports, workflows, baselines and the saved library made
    before still open, compare and run.
@@ -159,7 +161,7 @@ This is the main risk, so it comes before any change.
 5. **A test of the boundary**: no file outside surea11y's capsule imports the
    engine or names it in a condition. §5.5's packages are listed as allowed.
 
-A step that changes the record is wrong, unless the change was agreed first.
+A step that changes any of it is wrong, unless the change was agreed first.
 
 ## 8. Order of work
 
@@ -167,7 +169,7 @@ Each step stands alone, and can be the last one.
 
 | Step | What | Changes with surea11y |
 | --- | --- | --- |
-| 0 | The record and the comparison with it (§7) | none |
+| 0 | The comparison of what two versions produce (§7) | none |
 | 1 | Comparing reports of two engines warns, or is refused | none |
 | 2 | Capsules say what they support, and the app and runner follow | none |
 | 3 | surea11y's code moves into its capsule, and the boundary test holds it there | none |

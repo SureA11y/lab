@@ -1,0 +1,22 @@
+{
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "http://localhost:8782/",
+  "scenarioName": "A step that fails",
+  "actions": [
+    {
+      "type": "a11yScan",
+      "label": "Before"
+    },
+    {
+      "type": "click",
+      "selector": "#not-there",
+      "label": "Not there",
+      "timeout": 1000
+    },
+    {
+      "type": "a11yScan",
+      "label": "After"
+    }
+  ]
+}

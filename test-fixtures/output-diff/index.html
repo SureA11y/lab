@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Catalogue</title>
+    <style>
+        body { background: #fff; color: #222; font: 16px/1.5 sans-serif; }
+        .faint { color: #999; }
+        .tiny { font-size: 12px; padding: 0; border: 0; }
+    </style>
+</head>
+<body>
+    <header><nav aria-label="Main"><a href="#list">Catalogue</a> <a href="#help">Help</a></nav></header>
+    <main>
+        <h1>Catalogue</h1>
+        <ul id="list">
+        <li>
+            <h3>Teapot</h3>
+            <img src="data:,">
+            <p class="faint">The teapot is in stock and ships in two days.</p>
+            <label for="q0">Quantity</label> <input id="n0" type="number" value="1">
+            <button type="button"></button>
+            <a href="#item-0">More about the teapot</a>
+        </li>
+        <li>
+            <h3>Mug</h3>
+            <img src="data:," alt="Mug">
+            <p>The mug is in stock and ships in two days.</p>
+            <label for="q1">Quantity</label> <input id="q1" type="number" value="1">
+            <button type="button">Add mug</button>
+            <a href="#item-1">More about the mug</a>
+        </li>
+        <li>
+            <h3>Lamp</h3>
+            <img src="data:," alt="Lamp">
+            <p>The lamp is in stock and ships in two days.</p>
+            <label for="q2">Quantity</label> <input id="q2" type="number" value="1">
+            <button type="button">Add lamp</button>
+            <a href="#item-2">More about the lamp</a>
+        </li>
+        <li>
+            <h3>Chair</h3>
+            <img src="data:," alt="Chair">
+            <p class="faint">The chair is in stock and ships in two days.</p>
+            <label for="q3">Quantity</label> <input id="q3" type="number" value="1">
+            <button type="button">Add chair</button>
+            <a href="#item-3">More about the chair</a>
+        </li>
+        <li>
+            <h3>Desk</h3>
+            <img src="data:,">
+            <p>The desk is in stock and ships in two days.</p>
+            <label for="q4">Quantity</label> <input id="q4" type="number" value="1">
+            <button type="button">Add desk</button>
+            <a href="#item-4">More about the desk</a>
+        </li>
+        <li>
+            <h3>Clock</h3>
+            <img src="data:," alt="Clock">
+            <p>The clock is in stock and ships in two days.</p>
+            <label for="q5">Quantity</label> <input id="n5" type="number" value="1">
+            <button type="button">Add clock</button>
+            <a href="#item-5">More about the clock</a>
+        </li>
+        <li>
+            <h3>Radio</h3>
+            <img src="data:," alt="Radio">
+            <p class="faint">The radio is in stock and ships in two days.</p>
+            <label for="q6">Quantity</label> <input id="q6" type="number" value="1">
+            <button type="button"></button>
+            <a href="#item-6">More about the radio</a>
+        </li>
+        <li>
+            <h3>Kettle</h3>
+            <img src="data:," alt="Kettle">
+            <p>The kettle is in stock and ships in two days.</p>
+            <label for="q7">Quantity</label> <input id="q7" type="number" value="1">
+            <button type="button">Add kettle</button>
+            <a href="#item-7">More about the kettle</a>
+        </li>
+        <li>
+            <h3>Basket</h3>
+            <img src="data:,">
+            <p>The basket is in stock and ships in two days.</p>
+            <label for="q8">Quantity</label> <input id="q8" type="number" value="1">
+            <button type="button">Add basket</button>
+            <a href="#item-8">More about the basket</a>
+        </li>
+        <li>
+            <h3>Mirror</h3>
+            <img src="data:," alt="Mirror">
+            <p class="faint">The mirror is in stock and ships in two days.</p>
+            <label for="q9">Quantity</label> <input id="q9" type="number" value="1">
+            <button type="button">Add mirror</button>
+            <a href="#item-9">More about the mirror</a>
+        </li>
+        <li>
+            <h3>Rug</h3>
+            <img src="data:," alt="Rug">
+            <p>The rug is in stock and ships in two days.</p>
+            <label for="q10">Quantity</label> <input id="n10" type="number" value="1">
+            <button type="button">Add rug</button>
+            <a href="#item-10">More about the rug</a>
+        </li>
+        <li>
+            <h3>Shelf</h3>
+            <img src="data:," alt="Shelf">
+            <p>The shelf is in stock and ships in two days.</p>
+            <label for="q11">Quantity</label> <input id="q11" type="number" value="1">
+            <button type="button">Add shelf</button>
+            <a href="#item-11">More about the shelf</a>
+        </li>
+        </ul>
+        <h4 id="help">Help</h4>
+        <div role="buton" tabindex="0">Ask us</div>
+        <button type="button" class="tiny">a</button><button type="button" class="tiny">b</button>
+        <div id="card"></div>
+        <iframe title="Reviews" src="frame.html" width="400" height="200"></iframe>
+        <div class="advert"><img src="data:,"></div>
+    </main>
+    <script>
+        document.getElementById('card').attachShadow({ mode: 'open' }).innerHTML =
+            '<p style="color:#aaa">Card of the week</p><img src="data:,"><button type="button"></button>';
+    </script>
+</body>
+</html>
