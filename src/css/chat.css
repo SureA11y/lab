@@ -107,6 +107,12 @@ header.app-bar .chat-button[aria-expanded="true"] { background: var(--accent-sof
 
 form.chat-form { margin: 0; padding: var(--space-3) var(--space-4); border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; }
 .chat-form textarea { display: block; width: 100%; min-height: 4.5rem; max-height: 40vh; margin: var(--space-1) 0 var(--space-2); field-sizing: content; resize: vertical; }
+.chat-saved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border-subtle); }
+.chat-saved label { margin: 0; }
+.chat-saved select { flex: 1; min-width: 8rem; width: auto; }
+.chat-saved .chat-note { flex-basis: 100%; margin: 0; }
+.chat-saved + form.chat-form { border-top: 0; padding-top: 0; }
+.chat-saved[hidden] + form.chat-form { border-top: 1px solid var(--border-subtle); padding-top: var(--space-3); }
 .chat-form__row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .chat-account { margin: var(--space-1) 0; }
 

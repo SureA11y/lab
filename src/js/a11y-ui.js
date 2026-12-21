@@ -1858,6 +1858,7 @@ function storeActiveMode(mode) {
     /** What is on screen for the chat to be about (chat-panel.js). */
     function viewsForChat() {
         const tab = document.querySelector('.mode-tab[aria-selected="true"]')?.id;
+        if (tab === 'mode-saved') return [{kind: 'saved', key: 'saved', name: 'what is saved', digest: () => ({version: 1, kind: 'saved'}), show: () => false}];
         const shown = tab === 'mode-compare' ? comparisonForChat() : reportForChat({'mode-run': 'run', 'mode-open': 'report'}[tab]);
         return [tab === 'mode-run' && actionsBuilder ? createWorkflowView(workflowForChat) : null, shown].filter(Boolean);
     }
@@ -3282,8 +3283,17 @@ function storeActiveMode(mode) {
     setupChatPanel({
         header: document.querySelector('body > header'),
         getViews: viewsForChat,
-        isOffered: () => !document.querySelector(':is(#mode-queue, #mode-saved)[aria-selected="true"]'),
-    }).then((panel) => { chatPanel = panel; });
+        isOffered: () => !document.querySelector('#mode-queue[aria-selected="true"]'),
+        openSaved: (ref, finding) => savedUi.goTo(ref, finding, async (id) => {
+            const [view] = viewsForChat();
+            const found = view?.kind === 'report' && view.digest().findings.find((f) => f.id === id);
+            return !!found && view.show(found);
+        }),
+    }).then((panel) => {
+        chatPanel = panel;
+        if (panel) savedUi.panel?.offerAsk((entries) => panel.askAbout(entries));
+    });
+    document.addEventListener('a11ylab:savedchange', () => chatPanel?.refreshSaved());
     for (const change of ['a11ylab:modechange', 'a11ylab:comparisondrawn']) document.addEventListener(change, () => chatPanel?.refresh());
     // A shadow at each edge of a box that scrolls while more is past it
     // (shared/scroll-shadow.js), wherever the app draws one.

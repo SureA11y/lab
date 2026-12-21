@@ -70,6 +70,9 @@ Then these go to the agent's provider:
   Names, emails or client data on a scanned page go as they are.
 - **For a workflow**: its steps, with their addresses, selectors and texts, the
   names of its variables, and the error messages of its last run.
+- **From the Saved tab**, only in a conversation where it is let: the names,
+  projects, notes and counts of the entries chosen, and what the agent reads of
+  them, as for a report or a workflow. The server refuses any other entry.
 - **From your folder**: `instructions.md`, the names of the skills and documents,
   and what the agent reads of them.
 

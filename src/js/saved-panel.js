@@ -19,6 +19,8 @@ import {COMPARISON_CONTEXTS} from './report-comparison-controller.js';
 export const KIND_LABELS = {report: 'Report', batch: 'Batch', workflow: 'Workflow', comparison: 'Comparison'};
 const KIND_ICONS = {report: 'open', batch: 'batch', workflow: 'workflow', comparison: 'compare'};
 const RUNS_SHOWN = 100;
+// As many as the server takes (server-side/agent/saved-tools.js).
+const MAX_ASKED = 50;
 const NO_WORKFLOW = 'It kept no configuration, so there is no workflow to run again.';
 const DAY_MS = 24 * 3600000;
 
@@ -144,6 +146,7 @@ export function createSavedPanel({
     const selected = new Set();
     const expanded = new Set();
     const runs = new Map(); // batch id -> { items, shown, error }
+    let onAsk = () => {};
     // Actions under way, by focus key: marked again after a redraw.
     const busyKeys = new Set();
 
@@ -695,6 +698,10 @@ export function createSavedPanel({
             control('select-all')?.focus();
         } else if (!chosen.length) return;
         else if (name === 'download') download(chosen);
+        else if (name === 'ask') {
+            if (chosen.length > MAX_ASKED) setStatus(`The chat takes ${MAX_ASKED} entries at most. Select fewer, or choose their project in the chat.`, 'error');
+            else onAsk(chosen);
+        }
         else if (name === 'compare') {
             const why = compareBlocked || compareProblem(chosen, maxCompare);
             if (why) setStatus(why, 'error');
@@ -727,6 +734,18 @@ export function createSavedPanel({
         projects,
         entry: byId,
         previousOf,
+        /** The chat is there to ask: `ask(entries)` opens it on them. */
+        offerAsk(ask) {
+            onAsk = ask;
+            bulkEl.querySelector('[data-bulk="ask"]').hidden = false;
+        },
+        /** Goes to an entry's row, whatever the filters hid. */
+        reveal(id) {
+            if (!shown().some((e) => e.id === id)) clearFilters();
+            const row = control(`row:${id}`);
+            row?.scrollIntoView({block: 'center'});
+            row?.focus({preventScroll: true});
+        },
         setCompareBlocked(reason) {
             if ((reason || null) === compareBlocked) return;
             compareBlocked = reason || null;

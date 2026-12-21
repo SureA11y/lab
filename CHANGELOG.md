@@ -350,6 +350,10 @@ The first public release.
   ([how to](docs/app.md#saved-results-and-workflows)).
 - **Compare names a report by the name it was given**, when it has one, before
   its scenario's name or its address.
+- **Ask about what is saved**: the chat can look in the Saved tab when you let
+  it, in one project, everything or the entries you tick (**Ask about these**).
+  It compares results over time and reuses saved workflows. Off in each new
+  conversation ([how to](docs/report-chat.md#about-what-is-saved)).
 - **The command-line runner can save its results in the app**: `--save`, or
   `--save-project <name>`, puts the run or the batch in the saved tab, with the
   workflow it ran and without its passwords. Off unless given

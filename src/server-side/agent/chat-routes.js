@@ -12,6 +12,7 @@ const { createAgents } = require('./agents');
 const { answer, carried } = require('./chat');
 const { LAB_FOLDER, extraFolder, readLibraries } = require('./library');
 const { checkDigest } = require('./digest-text');
+const { checkScope, openSaved } = require('./saved-tools');
 const { checkWorkflow } = require('./workflow-text');
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1']);
@@ -34,7 +35,13 @@ function checkMessages(messages) {
     return ok;
 }
 
-function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: given = null, library = readLibraries } = {}) {
+/** What the page sent for a message to be about; `{ kind: 'saved' }` is the Saved tab, with nothing in view. */
+function checkSubject(digest) {
+    if (digest?.kind === 'saved') return { version: 1, kind: 'saved' };
+    return digest?.kind === 'workflow' ? checkWorkflow(digest) : checkDigest(digest);
+}
+
+function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: given = null, library = readLibraries, savedLibrary = null } = {}) {
     const off = offReason({ wanted, host });
     if (off) {
         app.get('/api/chat/state', (_req, res) => res.set('Cache-Control', 'no-store').json({ enabled: false, reason: off }));
@@ -86,7 +93,7 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
 
     app.post('/api/chat/report', (req, res) => {
         let digest;
-        try { digest = req.body?.kind === 'workflow' ? checkWorkflow(req.body) : checkDigest(req.body); } catch (error) { return res.status(400).json({ error: error.message }); }
+        try { digest = checkSubject(req.body); } catch (error) { return res.status(400).json({ error: error.message }); }
         const id = createHash('sha256').update(JSON.stringify(digest)).digest('hex').slice(0, 24);
         reports.delete(id);
         reports.set(id, digest);
@@ -117,13 +124,16 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
     // Answers with a line of JSON per event: { type: "use", words },
     // { type: "text", text } (the whole text so far), { type: "picture",
     // request, id } (to answer at /api/chat/picture), then
-    // { type: "done", text, skills, documents, usage } (proposal or plan too, when it made one) or
+    // { type: "done", text, skills, documents, saved, usage } (proposal or plan too, when it made one) or
     // { type: "failed", problem, text, usage }.
     app.post('/api/chat/message', async (req, res) => {
-        const { reportId, messages } = req.body || {};
+        const { reportId, messages, saved: asked } = req.body || {};
         if (!checkMessages(messages)) return res.status(400).json({ error: 'A message is needed' });
         const digest = reports.get(reportId);
         if (!digest) return res.status(409).json({ error: 'The report has to be sent again' });
+        let scope;
+        try { scope = savedLibrary && checkScope(asked); } catch (error) { return res.status(400).json({ error: error.message }); }
+        if (digest.kind === 'saved' && !scope) return res.status(400).json({ error: 'Choose what to look in first' });
         if (running >= MAX_AT_ONCE) return res.status(429).json({ error: 'Other messages are still being answered. Try again when they end.' });
 
         const stop = new AbortController();
@@ -134,15 +144,16 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
         const started = Date.now();
         try {
             const { agent, model, effort } = agents.current();
+            const saved = scope ? await openSaved(savedLibrary, scope) : null;
             const reply = await answer({
-                agent, digest, messages, model, effort, library: library(), signal: stop.signal,
+                agent, digest, messages, saved, model, effort, library: library(), signal: stop.signal,
                 onText: (text) => send({ type: 'text', text }),
                 onUse: (words) => send({ type: 'use', words }),
                 getPicture: pictureFrom(send, stop.signal),
             });
-            const { ok, text, problem, skills, documents, proposal, plan } = reply;
+            const { ok, text, problem, skills, documents, saved: read, proposal, plan } = reply;
             const usage = reply.usage?.steps ? { ...reply.usage, seconds: Math.round((Date.now() - started) / 100) / 10 } : undefined;
-            send(ok ? { type: 'done', text, skills, documents, usage, proposal, plan } : { type: 'failed', problem, text, usage });
+            send(ok ? { type: 'done', text, skills, documents, saved: read, usage, proposal, plan } : { type: 'failed', problem, text, usage });
         } catch (error) {
             send({ type: 'failed', problem: error.message, text: '' });
         } finally {

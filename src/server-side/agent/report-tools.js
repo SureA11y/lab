@@ -116,17 +116,7 @@ function reportTools(digest, library, { onUse = () => {}, onPlan = () => {}, get
                 return [whole, ...missing].filter(Boolean).join('\n\n');
             },
         },
-        {
-            name: 'read_procedure',
-            description: 'Reads how a person checks a WCAG criterion by hand.',
-            input: object({ criterion: { type: 'string', pattern: '^\\d\\.\\d{1,2}\\.\\d{1,2}$', description: 'A WCAG criterion number, such as 2.4.7' } }, ['criterion']),
-            run({ criterion }) {
-                onUse(`Reading how to check ${criterion}`);
-                const found = procedures(criterion).procedures?.[criterion];
-                const link = understandingUrl(criterion);
-                return [found ? procedureText(found) : `There are no steps for ${criterion}.`, ...(link ? [`Understanding ${criterion}, for the reader: ${link}`] : [])].join('\n\n');
-            },
-        },
+        procedureTool({ onUse, procedures }),
     ];
     if (getPicture && digest.findings.some((f) => f.picture)) {
         tools.push({
@@ -144,6 +134,21 @@ function reportTools(digest, library, { onUse = () => {}, onPlan = () => {}, get
         });
     }
     return [...tools, planTool(digest, { onUse, onPlan }), ...libraryTools(library, { onUse })];
+}
+
+/** How to check a criterion by hand, for any conversation about results. */
+function procedureTool({ onUse = () => {}, procedures = proceduresForRequirements } = {}) {
+    return {
+        name: 'read_procedure',
+        description: 'Reads how a person checks a WCAG criterion by hand.',
+        input: object({ criterion: { type: 'string', pattern: '^\\d\\.\\d{1,2}\\.\\d{1,2}$', description: 'A WCAG criterion number, such as 2.4.7' } }, ['criterion']),
+        run({ criterion }) {
+            onUse(`Reading how to check ${criterion}`);
+            const found = procedures(criterion).procedures?.[criterion];
+            const link = understandingUrl(criterion);
+            return [found ? procedureText(found) : `There are no steps for ${criterion}.`, ...(link ? [`Understanding ${criterion}, for the reader: ${link}`] : [])].join('\n\n');
+        },
+    };
 }
 
 const COVERS = {
@@ -232,4 +237,4 @@ function procedureText(procedure) {
     return text.length > MAX_PROCEDURE_CHARS ? `${text.slice(0, MAX_PROCEDURE_CHARS)}…` : text;
 }
 
-module.exports = { reportTools, libraryTools };
+module.exports = { reportTools, libraryTools, procedureTool };

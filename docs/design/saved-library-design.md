@@ -1,6 +1,6 @@
 # Saved Library — Design Notes
 
-> Status: **phases 1 to 3 built** (§14); the rest is proposed. Open points are in §13.
+> Status: **built** (§14). Open points are in §13.
 > The user's guide is `docs/app.md`, "Saved results and workflows".
 >
 > A **saved** tab where reports, batches, workflows and comparisons are kept
@@ -316,29 +316,34 @@ Download report gives the full package.
 ## 11. The chat
 
 The chat answers about what is in view, with tools that only read. Saved adds
-two:
+three:
 
 | Tool | Gives |
 | --- | --- |
-| `search_saved` | Entries by kind, project, date or words, with their summary |
-| `read_saved` | One entry's outline: a report's digest, a batch's runs, a workflow's steps |
+| `search_saved` | Entries by kind, date or words, with their summary |
+| `read_saved` | One entry's outline: a report's digest, a batch's runs, what a comparison concluded, a workflow's steps, or the workflow a result ran |
+| `compare_saved` | Two to six results compared by the app's own engine, never by the agent from two outlines |
 
-A report's findings are then read with the tools that exist, given the entry
-to look in. This serves questions across time ("what keeps coming back in this
-project?", "did 3.2 fix what 3.1 had?") and reuse ("one like my saved Checkout,
-for the account page").
+Findings and steps are then read with the tools that exist, given the `entry`
+to look in: its id, or `id:2` for a run of a batch or a report of a comparison.
+The server builds the digest with the code the page uses. This serves questions
+across time ("what keeps coming back in this project?", "did 3.2 fix what 3.1
+had?") and reuse ("one like my saved Checkout, for the account page").
 
-- **Only when the user asks.** Either entries are attached to the
-  conversation (**Ask about these**, also a bulk action), or the user turns on
-  **Can look in Saved** for it. It is off in each new conversation.
-- **One project at a time**, chosen when it is turned on. What the agent reads
-  goes to its provider, so a question on one project must not send another's
-  results. All projects is a choice, never the default.
+- **Only when the user asks.** Either entries are ticked in the tab and
+  **Ask about these** opens the chat on them, or **Look in saved**, above the
+  message, says where it may look. It is at *Nothing* in each new conversation.
+- **One project at a time.** What the agent reads goes to its provider, so a
+  question on one project must not send another's results. Everything is a
+  choice, never the default. The server holds each message to its scope.
 - **Visible.** The chat lists the entries it read, and its answers link to
   them.
 - **Read only.** It cannot save, change, delete or run. A workflow it writes
   is a proposal to apply, as today.
 - **Outlines first**, findings on request, to keep what an answer takes low.
+- **A link never costs work.** One to an entry goes to its row; one to a finding
+  opens the report, asking first when another is open.
+- **No pictures and no plan** of saved results: both work on what is in view.
 - Text in a saved report comes from the pages scanned: it is given as data,
   as the report in view is.
 

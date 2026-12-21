@@ -863,6 +863,7 @@ registerSavedRoutes(app, savedLibrary, { queue: runQueue });
 const chat = registerChatRoutes(app, {
     wanted: envFlag("A11Y_AGENT", true),
     host: HOST,
+    savedLibrary,
 });
 if (chat.off && envFlag("A11Y_AGENT", false)) console.warn(`[chat] ${chat.off}`);
 

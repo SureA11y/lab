@@ -9,6 +9,8 @@
 //            a call of it in step 1's place when it says "instead"
 //   "look"   for a report, what it gets as the first finding's picture
 //   "plan"   for a report, a plan of one item with every rule
+//   "saved"  with saved entries to look in, links to the first and to a finding
+//            of it, and what it was told of them
 //   others   answer with a link to the first failure and what it was given
 
 const fs = require('fs');
@@ -52,6 +54,17 @@ async function main() {
     }
     const offered = (await call('tools/list')).tools;
     const tools = offered.map((t) => t.name);
+    if (message.includes('saved')) {
+        const told = parts.map((part) => part.text).join('\n');
+        const listed = tools.includes('search_saved') ? (await call('tools/call', { name: 'search_saved', arguments: {} })).content[0].text : 'no tool to look in saved';
+        const entry = /^- (\S+) \| report/m.exec(listed)?.[1];
+        const read = entry ? (await call('tools/call', { name: 'list_findings', arguments: { entry, outcome: 'fail' } })).content[0].text : '';
+        const finding = /^- (occ_[\w-]+)/m.exec(read)?.[1];
+        const text = `${entry ? `See [the entry](#saved:${entry}) and [its finding](#saved:${entry}/${finding}).` : 'Nothing read.'}\n\n\`\`\`\n${listed}\n${/<saved>/.test(told) ? 'told of saved' : 'not told'}\n\`\`\``;
+        write(text);
+        say({ type: 'result', is_error: false, result: text, usage: { input_tokens: 200, output_tokens: 80 } });
+        return;
+    }
     if (tools.includes('propose_changes')) {
         const what = message.includes('add') && {
             why: 'Opens the menu and scans it.',

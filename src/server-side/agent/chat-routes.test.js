@@ -185,3 +185,20 @@ test('a .cmd file goes through the shell quoted, and never with what could leave
     assert.deepEqual(claude.commandFor('C:\\a b\\claude.cmd', ['-p']), { command: '"C:\\a b\\claude.cmd" "-p"', args: [], shell: true });
     assert.throws(() => claude.commandFor('claude.cmd', ['a"b']), /safely/);
 });
+
+test('what is saved is read only when the message asks for it, and only its scope', async (t) => {
+    const listed = [{ id: 'a-shop', kind: 'workflow', name: 'Shop flow', project: 'Shop', savedAt: '2026-01-01' }, { id: 'b-bank', kind: 'workflow', name: 'Bank flow', project: 'Bank', savedAt: '2026-01-02' }];
+    const { listening, url } = await serve({ wanted: true, library: () => readLibrary(folder), savedLibrary: { list: async () => ({ entries: listed }), search: async () => [] } });
+    t.after(() => { listening.closeAllConnections(); listening.close(); });
+    const { reportId } = await (await post(`${url}/api/chat/report`, { kind: 'saved', entries: 'ignored' })).json();
+    const send = (saved, id = reportId) => post(`${url}/api/chat/message`, { reportId: id, messages: [{ role: 'user', text: 'what is saved' }], ...(saved ? { saved } : {}) });
+    assert.equal((await send(null)).status, 400);
+    assert.equal((await send({ project: 7 })).status, 400);
+    const [done] = (await eventsOf(await send({ project: 'Shop' }))).slice(-1);
+    assert.match(done.text, /Shop flow/);
+    assert.doesNotMatch(done.text, /Bank/);
+    const other = await (await post(`${url}/api/chat/report`, digest)).json();
+    const [without] = (await eventsOf(await send(null, other.reportId))).slice(-1);
+    assert.match(without.text, /no tool to look in saved\nnot told/);
+    assert.equal((await fetch(`${url}/api/chat/settings?report=${reportId}`)).status, 200);
+});

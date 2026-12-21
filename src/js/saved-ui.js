@@ -14,6 +14,7 @@ import {validateReportOrThrow} from './report-data.js';
 import {safeBaseName} from './a11y-ui.utils.js';
 import {getActivity} from './activity.js';
 import {afterPaint, runBusy} from './busy.js';
+import {askToConfirm} from './confirm-dialog.js';
 import {STATUS} from './ui-constants.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -41,7 +42,7 @@ export function createSavedUi(app) {
             if (entry.kind === 'comparison') return openComparison(entry);
             return openResult({name: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}, {entry});
         },
-        onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}),
+        onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}, {ref: `${entry.id}:${run.id}`}),
         onCompare: compare,
         onRerun: rerun,
         onComparePrevious: (entry, previous, run) => comparePrevious({
@@ -51,7 +52,10 @@ export function createSavedUi(app) {
             say: say.saved,
             read: async () => run ? savedRun(entry, run) : (await resultsOf(entry))[0],
         }),
-        onChange: () => app.queuePanel?.redraw(),
+        onChange() {
+            app.queuePanel?.redraw();
+            document.dispatchEvent(new CustomEvent('a11ylab:savedchange'));
+        },
         onSaveRun: (entry, run) => save({
             title: 'Save this run as a report',
             values: {name: run.name, project: entry.project},
@@ -340,7 +344,7 @@ export function createSavedUi(app) {
     }
 
     /** Opens a result in open report; with `entry`, as that entry, to save over later. */
-    async function openResult(result, {entry = null, say: tell = say.saved} = {}) {
+    async function openResult(result, {entry = null, ref = entry?.id, say: tell = say.saved} = {}) {
         const task = getActivity().start(`Open “${result.name}”`, {quiet: true});
         try {
             task.step('Reading the report');
@@ -351,7 +355,7 @@ export function createSavedUi(app) {
             payload.reportName = result.name;
             task.step('Drawing the report');
             await afterPaint();
-            app.setReportPayload(payload, {fileName: result.file});
+            app.setReportPayload(payload, {fileName: result.file, savedRef: ref});
             app.tabsmode?.setActive('report');
             const message = `Opened “${result.name}” from the saved tab.`;
             app.setStatusReport(message, STATUS.OK);
@@ -365,6 +369,40 @@ export function createSavedUi(app) {
             tell(message, 'error');
             task.fail(message);
         }
+    }
+
+    /**
+     * Where a link of the chat leads: an entry's row, or a finding of a report
+     * or a run ("id:2"), opened in open report. `show(finding)` goes to it.
+     * Resolves with what to say when it cannot.
+     */
+    async function goTo(ref, finding, show) {
+        const [id, number] = ref.split(':');
+        await panel?.refresh();
+        const entry = panel?.entry(id);
+        if (!entry) return 'That entry is no longer saved.';
+        if (!finding || entry.kind === 'comparison') {
+            app.tabsmode?.setActive('saved');
+            panel.reveal(id);
+            return '';
+        }
+        const bucket = app.resultsState.report;
+        if (bucket.payload && bucket.meta?.savedRef !== ref) {
+            const ok = await askToConfirm(document, {
+                title: `Open “${entry.name}”?`,
+                text: 'It takes the place of the report in open report. What you changed there and did not save is lost.',
+                confirmLabel: 'Open it', cancelLabel: 'Stay here',
+            });
+            if (!ok) return '';
+        }
+        if (!bucket.payload || bucket.meta?.savedRef !== ref) {
+            const [result] = number ? (await resultsOf(entry)).filter((r) => r.id === Number(number)) : await resultsOf(entry);
+            if (!result) return 'That run has no result.';
+            await openResult(result, {entry: entry.kind === 'report' ? entry : null, ref});
+            if (app.resultsState.report.meta?.savedRef !== ref) return `“${entry.name}” could not be opened.`;
+        } else app.tabsmode?.setActive('report');
+        await app.whenResultsComplete();
+        return await show(finding) ? '' : 'This finding is not shown in the report now.';
     }
 
     /** An entry's workflow in the editor: a workflow's own, or the one a result ran. */
@@ -433,7 +471,7 @@ export function createSavedUi(app) {
         });
     }
 
-    const savedRun = (entry, run) => ({name: run.name, url: run.url, file: run.file, fileUrl: fileUrl(entry, run.file)});
+    const savedRun = (entry, run) => ({id: run.id, name: run.name, url: run.url, file: run.file, fileUrl: fileUrl(entry, run.file)});
 
     /** An entry's results, as compareResults takes them; one on its own goes by the entry's name. */
     async function resultsOf(entry) {
@@ -619,6 +657,7 @@ export function createSavedUi(app) {
 
     return {
         panel,
+        goTo,
         saveReport,
         saveComparison,
         saveFromQueue,

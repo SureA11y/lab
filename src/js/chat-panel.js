@@ -12,16 +12,18 @@ import {renderMarkdown} from './chat-markdown.js';
 import {openChatSettings} from './chat-settings.js';
 import {openPlan, planIsOpen, pickPlanFile, refreshPlan} from './plan-view.js';
 import {proposalCard, proposalNote} from './chat-workflow.js';
+import {createSavedChoice, pick, scopeOf} from './chat-saved.js';
 
 const FOR_ANYONE = 'Summarise this for someone who does not know accessibility';
 const SUGGESTIONS = {
     report: ['What should I fix first?', 'Make a plan: what to fix now, next and later', 'Which failures are the same fix?', 'Help me with the results that need a person', FOR_ANYONE],
     comparison: ['What got better, and what got worse?', 'What is left to fix, and what goes first?', 'Is anything counted as fixed that may not be?', FOR_ANYONE],
     workflow: ['Help me build this workflow: ask me what you need to know', 'What does this workflow do?', 'What repeats here, and would a custom step help?', 'What is worth scanning that this leaves out?'],
+    saved: ['What keeps failing in these results?', 'What changed between the last two results?', 'Which of these needs attention first?', FOR_ANYONE],
     variants: ['What fails in every variant?', 'Which differences between them matter most?', 'Which failures are the same fix?', FOR_ANYONE],
 };
 const WHAT_WENT_WRONG = 'What went wrong in the last run, and how do I fix it?';
-const TITLES = {report: 'Ask about the report', comparison: 'Ask about the comparison', workflow: 'Build the workflow'};
+const TITLES = {report: 'Ask about the report', comparison: 'Ask about the comparison', workflow: 'Build the workflow', saved: 'Ask about what is saved'};
 const TABS = {workflow: 'Workflow', report: 'Results'};
 const isVariants = (view) => view?.ordered === false;
 const DRAW_EVERY_MS = 120;
@@ -66,9 +68,11 @@ async function readEvents(res, onEvent) {
  * ordered?, digest(pictures), show(finding) }, digest filling the Map given
  * with each picture's address by finding id, and show taking one of the digest's
  * findings and saying whether it went to it, or a workflow
- * (chat-workflow.js). isOffered() says whether the tab has a chat at all.
+ * (chat-workflow.js), or { kind: 'saved' } in the Saved tab. isOffered() says
+ * whether the tab has a chat at all. openSaved(ref, finding) goes to a saved
+ * entry, or to a finding of a saved report, and gives what to say when it cannot.
  */
-export async function setupChatPanel({header, getViews, isOffered = () => true}) {
+export async function setupChatPanel({header, getViews, isOffered = () => true, openSaved = async () => ''}) {
     let state;
     try {
         state = await callJson('/api/chat/state');
@@ -113,10 +117,11 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     const status = el('div', {className: 'visually-hidden', role: 'status'});
     const label = el('label', {for: 'chat-message', textContent: 'Message'});
     const form = el('form', {className: 'chat-form'}, [label, message, el('div', {className: 'chat-form__row'}, [stopBtn, sendBtn])]);
+    const saved = createSavedChoice({onChoose(choice) { if (talk) talk.saved = choice; nameScope(); drawLog(); sync(); }});
     const heading = el('h2', {id: 'chat-title', textContent: 'Ask about the report'});
     const panel = el('aside', {id: 'chat-panel', className: 'chat-panel', 'aria-labelledby': 'chat-title'}, [
         el('div', {className: 'chat-head'}, [heading, newBtn, settingsBtn, closeBtn]),
-        switcher, info, log, form, status,
+        switcher, info, log, saved.node, form, status,
     ]);
     panel.hidden = true;
     stopBtn.hidden = true;
@@ -137,7 +142,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
 
     const talkOf = (view) => {
         if (!view) return null;
-        if (!talks.has(view.key)) talks.set(view.key, {turns: [], from: 0, draft: '', running: null});
+        if (!talks.has(view.key)) talks.set(view.key, {turns: [], from: 0, draft: '', running: null, saved: null});
         return talks.get(view.key);
     };
     let talk = null;
@@ -151,8 +156,24 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     const usageText = ({read, reused, written, steps, seconds}) =>
         `Read ${count(read)} tokens${reused ? ` (${count(reused)} reused)` : ''}, wrote ${count(written)} · ${steps} ${steps === 1 ? 'step' : 'steps'}, ${Math.round(seconds)} s`;
 
+    /** A link to a saved entry, or to a finding of a saved report. */
+    function savedLink(ref, finding, children) {
+        const link = el('a', {className: 'chat-ref', href: `#saved:${ref}${finding ? `/${finding}` : ''}`, title: finding ? 'Open the saved report at this finding' : 'Go to this saved entry'});
+        link.append(...children);
+        link.addEventListener('click', async (e) => {
+            e.preventDefault();
+            if (!docked.matches) setOpen(false, {focus: false});
+            status.textContent = '';
+            const problem = await openSaved(ref, finding);
+            if (problem) status.textContent = problem;
+        });
+        return link;
+    }
+
     function linkFor({findings, digest}) {
         return (address, children) => {
+            const [, ref, finding] = /^#saved:([\w.-]+(?::\d+)?)(?:\/([\w.-]+))?$/.exec(address) || [];
+            if (ref) return savedLink(ref, finding, children);
             const step = digest?.kind === 'workflow' && /^#step:(.+)$/.exec(address)?.[1];
             const found = step ? decodeURI(step) : findings.get(address.replace(/^#/, ''));
             if (!found) return null;
@@ -205,6 +226,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         }
         const used = usedText(turn);
         if (used) box.append(el('p', {className: 'chat-note', textContent: used}));
+        if (turn.saved?.length) box.append(el('p', {className: 'chat-note'}, ['Saved entries read: ', ...turn.saved.flatMap(({id, name}, i) => [...(i ? [', '] : []), savedLink(id, '', [name])])]));
         if (turn.usage) box.append(el('p', {className: 'chat-note chat-usage', textContent: usageText(turn.usage)}));
         // A table wider than the panel scrolls, by keyboard too.
         box.querySelectorAll('.chat-table').forEach((table) => {
@@ -223,14 +245,17 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
                 ...(turns.length === from ? [el('p', {}, [back])] : []));
         }
         log.append(...drawn(turns.slice(from)));
-        if (talk && turns.length === from && state.ready) {
-            log.append(el('p', {className: 'chat-note', textContent: shownView.kind === 'workflow' ? 'Say what to test, and it proposes the steps, with custom steps where they help. Give the selectors you know: it asks for the others. For example:' : `Ask anything about this ${shownView.kind}. For example:`}),
+        if (needsScope()) {
+            log.append(el('p', {className: 'chat-note', textContent: saved.empty ? 'Nothing is saved yet. Save a report, a batch or a workflow, and ask about it here.'
+                : 'Choose what it may look in, in “Look in saved” below, or select entries in the list and press “Ask about these”.'}));
+        } else if (talk && turns.length === from && state.ready) {
+            log.append(el('p', {className: 'chat-note', textContent: shownView.kind === 'workflow' ? 'Say what to test, and it proposes the steps, with custom steps where they help. Give the selectors you know: it asks for the others. For example:' : shownView.kind === 'saved' ? `Ask anything about ${saved.nameOf(talk.saved)}. For example:` : `Ask anything about this ${shownView.kind}. For example:`}),
                 el('div', {className: 'chat-suggestions'}, [...(shownView.failedRun ? [WHAT_WENT_WRONG] : []), ...SUGGESTIONS[isVariants(shownView) ? 'variants' : shownView.kind]].map((text) => {
                     const button = el('button', {type: 'button', className: 'secondary-button', textContent: text});
                     button.addEventListener('click', () => ask(text));
                     return button;
                 })));
-            if (shownView.kind !== 'workflow') {
+            if (!['workflow', 'saved'].includes(shownView.kind)) {
                 const saved = el('button', {type: 'button', className: 'link-button', textContent: 'Open a saved plan'});
                 saved.addEventListener('click', async () => {
                     try {
@@ -258,11 +283,20 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         }
     }
 
+    /** In the Saved tab nothing is in view: what it may look in is all there is to ask about. */
+    const needsScope = () => shownView?.kind === 'saved' && !scopeOf(talk?.saved);
+
+    function nameScope() {
+        const view = shownView;
+        scope.textContent = !view ? 'There is nothing in view to ask about. Run a workflow, open a report, or compare two or more.'
+            : view.kind !== 'saved' ? `About: ${view.name}` : needsScope() ? 'About: nothing chosen yet' : `About: ${saved.nameOf(talk.saved)}`;
+    }
+
     function sync() {
         const running = !!talk?.running;
         stopBtn.hidden = !running;
         // Not disabled: it keeps its focus, and says why when pressed.
-        sendBtn.setAttribute('aria-disabled', String(running || !talk || !state.ready));
+        sendBtn.setAttribute('aria-disabled', String(running || !talk || !state.ready || needsScope()));
         newBtn.hidden = !talk || talk.turns.length === talk.from;
         agentName.textContent = state.agent;
         account.textContent = `Your messages go to ${state.agent}${state.account ? `, with ${state.account}` : ''}.`;
@@ -285,14 +319,19 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         switcher.hidden = getViews().length < 2;
         for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.dataset.kind === view?.kind));
         shownView = view;
-        scope.textContent = view ? `About: ${view.name}` : 'There is nothing in view to ask about. Run a workflow, open a report, or compare two or more.';
         if (view) heading.textContent = TITLES[view.kind];
-        if (same) return;
+        if (same) {
+            nameScope();
+            return;
+        }
         if (talk) talk.draft = message.value;
         shownKey = key;
         talk = talkOf(view);
         message.value = talk?.draft || '';
         message.disabled = !talk;
+        saved.show(talk?.saved || null, state.agent);
+        if (!talk) saved.node.hidden = true;
+        nameScope();
         status.textContent = '';
         drawLog();
         sync();
@@ -329,9 +368,18 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         toggle.setAttribute('aria-expanded', String(on));
     }
 
+    /** The entries may have changed: what there is to choose, and what is said of it. */
+    async function refreshSaved() {
+        await saved.refresh();
+        if (!talk) saved.node.hidden = true;
+        nameScope();
+        if (needsScope()) drawLog();
+    }
+
     function setOpen(on, {focus = true} = {}) {
         open = on;
         refresh();
+        if (on) refreshSaved();
         if (focus) (on ? (message.disabled ? closeBtn : message) : toggle).focus();
     }
 
@@ -352,8 +400,14 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
             status.textContent = 'Wait for the answer, or stop it.';
             return;
         }
+        if (needsScope()) {
+            status.textContent = 'Choose what it may look in first.';
+            saved.select.focus();
+            return;
+        }
         const stop = new AbortController();
-        const turn = {question, agent: state.agent, text: '', state: 'running', use: `Reading the ${shownView.kind}`, node: el('div', {className: 'chat-answer'}), findings: new Map()};
+        const mayRead = scopeOf(mine.saved);
+        const turn = {question, agent: state.agent, text: '', state: 'running', use: shownView.kind === 'saved' ? 'Looking in what is saved' : `Reading the ${shownView.kind}`, node: el('div', {className: 'chat-answer'}), findings: new Map()};
         // What became of a proposal goes with the message after it.
         let note = '';
         const planNote = mine.plan ? `<app>The plan the reader has now: ${JSON.stringify(globalThis.A11Y_PLAN.planForAgent(mine.plan))}</app>\n` : '';
@@ -384,7 +438,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
             turn.findings = new Map((digest.findings || []).map(({id, scan, rule, outcome}) => [id, {id, scan, rule, outcome}]));
             const send = async (options) => fetch('/api/chat/message', {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, signal: stop.signal,
-                body: JSON.stringify({reportId: await reportIdFor(digest, options), messages: [...history, {role: 'user', text: note + planNote + question}]}),
+                body: JSON.stringify({reportId: await reportIdFor(digest, options), ...(mayRead ? {saved: mayRead} : {}), messages: [...history, {role: 'user', text: note + planNote + question}]}),
             });
             let res = await send();
             // The server was restarted, or has had other reports since.
@@ -403,6 +457,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
             turn.problem = ended.problem;
             turn.skills = ended.skills;
             turn.documents = ended.documents;
+            turn.saved = ended.saved;
             turn.usage = ended.usage;
             if (ended.plan) {
                 const {buildPlan, keepEdits} = globalThis.A11Y_PLAN;
@@ -428,6 +483,8 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
 
     function undoNewChat() {
         Object.assign(talk, talk.before);
+        saved.show(talk.saved, state.agent);
+        nameScope();
         drawLog();
         sync();
         status.textContent = 'Back in the earlier chat';
@@ -445,11 +502,17 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         await readState();
     });
     stopBtn.addEventListener('click', () => { talk?.running?.abort(); message.focus(); });
-    newBtn.addEventListener('click', () => {
+    function startAgain() {
         talk.running?.abort();
-        talk.before = {from: talk.from, plan: talk.plan};
+        talk.before = {from: talk.from, plan: talk.plan, saved: talk.saved};
         talk.from = talk.turns.length;
         talk.plan = null;
+    }
+    newBtn.addEventListener('click', () => {
+        startAgain();
+        // Looking in what is saved is asked for in each conversation; in the Saved tab, it is the subject.
+        if (shownView.kind !== 'saved') talk.saved = null;
+        saved.show(talk.saved, state.agent);
         drawLog();
         sync();
         status.textContent = 'New chat. The earlier messages are folded above.';
@@ -460,7 +523,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
         e.preventDefault();
         const text = message.value;
         if (!text.trim()) return;
-        if (!talk?.running && state.ready) message.value = '';
+        if (!talk?.running && state.ready && !needsScope()) message.value = '';
         ask(text);
     });
     message.addEventListener('keydown', (e) => {
@@ -471,5 +534,22 @@ export async function setupChatPanel({header, getViews, isOffered = () => true})
     });
     sync();
     refresh();
-    return {refresh};
+    return {
+        refresh,
+        refreshSaved: () => (panel.hidden ? null : refreshSaved()),
+        /** Opens the chat of the Saved tab on these entries, in a conversation of their own. */
+        askAbout(entries) {
+            open = true;
+            refresh();
+            const next = pick(entries);
+            const other = JSON.stringify(scopeOf(talk.saved)) !== JSON.stringify(scopeOf(next));
+            if (other && talk.turns.length > talk.from) startAgain();
+            talk.saved = next;
+            saved.show(next, state.agent);
+            setOpen(true);
+            nameScope();
+            drawLog();
+            sync();
+        },
+    };
 }

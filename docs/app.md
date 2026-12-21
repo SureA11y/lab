@@ -583,6 +583,9 @@ run whose workflow came from the saved tab, so a new version is compared before
 it is saved. A batch of several runs is compared run by run, each with the run
 of the same name (under **Show runs** in the saved tab).
 
+**Ask about these**, with entries ticked, opens [the chat](report-chat.md#about-what-is-saved)
+on them, where the chat is on.
+
 The command-line runner saves here too when asked, with
 [`--save`](scheduled-scans-guide.md#keeping-results-in-the-app); such a result says it
 comes from the command line.

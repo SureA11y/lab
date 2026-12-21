@@ -579,3 +579,84 @@ test('the agent gets the picture of a finding from the page', async () => {
     await statusIs('The answer is ready');
     assert.match(await textOf('.chat-answer'), /the picture below\. image\/png of (some|no) size/);
 });
+
+async function saveEntry(name, project, file = 'small') {
+    const zip = new (require('jszip'))();
+    zip.file('a.a11y-report.json', fs.readFileSync(path.join(folder, `${file}.a11y-report.json`)));
+    const res = await fetch(`${withChat}/saved/reports?${new URLSearchParams({ name, project })}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: await zip.generateAsync({ type: 'nodebuffer' }) });
+    return (await res.json()).id;
+}
+async function clearSaved() {
+    const { entries } = await (await fetch(`${withChat}/saved`)).json();
+    if (entries.length) await fetch(`${withChat}/saved/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: entries.map((e) => e.id) }) });
+}
+const options = () => page.$$eval('#chat-saved option', (list) => list.map((o) => o.textContent));
+const answers = (n) => page.waitForFunction((count) => document.querySelectorAll('.chat-answer .chat-usage').length === count, { timeout: 15000 }, n);
+
+test('beside a report, it looks in what is saved only when let, one project at a time', async () => {
+    await clearSaved();
+    await saveEntry('May', 'Shop');
+    await saveEntry('Audit', 'Bank');
+    await openReport();
+    await page.click('.chat-button');
+    await page.waitForFunction(() => document.querySelectorAll('#chat-saved option').length === 4);
+    assert.deepEqual(await options(), ['Nothing', 'Project Bank (1)', 'Project Shop (1)', 'All projects (2)']);
+    assert.equal(await page.$eval('#chat-saved', (el) => el.value), '');
+    await ask('what is saved');
+    await answers(1);
+    assert.match(await textOf('.chat-answer'), /no tool to look in saved/);
+
+    await page.select('#chat-saved', 'project:Shop');
+    assert.match(await textOf('#chat-saved-note'), /^What it reads there goes to \w+ too\.$/);
+    await ask('what is saved');
+    await answers(2);
+    const text = await page.$$eval('.chat-answer', (list) => list.at(-1).textContent);
+    assert.match(text, /"May"/);
+    assert.doesNotMatch(text, /Audit/);
+    assert.match(text, /Saved entries read: May/);
+
+    await page.evaluate(() => [...document.querySelectorAll('.chat-head button')].find((b) => b.textContent === 'New chat').click());
+    assert.equal(await page.$eval('#chat-saved', (el) => el.value), '', 'off in each new conversation');
+    assert.deepEqual(errors, []);
+});
+
+test('entries selected in the Saved tab are asked about, and its links go to them', async () => {
+    await clearSaved();
+    const id = await saveEntry('May', 'Shop');
+    await saveEntry('June', 'Shop', 'later');
+    await page.goto(withChat, { waitUntil: 'networkidle0' });
+    await page.click('#mode-saved');
+    await page.waitForSelector(`[data-select="${id}"]`);
+    await page.click('.chat-button');
+    await page.waitForSelector('.chat-saved:not([hidden])');
+    assert.equal(await textOf('.chat-scope'), 'About: nothing chosen yet');
+    await ask('what is saved');
+    await statusIs('Choose what it may look in first');
+    assert.equal(await focused(), 'chat-saved');
+    assert.equal(await page.$eval('#chat-message', (el) => el.value), 'what is saved', 'what was typed stays');
+
+    await page.click(`[data-select="${id}"]`);
+    await page.click('[data-bulk="ask"]');
+    assert.equal(await textOf('.chat-scope'), 'About: “May”');
+    assert.equal(await focused(), 'chat-message');
+    await page.keyboard.press('Enter');
+    await answers(1);
+    assert.doesNotMatch(await textOf('.chat-answer'), /June/);
+
+    const link = (text) => page.evaluate((words) => [...document.querySelectorAll('.chat-answer .chat-ref')].find((a) => a.textContent === words).click(), text);
+    await link('the entry');
+    await page.waitForFunction((entry) => document.activeElement.closest('[data-entry]')?.dataset.entry === entry, {}, id);
+    await link('its finding');
+    await page.waitForFunction(() => document.querySelector('#mode-open').getAttribute('aria-selected') === 'true' && document.querySelector('.finding-open'), { timeout: 15000 });
+    await page.waitForFunction(() => document.activeElement.closest('.scan-results-wrapper'), { timeout: 15000 });
+
+    // Another report there is not replaced without asking.
+    await (await page.$('#resultsFiles')).uploadFile(path.join(folder, 'later.a11y-report.json'));
+    await page.waitForFunction(() => /Report loaded from later/.test(document.querySelector('#statusReport').textContent), { timeout: 15000 });
+    await page.click('#mode-saved');
+    await link('its finding');
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] button')].some((b) => b.textContent === 'Stay here'));
+    await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Stay here').click());
+    assert.equal(await page.$eval('#mode-saved', (el) => el.getAttribute('aria-selected')), 'true');
+    assert.deepEqual(errors, []);
+});

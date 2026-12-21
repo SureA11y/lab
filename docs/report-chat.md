@@ -26,8 +26,8 @@ is): the server has no login, so anyone who could reach it could use your plan.
 
 Run a workflow, open a report or compare some, then open the chat. The line
 under its title says what it is about. It reads what is in view: scans left out of the report
-are left out of the answers. The Queue and Saved tabs have no chat: open one of
-their results to ask about it.
+are left out of the answers. The Queue tab has no chat: open one of its results
+to ask about it. In the Saved tab it is about [what is saved](#about-what-is-saved).
 
 - **Enter** sends, **Shift+Enter** starts a new line, **Escape** closes the
   panel and keeps the conversation.
@@ -54,6 +54,28 @@ one fails, with no better or worse.
 
 Elements are matched by rule, page and selector, as in the comparison: one
 whose markup moved reads as fixed and new.
+
+### About what is saved
+
+The agent looks in the [Saved tab](app.md#saved-results-and-workflows) only when
+you let it, in one of two ways:
+
+- **Look in saved**, above the message, in any conversation: a project, the
+  entries with none, or everything. It starts at **Nothing** in each new
+  conversation.
+- **Ask about these**, in the Saved tab, with up to 50 entries ticked: the chat is
+  about those alone.
+
+It can then find entries, read their results and their workflows, and compare
+them as Compare does: "what keeps failing in this project?", "did 3.2 fix what
+3.1 had?", or, in Run Workflow, "one like my saved Checkout, for the account
+page".
+
+It sees nothing outside what you chose, so a question about one project does not
+send another's results. Each answer lists the entries it read. A link to an entry
+goes to its row; one to a finding opens its report, asking first when another is
+open. It cannot save, change, delete or run an entry, look at the pictures of a
+saved result, or write a plan from the Saved tab: open the report for those.
 
 ### A plan of what to fix
 
@@ -152,7 +174,10 @@ the line under the panel's title names the agent, and opened, the account in use
 check it is the right one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
 may have its content used for training, which its Data controls turn off.
 
-The agent can only read what is in view and the folder below, and propose. It has no
+Of what is saved, it gets what it reads in the entries you let it look in, with
+their names, projects and notes.
+
+The agent can only read what is in view, those entries and the folder below, and propose. It has no
 access to your other files, a shell or the web.
 
 Who can use the chat, what is sent and kept, and what it does not protect from:
