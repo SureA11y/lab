@@ -22,6 +22,7 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - lab-reports:/lab/reports
+      - lab-saved:/lab/saved
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
@@ -43,3 +44,4 @@ services:
 
 volumes:
   lab-reports:
+  lab-saved:

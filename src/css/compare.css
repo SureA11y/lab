@@ -150,7 +150,7 @@ body.queue-mode-active #screenshots-container { display: none; }
 .queue-session-actions, .queue-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A row's actions stay on one line, whatever the width: a second line would
    make that row taller than the others. */
-.queue-table .queue-actions { flex-wrap: nowrap; white-space: nowrap; }
+.queue-table .queue-actions { flex-wrap: nowrap; white-space: nowrap; gap: var(--space-1); }
 /* Row actions as icon buttons: the DS 36px square, as for history undo/redo. */
 .queue-actions .queue-icon-button { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; gap: 0; flex: 0 0 auto; justify-content: center; align-items: center; border-radius: var(--radius-sm); }
 .queue-session-actions { margin-bottom: var(--space-3); }
@@ -172,18 +172,17 @@ body.queue-mode-active #screenshots-container { display: none; }
 /* Fixed columns: a running row's counts and time grow without moving them.
    The name takes the rest, at least 11rem: below that the table scrolls
    inside .queue-table-wrap. */
-.queue-table { min-width: 61.25rem; }
+.queue-table { min-width: 62rem; }
 /* The longest status: "Saving result" and its spinner. */
 .queue-table .queue-col-status { width: 10rem; }
-.queue-table .queue-col-scans { width: 6.5rem; }
+.queue-table .queue-col-scans { width: 6rem; }
 /* "12,345" and its result tile. */
 .queue-table .queue-col-fail, .queue-table .queue-col-pass { width: 6rem; }
 .queue-table .queue-col-canttell { width: 6.5rem; }
-.queue-table .queue-col-duration { width: 6rem; }
-/* A row's actions are at most four 36px icon buttons (a finished row:
-   Open, Download, Run again, Delete): 168px with their gaps, plus the
-   cell's padding. */
-.queue-table .queue-col-actions { width: 12rem; }
+.queue-table .queue-col-duration { width: 5.75rem; }
+/* A finished row's five 36px icon buttons (Open, Download, Run again,
+   Delete, Save): 196px with their gaps, plus the cell's padding. */
+.queue-table .queue-col-actions { width: 13.75rem; }
 .queue-table th, .queue-table td { text-align: left; vertical-align: top; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border-soft); }
 .queue-table thead th { border-top: 0; font-family: var(--font-ui); font-size: var(--fs-xxs); letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
 .queue-table .queue-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

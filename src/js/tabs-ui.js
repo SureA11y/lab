@@ -1,6 +1,6 @@
 'use strict';
 
-// Top-level mode switch across the run / report / compare / queue tabs. Generic over
+// Top-level mode switch across the run / report / compare / queue / saved tabs. Generic over
 // the tab set so adding a mode is data, not new branching.
 export function setupModeSwitch(options = {}) {
     const defs = [
@@ -8,9 +8,10 @@ export function setupModeSwitch(options = {}) {
         { mode: 'report', tab: document.getElementById('mode-open'), pane: document.getElementById('pane-open') },
         { mode: 'compare', tab: document.getElementById('mode-compare'), pane: document.getElementById('pane-compare') },
         { mode: 'queue', tab: document.getElementById('mode-queue'), pane: document.getElementById('pane-queue') },
+        { mode: 'saved', tab: document.getElementById('mode-saved'), pane: document.getElementById('pane-saved') },
     ].filter((d) => d.tab && d.pane);
 
-    // The run and report tabs are required; compare and queue are optional.
+    // The run and report tabs are required; the others are optional.
     if (defs.length < 2) return;
 
     const tabs = defs.map((d) => d.tab);

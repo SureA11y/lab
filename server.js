@@ -27,6 +27,8 @@ const { createBudgetController } = require("./src/server-side/page-budget-contro
 const { sharedPageBudget } = require("./src/workflow/engine/page-budget");
 const { createRequestGuard } = require("./src/server-side/request-guard");
 const { checkRunRequest, refusal } = require("./src/server-side/run-request-check");
+const { createSavedLibrary, savedDirFrom } = require("./src/server-side/saved-library");
+const { registerSavedRoutes } = require("./src/server-side/saved-routes");
 const { retentionHoursFrom, startRunFilesRetention } = require("./src/server-side/run-files-retention");
 const { proceduresForRequirements, listStandardProcedures, standardLanguages, renderStandardProcedures, guideIndex } = require("./src/server-side/procedures");
 const { installedPacks, installedStandards } = require("./src/server-side/standard-packs");
@@ -848,6 +850,12 @@ if (interruptedSessions.length) {
     console.log(`[run-queue] ${interruptedSessions.length} queue session(s) were interrupted by the last shutdown; resume them from the queue tab.`);
 }
 registerQueueRoutes(app, runQueue, { reportsRoot: REPORTS_ROOT, baseDir: QUEUE_DIR });
+
+// --------------------------- Saved library ---------------------------
+// What the user keeps, in a folder outside the lab's: A11Y_SAVED_DIR.
+const savedLibrary = createSavedLibrary({ dir: savedDirFrom(process.env), reportsRoot: REPORTS_ROOT });
+savedLibrary.sweep();
+registerSavedRoutes(app, savedLibrary, { queue: runQueue });
 
 // --------------------------- Report chat ---------------------------
 // On unless A11Y_AGENT=0, and only for this computer: see

@@ -2,7 +2,7 @@
 
 The app is where workflows are built and watched, and where reports are read,
 downloaded and compared. Start it with `npm start` and open
-http://127.0.0.1:3000 (`PORT` and `HOST` change where it listens). It has four
+http://127.0.0.1:3000 (`PORT` and `HOST` change where it listens). It has five
 tabs:
 
 | Tab | What it is for |
@@ -11,6 +11,7 @@ tabs:
 | **open report** | Open saved reports: one, or several merged into one |
 | **compare** | Compare reports: two side by side, or up to 24 as a dashboard |
 | **queue** | Batches: many runs of a workflow, a few at a time, each kept on the server |
+| **saved** | Reports, batches and workflows you chose to keep, to find and open again |
 
 ## Building a workflow
 
@@ -519,7 +520,8 @@ run still going may use them too.
   deleted on its own: delete the batch instead.
 
 Each action of a row keeps its place, so nothing moves when a run ends:
-Watch and Cancel, or Open and Download, first, then Run again and Delete.
+Watch and Cancel, or Open and Download, first, then Run again, Delete and
+Save.
 A place with nothing in it is left empty. An action held for a reason the
 row does not show (another batch runs, a result to choose, the batch's
 only run) is shown disabled and says why when pressed.
@@ -530,3 +532,44 @@ was. A batch takes no runs added to it once it has finished: queue a new
 batch instead.
 
 The same batches run from the command line ([the runner's guide](scheduled-scans-guide.md)).
+
+## Saved results and workflows
+
+The queue is history: it keeps the newest 100 batches. The **saved** tab is a
+library: what you save there stays until you delete it.
+
+**Save** is on:
+
+- **a report**, beside Download report, in run workflow and open report. It
+  is saved with its review, its pictures and the configuration it ran. Scans
+  left out of the report, and profiles not shown, are not saved; the dialog
+  says so.
+- **a batch** that has ended, in the queue, with every run's active result, and
+  **each of its runs**, as a report of its own.
+- **the configuration**, beside Export config, as a workflow to open again.
+
+It asks for a name and, if you want, a project and a note. Saving again makes
+another entry. Passwords are never saved: they are typed again after opening a
+workflow.
+
+The tab lists everything in one table: what it is, when it ran, its scans,
+failures and can't tell, and its size. **Search** looks in names, projects,
+notes and page addresses; the filters keep a type, a project or a period.
+A batch is one entry, marked **Batch** with its number of runs: **Show runs**
+lists them, each to open, download or save as a report.
+
+| Action | What it does |
+| --- | --- |
+| **Open** | A report in open report, a workflow in run workflow. What you change there is not saved until you press Save |
+| **Download** | The entry as a zip that the app opens, or a workflow's configuration |
+| **Send to Compare** | The report, or all the runs of the batch, in place of what Compare has, once confirmed; up to 24 |
+| **Edit details** | Its name, project and note |
+| **Delete** | Removes it from the disk, once confirmed. There is no bin |
+
+Tick several entries to download them as one zip (a zip for each inside), send
+them to Compare, set their project or delete them together. What a filter hides
+is no longer ticked.
+
+Everything is in the folder the tab names, `surea11y-saved` in your home folder
+unless [`A11Y_SAVED_DIR`](configuration.md) says another: a folder for each
+entry, which can be backed up or copied to another machine's library.

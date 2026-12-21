@@ -42,7 +42,8 @@ docker run --rm -p 127.0.0.1:3000:3000 surea11y-lab server
 ```
 
 Then open `http://127.0.0.1:3000`. The app's results and queue folders are in
-`/lab/reports`; mount a volume there to keep them. Its HTTP API
+`/lab/reports`, and what is saved in the saved tab to `/lab/saved`; mount a
+volume at each to keep them: without one, they go with the container. Its HTTP API
 (`docs/http-api.md`) is on the same port.
 
 The server has no login and opens any page it is given. Inside the container

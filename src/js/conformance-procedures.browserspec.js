@@ -78,7 +78,7 @@ before(async () => {
     const port = await freePort();
     server = spawn(process.execPath, ['server.js'], {
         cwd: ROOT,
-        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `conformance-procedures-spec-${process.pid}` },
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `conformance-procedures-spec-${process.pid}`, A11Y_SAVED_DIR: path.join(os.tmpdir(), `lab-saved-${process.pid}`) },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     base = `http://127.0.0.1:${port}`;

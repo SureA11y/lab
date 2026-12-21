@@ -68,7 +68,7 @@ before(async () => {
     const port = await freePort();
     server = spawn(process.execPath, ['server.js'], {
         cwd: ROOT,
-        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `app-boot-spec-${process.pid}` },
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `app-boot-spec-${process.pid}`, A11Y_SAVED_DIR: path.join(os.tmpdir(), `lab-saved-${process.pid}`) },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     base = `http://127.0.0.1:${port}`;
@@ -92,6 +92,7 @@ after(async () => {
         await exited;
     }
     fs.rmSync(path.join(ROOT, 'reports', `app-boot-spec-${process.pid}`), { recursive: true, force: true });
+    fs.rmSync(path.join(os.tmpdir(), `lab-saved-${process.pid}`), { recursive: true, force: true });
     if (reportFile) fs.rmSync(path.dirname(reportFile), { recursive: true, force: true });
     await new Promise((resolve) => site.close(resolve));
 });
@@ -109,7 +110,7 @@ const statusOf = (page, id) => page.$eval(id, (el) => el.textContent.trim());
 
 test('the app loads and every tab opens, with no page error', async () => {
     const { page, errors } = await openApp();
-    for (const tab of ['#mode-open', '#mode-compare', '#mode-queue', '#mode-run']) {
+    for (const tab of ['#mode-open', '#mode-compare', '#mode-queue', '#mode-saved', '#mode-run']) {
         await page.click(tab);
         assert.equal(await page.$eval(tab, (el) => el.getAttribute('aria-selected')), 'true', tab);
     }
@@ -190,6 +191,57 @@ test('a report opens on the Open report tab, and two in Compare', async () => {
     await (await page.$('#compare-input')).uploadFile(reportFile, reportFile);
     await page.waitForFunction(() => document.querySelectorAll('#compare-reports > li').length >= 1, { timeout: 30000 });
     assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('a report and the configuration are saved, listed in the saved tab, opened and deleted', async () => {
+    const { page, errors } = await openApp();
+    const save = async (button, name) => {
+        await page.click(button);
+        await page.waitForSelector('.saved-details-dialog[open]');
+        await page.$eval('.saved-details-dialog input', (el, value) => { el.value = value; }, name);
+        await page.click('.saved-details-dialog button[type="submit"]');
+    };
+    const says = (id, pattern) => page.waitForFunction((sel, source) => new RegExp(source).test(document.querySelector(sel).textContent), { timeout: 30000 }, id, pattern);
+
+    await page.click('#mode-run');
+    await page.$eval('#url-input', (el, url) => { el.value = url; el.dispatchEvent(new Event('input', { bubbles: true })); }, siteUrl);
+    await save('#keep-config-button', 'Checkout flow');
+    await says('#statusRun', '^Saved “Checkout flow”');
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('.save-report-btn', { timeout: 30000 });
+    await save('.save-report-btn', 'Release 3.2');
+    await says('#statusReport', '^Saved “Release 3.2”');
+
+    await page.click('#mode-saved');
+    await page.waitForFunction(() => document.querySelectorAll('.saved-row').length === 2);
+    assert.deepEqual(await page.$$eval('.saved-row .saved-name', (list) => list.map((n) => n.textContent)), ['Release 3.2', 'Checkout flow']);
+    assert.equal(await page.$eval('#results-container', (el) => el.checkVisibility()), false, 'the report stays in its own tab');
+
+    await page.click('.saved-row--report [data-saved-action="open"]');
+    await says('#statusReport', '^Opened “Release 3.2”');
+    await page.click('#mode-saved');
+    await page.$eval('#url-input', (el) => { el.value = ''; });
+    await page.click('.saved-row--workflow [data-saved-action="open"]');
+    await says('#statusRun', '^Opened “Checkout flow”');
+    assert.equal(await page.$eval('#url-input', (el) => el.value), siteUrl);
+
+    await page.click('#mode-saved');
+    await page.click('[data-select-all]');
+    await page.click('[data-bulk="delete"]');
+    await page.waitForSelector('.confirm-dialog__actions button');
+    await page.click('.confirm-dialog__actions button');
+    await says('#saved-list', 'Nothing saved yet');
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('all five tabs are in sight at a phone\'s width', async () => {
+    const { page } = await openApp();
+    await page.setViewport({ width: 390, height: 844 });
+    const [inner, outer] = await page.$eval('header.app-bar .mode-switch', (el) => [el.scrollWidth, el.clientWidth]);
+    assert.ok(inner <= outer, `${inner}px of tabs in ${outer}px`);
     await page.close();
 });
 
@@ -815,7 +867,7 @@ test('a dialog closes on a click on its backdrop, not on one in its own padding'
     await page.close();
 });
 
-test('while a run goes, the configuration actions stay in sight, Export config the only one that acts', async () => {
+test('while a run goes, the configuration actions stay in sight, Export config and Save the only ones that act', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-run');
     await page.waitForSelector('.config-header .config-actions button');
@@ -826,7 +878,7 @@ test('while a run goes, the configuration actions stay in sight, Export config t
         locked: b.getAttribute('aria-disabled') === 'true',
     })));
     assert.ok(await page.$eval('.config-header .config-actions', (el) => el.getClientRects().length > 0), 'the actions are in sight');
-    for (const b of seen) assert.equal(b.locked, b.id !== 'save-config-button', b.id);
+    for (const b of seen) assert.equal(b.locked, !['save-config-button', 'keep-config-button'].includes(b.id), b.id);
     // A locked button takes no click: Load config opens no file chooser.
     const chooser = page.waitForFileChooser({ timeout: 800 }).then(() => true, () => false);
     await page.evaluate(() => document.querySelector('.config-header .config-actions button[data-run-locked]').click());

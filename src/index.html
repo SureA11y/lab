@@ -53,6 +53,7 @@
     <link rel="stylesheet" href="css/rules-catalog.css">
     <link rel="stylesheet" href="css/print-and-forced-colours.css">
     <link rel="stylesheet" href="css/compare.css">
+    <link rel="stylesheet" href="css/saved.css">
     <link rel="stylesheet" href="css/panels.css">
     <link rel="stylesheet" href="css/conformance-review.css">
     <link rel="stylesheet" href="css/chat.css">
@@ -117,6 +118,16 @@
                         aria-controls="pane-queue"
                         tabindex="-1">
                     queue
+                </button>
+                <button type="button"
+                        id="mode-saved"
+                        class="mode-tab"
+                        role="tab"
+                        aria-label="saved"
+                        aria-selected="false"
+                        aria-controls="pane-saved"
+                        tabindex="-1">
+                    saved
                 </button>
             </div>
             <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top">
@@ -201,6 +212,10 @@
 
                             <button type="button" id="save-config-button" class="secondary-button">
                                 Export config
+                            </button>
+                            <!-- Keeps it in the saved tab (saved-ui.js). -->
+                            <button type="button" id="keep-config-button" class="secondary-button" aria-label="Save this configuration in the saved tab">
+                                Save
                             </button>
                         </span>
                     </div>
@@ -816,6 +831,68 @@
 
             <div id="queue-status" class="status" role="status"></div>
             <div id="queue-sessions" class="queue-sessions"></div>
+        </div>
+    </section>
+
+    <!-- Saved pane: reports, batches and workflows kept until deleted (saved-panel.js). -->
+    <section id="pane-saved" role="tabpanel" aria-labelledby="mode-saved" hidden>
+        <div class="queue-panel saved-panel" tabindex="-1">
+            <p class="hint">Reports, batches and workflows you saved, kept on the server until you delete them.
+                <span id="saved-folder" class="saved-folder"></span></p>
+
+            <div id="saved-filters" class="saved-filters" role="search" aria-label="Saved entries" hidden>
+                <div class="saved-filter saved-filter--search">
+                    <label for="saved-search">Search</label>
+                    <input type="search" id="saved-search" autocomplete="off" placeholder="Name, project, note or page address">
+                </div>
+                <div class="saved-filter">
+                    <label for="saved-kind">Type</label>
+                    <select id="saved-kind">
+                        <option value="">All types</option>
+                        <option value="report">Reports</option>
+                        <option value="batch">Batches</option>
+                        <option value="workflow">Workflows</option>
+                    </select>
+                </div>
+                <div class="saved-filter">
+                    <label for="saved-project">Project</label>
+                    <select id="saved-project"><option value="">All projects</option></select>
+                </div>
+                <div class="saved-filter">
+                    <label for="saved-days">Ran</label>
+                    <select id="saved-days">
+                        <option value="0">Any time</option>
+                        <option value="7">Last 7 days</option>
+                        <option value="30">Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                        <option value="365">Last year</option>
+                    </select>
+                </div>
+                <div class="saved-filter">
+                    <label for="saved-sort">Sort by</label>
+                    <select id="saved-sort">
+                        <option value="saved">Last saved</option>
+                        <option value="ran">Last run</option>
+                        <option value="name">Name</option>
+                        <option value="failures">Most failures</option>
+                        <option value="size">Largest</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="saved-bar">
+                <p id="saved-count" class="saved-count" hidden></p>
+                <div id="saved-bulk" class="saved-bulk" role="group" aria-label="Actions on the selected entries" hidden>
+                    <button type="button" class="secondary-button" data-bulk="download">Download</button>
+                    <button type="button" class="secondary-button" data-bulk="compare">Send to Compare</button>
+                    <button type="button" class="secondary-button" data-bulk="project">Set project</button>
+                    <button type="button" class="secondary-button remove" data-bulk="delete">Delete</button>
+                    <button type="button" class="link-button" data-bulk="clear">Clear selection</button>
+                </div>
+            </div>
+
+            <div id="saved-status" class="status" role="status"></div>
+            <div id="saved-list"></div>
         </div>
     </section>
 

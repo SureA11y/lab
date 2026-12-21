@@ -99,6 +99,7 @@ export function createCompareTab(app) {
         });
         syncCompareDownload();
         app.queuePanel?.setCompareBlocked(compareLoad ? COMPARE_LOADING : null);
+        app.savedUi?.panel?.setCompareBlocked(compareLoad ? COMPARE_LOADING : null);
     }
 
     // ---- what the comparison calls itself ----

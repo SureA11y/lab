@@ -49,6 +49,11 @@ describe('inlineServedImages', () => {
         assert.ok(out.includes('class="node-screenshot"'), 'the markup around it stays');
     });
 
+    test('a saved report\'s picture travels too', async () => {
+        const out = await inlineServedImages('<img src="/saved/entries/x/files/images/a.png" alt="">', {fetchImpl: async () => response(PNG)});
+        assert.equal(out, `<img src="data:image/png;base64,${PNG.toString('base64')}" alt="">`);
+    });
+
     test('other images and markup without a served picture are left as they are', async () => {
         const html = '<img src="data:image/png;base64,AAAA" alt=""><p>/reports/ is only text here</p>';
         const out = await inlineServedImages(html, {fetchImpl: async () => { throw new Error('not called'); }});

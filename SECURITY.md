@@ -6,7 +6,9 @@ The lab is a tool for people checking sites they work on. Its server assumes
 that whoever can reach it may use it:
 
 - **It has no login.** Anyone who can reach its port can start runs, read the
-  reports it keeps, and delete them.
+  reports it keeps, and delete them. What is saved in the saved tab
+  (`A11Y_SAVED_DIR`) is included, and stays until deleted: pictures taken
+  behind a login too.
 - **It opens any http or https page it is given,** in a real browser, from the
   machine it runs on. Reachable by others, it is a way into whatever that
   machine can reach: internal sites, cloud metadata addresses.

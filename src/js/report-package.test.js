@@ -77,6 +77,16 @@ describe('report package', () => {
         assert.equal(calls.filter((u) => u.endsWith('element-a.png')).length, 1, 'fetched once');
     });
 
+    test('a saved report\'s pictures are packed as any the lab serves', async () => {
+        const { P } = await load();
+        const ref = '/saved/entries/x/files/images/a.jpg';
+        const { payload, missing } = await P.packPayloadImages({ scans: [{ screenshots: [{ dataUrl: ref }] }] }, P.createImageStore(new JSZip()), {
+            fetchImpl: async () => new Response(JPEG, { headers: { 'content-type': 'image/jpeg' } }),
+        });
+        assert.match(payload.scans[0].screenshots[0].dataUrl, /^images\/[0-9a-f]{20}\.jpg$/);
+        assert.deepEqual(missing, []);
+    });
+
     test('the same names as the HTML extraction would give', async () => {
         const { P } = await load();
         const name = await P.createImageStore(new JSZip()).add(new Uint8Array(JPEG), 'image/jpeg');

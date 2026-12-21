@@ -77,6 +77,27 @@ every result on disk under `reports/batches/<start time>/`, with `batch.json`.
 | `GET /queue/sessions/{sessionId}/items/{itemId}/download.zip` | One run's report package; `?file=` another of its results, as its `candidate` and `versions` name them (each also has its own `fileUrl` and `zipUrl`). |
 | `POST /queue/sessions/{sessionId}/delete` | Deletes a finished batch and its files. |
 
+## What is saved
+
+The [saved tab](app.md#saved-results-and-workflows)'s entries, each a folder
+in `A11Y_SAVED_DIR` with a `saved.json`. `kind` is `report`, `batch` or
+`workflow`; `name` is required, `project` and `note` are optional.
+
+| Call | What it does |
+| --- | --- |
+| `GET /saved` | `{ dir, bytes, entries }`: every entry with its `id`, `kind`, `name`, `project`, `note`, `revision`, `savedAt`, `ranAt`, `summary` and size in `bytes`. |
+| `GET /saved/search?q=` | `{ ids }`: the entries whose name, project, note, workflow or page addresses hold every word. |
+| `POST /saved/reports?name=&project=&note=` | Saves a report: the body is a zip (`application/zip`) with one `*.a11y-report.json` at its top and its pictures in `images/`. Anything else in it is dropped. |
+| `POST /saved/workflows` | Saves a configuration: `{ config, name, project, note }`. Its hidden values are not kept. |
+| `POST /saved/from-queue` | `{ sessionId, itemId?, name, project, note }`: copies a finished batch, or one of its runs as a report. 409 while the batch runs. |
+| `GET /saved/entries/{id}/runs` | A saved batch's runs. `POST /saved/entries/{id}/runs/{runId}/save` with `{ name, project, note }` copies one as a report. |
+| `POST /saved/entries/{id}/details` | `{ name, project, note, revision }`: changes them. 409 when `revision` is not the entry's: it changed meanwhile. |
+| `POST /saved/project` | `{ ids, project }`: one project for several entries. |
+| `POST /saved/delete` | `{ ids }`: deletes them for good. Answers `{ deleted, failed }`. |
+| `GET /saved/entries/{id}/files/{path}` | One of its files: its JSON, or a picture. |
+| `GET /saved/entries/{id}/download` | The entry as a zip the app opens, or a workflow's configuration; `?run=` one run of a batch. |
+| `POST /saved/download.zip` | Several, a zip for each in one zip: a form with `ids`, a JSON list. |
+
 ## Opening reports in the app by address
 
 The app opens reports given in its address, so a link, a dashboard or another

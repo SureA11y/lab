@@ -876,6 +876,15 @@ export function createReportView(app) {
         });
         containerEl.appendChild(downloadReportSplitBtn);
 
+        // Keeps it on the server, in the saved tab (saved-ui.js).
+        const saveReportBtn = document.createElement('button');
+        saveReportBtn.type = 'button';
+        saveReportBtn.className = 'secondary-button save-report-btn';
+        saveReportBtn.textContent = 'Save';
+        saveReportBtn.setAttribute('aria-label', 'Save this report in the saved tab');
+        saveReportBtn.addEventListener('click', () => app.savedUi.saveReport(saveReportBtn));
+        containerEl.appendChild(saveReportBtn);
+
         // The Conformance view: a reviewer's verdicts, criterion by criterion,
         // over the automated draft, saved in the report (conformance-review.js).
         if (globalThis.A11Y_CONFORMANCE_REPORT) {

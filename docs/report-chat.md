@@ -26,8 +26,8 @@ is): the server has no login, so anyone who could reach it could use your plan.
 
 Run a workflow, open a report or compare some, then open the chat. The line
 under its title says what it is about. It reads what is in view: scans left out of the report
-are left out of the answers. The Queue tab has no chat: open one of its results
-to ask about it.
+are left out of the answers. The Queue and Saved tabs have no chat: open one of
+their results to ask about it.
 
 - **Enter** sends, **Shift+Enter** starts a new line, **Escape** closes the
   panel and keeps the conversation.

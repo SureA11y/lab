@@ -206,7 +206,7 @@ export function describeSummary(session) {
     return parts.join(' · ');
 }
 
-function el(doc, tag, attrs = {}, children = []) {
+export function el(doc, tag, attrs = {}, children = []) {
     const node = doc.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
         if (value === null || value === undefined || value === false) continue;
@@ -235,9 +235,16 @@ const ICONS = {
     rerun: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v4h-4'],
     // Delete a run from a finished batch: a bin.
     delete: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'],
+    // Keep in the saved tab: a bookmark.
+    save: ['M6 4h12v16l-6-4.5L6 20z'],
+    // Send to Compare: two columns side by side.
+    compare: ['M4 5h6v14H4z', 'M14 5h6v14h-6z'],
+    // What an entry of the saved tab is: a stack of runs, a chain of steps.
+    batch: ['M12 3l9 5-9 5-9-5z', 'M3 12.5l9 5 9-5', 'M3 17l9 5 9-5'],
+    workflow: ['M4 4h6v5H4z', 'M14 15h6v5h-6z', 'M7 9v8.5h7'],
 };
 
-function icon(doc, name) {
+export function icon(doc, name) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(NS, 'svg');
     for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', 'aria-hidden': 'true', focusable: 'false' })) {
@@ -257,7 +264,7 @@ function icon(doc, name) {
  * An icon-only row action: the icon for the eye, the verb on hover (title),
  * and "Open Product v2.3" as its accessible name, all in hidden text.
  */
-function iconAction(doc, tag, verb, iconName, name, attrs) {
+export function iconAction(doc, tag, verb, iconName, name, attrs) {
     return el(doc, tag, {
         ...attrs,
         className: 'secondary-button icon-button queue-icon-button',
@@ -396,7 +403,7 @@ export function loopFailuresText(loopFailures) {
  *
  *   1–2  Watch (Run next while it waits) and Cancel; Open and Download once it
  *        has a result (Load workflow in the first when it needs passwords);
- *   3–4  Run again and Delete once it has ended.
+ *   3–5  Run again, Delete and, with a result, Save once it has ended.
  *
  * A place with nothing in it is left empty. Run again and Delete never take
  * Watch's or Cancel's place, so a click as a run ends does not start one.
@@ -495,6 +502,12 @@ function actionsCell(doc, session, item, { queueBusy = false } = {}) {
             'data-item-id': item.id,
             'data-focus-key': `delete-item:${item.id}`,
         }));
+        cell.append(item.fileUrl ? iconAction(doc, 'button', 'Save', 'save', item.name, {
+            type: 'button',
+            'data-queue-action': 'save-item',
+            'data-item-id': item.id,
+            'data-focus-key': `save-item:${item.id}`,
+        }) : slot());
     }
     // With a result as well, Load workflow goes after the others.
     if (needsLoad && item.fileUrl) cell.append(load());
@@ -1044,6 +1057,15 @@ function sessionSection(doc, session, { expanded = true, queueBusy = false, heal
             'data-session-id': session.id,
             'data-focus-key': `compare:${session.id}`,
         }, 'Send to Compare') : null,
+        running || session.hasResults || (session.items || []).some((i) => i.fileUrl) ? el(doc, 'button', {
+            type: 'button',
+            className: 'secondary-button',
+            'aria-disabled': running ? 'true' : null,
+            'data-queue-action': running ? 'blocked' : 'save',
+            'data-blocked-reason': running ? WAIT_FOR_BATCH : null,
+            'data-session-id': session.id,
+            'data-focus-key': `save:${session.id}`,
+        }, ['Save', el(doc, 'span', { className: 'visually-hidden', text: ` ${describeBatch(session)}` })]) : null,
         session.resumable ? el(doc, 'button', {
             type: 'button',
             className: 'secondary-button',
@@ -1189,6 +1211,7 @@ export function describeChanges(prev, next) {
  * @param {(item, session) => void} opts.onOpen
  * @param {(item, session) => void} opts.onLoadWorkflow
  * @param {(session) => void} opts.onSendToCompare
+ * @param {(session, item) => void} [opts.onSave] Keeps a batch, or one of its runs, in the saved tab.
  * @param {(item, session) => void} opts.onWatch  Shows a running run live, in a dialog.
  * @param {(isRunning: boolean) => void} opts.onRunningChange  A batch started or stopped running.
  * @param {() => void} [opts.onOpenBatch] The empty queue's button: shows the Batch section.
@@ -1213,6 +1236,7 @@ export function createRunQueuePanel({
     onOpen = () => {},
     onLoadWorkflow = () => {},
     onSendToCompare = () => {},
+    onSave = () => {},
     onWatch = () => {},
     onRunningChange = () => {},
     onOpenBatch = () => {},
@@ -1711,6 +1735,12 @@ export function createRunQueuePanel({
                     if (state) render();
                 }), busyText);
             }
+        } else if (action === 'save') {
+            const session = state?.sessions.find((s) => s.id === sessionId);
+            if (session) track(onSave(session, null));
+        } else if (action === 'save-item') {
+            const { session, item } = findItem(itemId);
+            if (item) track(onSave(session, item));
         } else if (action === 'cancel') {
             track(act(() => post(`/queue/items/${encodeURIComponent(itemId)}/cancel`), 'Cancel requested.'));
         } else if (action === 'run-next') {

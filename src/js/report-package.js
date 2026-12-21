@@ -10,7 +10,7 @@
  *
  * Packing turns every picture a report holds or links to into such a path:
  * an inline data URL (a page screenshot), a link the lab serves (/reports/...,
- * an element screenshot) or one the app made from a package it loaded (blob:).
+ * an element screenshot, or /saved/..., a saved report's) or one the app made from a package it loaded (blob:).
  * Unpacking turns them back into links the page can show.
  */
 
@@ -52,7 +52,7 @@ const MIME_TYPE_BY_EXTENSION = {
 };
 
 // A picture held or linked to, as a report's strings carry it.
-const PICTURE_REF = /^(data:image\/|\/reports\/|blob:)/;
+const PICTURE_REF = /^(data:image\/|\/reports\/|\/saved\/|blob:)/;
 
 // A picture's path in a package, as the JSON in it names it.
 const PACKAGE_PATH = /^images\/[A-Za-z0-9._-]+$/;

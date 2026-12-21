@@ -39,6 +39,7 @@ import {createGroupingUi} from './grouping-ui.js';
 import {createScreenshotsUi} from './screenshots-ui.js';
 import {createScanReviewUi} from './scan-review-ui.js';
 import {createRunQueueUi} from './run-queue-ui.js';
+import {createSavedUi} from './saved-ui.js';
 import {createLiveUi} from './live-ui.js';
 import {createRunSummaryUi} from './run-summary-ui.js';
 import {createPageEvents} from './page-events.js';
@@ -49,10 +50,13 @@ import {createCustomStepsUi} from './custom-steps-ui.js';
 import {createRunWorkflowUi} from './run-workflow-ui.js';
 import {createOpenReportStaging} from './open-report-staging.js';
 
+// The tabs a reload comes back to, besides run workflow.
+const STORED_MODES = ['report', 'compare', 'queue', 'saved'];
+
 function getStoredActiveMode() {
     try {
         const value = localStorage.getItem(TAB_MODE_STORAGE_KEY);
-        return (value === 'report' || value === 'compare' || value === 'queue') ? value : 'run';
+        return STORED_MODES.includes(value) ? value : 'run';
     } catch {
         return 'run';
     }
@@ -60,7 +64,7 @@ function getStoredActiveMode() {
 
 function storeActiveMode(mode) {
     try {
-        const m = (mode === 'report' || mode === 'compare' || mode === 'queue') ? mode : 'run';
+        const m = STORED_MODES.includes(mode) ? mode : 'run';
         localStorage.setItem(TAB_MODE_STORAGE_KEY, m);
     } catch {
         // ignore storage errors
@@ -243,6 +247,7 @@ function storeActiveMode(mode) {
         get getCustomStepsForConfigState() { return customStepsUi.getCustomStepsForConfigState; },
         get prepareRunRequest() { return runWorkflowUi.prepareRunRequest; },
         get runQueueUi() { return runQueueUi; },
+        get savedUi() { return savedUi; },
         get copiedCustomStep() { return copiedCustomStep; },
         set copiedCustomStep(value) { copiedCustomStep = value; },
         get createCustomStepActionsHistoryButtons() { return createCustomStepActionsHistoryButtons; },
@@ -2769,7 +2774,7 @@ function storeActiveMode(mode) {
 
     /**
      * While a run goes, the Configuration panel's actions stay where they are:
-     * Export config can be used, and those that would change the configuration
+     * Export config and Save can be used, and those that would change the configuration
      * on screen (Load config and its menu, Undo, Redo) are unavailable until
      * the run ends: the run goes on with the copy it was sent, and the report
      * keeps the configuration it ran with, but what is on screen is what the
@@ -2782,7 +2787,7 @@ function storeActiveMode(mode) {
         const actions = document.querySelector('.config-header .config-actions');
         if (!actions) return;
         const LOCKED_TITLE = 'Available when the run ends';
-        const lockable = () => [...actions.querySelectorAll('button')].filter((b) => b.id !== 'save-config-button');
+        const lockable = () => [...actions.querySelectorAll('button')].filter((b) => !['save-config-button', 'keep-config-button'].includes(b.id));
         function apply(locked) {
             for (const b of lockable()) {
                 if (locked && !b.hasAttribute('data-run-locked')) {
@@ -3056,6 +3061,10 @@ function storeActiveMode(mode) {
     // In run-queue-ui.js.
     const runQueueUi = createRunQueueUi(app);
 
+    /* ==================== Saved ==================== */
+
+    // In saved-ui.js.
+    const savedUi = createSavedUi(app);
 
     /* ==================== Watching a queued run ==================== */
 
@@ -3111,8 +3120,11 @@ function storeActiveMode(mode) {
         // The queue tab, like Compare, owns its pane and has no results bucket.
         document.body.classList.toggle('queue-mode-active', mode === 'queue');
         runQueueUi.queuePanel?.setVisible(mode === 'queue');
-        if (mode === 'queue') {
-            storeActiveMode('queue');
+        // So does the saved tab.
+        document.body.classList.toggle('saved-mode-active', mode === 'saved');
+        savedUi.panel?.setVisible(mode === 'saved');
+        if (mode === 'queue' || mode === 'saved') {
+            storeActiveMode(mode);
             return;
         }
         if (mode === 'compare') {
@@ -3272,7 +3284,7 @@ function storeActiveMode(mode) {
     setupChatPanel({
         header: document.querySelector('body > header'),
         getViews: viewsForChat,
-        isOffered: () => !document.querySelector('#mode-queue[aria-selected="true"]'),
+        isOffered: () => !document.querySelector(':is(#mode-queue, #mode-saved)[aria-selected="true"]'),
     }).then((panel) => { chatPanel = panel; });
     for (const change of ['a11ylab:modechange', 'a11ylab:comparisondrawn']) document.addEventListener(change, () => chatPanel?.refresh());
     // A shadow at each edge of a box that scrolls while more is past it

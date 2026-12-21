@@ -19,6 +19,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 
@@ -46,7 +47,7 @@ before(async () => {
     const port = await freePort();
     server = spawn(process.execPath, ['server.js'], {
         cwd: ROOT,
-        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `guide-spec-${process.pid}` },
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `guide-spec-${process.pid}`, A11Y_SAVED_DIR: path.join(os.tmpdir(), `lab-saved-${process.pid}`) },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
     base = `http://127.0.0.1:${port}`;
@@ -367,7 +368,6 @@ async function linksOfReport(page, file) {
 
 test('every link from the demo reports\' findings into the guide lands on its requirement; findings keep their own steps', { skip: !HAS_PROCEDURES && 'the installed core has no test procedures' }, async () => {
     const fs = require('node:fs');
-    const os = require('node:os');
     const fixtures = path.join(__dirname, 'fixtures');
     // The fixtures keep little of each occurrence: here their questions get
     // the steps a scan gives them, to see that a finding keeps its own.
@@ -415,7 +415,6 @@ test('every link from the demo reports\' findings into the guide lands on its re
 
 test('a downloaded report has no link into the guide', { skip: !HAS_PROCEDURES && 'the installed core has no test procedures' }, async () => {
     const fs = require('node:fs');
-    const os = require('node:os');
     const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-dl-'));
     const { page, errors } = await open('/');
     page.on('dialog', (d) => d.accept());

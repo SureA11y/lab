@@ -106,7 +106,7 @@ describe('schemas/http-api.openapi.json', () => {
     });
 
     test('names only routes the server has, and schema files that exist', () => {
-        const routes = [path.join(ROOT, 'server.js'), path.join(ROOT, 'src', 'server-side', 'queue-routes.js')]
+        const routes = [path.join(ROOT, 'server.js'), path.join(ROOT, 'src', 'server-side', 'queue-routes.js'), path.join(ROOT, 'src', 'server-side', 'saved-routes.js')]
             .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
         const api = httpApiSchema();
         for (const [route, methods] of Object.entries(api.paths)) {

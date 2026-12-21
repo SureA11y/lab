@@ -690,7 +690,7 @@ html.has-mode-bar {
     .mode-bar .mode-tab { padding-inline: .5rem; }
     .back-to-top:not(.is-shown) { display: none; }
 }
-/* Narrower still, a little closer, so the four fit beside the button on one
+/* Narrower still, a little closer, so they fit beside the button on one
    row at a phone's usual width (390px). */
 @media (max-width: 420px) {
     .mode-bar .mode-tab { padding-inline: .3rem; font-size: .8125rem; }
@@ -1133,6 +1133,12 @@ header.app-bar .theme-switch { order: 5; }
     header.app-bar h1 { --logo-size: 22px; flex: 1 1 0; min-width: 0; padding: 0 0 0 var(--space-2); }
     header.app-bar .mode-bar { order: 10; flex: 1 1 100%; overflow-x: auto; }
     header.app-bar .mode-switch { flex-wrap: nowrap; }
+}
+/* All five on one line at a phone's usual width (390px). */
+@media (max-width: 420px) {
+    header.app-bar .mode-switch { gap: 0; }
+    header.app-bar .mode-tab { padding-inline: 4px; }
+    header.app-bar .mode-tab::after { left: 4px; right: 4px; }
 }
 @media (forced-colors: active) {
     header.app-bar { border: 1px solid CanvasText; }

@@ -42,7 +42,7 @@ function freePort() {
 async function startLab(env) {
     const port = await freePort();
     const server = spawn(process.execPath, ['server.js'], {
-        cwd: ROOT, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `chat-spec-${process.pid}`, ...env }, stdio: ['ignore', 'pipe', 'inherit'],
+        cwd: ROOT, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: `chat-spec-${process.pid}`, A11Y_SAVED_DIR: path.join(os.tmpdir(), `lab-saved-${process.pid}`), ...env }, stdio: ['ignore', 'pipe', 'inherit'],
     });
     servers.push(server);
     await new Promise((resolve, reject) => {

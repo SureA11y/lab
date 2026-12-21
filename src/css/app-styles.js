@@ -21,6 +21,7 @@ const APP_STYLESHEETS = [
     'rules-catalog.css',
     'print-and-forced-colours.css',
     'compare.css',
+    'saved.css',
     'panels.css',
     'conformance-review.css',
     'chat.css'

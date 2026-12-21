@@ -333,20 +333,20 @@ async function buildReport({ includeFilteredOut = false, task = null } = {}) {
 }
 
 /**
- * `html` with every <img> the lab serves from /reports/, or the app shows from
+ * `html` with every <img> the lab serves from /reports/ or /saved/, or the app shows from
  * a loaded package (blob:), given as a data URL, so the exported report shows
  * it away from the lab. A picture that can't be fetched keeps its URL: the
  * report still exports.
  */
 export async function inlineServedImages(html, { fetchImpl = (url) => fetch(url), onProgress = null } = {}) {
-    if (!html || !(html.includes('/reports/') || html.includes('blob:'))) return html;
+    if (!html || !(html.includes('/reports/') || html.includes('/saved/') || html.includes('blob:'))) return html;
 
     const holder = document.createElement('template');
     holder.innerHTML = html;
 
     // Also those of a report loaded from a package: the app shows its
     // pictures from blob: links that only live in this page.
-    const images = Array.from(holder.content.querySelectorAll('img[src^="/reports/"], img[src^="blob:"]'));
+    const images = Array.from(holder.content.querySelectorAll('img[src^="/reports/"], img[src^="/saved/"], img[src^="blob:"]'));
     if (images.length === 0) return html;
 
     const dataUrls = new Map();

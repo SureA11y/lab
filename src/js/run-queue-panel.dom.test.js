@@ -1610,17 +1610,33 @@ describe('changing a finished batch', () => {
         // Each place by what is in it: an action's title, or '' when empty.
         const places = (id) => [...document.querySelector(`tr[data-item-id="${id}"] .queue-actions`).children]
             .map((c) => (c.classList.contains('queue-icon-slot') ? '' : c.getAttribute('title')));
-        assert.deepEqual(places('done'), ['Open', 'Download', 'Run again', 'Delete']);
-        assert.deepEqual(places('bad'), ['', '', 'Run again', 'Delete'], 'no result: Run again and Delete stay where they are');
+        assert.deepEqual(places('done'), ['Open', 'Download', 'Run again', 'Delete', 'Save']);
+        assert.deepEqual(places('bad'), ['', '', 'Run again', 'Delete', ''], 'no result: Run again and Delete stay where they are');
         assert.deepEqual(places('run'), ['Watch', 'Cancel']);
         assert.deepEqual(places('wait'), ['', 'Cancel'], 'already the next to start');
         assert.deepEqual(places('later'), ['Run next', 'Cancel']);
-        assert.deepEqual(places('imp'), ['Open', 'Download', '', 'Delete'], 'nothing to run again');
+        assert.deepEqual(places('imp'), ['Open', 'Download', '', 'Delete', 'Save'], 'nothing to run again');
         // Empty places are not read out or reached with Tab.
         for (const empty of document.querySelectorAll('.queue-icon-slot')) {
             assert.equal(empty.getAttribute('aria-hidden'), 'true');
             assert.equal(empty.getAttribute('tabindex'), null);
         }
+    });
+
+    test('a finished batch, and a run with a result, can be saved; a running batch says to wait', async () => {
+        const saved = [];
+        const {p} = panel([{concurrency: 1, maxConcurrency: 8, sessions: [
+            session({id: 'live', state: 'running'}, [baseItem({id: 'r', status: 'running', file: null, fileUrl: null})]),
+            session({id: 'done'}, [baseItem({id: 'ok'})]),
+        ]}], {onSave: (s, item) => { saved.push([s.id, item?.id ?? null]); }});
+        await p.refresh();
+        document.querySelector('[data-focus-key="save:done"]').click();
+        document.querySelector('[data-focus-key="save-item:ok"]').click();
+        const held = document.querySelector('[data-focus-key="save:live"]');
+        assert.equal(held.getAttribute('aria-disabled'), 'true');
+        held.click();
+        assert.notEqual(status(), '');
+        assert.deepEqual(saved, [['done', null], ['done', 'ok']]);
     });
 
     test('no Run again for a report added as it was, or while a run goes', async () => {

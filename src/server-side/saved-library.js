@@ -1,0 +1,520 @@
+'use strict';
+
+/**
+ * The saved library (docs/design/saved-library-design.md): reports, batches
+ * and workflows kept until the user deletes them, each in a folder of its own
+ * under A11Y_SAVED_DIR. An entry's saved.json says what it is; the rest are
+ * the files a download of it holds (docs/report-package.md), so an entry can
+ * be copied, backed up or read by a script.
+ *
+ * An entry is written in a dot folder and renamed when complete, so a stopped
+ * save leaves nothing in the list. Requests name entries by id, which is only
+ * ever looked up among the folders found, never joined to a path as it comes.
+ */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { sessionStamp, fileStem, writeJsonAtomic, readManifest, runFoldersOfFile, MANIFEST_NAME, CONFIG_SUFFIX } = require('./queue-files');
+const { IMAGES_DIR, createBatchImages, packResultImages, imagePathsInFile } = require('./batch-package');
+const { summarizePayload, redactMaskedFields } = require('./run-queue');
+const { configForBatch, isConfig } = require('../shared/batch-config.js');
+
+const META_NAME = 'saved.json';
+const META_TYPE = 'a11y-saved-entry';
+const META_VERSION = 1;
+const REPORT_SUFFIX = '.a11y-report.json';
+const KINDS = ['report', 'batch', 'workflow'];
+
+const MAX_NAME = 200;
+const MAX_PROJECT = 100;
+const MAX_NOTE = 1000;
+
+const TEMP_PREFIX = '.saving-';
+const TEMP_MAX_AGE_MS = 24 * 3600000;
+
+const ENTRY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
+// A picture as a package names it: the types the app writes (report-package.js).
+const PICTURE_PATH_RE = /^images\/[A-Za-z0-9_-]+\.(?:jpg|png|gif|webp|svg|bmp|avif|ico)$/;
+
+function savedError(statusCode, message) {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    return err;
+}
+
+/** The library's folder: A11Y_SAVED_DIR, `~` allowed, else ~/surea11y-saved. */
+function savedDirFrom(env = process.env, home = os.homedir()) {
+    const given = String(env.A11Y_SAVED_DIR || '').trim();
+    if (!given) return path.join(home, 'surea11y-saved');
+    if (given === '~') return home;
+    if (/^~[\\/]/.test(given)) return path.join(home, given.slice(2));
+    return path.resolve(given);
+}
+
+function text(value, max, label) {
+    if (value === undefined || value === null) return '';
+    if (typeof value !== 'string') throw savedError(400, `The ${label} must be text.`);
+    const trimmed = value.trim();
+    if (trimmed.length > max) throw savedError(400, `The ${label} can have ${max} characters at most.`);
+    return trimmed;
+}
+
+/** What the user says of an entry, checked: { name, project, note }. */
+function detailsFrom(input = {}) {
+    const name = text(input.name, MAX_NAME, 'name').replace(/\s+/g, ' ');
+    if (!name) throw savedError(400, 'Give it a name.');
+    return {
+        name,
+        project: text(input.project, MAX_PROJECT, 'project').replace(/\s+/g, ' '),
+        note: text(input.note, MAX_NOTE, 'note'),
+    };
+}
+
+/** The addresses of a report's pages, each once. */
+function pagesOf(payload) {
+    const pages = new Set();
+    for (const scan of Array.isArray(payload.scans) ? payload.scans : []) {
+        if (scan && typeof scan.url === 'string' && scan.url) pages.add(scan.url);
+    }
+    if (!pages.size && typeof payload.url === 'string' && payload.url) pages.add(payload.url);
+    return [...pages];
+}
+
+function countSteps(actions) {
+    let count = 0;
+    for (const action of Array.isArray(actions) ? actions : []) {
+        if (!action || typeof action !== 'object') continue;
+        count += 1 + countSteps(action.actions);
+    }
+    return count;
+}
+
+function workflowName(source) {
+    return source && typeof source.scenarioName === 'string' ? source.scenarioName.trim() : '';
+}
+
+function reportSummary(payload) {
+    const { scans, findings } = summarizePayload(payload);
+    return { scans, findings, cancelled: payload.cancelled === true };
+}
+
+function isPlainFileName(name) {
+    return typeof name === 'string' && name !== '' && name === path.basename(name) && !name.startsWith('.') && !name.includes('\\');
+}
+
+/** saved.json as this module writes it, or null for anything else. */
+function parseMeta(raw) {
+    let meta;
+    try {
+        meta = JSON.parse(raw);
+    } catch {
+        return null;
+    }
+    if (!meta || meta.type !== META_TYPE || !KINDS.includes(meta.kind) || typeof meta.name !== 'string') return null;
+    if (meta.file != null && !isPlainFileName(meta.file)) return null;
+    if (meta.configFile != null && !isPlainFileName(meta.configFile)) return null;
+    return meta;
+}
+
+async function folderBytes(dir) {
+    let bytes = 0;
+    for (const entry of await fs.promises.readdir(dir, { withFileTypes: true })) {
+        const at = path.join(dir, entry.name);
+        if (entry.isDirectory()) bytes += await folderBytes(at);
+        else if (entry.isFile()) bytes += (await fs.promises.stat(at)).size;
+    }
+    return bytes;
+}
+
+function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } = {}) {
+    if (!dir) throw new Error('createSavedLibrary: dir is required');
+    // id -> { stamp, meta }: saved.json is read again only when it changes.
+    const cache = new Map();
+
+    // A copy of the file, sharing its disk space where the file system can.
+    const copy = (from, to) => fs.promises.copyFile(from, to, fs.constants.COPYFILE_FICLONE);
+
+    async function readEntry(id) {
+        const file = path.join(dir, id, META_NAME);
+        try {
+            const stat = await fs.promises.stat(file);
+            const stamp = `${stat.mtimeMs}:${stat.size}`;
+            const known = cache.get(id);
+            if (known && known.stamp === stamp) return known.meta;
+            const meta = parseMeta(await fs.promises.readFile(file, 'utf8'));
+            if (!meta) return null;
+            if (!Number.isFinite(meta.bytes)) meta.bytes = await folderBytes(path.join(dir, id));
+            cache.set(id, { stamp, meta });
+            return meta;
+        } catch (err) {
+            if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return null;
+            throw err;
+        }
+    }
+
+    async function readAll() {
+        let folders;
+        try {
+            folders = await fs.promises.readdir(dir, { withFileTypes: true });
+        } catch (err) {
+            if (err && err.code === 'ENOENT') return [];
+            throw savedError(500, `The saved folder ${dir} cannot be read: ${err.message}`);
+        }
+        const ids = folders.filter((f) => f.isDirectory() && ENTRY_ID_RE.test(f.name)).map((f) => f.name);
+        const found = await Promise.all(ids.map(async (id) => ({ id, meta: await readEntry(id) })));
+        for (const id of cache.keys()) if (!ids.includes(id)) cache.delete(id);
+        return found.filter((e) => e.meta);
+    }
+
+    /** An entry as the list gives it: its pages are only searched, never sent. */
+    function view(id, meta) {
+        const { type, version, pages, ...shown } = meta;
+        return { id, ...shown };
+    }
+
+    async function list() {
+        const entries = (await readAll()).map(({ id, meta }) => view(id, meta));
+        entries.sort((a, b) => (Date.parse(b.savedAt) || 0) - (Date.parse(a.savedAt) || 0) || (a.id < b.id ? 1 : -1));
+        return { dir, bytes: entries.reduce((sum, e) => sum + (e.bytes || 0), 0), entries };
+    }
+
+    /** The ids of the entries holding every word of `query`. */
+    async function search(query) {
+        const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+        const all = await readAll();
+        return all.filter(({ meta }) => {
+            const held = [meta.name, meta.project, meta.note, meta.workflow, ...(Array.isArray(meta.pages) ? meta.pages : [])]
+                .filter(Boolean).join('\n').toLowerCase();
+            return words.every((w) => held.includes(w));
+        }).map(({ id }) => id);
+    }
+
+    async function entry(id) {
+        const meta = typeof id === 'string' && ENTRY_ID_RE.test(id) ? await readEntry(id) : null;
+        if (!meta) throw savedError(404, 'That saved entry is no longer there.');
+        return { id, meta, dir: path.join(dir, id) };
+    }
+
+    /**
+     * Writes an entry: `fill(folder)` puts its files in a dot folder and gives
+     * what saved.json says of them, and the folder is renamed when complete.
+     */
+    async function create(kind, details, fill) {
+        const temp = path.join(dir, `${TEMP_PREFIX}${crypto.randomUUID()}`);
+        try {
+            await fs.promises.mkdir(temp, { recursive: true });
+            const about = await fill(temp);
+            const savedAt = now();
+            const meta = {
+                type: META_TYPE,
+                version: META_VERSION,
+                kind,
+                ...details,
+                revision: 1,
+                savedAt: new Date(savedAt).toISOString(),
+                ...about,
+                bytes: await folderBytes(temp),
+            };
+            writeJsonAtomic(path.join(temp, META_NAME), meta);
+            const stem = fileStem(details.name).toLowerCase().slice(0, 60).replace(/[-.]+$/, '');
+            const base = `${sessionStamp(savedAt)}-${stem}`;
+            for (let n = 1; ; n += 1) {
+                const id = n === 1 ? base : `${base}-${n}`;
+                if (fs.existsSync(path.join(dir, id))) continue;
+                try {
+                    await fs.promises.rename(temp, path.join(dir, id));
+                } catch (err) {
+                    if (err && (err.code === 'EEXIST' || err.code === 'ENOTEMPTY') && n < 1000) continue;
+                    throw err;
+                }
+                return view(id, meta);
+            }
+        } catch (err) {
+            await fs.promises.rm(temp, { recursive: true, force: true }).catch(() => {});
+            if (err && err.code === 'ENOSPC') throw savedError(507, `Not saved: the disk holding ${dir} is full.`);
+            if (err && (err.code === 'EACCES' || err.code === 'EPERM' || err.code === 'EROFS')) {
+                throw savedError(500, `Not saved: the lab cannot write to ${dir}. A11Y_SAVED_DIR sets another folder.`);
+            }
+            throw err;
+        }
+    }
+
+    function writeConfig(folder, stem, config) {
+        if (!isConfig(config)) return null;
+        const configFile = `${stem}${CONFIG_SUFFIX}`;
+        writeJsonAtomic(path.join(folder, configFile), redactMaskedFields(config));
+        return configFile;
+    }
+
+    /** What saved.json says of a report, from its content. */
+    function aboutReport(payload, file, configFile) {
+        const pages = pagesOf(payload);
+        return {
+            file,
+            configFile,
+            workflow: workflowName(payload),
+            ranAt: typeof payload.timestamp === 'string' && Number.isFinite(Date.parse(payload.timestamp)) ? payload.timestamp : null,
+            summary: { ...reportSummary(payload), pages: pages.length },
+            pages,
+        };
+    }
+
+    /**
+     * A report the app packed: `readJson()` gives its text and `pictures` are
+     * `{ path, write(file) }`. What else a package holds is not taken: a page
+     * of it, served from the lab's address, would run as the lab.
+     */
+    async function saveReport({ readJson, pictures = [] }, input) {
+        const details = detailsFrom(input);
+        return create('report', details, async (folder) => {
+            const raw = await readJson();
+            let payload;
+            try {
+                payload = JSON.parse(raw);
+            } catch {
+                throw savedError(400, 'That report is not valid JSON.');
+            }
+            if (!payload || !Array.isArray(payload.scans)) throw savedError(400, 'That is not a report: it has no scans.');
+            const stem = fileStem(details.name);
+            const file = `${stem}${REPORT_SUFFIX}`;
+            await fs.promises.writeFile(path.join(folder, file), raw, 'utf8');
+            const wanted = pictures.filter((p) => PICTURE_PATH_RE.test(p.path));
+            if (wanted.length) await fs.promises.mkdir(path.join(folder, IMAGES_DIR));
+            for (const picture of wanted) await picture.write(path.join(folder, picture.path));
+            return aboutReport(payload, file, writeConfig(folder, stem, payload.config));
+        });
+    }
+
+    async function saveWorkflow(config, input) {
+        const details = detailsFrom(input);
+        if (!isConfig(config) || !config.state || typeof config.state !== 'object') throw savedError(400, 'That is not a workflow configuration.');
+        return create('workflow', details, async (folder) => {
+            const configFile = writeConfig(folder, fileStem(details.name), config);
+            const spec = config.runSpec || {};
+            const rows = config.batch && Array.isArray(config.batch.rows) ? config.batch.rows : [];
+            const url = typeof config.url === 'string' && config.url ? config.url : null;
+            return {
+                file: configFile,
+                configFile,
+                workflow: workflowName(spec) || (typeof config.state['scenario-name'] === 'string' ? config.state['scenario-name'].trim() : ''),
+                ranAt: null,
+                summary: { steps: countSteps(spec.actions), rows: rows.length, url },
+                pages: [...new Set([url, ...rows.map((r) => r && r.url)].filter((u) => typeof u === 'string' && u))],
+            };
+        });
+    }
+
+    /**
+     * Copies a result and the pictures it names from a package folder. One
+     * saved before batches were packages links to pictures under the reports
+     * folder, which are swept: they are packed into the copy.
+     */
+    async function copyResult(fromDir, file, folder, toFile) {
+        const source = path.join(fromDir, file);
+        if (runFoldersOfFile(source, reportsRoot).length) {
+            const payload = JSON.parse(await fs.promises.readFile(source, 'utf8'));
+            await packResultImages(payload, createBatchImages(folder), { reportsRoot });
+            await fs.promises.writeFile(path.join(folder, toFile), JSON.stringify(payload), 'utf8');
+        } else {
+            await copy(source, path.join(folder, toFile));
+        }
+        for (const picture of await imagePathsInFile(path.join(folder, toFile))) {
+            const from = path.join(fromDir, picture);
+            const to = path.join(folder, picture);
+            if (fs.existsSync(to) || !fs.existsSync(from)) continue;
+            await fs.promises.mkdir(path.dirname(to), { recursive: true });
+            await copy(from, to);
+        }
+    }
+
+    function resultOf(manifest, itemId) {
+        const item = manifest ? manifest.items.find((i) => i && i.id === itemId) : null;
+        if (!item || !isPlainFileName(item.file)) throw savedError(404, 'That run has no result to save.');
+        return item;
+    }
+
+    /** One run of a package folder (a queue batch, a saved one) as a report. */
+    async function saveRun(fromDir, itemId, input) {
+        const details = detailsFrom(input);
+        const item = resultOf(readManifest(fromDir), itemId);
+        return create('report', details, async (folder) => {
+            const stem = fileStem(details.name);
+            const file = `${stem}${REPORT_SUFFIX}`;
+            await copyResult(fromDir, item.file, folder, file);
+            const payload = JSON.parse(await fs.promises.readFile(path.join(folder, file), 'utf8'));
+            const configFile = writeConfig(folder, stem, isConfig(item.config) ? item.config : payload.config);
+            return aboutReport(payload, file, configFile);
+        });
+    }
+
+    /** A finished batch, each run with its active result alone. */
+    async function saveBatch(fromDir, input) {
+        const details = detailsFrom(input);
+        const manifest = readManifest(fromDir);
+        if (!manifest) throw savedError(404, 'That batch is no longer there.');
+        const withResults = manifest.items.filter((i) => i && isPlainFileName(i.file));
+        if (!withResults.length) throw savedError(409, 'That batch has no results to save.');
+        return create('batch', details, async (folder) => {
+            const pages = new Set();
+            for (const item of withResults) {
+                await copyResult(fromDir, item.file, folder, item.file);
+                for (const url of pagesOf(JSON.parse(await fs.promises.readFile(path.join(folder, item.file), 'utf8')))) pages.add(url);
+            }
+            const items = manifest.items.filter(Boolean).map((item) => {
+                const { versions, candidate, active, previous, runFolders, ownFolders, reruns, lastRerun, ...kept } = item;
+                return kept;
+            });
+            const kept = { ...manifest, items };
+            delete kept.configFile;
+
+            let config = null;
+            if (isPlainFileName(manifest.configFile)) {
+                try {
+                    config = JSON.parse(await fs.promises.readFile(path.join(fromDir, manifest.configFile), 'utf8'));
+                } catch {
+                    // Missing or cut short: rebuilt from batch.json below.
+                }
+            }
+            const configFile = writeConfig(folder, fileStem(details.name), isConfig(config) ? config : configForBatch(manifest));
+            if (configFile) kept.configFile = configFile;
+            writeJsonAtomic(path.join(folder, MANIFEST_NAME), kept);
+
+            const findings = { fail: 0, cantTell: 0, pass: 0 };
+            for (const item of withResults) {
+                for (const key of Object.keys(findings)) findings[key] += Number(item.findings && item.findings[key]) || 0;
+            }
+            return {
+                file: MANIFEST_NAME,
+                configFile,
+                workflow: workflowName({ scenarioName: manifest.name }),
+                ranAt: manifest.startedAt || null,
+                summary: {
+                    runs: withResults.length,
+                    withoutResult: items.length - withResults.length,
+                    scans: withResults.reduce((sum, i) => sum + (Number(i.scans) || 0), 0),
+                    findings,
+                    pages: pages.size,
+                },
+                pages: [...pages],
+            };
+        });
+    }
+
+    /** A saved batch's runs, in their order. */
+    async function runsOf(id) {
+        const found = await entry(id);
+        if (found.meta.kind !== 'batch') throw savedError(400, 'Only a batch has runs.');
+        const manifest = readManifest(found.dir);
+        if (!manifest) throw savedError(500, 'The runs of that batch cannot be read.');
+        return manifest.items.filter(Boolean).map((i) => ({
+            id: i.id,
+            name: i.name,
+            url: i.url || null,
+            vars: i.vars || null,
+            status: i.status,
+            file: isPlainFileName(i.file) ? i.file : null,
+            startedAt: i.startedAt || null,
+            finishedAt: i.finishedAt || null,
+            scans: i.scans ?? null,
+            findings: i.findings || null,
+            error: i.error || null,
+        }));
+    }
+
+    /** Changes an entry's name, project and note, from the revision last seen. */
+    async function setDetails(id, input = {}) {
+        const { meta, dir: folder } = await entry(id);
+        const details = detailsFrom(input);
+        if (Number(input.revision) !== meta.revision) {
+            throw savedError(409, 'It was changed from somewhere else meanwhile. The list now shows it as it is: make your change again.');
+        }
+        const next = { ...meta, ...details, revision: meta.revision + 1 };
+        writeJsonAtomic(path.join(folder, META_NAME), next);
+        cache.delete(id);
+        return view(id, next);
+    }
+
+    /** Puts several entries in one project ('' for none). */
+    async function setProject(ids, project) {
+        const value = text(project, MAX_PROJECT, 'project').replace(/\s+/g, ' ');
+        const found = await Promise.all(ids.map((id) => entry(id).catch(() => null)));
+        const changed = [];
+        for (const e of found.filter(Boolean)) {
+            writeJsonAtomic(path.join(e.dir, META_NAME), { ...e.meta, project: value, revision: e.meta.revision + 1 });
+            cache.delete(e.id);
+            changed.push(e.id);
+        }
+        return { changed, missing: ids.length - changed.length };
+    }
+
+    async function remove(ids) {
+        const deleted = [];
+        const failed = [];
+        for (const id of ids) {
+            const found = await entry(id).catch(() => null);
+            // Already gone is what was asked for.
+            if (!found) continue;
+            try {
+                // Out of the list first, so an entry is never half there.
+                const temp = path.join(dir, `${TEMP_PREFIX}${crypto.randomUUID()}`);
+                await fs.promises.rename(found.dir, temp);
+                cache.delete(id);
+                deleted.push(id);
+                await fs.promises.rm(temp, { recursive: true, force: true });
+            } catch (err) {
+                if (!deleted.includes(id)) failed.push({ id, name: found.meta.name, error: err.message });
+            }
+        }
+        return { deleted, failed };
+    }
+
+    /**
+     * What a download of an entry holds: `{ name, single, files }`, each file
+     * at its path. `single` for a workflow, which is one file. `runId` picks
+     * one run of a batch.
+     */
+    async function packageOf(id, runId = null) {
+        const { meta, dir: folder } = await entry(id);
+        const has = (rel) => fs.existsSync(path.join(folder, rel));
+        if (meta.kind === 'workflow') return { name: meta.name, dir: folder, single: true, files: [meta.configFile].filter(has) };
+        let names;
+        let name = meta.name;
+        let extra = [];
+        if (runId) {
+            const item = resultOf(readManifest(folder), runId);
+            names = [item.file, ...await imagePathsInFile(path.join(folder, item.file))];
+            name = item.name || name;
+            if (isConfig(item.config)) extra = [{ name: `${fileStem(name)}${CONFIG_SUFFIX}`, text: JSON.stringify(redactMaskedFields(item.config), null, 2) }];
+        } else {
+            const top = (await fs.promises.readdir(folder, { withFileTypes: true }))
+                .filter((f) => f.isFile() && !f.name.startsWith('.') && f.name !== META_NAME).map((f) => f.name);
+            const pictures = await fs.promises.readdir(path.join(folder, IMAGES_DIR)).catch(() => []);
+            names = [...top, ...pictures.filter((p) => !p.startsWith('.')).map((p) => `${IMAGES_DIR}/${p}`)];
+        }
+        return { name, dir: folder, single: false, files: names.filter(has), extra };
+    }
+
+    /** The file of an entry the app may read: its JSON or a picture. */
+    async function fileOf(id, rel) {
+        const { dir: folder } = await entry(id);
+        const allowed = PICTURE_PATH_RE.test(rel) || (isPlainFileName(rel) && rel.endsWith('.json') && rel !== META_NAME);
+        if (!allowed || !fs.existsSync(path.join(folder, rel))) throw savedError(404, 'No such file.');
+        return { root: folder, rel };
+    }
+
+    /** Removes what saves and deletes cut short left behind. */
+    async function sweep() {
+        const names = await fs.promises.readdir(dir).catch(() => []);
+        for (const name of names.filter((n) => n.startsWith(TEMP_PREFIX))) {
+            const at = path.join(dir, name);
+            const stat = await fs.promises.stat(at).catch(() => null);
+            if (stat && now() - stat.mtimeMs > TEMP_MAX_AGE_MS) await fs.promises.rm(at, { recursive: true, force: true }).catch(() => {});
+        }
+    }
+
+    return { dir, list, search, entry, saveReport, saveWorkflow, saveRun, saveBatch, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
+}
+
+module.exports = { createSavedLibrary, savedDirFrom, savedError, META_NAME, REPORT_SUFFIX, MAX_NAME, MAX_PROJECT, MAX_NOTE };

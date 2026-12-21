@@ -1,0 +1,71 @@
+/* ==========================================================================
+   SAVED — the library's filters, its table and what a selection can do
+   (saved-panel.js). The table is the queue's, with its own columns.
+   ========================================================================== */
+body.saved-mode-active #results-container,
+body.saved-mode-active #screenshots-container { display: none; }
+
+.saved-panel:focus { outline: none; }
+.saved-folder { overflow-wrap: anywhere; }
+
+.saved-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin: var(--space-4) 0 0; }
+.saved-filters[hidden] { display: none; }
+.saved-filter { display: grid; gap: var(--space-1); flex: 0 1 9.5rem; min-width: 8rem; }
+.saved-filter--search { flex: 1 1 16rem; }
+.saved-filter label { margin: 0; }
+.saved-filter :is(input, select) { width: 100%; height: 38px; margin: 0; box-sizing: border-box; }
+.saved-filter input { padding: 0 var(--space-3); border: 1px solid var(--field-border); border-radius: var(--radius-ctl); background: var(--surface-2); color: var(--text-main); font: inherit; }
+
+/* As tall with a selection as without one, so the table never moves. */
+.saved-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 36px; margin: var(--space-4) 0 var(--space-2); }
+.saved-count { margin: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.saved-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.saved-bulk[hidden] { display: none; }
+
+.saved-table { min-width: 58rem; }
+/* One surface for a whole row: the global stripe colours its td alone. */
+.saved-table tbody tr > :is(th, td) { background: transparent; }
+.saved-col-check { width: 3rem; }
+.saved-col-when { width: 8.5rem; }
+.saved-col-scans { width: 5.5rem; }
+.saved-col-fail { width: 6rem; }
+.saved-col-canttell { width: 6.5rem; }
+.saved-col-size { width: 5.5rem; }
+.saved-col-actions { width: 13.75rem; }
+
+.saved-check__hit { display: flex; justify-content: center; align-items: center; min-width: 24px; min-height: 24px; margin: 0; cursor: pointer; }
+.queue-table :is(th, td).saved-check { padding-left: var(--space-2); padding-right: var(--space-2); }
+.saved-name { display: block; }
+.saved-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: 2px; }
+.saved-project { font-weight: 400; font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+.saved-when { font-variant-numeric: tabular-nums; }
+.saved-none { color: var(--text-soft); }
+.saved-note { white-space: pre-line; color: var(--text-muted); }
+
+.saved-kind {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 1px 7px 1px 5px;
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+    background: var(--surface-0); color: var(--text-muted);
+    font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+}
+.saved-kind svg { width: 14px; height: 14px; }
+.saved-kind--batch { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-on-soft); }
+
+.saved-table tbody tr.is-selected > :is(th, td) { background: var(--accent-soft); }
+/* A batch's runs, under it and set in from it. */
+.saved-table tbody tr.saved-run > :is(th, td) { background: var(--surface-0); }
+.queue-table tr.saved-run > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.queue-table tr.saved-run > .queue-name { padding-left: var(--space-5); }
+.saved-run__problem { color: var(--danger); }
+
+.saved-details-dialog .report-name-form { gap: var(--space-3); }
+.saved-dialog-field { display: grid; gap: var(--space-1); }
+.saved-dialog-field :is(input, textarea) { width: 100%; }
+.saved-dialog-field p { margin: 0; }
+.saved-dialog-warning { margin: 0; color: var(--danger); font-weight: 600; }
+
+@media (forced-colors: active) {
+    .saved-table tbody tr.is-selected > :is(th, td) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+    .queue-table tr.saved-run > td:first-child { border-left: 3px solid CanvasText; }
+}

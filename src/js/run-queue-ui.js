@@ -14,7 +14,7 @@ import {getRunNotifier} from './run-notify.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * ($, afterConfigLoaded, batchPanel, cfgIO, compareTab, focusReportArea, getWorkflowWithPasswords, prepareRunRequest, queueRunWatch, refreshRunButton, setReportPayload, setSectionsState, setStatusReport, setStatusRun, tabsmode, whenResultsComplete).
+ * ($, afterConfigLoaded, batchPanel, cfgIO, compareTab, focusReportArea, getWorkflowWithPasswords, prepareRunRequest, queueRunWatch, refreshRunButton, savedUi, setReportPayload, setSectionsState, setStatusReport, setStatusRun, tabsmode, whenResultsComplete).
  */
 export function createRunQueueUi(app) {
     const queueListEl = app.$('#queue-sessions');
@@ -30,6 +30,7 @@ export function createRunQueueUi(app) {
         onOpen: openQueuedResult,
         onLoadWorkflow: loadQueuedWorkflow,
         onSendToCompare: sendQueueSessionToCompare,
+        onSave: (session, item) => app.savedUi.saveFromQueue(session, item),
         activity: getActivity(),
         getFormWorkflow: app.getWorkflowWithPasswords,
         onWatch: (item, session) => app.queueRunWatch.watchQueuedRun(item, session),
@@ -63,7 +64,7 @@ export function createRunQueueUi(app) {
     }
 
     /**
-     * A queued run's result: its batch's folder is a report package, and
+     * A result the server keeps, queued or saved: its folder is a report package, and
      * the result names its pictures by their path there, which the lab
      * serves (report-package.js).
      */
@@ -164,12 +165,27 @@ export function createRunQueueUi(app) {
 
     async function sendQueueSessionToCompareAs(session, task) {
         const reading = task.step('Reading the batch’s runs');
-        const withFiles = (await allQueuedItems(session)).filter((i) => i.fileUrl);
+        const all = await allQueuedItems(session);
         reading.done();
+        await compareResults(all, task, {
+            replaceWith: 'with this batch’s runs',
+            asVersions: all.some((i) => Number.isInteger(i.row)),
+            title: session.name,
+            describe: (count) => `${count} run${count === 1 ? '' : 's'} added from the queue`,
+            say: (message) => queuePanel?.setStatus(message),
+        });
+    }
 
-        if (!await app.compareTab.replaceLoadedComparison(task, 'with this batch’s runs')) {
+    /**
+     * Loads results the server keeps, `{ name, file, fileUrl }` in the order
+     * given, into Compare as a comparison of their own. `asVersions` reads
+     * them as versions; `title` names it.
+     */
+    async function compareResults(results, task, {replaceWith, asVersions = false, title = '', describe, say = () => {}}) {
+        const withFiles = results.filter((i) => i.fileUrl);
+        if (!await app.compareTab.replaceLoadedComparison(task, replaceWith)) {
             const message = 'Not sent; the reports already in Compare stay.';
-            queuePanel?.setStatus(message);
+            say(message);
             if (!task.ended) task.done(message);
             return;
         }
@@ -207,15 +223,14 @@ export function createRunQueueUi(app) {
 
         if (keys.length > 1) {
             app.compareTab.comparisonController.arrange(keys);
-            if (session.items.some((i) => Number.isInteger(i.row))) app.compareTab.comparisonController.setContext('versions');
+            if (asVersions) app.compareTab.comparisonController.setContext('versions');
         } else {
             app.compareTab.comparisonController.refresh();
         }
 
-        // The comparison is the batch's now, so it goes by the batch's name;
-        // a batch without one leaves it to the reports.
-        const batchName = typeof session.name === 'string' ? session.name.trim() : '';
-        if (batchName && keys.length) app.compareTab.comparisonController.setDocument({title: batchName});
+        // Without a name of its own, the comparison takes the reports'.
+        const ownTitle = typeof title === 'string' ? title.trim() : '';
+        if (ownTitle && keys.length) app.compareTab.comparisonController.setDocument({title: ownTitle});
 
         app.tabsmode?.setActive('compare');
         app.compareTab.renderCompareChips();
@@ -223,7 +238,7 @@ export function createRunQueueUi(app) {
             added: keys.length,
             failures,
             duplicates,
-            lead: `${keys.length} run${keys.length === 1 ? '' : 's'} added from the queue`,
+            lead: describe(keys.length),
         });
         if (keys.length) task.done(said);
         else task.fail(said);
@@ -231,6 +246,8 @@ export function createRunQueueUi(app) {
 
     return {
         fetchJson,
+        fetchQueuedResult,
+        compareResults,
         openQueuedResult,
         get queueBusy() { return queueBusy; },
         set queueBusy(value) { queueBusy = value; },

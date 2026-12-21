@@ -44,7 +44,8 @@ RUN apt-get update \
 
 ENV PUPPETEER_SKIP_DOWNLOAD=1 \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
-    NODE_ENV=production
+    NODE_ENV=production \
+    A11Y_SAVED_DIR=/lab/saved
 
 WORKDIR /lab
 
@@ -55,8 +56,8 @@ COPY . .
 COPY --from=assets /lab/src/report/ /lab/src/report/
 
 RUN chmod +x docker/entrypoint.sh \
-    && mkdir -p /work /lab/reports \
-    && chown -R node:node /work /lab/reports
+    && mkdir -p /work /lab/reports /lab/saved \
+    && chown -R node:node /work /lab/reports /lab/saved
 
 USER node
 WORKDIR /work
