@@ -882,26 +882,36 @@ export function createCompareTab(app) {
      * comparison it holds, arranged and named as it was downloaded.
      */
     async function restoreComparisonZip(file, bundle, task) {
+        await restoreComparison(bundle, task, {what: `the comparison in ${file.name}`, name: file.name});
+    }
+
+    /**
+     * Replaces what is loaded with a comparison: its arrangement, and its
+     * reports as `{ file, name, json }`, or `read()` in place of `json`.
+     * Resolves with `{ message }` once loaded, or null when it was not.
+     */
+    async function restoreComparison(bundle, task, {what, name: from}) {
         const loaded = comparisonController.count();
         if (loaded) {
             const choice = await task.ask(
-                `Replace the ${loaded} report${loaded === 1 ? '' : 's'} loaded with the comparison in ${file.name}?`,
+                `Replace the ${loaded} report${loaded === 1 ? '' : 's'} loaded with ${what}?`,
                 [{label: 'Replace them', value: 'replace'}, {label: 'Keep them', value: null}],
             );
             if (choice !== 'replace') {
-                const message = `${file.name} not loaded; the reports already loaded stay.`;
+                const message = `${from} not loaded; the reports already loaded stay.`;
                 setCompareStatus(message);
                 if (!task.ended) task.done(message);
-                return;
+                return null;
             }
         }
 
         const reports = [];
         const failures = [];
-        for (const {file: path, name, json} of bundle.reports) {
+        for (const {file: path, name, json: given, read} of bundle.reports) {
             const checking = task.step(`Checking ${name || path}`);
             await afterPaint();
             try {
+                const json = given || await read();
                 validateReportOrThrow(json, path);
                 computeReportGlobals(json);
                 reports.push({name, report: json});
@@ -924,10 +934,11 @@ export function createCompareTab(app) {
             added: result.count,
             failures,
             duplicates: 0,
-            lead: `Comparison loaded from ${file.name}: ${result.count} report${result.count === 1 ? '' : 's'}`,
+            lead: `Comparison loaded from ${from}: ${result.count} report${result.count === 1 ? '' : 's'}`,
         });
         if (result.count) task.done(said);
         else task.fail(said);
+        return result.count ? {message: said, failures} : null;
     }
 
     /**
@@ -999,9 +1010,24 @@ export function createCompareTab(app) {
             }
         });
 
-        if (app.compareActionsEl) app.compareActionsEl.append(downloadComparison.element);
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.id = 'compare-save';
+        saveBtn.className = 'secondary-button';
+        saveBtn.textContent = 'Save';
+        saveBtn.disabled = true;
+        saveBtn.title = 'Save this comparison in the saved tab';
+        saveBtn.setAttribute('aria-label', saveBtn.title);
+        saveBtn.addEventListener('click', () => {
+            if (saveBtn.dataset.busy !== 'true') app.savedUi.saveComparison(saveBtn);
+        });
+        if (app.compareActionsEl) app.compareActionsEl.append(downloadComparison.element, saveBtn);
         // Not while a load is under way: it would hold only what has arrived.
-        syncCompareDownload = () => downloadComparison.setEnabled(compareState === 'ready' && !compareLoad && !compareUpdate);
+        syncCompareDownload = () => {
+            const ready = compareState === 'ready' && !compareLoad && !compareUpdate;
+            downloadComparison.setEnabled(ready);
+            saveBtn.disabled = !ready;
+        };
 
         comparisonController = createComparisonController({
             setHTML: (html) => { app.runComparisonEl.innerHTML = html; },
@@ -1282,6 +1308,8 @@ export function createCompareTab(app) {
         refuseWhileCompareLoads,
         renderCompareChips,
         replaceLoadedComparison,
+        resolvedComparisonTitle,
+        restoreComparison,
         runCompareLoad,
         sendReportToCompare,
         setCompareStatus,

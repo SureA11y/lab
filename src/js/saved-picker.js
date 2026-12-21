@@ -5,7 +5,8 @@
  * disk (docs/design/saved-library-design.md §7). It lists only the entries
  * `fits` keeps, to search and to filter by project; `multiple` ticks several.
  * `runs` lists a batch's runs to pick on their own, and `whole` lets the batch
- * itself be picked. Resolves with `[{ entry, run }]`, in the order listed, or
+ * itself be picked. `check(picks)` gives why they cannot go together, or null.
+ * Resolves with `[{ entry, run }]`, in the order listed, or
  * null when dismissed.
  */
 
@@ -21,6 +22,7 @@ export function pickSaved(doc, {
     runs = false,
     whole = true,
     submitLabel = 'Load',
+    check = () => null,
     nothing = 'Nothing saved fits here yet.',
     request,
     searchDelayMs = 200,
@@ -166,7 +168,14 @@ export function pickSaved(doc, {
                 return;
             }
             const order = [...list.querySelectorAll('[data-pick]')].map((input) => input.getAttribute('data-pick'));
-            result = order.filter((key) => picked.has(key)).map((key) => picked.get(key));
+            const picks = order.filter((key) => picked.has(key)).map((key) => picked.get(key));
+            const problem = check(picks);
+            if (problem) {
+                status.className = 'status error';
+                status.textContent = problem;
+                return;
+            }
+            result = picks;
             close();
         });
         cancel.addEventListener('click', close);

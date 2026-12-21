@@ -546,15 +546,19 @@ library: what you save there stays until you delete it.
 - **a batch** that has ended, in the queue, with every run's active result, and
   **each of its runs**, as a report of its own.
 - **the configuration**, beside Export config, as a workflow to open again.
+- **a comparison**, beside Download comparison, in compare: its order, what
+  its reports are, its name and description, with a copy of the reports, so
+  deleting a saved report leaves it whole.
 
-It asks for a name and, if you want, a project and a note. Passwords are never saved: they are typed again after opening a
-workflow.
+It asks for a name and, if you want, a project and a note. Passwords are
+never saved: they are typed again after opening a workflow.
 
 What was opened from the tab, or saved a moment ago, is saved again with
 **Save over** or **Save as a new entry**. Over a workflow goes the whole
 configuration; over a report, its review, name, project and note only: with
 other scans, tags or names of its scans, it is a new entry, so a saved result
-stays the record of what was found. When the entry was saved from elsewhere
+stays the record of what was found. A comparison is saved over in its
+arrangement and its details; with other reports, it is a new entry. When the entry was saved from elsewhere
 meanwhile, only a new one can be made.
 
 The tab lists everything in one table: what it is, when it ran, its scans,
@@ -565,7 +569,7 @@ lists them, each to open, download or save as a report.
 
 | Action | What it does |
 | --- | --- |
-| **Open** | A report in open report, a workflow in run workflow. What you change there is not saved until you press Save |
+| **Open** | A report in open report, a workflow in run workflow, a comparison in compare. What you change there is not saved until you press Save |
 | **Download** | The entry as a zip that the app opens, or a workflow's configuration |
 | **Send to Compare** | The report, or all the runs of the batch, in place of what Compare has, once confirmed; up to 24 |
 | **Run again** | The workflow it ran, in the queue: **Run now**, as it was saved, or **Edit it first** in run workflow, to point it to the next version for instance. Its passwords are asked for. The result is a new one, in the queue; saved, it says what it was run again from. A report with no configuration cannot be run again |
@@ -574,7 +578,7 @@ lists them, each to open, download or save as a report.
 
 **From saved…** loads from here wherever a file is loaded: in **Load config**'s
 menu (a workflow, or the one a saved result ran, to open or to append), beside
-**Add report(s)** in open report, beside **Load reports** in compare, and beside
+**Add report(s)** in open report, beside **Load reports** in compare (comparisons too, one at a time), and beside
 **Copy the review of another report** in the conformance review. It lists only
 what fits there, and a batch's runs one by one.
 

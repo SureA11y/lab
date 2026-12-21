@@ -168,3 +168,10 @@ describe('comparison bundle', () => {
         assert.deepEqual(m.document, { title: '', note: '', generatedAt: null });
     });
 });
+
+test('a long report name is cut to what a file system takes, whole characters only', async () => {
+    const { reportFileNames } = await import('./comparison-bundle.js');
+    const [file] = reportFileNames(['報告'.repeat(200)]);
+    assert.ok(Buffer.byteLength(file.replace('reports/', '')) < 255);
+    assert.match(file, /^reports\/01 (報告)+\.a11y-report\.json$/);
+});

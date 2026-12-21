@@ -1,12 +1,13 @@
-// The saved tab's wiring: saving a report, a batch, one of its runs or the
-// configuration, and opening what is saved in its own tab
+// The saved tab's wiring: saving a report, a batch, one of its runs, a
+// comparison or the configuration, and opening what is saved in its own tab
 // (docs/design/saved-library-design.md).
 
-import {createSavedPanel, KIND_LABELS, whenOf} from './saved-panel.js';
+import {comparableCount, createSavedPanel, whenOf} from './saved-panel.js';
 import {askSavedDetails} from './saved-details-dialog.js';
 import {pickSaved} from './saved-picker.js';
 import {askHowToRerun} from './saved-rerun-dialog.js';
-import {createImageStore, packPayloadImages, storedReportJson} from './report-package.js';
+import {createImageStore, packPayloadImages, rebaseImageRefs, storedReportJson} from './report-package.js';
+import {writeComparisonZip, readManifest, buildManifest, reportFileNames, MANIFEST_FILE} from './comparison-bundle.js';
 import {MAX_REPORTS as MAX_COMPARE_REPORTS} from './report-comparison-controller.js';
 import {validateReportOrThrow} from './report-data.js';
 import {safeBaseName} from './a11y-ui.utils.js';
@@ -34,9 +35,11 @@ export function createSavedUi(app) {
     const root = app.$('#pane-saved');
     const panel = root ? createSavedPanel({
         root,
-        onOpen: (entry) => (entry.kind === 'workflow'
-            ? openWorkflow(entry)
-            : openResult({name: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}, {entry})),
+        onOpen(entry) {
+            if (entry.kind === 'workflow') return openWorkflow(entry);
+            if (entry.kind === 'comparison') return openComparison(entry);
+            return openResult({name: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}, {entry});
+        },
         onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}),
         onCompare: compare,
         onRerun: rerun,
@@ -54,6 +57,7 @@ export function createSavedUi(app) {
         queue: (message, tone) => app.queuePanel?.setStatus(message, tone),
         run: (message, tone) => app.setStatusRun(message, tone),
         report: (message, tone) => app.setStatusReport(message, tone),
+        compare: (message, tone) => app.compareTab.setCompareStatus(message, tone),
     };
 
     // The saved entry the workflow in the editor came from, until another
@@ -231,6 +235,101 @@ export function createSavedUi(app) {
         });
     }
 
+    // The saved comparison on screen: { id, content, title, files }, `files`
+    // naming each report it holds. None of them loaded, it is no longer that one.
+    let comparisonFrom = null;
+    // The project reports sent to Compare are of, to suggest when they are saved.
+    const projectOf = new WeakMap();
+
+    const comparisonEntry = (entry, title, reports) => ({id: entry.id, content: entry.content || 1, title, files: new Map(reports)});
+
+    async function saveComparison(button) {
+        const {comparisonController: controller, resolvedComparisonTitle} = app.compareTab;
+        const snapshot = controller.snapshot();
+        const loaded = snapshot.reports.map((r) => r.report);
+        const from = comparisonFrom && loaded.some((r) => comparisonFrom.files.has(r)) ? comparisonFrom : null;
+        if (from) await panel?.refresh();
+        const known = from ? panel?.entry(from.id) : null;
+        const same = !!known && loaded.length === from.files.size && loaded.every((r) => from.files.has(r));
+        const title = snapshot.document.title;
+        const name = known && title === from.title ? known.name : title || resolvedComparisonTitle();
+        const projects = new Set(loaded.map((r) => projectOf.get(r) || ''));
+        const saved = await runBusy(button, () => save({
+            title: 'Save this comparison',
+            intro: ['With a copy of its reports.', known && !same ? 'Its reports were changed, so it is saved as a new entry.' : ''].filter(Boolean).join(' '),
+            values: {
+                name: name.trim().slice(0, 200),
+                project: known?.project || (projects.size === 1 ? [...projects][0] : ''),
+                note: known ? known.note : snapshot.document.note.trim().slice(0, 1000),
+            },
+            over: same ? {
+                name: known.name,
+                send: ({over, ...details}, task) => post(`/saved/entries/${encodeURIComponent(known.id)}/comparison`, {
+                    ...details, content: from.content, comparison: buildManifest(snapshot, loaded.map((r) => from.files.get(r))),
+                }, task.signal),
+            } : null,
+            say: say.compare,
+            async send({name: called, project, note}, task) {
+                const packing = task.step('Packing its reports');
+                const body = await writeComparisonZip(globalThis.JSZip, {
+                    snapshot,
+                    async onReport(index, report) {
+                        packing.update(`${index + 1} of ${snapshot.reports.length}: ${report}`);
+                        await afterPaint();
+                        task.throwIfCancelled();
+                    },
+                });
+                task.throwIfCancelled();
+                task.step('Sending it');
+                return answerOf(await fetch(`/saved/comparisons?${new URLSearchParams({name: called, project, note})}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/zip'},
+                    body,
+                    signal: task.signal,
+                }));
+            },
+        }));
+        if (!saved) return;
+        const files = saved.over ? from.files : reportFileNames(snapshot.reports.map((r) => r.name)).map((file, i) => [loaded[i], file]);
+        comparisonFrom = comparisonEntry(saved.entry, title, files);
+    }
+
+    /** Opens a saved comparison in Compare, asking first when reports are loaded there. */
+    async function openComparison(entry, {say: tell = say.saved} = {}) {
+        if (app.compareTab.refuseWhileCompareLoads((message) => tell(message, 'error'))) return;
+        await app.compareTab.runCompareLoad(`Open “${entry.name}”`, async (task) => {
+            const base = `/saved/entries/${encodeURIComponent(entry.id)}/files/`;
+            try {
+                task.step('Reading the comparison');
+                const manifest = readManifest(await answerOf(await fetch(`${base}${MANIFEST_FILE}`)));
+                const read = new Map();
+                const reports = manifest.reports.map(({file, name}) => ({
+                    file,
+                    name: name || file.replace(/^reports\//, ''),
+                    async read() {
+                        const res = await fetch(base + file.split('/').map(encodeURIComponent).join('/'));
+                        if (!res.ok) return answerOf(res);
+                        const json = JSON.parse(rebaseImageRefs(await res.text(), base));
+                        read.set(json, file);
+                        return json;
+                    },
+                }));
+                const opened = await app.compareTab.restoreComparison({...manifest, reports}, task, {what: `“${entry.name}”`, name: `“${entry.name}”, in the saved tab`});
+                if (!opened) {
+                    tell(`“${entry.name}” was not opened.`);
+                    return;
+                }
+                comparisonFrom = comparisonEntry(entry, manifest.document.title, read);
+                app.tabsmode?.setActive('compare');
+                app.$('#mode-compare')?.focus();
+            } catch (err) {
+                const message = `Could not open “${entry.name}”: ${String(err?.message || err)}`;
+                tell(message, 'error');
+                task.fail(message);
+            }
+        });
+    }
+
     /** Opens a result in open report; with `entry`, as that entry, to save over later. */
     async function openResult(result, {entry = null, say: tell = say.saved} = {}) {
         const task = getActivity().start(`Open “${result.name}”`, {quiet: true});
@@ -292,7 +391,7 @@ export function createSavedUi(app) {
      * alone as versions in its order, anything else oldest first.
      */
     async function compare(entries) {
-        const chosen = entries.filter((e) => e.kind !== 'workflow').sort((a, b) => Date.parse(whenOf(a)) - Date.parse(whenOf(b)));
+        const chosen = entries.filter((e) => comparableCount(e)).sort((a, b) => Date.parse(whenOf(a)) - Date.parse(whenOf(b)));
         if (!chosen.length || !app.compareTab.comparisonController) return;
         if (app.compareTab.refuseWhileCompareLoads((message) => say.saved(message, 'error'))) return;
         const left = entries.length - chosen.length;
@@ -308,7 +407,7 @@ export function createSavedUi(app) {
                 const {runs} = await answerOf(await fetch(`/saved/entries/${encodeURIComponent(entry.id)}/runs`));
                 for (const run of runs) if (run.file) results.push({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)});
             }
-            if (left) reading.warn(`${plural(left, KIND_LABELS.workflow.toLowerCase())} left out: only reports can be compared`);
+            if (left) reading.warn(`${plural(left, 'entry', 'entries')} left out: only reports and batches can be sent to Compare`);
             else reading.done();
             const alone = chosen.length === 1;
             await app.runQueueUi.compareResults(results, task, {
@@ -318,6 +417,8 @@ export function createSavedUi(app) {
                 describe: (count) => `${plural(count, 'report')} added from the saved tab`,
                 say: say.saved,
             });
+            const projects = new Set(chosen.map((e) => e.project));
+            if (projects.size === 1) for (const {report} of app.compareTab.comparisonController.snapshot().reports) projectOf.set(report, chosen[0].project);
         });
     }
 
@@ -361,9 +462,17 @@ export function createSavedUi(app) {
 
     async function loadReports({button, input, title, whole, alone = false, tell}) {
         const picks = await pickSaved(document, {
-            title, request, multiple: true, runs: true, whole, fits: (e) => e.kind !== 'workflow', nothing: 'No reports or batches are saved yet.',
+            title, request, multiple: true, runs: true, whole,
+            fits: (e) => comparableCount(e) > 0 || (whole && e.kind === 'comparison'),
+            check: (picked) => (picked.length > 1 && picked.some((p) => p.entry.kind === 'comparison')
+                ? 'A saved comparison replaces what is loaded: select it on its own.' : null),
+            nothing: 'No reports or batches are saved yet.',
         });
         if (!picks) return;
+        if (picks[0].entry.kind === 'comparison') {
+            await openComparison(picks[0].entry, {say: tell});
+            return;
+        }
         // A batch picked whole has its runs already.
         const batches = new Set(picks.filter((p) => !p.run).map((p) => p.entry.id));
         const chosen = picks.filter((p) => !p.run || !batches.has(p.entry.id));
@@ -442,6 +551,7 @@ export function createSavedUi(app) {
     return {
         panel,
         saveReport,
+        saveComparison,
         saveFromQueue,
         loadWorkflow,
         appendWorkflow,

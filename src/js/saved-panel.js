@@ -13,9 +13,10 @@ import {resultGlyphEl} from './result-glyph.js';
 import {setBusy} from './busy.js';
 import {askToConfirm} from './confirm-dialog.js';
 import {askSavedDetails} from './saved-details-dialog.js';
+import {COMPARISON_CONTEXTS} from './report-comparison-controller.js';
 
-export const KIND_LABELS = {report: 'Report', batch: 'Batch', workflow: 'Workflow'};
-const KIND_ICONS = {report: 'open', batch: 'batch', workflow: 'workflow'};
+export const KIND_LABELS = {report: 'Report', batch: 'Batch', workflow: 'Workflow', comparison: 'Comparison'};
+const KIND_ICONS = {report: 'open', batch: 'batch', workflow: 'workflow', comparison: 'compare'};
 const RUNS_SHOWN = 100;
 const NO_WORKFLOW = 'It kept no configuration, so there is no workflow to run again.';
 const DAY_MS = 24 * 3600000;
@@ -74,6 +75,9 @@ function aboutLine(entry) {
     const s = entry.summary || {};
     if (entry.kind === 'workflow') {
         return [plural(s.steps || 0, 'step'), s.rows ? `batch of ${plural(s.rows, 'row')}` : '', s.url || ''].filter(Boolean).join(' · ');
+    }
+    if (entry.kind === 'comparison') {
+        return [plural(s.reports || 0, 'report'), COMPARISON_CONTEXTS.find((c) => c.id === s.context)?.label.toLowerCase() || ''].filter(Boolean).join(' · ');
     }
     if (entry.kind === 'batch') {
         return s.withoutResult ? `${plural(s.withoutResult, 'more run')} ended with no result` : '';
@@ -189,16 +193,17 @@ export function createSavedPanel({
 
     // Each action keeps its place, so a column of them lines up.
     function entryActions(entry) {
-        const why = entry.kind === 'workflow' ? null : (compareBlocked || compareProblem([entry], maxCompare));
+        const sent = comparableCount(entry) > 0 || entry.kind === 'batch';
+        const why = !sent ? null : (compareBlocked || compareProblem([entry], maxCompare));
         return el(doc, 'td', {className: 'queue-actions-cell'}, el(doc, 'div', {className: 'queue-actions'}, [
             entry.kind === 'batch' ? slot() : action('Open', 'open', entry, 'open'),
             iconAction(doc, 'a', 'Download', 'download', entry.name, {href: downloadUrl(entry.id), download: true, 'data-focus-key': `download:${entry.id}`}),
-            entry.kind === 'workflow' ? slot() : action('Send to Compare', 'compare', entry, why ? 'blocked' : 'compare', {
+            !sent ? slot() : action('Send to Compare', 'compare', entry, why ? 'blocked' : 'compare', {
                 'aria-disabled': why ? 'true' : null,
                 'data-blocked-reason': why,
                 'data-focus-key': `compare:${entry.id}`,
             }),
-            action(entry.kind === 'workflow' ? 'Run' : 'Run again', entry.kind === 'workflow' ? 'run' : 'rerun', entry, entry.configFile ? 'rerun' : 'blocked', entry.configFile ? {} : {
+            entry.kind === 'comparison' ? slot() : action(entry.kind === 'workflow' ? 'Run' : 'Run again', entry.kind === 'workflow' ? 'run' : 'rerun', entry, entry.configFile ? 'rerun' : 'blocked', entry.configFile ? {} : {
                 'aria-disabled': 'true',
                 'data-blocked-reason': NO_WORKFLOW,
                 'data-focus-key': `rerun:${entry.id}`,
@@ -331,7 +336,7 @@ export function createSavedPanel({
         }
         return el(doc, 'div', {className: 'queue-empty'}, [
             el(doc, 'p', {className: 'queue-empty__title', text: 'Nothing saved yet'}),
-            el(doc, 'p', {className: 'hint queue-empty__text', text: 'Use Save on a report, on a batch or one of its runs in the queue, or on the configuration in the run workflow tab. It stays here until you delete it.'}),
+            el(doc, 'p', {className: 'hint queue-empty__text', text: 'Use Save on a report, on a batch or one of its runs in the queue, on a comparison, or on the configuration in the run workflow tab. It stays here until you delete it.'}),
         ]);
     }
 

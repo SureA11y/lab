@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * The saved library (docs/design/saved-library-design.md): reports, batches
- * and workflows kept until the user deletes them, each in a folder of its own
+ * The saved library (docs/design/saved-library-design.md): reports, batches,
+ * workflows and comparisons kept until the user deletes them, each in a folder of its own
  * under A11Y_SAVED_DIR. An entry's saved.json says what it is; the rest are
  * the files a download of it holds (docs/report-package.md), so an entry can
  * be copied, backed up or read by a script.
@@ -26,7 +26,11 @@ const META_NAME = 'saved.json';
 const META_TYPE = 'a11y-saved-entry';
 const META_VERSION = 1;
 const REPORT_SUFFIX = '.a11y-report.json';
-const KINDS = ['report', 'batch', 'workflow'];
+const KINDS = ['report', 'batch', 'workflow', 'comparison'];
+
+const COMPARISON_NAME = 'comparison.json';
+const COMPARISON_TYPE = 'a11y-comparison';
+const REPORTS_DIR = 'reports';
 
 const MAX_NAME = 200;
 const MAX_PROJECT = 100;
@@ -38,6 +42,9 @@ const TEMP_MAX_AGE_MS = 24 * 3600000;
 const ENTRY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 // A picture as a package names it: the types the app writes (report-package.js).
 const PICTURE_PATH_RE = /^images\/[A-Za-z0-9_-]+\.(?:jpg|png|gif|webp|svg|bmp|avif|ico)$/;
+
+// A comparison's report, as its zip names it (src/js/comparison-bundle.js).
+const REPORT_PATH_RE = /^reports\/[^./\\\u0000-\u001f][^/\\\u0000-\u001f]{0,220}\.a11y-report\.json$/;
 
 function savedError(statusCode, message) {
     const err = new Error(message);
@@ -191,9 +198,9 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         return found.filter((e) => e.meta);
     }
 
-    /** An entry as the list gives it: its pages are only searched, never sent. */
+    /** An entry as the list gives it: its pages and its reports' names are only searched, never sent. */
     function view(id, meta) {
-        const { type, version, pages, ...shown } = meta;
+        const { type, version, pages, reports, ...shown } = meta;
         return { id, ...shown };
     }
 
@@ -208,7 +215,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
         const all = await readAll();
         return all.filter(({ meta }) => {
-            const held = [meta.name, meta.project, meta.note, meta.workflow, ...(Array.isArray(meta.pages) ? meta.pages : [])]
+            const held = [meta.name, meta.project, meta.note, meta.workflow, ...(meta.reports || []), ...(meta.pages || [])]
                 .filter(Boolean).join('\n').toLowerCase();
             return words.every((w) => held.includes(w));
         }).map(({ id }) => id);
@@ -305,11 +312,60 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             const stem = fileStem(details.name);
             const file = `${stem}${REPORT_SUFFIX}`;
             await fs.promises.writeFile(path.join(folder, file), raw, 'utf8');
-            const wanted = pictures.filter((p) => PICTURE_PATH_RE.test(p.path));
-            if (wanted.length) await fs.promises.mkdir(path.join(folder, IMAGES_DIR));
-            for (const picture of wanted) await picture.write(path.join(folder, picture.path));
+            await writePictures(folder, pictures);
             return { ...aboutReport(payload, file, writeConfig(folder, stem, payload.config)), origin: originId(input.origin) };
         });
+    }
+
+    /** What saved.json says of a comparison, from its comparison.json. */
+    const aboutComparison = (manifest) => ({
+        summary: { reports: manifest.reports.length, context: typeof manifest.context === 'string' ? manifest.context : 'time' },
+        reports: manifest.reports.map((r) => String(r.name || path.basename(r.file, REPORT_SUFFIX))),
+    });
+
+    function comparisonFrom(manifest, name) {
+        const reports = manifest && manifest.type === COMPARISON_TYPE && Array.isArray(manifest.reports) ? manifest.reports : [];
+        const names = reports.map((r) => r && r.file);
+        if (names.length < 2 || !names.every((f) => typeof f === 'string' && REPORT_PATH_RE.test(f)) || new Set(names).size !== names.length) {
+            throw savedError(400, `That is not a comparison: its ${COMPARISON_NAME} must list two reports or more, each once.`);
+        }
+        // It goes by its entry's name wherever it is opened.
+        return { ...manifest, document: { ...manifest.document, title: name } };
+    }
+
+    /**
+     * A comparison the app packed, with a copy of its reports: `manifest` is
+     * its comparison.json, `readReport(file)` a report's text, and `pictures`
+     * as in saveReport. The zip's HTML page is not taken.
+     */
+    async function saveComparison({ manifest, readReport, pictures = [] }, input) {
+        const details = detailsFrom(input);
+        const arranged = comparisonFrom(manifest, details.name);
+        return create('comparison', details, async (folder) => {
+            await fs.promises.mkdir(path.join(folder, REPORTS_DIR));
+            const pages = new Set();
+            for (const { file } of arranged.reports) {
+                const raw = await readReport(file);
+                let payload = null;
+                try {
+                    payload = JSON.parse(raw);
+                } catch {
+                    // Refused below.
+                }
+                if (!payload || !Array.isArray(payload.scans)) throw savedError(400, `${file} is not a report.`);
+                for (const url of pagesOf(payload)) pages.add(url);
+                await fs.promises.writeFile(path.join(folder, file), raw, 'utf8');
+            }
+            await writePictures(folder, pictures);
+            writeJsonAtomic(path.join(folder, COMPARISON_NAME), arranged);
+            return { file: COMPARISON_NAME, configFile: null, workflow: '', ranAt: null, ...aboutComparison(arranged), pages: [...pages] };
+        });
+    }
+
+    async function writePictures(folder, pictures) {
+        const wanted = pictures.filter((p) => PICTURE_PATH_RE.test(p.path));
+        if (wanted.length) await fs.promises.mkdir(path.join(folder, IMAGES_DIR));
+        for (const picture of wanted) await picture.write(path.join(folder, picture.path));
     }
 
     async function saveWorkflow(config, input) {
@@ -474,6 +530,9 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 payload.reportName = details.name;
                 writeReport(folder, meta, payload);
             }
+            if (meta.kind === 'comparison' && details.name !== meta.name) {
+                writeJsonAtomic(path.join(folder, meta.file), comparisonFrom(await reportIn(folder, meta), details.name));
+            }
             return change(id, folder, meta, details);
         });
     }
@@ -482,7 +541,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         try {
             return JSON.parse(await fs.promises.readFile(path.join(folder, meta.file), 'utf8'));
         } catch (err) {
-            throw savedError(500, `Its report cannot be read: ${err.message}`);
+            throw savedError(500, `Its file ${meta.file} cannot be read: ${err.message}`);
         }
     }
 
@@ -540,6 +599,22 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             else delete payload.conformanceReview;
             writeReport(folder, meta, payload);
             return { summary: { ...meta.summary, reviewed: isReviewed(review) } };
+        });
+    }
+
+    /**
+     * A comparison's arrangement: its order, what its reports are, its notes.
+     * The reports it holds stay the same ones, as they were saved.
+     */
+    async function saveOverComparison(id, manifest, input = {}) {
+        return saveOver(id, 'comparison', input, async (meta, folder, details) => {
+            const arranged = comparisonFrom(manifest, details.name);
+            const filesOf = (m) => JSON.stringify(m.reports.map((r) => r.file).sort());
+            if (filesOf(arranged) !== filesOf(await reportIn(folder, meta))) {
+                throw savedError(400, 'Its reports are not the ones that were saved: save it as a new entry.');
+            }
+            writeJsonAtomic(path.join(folder, meta.file), arranged);
+            return aboutComparison(arranged);
         });
     }
 
@@ -675,8 +750,9 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         } else {
             const top = (await fs.promises.readdir(folder, { withFileTypes: true }))
                 .filter((f) => f.isFile() && !f.name.startsWith('.') && f.name !== META_NAME).map((f) => f.name);
-            const pictures = await fs.promises.readdir(path.join(folder, IMAGES_DIR)).catch(() => []);
-            names = [...top, ...pictures.filter((p) => !p.startsWith('.')).map((p) => `${IMAGES_DIR}/${p}`)];
+            const inside = async (sub) => (await fs.promises.readdir(path.join(folder, sub)).catch(() => []))
+                .filter((f) => !f.startsWith('.')).map((f) => `${sub}/${f}`);
+            names = [...top, ...(meta.kind === 'comparison' ? await inside(REPORTS_DIR) : []), ...await inside(IMAGES_DIR)];
         }
         return { name, dir: folder, single: false, files: names.filter(has), extra };
     }
@@ -684,7 +760,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
     /** The file of an entry the app may read: its JSON or a picture. */
     async function fileOf(id, rel) {
         const { dir: folder } = await entry(id);
-        const allowed = PICTURE_PATH_RE.test(rel) || (isPlainFileName(rel) && rel.endsWith('.json') && rel !== META_NAME);
+        const allowed = PICTURE_PATH_RE.test(rel) || REPORT_PATH_RE.test(rel) || (isPlainFileName(rel) && rel.endsWith('.json') && rel !== META_NAME);
         if (!allowed || !fs.existsSync(path.join(folder, rel))) throw savedError(404, 'No such file.');
         return { root: folder, rel };
     }
@@ -699,7 +775,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         }
     }
 
-    return { dir, list, search, entry, saveReport, saveWorkflow, saveRun, saveBatch, saveOverWorkflow, saveOverReview, hiddenValuesOf, queueItemsOf, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
+    return { dir, list, search, entry, saveReport, saveWorkflow, saveComparison, saveRun, saveBatch, saveOverWorkflow, saveOverReview, saveOverComparison, hiddenValuesOf, queueItemsOf, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
 }
 
-module.exports = { createSavedLibrary, savedDirFrom, savedError, META_NAME, REPORT_SUFFIX, MAX_NAME, MAX_PROJECT, MAX_NOTE };
+module.exports = { createSavedLibrary, savedDirFrom, savedError, META_NAME, REPORT_SUFFIX, COMPARISON_NAME, MAX_NAME, MAX_PROJECT, MAX_NOTE };

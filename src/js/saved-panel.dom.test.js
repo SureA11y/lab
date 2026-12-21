@@ -61,6 +61,11 @@ const workflow = (id, over = {}) => report(id, {
     savedAt: '2026-03-04T10:00:00Z', summary: {steps: 14, url: 'https://shop.example/'}, ...over,
 });
 
+const comparison = (id, over = {}) => report(id, {
+    kind: 'comparison', name: `Comparison ${id}`, file: 'comparison.json', ranAt: null, savedAt: '2026-03-05T10:00:00Z',
+    summary: {reports: 2, context: 'versions'}, ...over,
+});
+
 /** A library in memory, answering the calls the panel makes. */
 function library(entries, {runs = [], searched = [], answers = {}} = {}) {
     const calls = [];
@@ -332,6 +337,21 @@ test('every icon button says what it does on hover', async () => {
     assert.deepEqual(titles('w'), ['Open', 'Download', 'Run', 'Edit details', 'Delete']);
 });
 
+test('a comparison opens, and is neither run again nor sent to Compare', async () => {
+    const opened = [];
+    await open(library([comparison('c'), report('r')]), {onOpen: async (e) => opened.push(e.id)});
+    const row = $('tr[data-entry="c"]');
+    assert.match(row.textContent, /Comparison/);
+    assert.match(row.textContent, /2 reports · versions/);
+    assert.deepEqual([...row.querySelectorAll('.queue-icon-button')].map((b) => b.title), ['Open', 'Download', 'Edit details', 'Delete']);
+    act('open', 'c').click();
+    await settle();
+    assert.deepEqual(opened, ['c']);
+    select('c');
+    bulk('compare').click();
+    assert.match(status(), /Only reports and batches can be compared/);
+});
+
 describe('From saved…', () => {
     const runs = [{id: 'one', name: 'Shoes', file: 'Shoes.json'}, {id: 'two', name: 'Bags', file: null}];
     const pick = async (lib, opts) => {
@@ -370,6 +390,19 @@ describe('From saved…', () => {
         await settle(15);
         submit();
         assert.deepEqual((await picked).map((p) => [p.entry.id, p.run?.id]), [['r', undefined], ['b', 'one']]);
+    });
+
+    test('says why the ones picked cannot go together, and stays open', async () => {
+        const {picked, submit} = await pick(library([report('r'), comparison('c')]), {multiple: true, check: (p) => (p.length > 1 ? 'On its own.' : null)});
+        tick('r');
+        tick('c');
+        submit();
+        assert.equal($('dialog [role="status"]').textContent, 'On its own.');
+        const box = $('dialog [data-pick="r"]');
+        box.checked = false;
+        box.dispatchEvent(new window.Event('change', {bubbles: true}));
+        submit();
+        assert.deepEqual((await picked).map((p) => p.entry.id), ['c']);
     });
 
     test('with nothing that fits says so, and gives nothing when dismissed', async () => {

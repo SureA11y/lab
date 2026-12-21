@@ -336,13 +336,14 @@ The first public release.
   another, and the first results come sooner. The queue tab says why runs
   wait. A loop with fewer workers than it asked for says so in its log. A
   number fixes the size, `off` removes it.
-- **A saved tab** keeps reports, batches and workflows on the server until you
-  delete them, with a name, a project and a note. **Save** is on a report, on
-  a batch and its runs in the queue, and on the configuration. The tab
+- **A saved tab** keeps reports, batches, workflows and comparisons on the
+  server until you delete them, with a name, a project and a note. **Save** is on a report, on
+  a batch and its runs in the queue, on the configuration and on a comparison. The tab
   searches, filters and sorts them, opens or downloads each, and downloads,
   compares or deletes several at once. **Run again** queues the workflow a
   result ran, as it was or edited first, and what was opened from the tab can
-  be saved over: a workflow whole, a report in its review. **From saved…**
+  be saved over: a workflow whole, a report in its review, a comparison in its
+  arrangement. **From saved…**
   loads from it wherever a file is loaded. They are in `surea11y-saved` in your
   home folder, or in `A11Y_SAVED_DIR`; in a container, mount `/lab/saved`
   ([how to](docs/app.md#saved-results-and-workflows)).

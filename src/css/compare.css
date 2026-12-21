@@ -281,7 +281,7 @@ body.queue-mode-active #screenshots-container { display: none; }
 .queue-session-meta .queue-spinner { margin-right: var(--space-1); }
 
 .compare-actions:empty { display: none; }
-.compare-actions { margin-bottom: var(--space-3); }
+.compare-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 
 /* ---- Compare pane chrome ---- */
 .compare-panel { max-width: 1120px; }

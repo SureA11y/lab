@@ -50,6 +50,7 @@ body.saved-mode-active #screenshots-container { display: none; }
     font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
 }
 .saved-kind svg { width: 14px; height: 14px; }
+.saved-kind--comparison { border-color: var(--accent-border); }
 .saved-kind--batch { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-on-soft); }
 
 .saved-table tbody tr.is-selected > :is(th, td) { background: var(--accent-soft); }

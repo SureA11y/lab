@@ -1410,7 +1410,8 @@
                             "enum": [
                               "report",
                               "batch",
-                              "workflow"
+                              "workflow",
+                              "comparison"
                             ]
                           },
                           "name": {
@@ -1562,7 +1563,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -1649,6 +1651,131 @@
         }
       }
     },
+    "/saved/comparisons": {
+      "post": {
+        "summary": "Save a comparison with a copy of its reports",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "report",
+                        "batch",
+                        "workflow",
+                        "comparison"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ranAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a comparison, or no name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/saved/workflows": {
       "post": {
         "summary": "Save a configuration, without its hidden values",
@@ -1698,7 +1825,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -1819,7 +1947,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -2014,7 +2143,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -2124,7 +2254,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -2256,7 +2387,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -2390,7 +2522,8 @@
                       "enum": [
                         "report",
                         "batch",
-                        "workflow"
+                        "workflow",
+                        "comparison"
                       ]
                     },
                     "name": {
@@ -2432,6 +2565,157 @@
                     },
                     "bytes": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was saved over since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saved/entries/{id}/comparison": {
+      "post": {
+        "summary": "Save over a comparison's arrangement, its reports left as they are",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "comparison",
+                  "name",
+                  "content"
+                ],
+                "properties": {
+                  "comparison": {
+                    "$ref": "comparison.v1.schema.json"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "project": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "content": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "report",
+                        "batch",
+                        "workflow",
+                        "comparison"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ranAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "It lists other reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
                     }
                   }
                 }

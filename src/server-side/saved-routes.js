@@ -3,7 +3,7 @@
 /**
  * HTTP side of the saved library (saved-library.js): /saved.
  *
- * A report comes from the page as a zip, streamed to a file rather than held
+ * A report or a comparison comes from the page as a zip, streamed to a file rather than held
  * as a request body; a batch or one of its runs is copied from the queue's
  * folder, where it is a package already.
  */
@@ -18,7 +18,7 @@ const express = require('express');
 const JSZip = require('jszip');
 const { contentDisposition } = require('./queue-zip');
 const { fileStem } = require('./queue-files');
-const { savedError, REPORT_SUFFIX } = require('./saved-library');
+const { savedError, REPORT_SUFFIX, COMPARISON_NAME } = require('./saved-library');
 
 const MB = 1024 * 1024;
 const MAX_UPLOAD_BYTES = 1024 * MB;
@@ -36,8 +36,8 @@ function limited(max, message, counter = { bytes: 0 }) {
     });
 }
 
-/** The report and pictures of an uploaded zip, for saveReport. */
-async function reportInZip(file) {
+/** An uploaded zip's files: `{ entries, text(entry), pictures }`, read within the limits. */
+async function openZip(file) {
     let zip;
     try {
         zip = await JSZip.loadAsync(await fs.promises.readFile(file));
@@ -45,22 +45,49 @@ async function reportInZip(file) {
         throw savedError(400, 'That zip could not be read.');
     }
     const entries = Object.values(zip.files).filter((e) => !e.dir);
-    const reports = entries.filter((e) => !e.name.includes('/') && e.name.endsWith(REPORT_SUFFIX));
-    if (reports.length !== 1) throw savedError(400, `A report's zip holds one ${REPORT_SUFFIX} file; this one has ${reports.length}.`);
     const unpacked = { bytes: 0 };
     return {
-        async readJson() {
+        entries,
+        async text(entry) {
             const chunks = [];
-            await pipeline(reports[0].nodeStream(), limited(MAX_REPORT_BYTES, 'That report is too large to save.'), async (source) => {
+            await pipeline(entry.nodeStream(), limited(MAX_REPORT_BYTES, 'That report is too large to save.'), async (source) => {
                 for await (const chunk of source) chunks.push(chunk);
             });
-            return Buffer.concat(chunks).toString('utf8');
+            const read = Buffer.concat(chunks);
+            unpacked.bytes += read.length;
+            if (unpacked.bytes > MAX_UNPACKED_BYTES) throw savedError(413, 'That is too large to save.');
+            return read.toString('utf8');
         },
         pictures: entries.map((e) => ({
             path: e.name,
-            write: (to) => pipeline(e.nodeStream(), limited(MAX_UNPACKED_BYTES, 'That report is too large to save.', unpacked), fs.createWriteStream(to)),
+            write: (to) => pipeline(e.nodeStream(), limited(MAX_UNPACKED_BYTES, 'That is too large to save.', unpacked), fs.createWriteStream(to)),
         })),
     };
+}
+
+/** The report and pictures of an uploaded zip, for saveReport. */
+async function reportInZip(file) {
+    const { entries, text, pictures } = await openZip(file);
+    const reports = entries.filter((e) => !e.name.includes('/') && e.name.endsWith(REPORT_SUFFIX));
+    if (reports.length !== 1) throw savedError(400, `A report's zip holds one ${REPORT_SUFFIX} file; this one has ${reports.length}.`);
+    return { readJson: () => text(reports[0]), pictures };
+}
+
+/** The arrangement, reports and pictures of an uploaded zip, for saveComparison. */
+async function comparisonInZip(file) {
+    const { entries, text, pictures } = await openZip(file);
+    const find = (name) => {
+        const entry = entries.find((e) => e.name === name);
+        if (!entry) throw savedError(400, `That comparison's zip has no ${name}.`);
+        return entry;
+    };
+    let manifest;
+    try {
+        manifest = JSON.parse(await text(find(COMPARISON_NAME)));
+    } catch (err) {
+        throw err.statusCode ? err : savedError(400, `Its ${COMPARISON_NAME} is not valid JSON.`);
+    }
+    return { manifest, readReport: (name) => text(find(name)), pictures };
 }
 
 function idsFrom(value) {
@@ -91,18 +118,20 @@ function registerSavedRoutes(app, library, { queue, logError = console.error } =
     app.get('/saved/search', answer(async (req) => ({ ids: await library.search(req.query.q) })));
 
     // The zip is the body; what the user says of it, in the address.
-    app.post('/saved/reports', answer(async (req) => {
+    const fromZip = (save) => answer(async (req) => {
         const type = String(req.headers['content-type'] || '').split(';')[0].trim();
-        if (type !== 'application/zip') throw savedError(415, 'Send the report as application/zip.');
+        if (type !== 'application/zip') throw savedError(415, 'Send it as application/zip.');
         const { name, project, note, origin } = req.query;
         const file = path.join(os.tmpdir(), `surea11y-saved-${crypto.randomUUID()}.zip`);
         try {
-            await pipeline(req, limited(MAX_UPLOAD_BYTES, 'That report is too large to save.'), fs.createWriteStream(file, { mode: 0o600 }));
-            return await library.saveReport(await reportInZip(file), { name, project, note, origin });
+            await pipeline(req, limited(MAX_UPLOAD_BYTES, 'That is too large to save.'), fs.createWriteStream(file, { mode: 0o600 }));
+            return await save(file, { name, project, note, origin });
         } finally {
             await fs.promises.rm(file, { force: true });
         }
-    }));
+    });
+    app.post('/saved/reports', fromZip(async (file, details) => library.saveReport(await reportInZip(file), details)));
+    app.post('/saved/comparisons', fromZip(async (file, details) => library.saveComparison(await comparisonInZip(file), details)));
 
     app.post('/saved/workflows', answer((req) => library.saveWorkflow(body(req).config, body(req))));
 
@@ -130,6 +159,8 @@ function registerSavedRoutes(app, library, { queue, logError = console.error } =
     // Over what the entry holds, from the `content` count it was opened at.
     app.post('/saved/entries/:id/workflow', answer((req) => library.saveOverWorkflow(req.params.id, body(req).config, body(req))));
     app.post('/saved/entries/:id/review', answer((req) => library.saveOverReview(req.params.id, body(req).review ?? null, body(req))));
+
+    app.post('/saved/entries/:id/comparison', answer((req) => library.saveOverComparison(req.params.id, body(req).comparison, body(req))));
 
     // Run again: a new batch in the queue, which keeps where it came from.
     app.get('/saved/entries/:id/masked-fields', answer((req) => library.hiddenValuesOf(req.params.id)));

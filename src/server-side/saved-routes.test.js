@@ -279,6 +279,76 @@ describe('saving from the queue', () => {
     });
 });
 
+describe('saving a comparison', () => {
+    const FILES = ['reports/01 Old.a11y-report.json', 'reports/02 New.a11y-report.json'];
+    const arrangement = (extra = {}) => ({
+        type: 'a11y-comparison', version: 1, context: 'time', order: null, document: { title: '', note: 'Two releases', generatedAt: null },
+        reports: FILES.map((file, i) => ({ file, name: ['Old', 'New'][i] })), ...extra,
+    });
+
+    async function send(manifest = arrangement(), extra = {}, name = 'Release 3.2 against 3.1') {
+        const zip = new JSZip();
+        zip.file('comparison.json', JSON.stringify(manifest));
+        zip.file('comparison.html', '<script>1</script>');
+        for (const file of FILES) zip.file(file, JSON.stringify(report()));
+        zip.file('images/aa.png', PNG);
+        for (const [at, content] of Object.entries(extra)) zip.file(at, content);
+        const res = await fetch(`${origin}/saved/comparisons?${new URLSearchParams({ name, project: 'Shop' })}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: await zip.generateAsync({ type: 'nodebuffer' }),
+        });
+        return { status: res.status, body: await res.json() };
+    }
+
+    test('keeps its arrangement and a copy of its reports, and no page', async () => {
+        const { status, body: entry } = await send();
+        assert.equal(status, 200);
+        assert.equal(entry.kind, 'comparison');
+        assert.deepEqual(entry.summary, { reports: 2, context: 'time' });
+        assert.equal(entry.reports, undefined);
+        const zip = await JSZip.loadAsync((await call(`/saved/entries/${entry.id}/download`)).body);
+        assert.deepEqual(Object.values(zip.files).filter((f) => !f.dir).map((f) => f.name).sort(), ['comparison.json', 'images/aa.png', ...FILES]);
+        assert.equal(JSON.parse(await zip.file('comparison.json').async('string')).document.title, 'Release 3.2 against 3.1');
+        assert.equal((await call(`/saved/entries/${entry.id}/files/${encodeURIComponent('reports')}/${encodeURIComponent('01 Old.a11y-report.json')}`)).body.scenarioName, 'Checkout');
+        assert.deepEqual((await call('/saved/search?q=old+shop.example/cart')).body.ids, [entry.id]);
+    });
+
+    test('its download loads back as the comparison it was', async () => {
+        const { body: entry } = await send(arrangement({ context: 'versions' }));
+        const { readCompareZip } = await import('../js/comparison-bundle.js');
+        const back = await readCompareZip(JSZip, (await call(`/saved/entries/${entry.id}/download`)).body);
+        assert.deepEqual([back.kind, back.context, back.reports.map((r) => r.name)], ['comparison', 'versions', ['Old', 'New']]);
+    });
+
+    test('refused, leaves nothing behind', async () => {
+        const climbing = arrangement({ reports: [{ file: 'reports/../../x.a11y-report.json' }, { file: FILES[1] }] });
+        assert.equal((await send(climbing, { 'reports/../../x.a11y-report.json': '{}' })).status, 400);
+        assert.equal((await send(arrangement({ reports: [{ file: FILES[0] }] }))).status, 400);
+        assert.equal((await send(arrangement({ reports: [{ file: FILES[0] }, { file: 'reports/none.a11y-report.json' }] }))).status, 400);
+        assert.equal((await send(arrangement(), { [FILES[1]]: '{"no":"scans"}' })).status, 400);
+        assert.deepEqual(fs.readdirSync(dir), []);
+    });
+
+    test('takes a new arrangement of the same reports, not other reports', async () => {
+        const { body: entry } = await send();
+        const url = `/saved/entries/${entry.id}/comparison`;
+        const turned = arrangement({ context: 'versions', order: 'given', reports: arrangement().reports.reverse() });
+        const over = await call(url, { comparison: turned, name: 'Turned', content: 1 });
+        assert.equal(over.status, 200);
+        assert.deepEqual([over.body.name, over.body.content, over.body.summary.context], ['Turned', 2, 'versions']);
+        const kept = (await call(`/saved/entries/${entry.id}/files/comparison.json`)).body;
+        assert.deepEqual([kept.document.title, kept.reports[0].file], ['Turned', FILES[1]]);
+        assert.equal((await call(url, { comparison: turned, name: 'Turned', content: 1 })).status, 409);
+        const other = arrangement({ reports: [{ file: FILES[0] }, { file: 'reports/03.a11y-report.json' }] });
+        assert.equal((await call(url, { comparison: other, name: 'Turned', content: 2 })).status, 400);
+    });
+
+    test('renamed, goes by its new name when opened', async () => {
+        const { body: entry } = await send();
+        await call(`/saved/entries/${entry.id}/details`, { name: 'Renamed', revision: 1 });
+        assert.equal((await call(`/saved/entries/${entry.id}/files/comparison.json`)).body.document.title, 'Renamed');
+    });
+});
+
 describe('finding and changing entries', () => {
     test('search reads names, projects, notes and page addresses, every word of it', async () => {
         const { body: a } = await upload(report(), { name: 'Autumn', note: 'signed off' });

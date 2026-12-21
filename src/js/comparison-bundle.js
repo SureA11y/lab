@@ -29,6 +29,15 @@ function safeName(value) {
         .trim() || 'report';
 }
 
+// Under what a file system takes for one name, with its position and ending.
+const MAX_STEM_BYTES = 180;
+
+function cutToBytes(text, max) {
+    const chars = Array.from(text);
+    while (new TextEncoder().encode(chars.join('')).length > max) chars.pop();
+    return chars.join('').trim();
+}
+
 /**
  * The file each report is written to, in column order: "reports/01 March.a11y-report.json".
  * The position keeps the files in column order in any file list, and keeps two
@@ -37,7 +46,7 @@ function safeName(value) {
 export function reportFileNames(names) {
     const width = Math.max(2, String(names.length).length);
     return names.map((name, i) => {
-        const stem = safeName(String(name || '').replace(/\.(a11y-report\.)?json$/i, ''));
+        const stem = cutToBytes(safeName(String(name || '').replace(/\.(a11y-report\.)?json$/i, '')), MAX_STEM_BYTES);
         return `reports/${String(i + 1).padStart(width, '0')} ${stem}.a11y-report.json`;
     });
 }
@@ -95,7 +104,8 @@ export function readManifest(json) {
 
 /**
  * The zip for a comparison: `${baseName}.html`, comparison.json and one JSON
- * per report. Returns the zip's Blob (or, under Node, whatever `type` asks for).
+ * per report. Without `html`, the comparison's data alone, as compact as it
+ * goes. Returns the zip's Blob (or, under Node, whatever `type` asks for).
  *
  * The reports are packed as a report package's (report-package.js): their
  * pictures go into one images/ folder, each once, and the JSON names them by
@@ -105,18 +115,18 @@ export function readManifest(json) {
  * `onReport(index, name)` is awaited before each report is packed and
  * `onCompress(percent)` called as the zip is written, for the activity panel.
  */
-export async function writeComparisonZip(JSZip, { html, baseName, snapshot, type = 'blob', fetchImpl, onReport = null, onCompress = null }) {
+export async function writeComparisonZip(JSZip, { html = null, baseName, snapshot, type = 'blob', fetchImpl, onReport = null, onCompress = null }) {
     const zip = new JSZip();
     const files = reportFileNames(snapshot.reports.map((e) => e.name));
     const store = createImageStore(zip);
 
-    zip.file(`${baseName}.html`, html);
+    if (html) zip.file(`${baseName}.html`, html);
     zip.file(MANIFEST_FILE, JSON.stringify(buildManifest(snapshot, files), null, 2));
     for (let i = 0; i < snapshot.reports.length; i += 1) {
         if (onReport) await onReport(i, snapshot.reports[i].name);
         const copy = JSON.parse(JSON.stringify(snapshot.reports[i].report));
         const { payload } = await packPayloadImages(copy, store, fetchImpl ? { fetchImpl } : {});
-        zip.file(files[i], storedReportJson(payload, 2));
+        zip.file(files[i], storedReportJson(payload, html ? 2 : undefined));
     }
 
     return zip.generateAsync({ type, compression: 'DEFLATE', compressionOptions: { level: 6 } },

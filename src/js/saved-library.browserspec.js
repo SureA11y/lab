@@ -260,3 +260,54 @@ test('the loaders take what is saved', async () => {
     await pick([0, 1]);
     await page.waitForFunction(() => document.querySelectorAll('#compare-reports > li').length === 2, { timeout: 30000 });
 });
+
+test('a comparison is saved, opened, saved over, and as a new one with other reports', async () => {
+    const pickAll = async () => {
+        await page.waitForSelector('.saved-pick[open] [data-pick]');
+        for (const box of await page.$$('.saved-pick [data-pick]')) await box.click();
+        await page.click('.saved-pick button[type="submit"]');
+    };
+    const chips = (n) => page.waitForFunction((count) => document.querySelectorAll('#compare-reports > li').length === count, { timeout: 15000 }, n);
+    const ready = () => page.waitForFunction(() => !document.querySelector('#compare-save').disabled, { timeout: 15000 });
+    await saveReport('Release 3.1');
+    await page.waitForFunction(() => { document.querySelector('.save-report-btn').click(); return document.querySelector('.saved-details-dialog input[value="new"]'); });
+    await page.click(`${DIALOG} input[value="new"]`);
+    await submitDetails('Release 3.2');
+    await says('#statusReport', '^Saved “Release 3.2”');
+    await page.click('#mode-compare');
+    assert.equal(await page.$eval('#compare-save', (b) => b.disabled), true);
+    await page.click('#compare-saved');
+    await pickAll();
+    await chips(2);
+    await ready();
+    await page.click('#compare-save');
+    await submitDetails('3.2 against 3.1');
+    await says('#compare-status', '^Saved “3.2 against 3.1”');
+
+    await page.reload({ waitUntil: 'networkidle0' });
+    await rows(3);
+    await page.click('.saved-row--comparison [data-saved-action="open"]');
+    await says('#compare-status', '^Comparison loaded from “3.2 against 3.1”');
+    await chips(2);
+    await ready();
+    await page.$eval('#compare-settings', (d) => { d.open = true; });
+    await page.click('[data-context="versions"]');
+    await says('#compare-context-desc', 'Releases or builds');
+    await ready();
+    await page.click('#compare-save');
+    await submitDetails();
+    await says('#compare-status', '^Saved over “3.2 against 3.1”');
+    let kept = (await saved()).entries.filter((e) => e.kind === 'comparison');
+    assert.deepEqual(kept.map((e) => [e.summary.context, e.content]), [['versions', 2]]);
+
+    await (await page.$('#compare-input')).uploadFile(reportFile);
+    await chips(3);
+    await ready();
+    await page.click('#compare-save');
+    await page.waitForSelector(DIALOG);
+    assert.equal(await page.$(`${DIALOG} input[value="over"]`), null);
+    await submitDetails('All three');
+    await says('#compare-status', '^Saved “All three”');
+    kept = (await saved()).entries.filter((e) => e.kind === 'comparison');
+    assert.deepEqual(kept.map((e) => e.summary.reports).sort(), [2, 3]);
+});
