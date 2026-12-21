@@ -480,12 +480,14 @@
                                     <p id="custom-step-usage" class="custom-step-usage" hidden></p>
                                     <div class="field-row field-inline">
                                         <div>
-                                            <label for="custom-step-id">Step name <span class="req-badge" title="Required">*</span></label>
-                                            <input type="text" id="custom-step-id" placeholder="scan-desktop-mobile"/>
+                                            <label for="custom-step-id">ID <span class="req-badge" title="Required">*</span></label>
+                                            <input type="text" id="custom-step-id" placeholder="e.g. scan-desktop-mobile" aria-describedby="custom-step-id-hint"/>
+                                            <small id="custom-step-id-hint" class="step-field-hint">What the steps that call it are saved with.</small>
                                         </div>
                                         <div>
-                                            <label for="custom-step-name">Display name</label>
-                                            <input type="text" id="custom-step-name" placeholder="Desktop + Mobile scan"/>
+                                            <label for="custom-step-name">Name</label>
+                                            <input type="text" id="custom-step-name" placeholder="e.g. Desktop + Mobile scan" aria-describedby="custom-step-name-hint"/>
+                                            <small id="custom-step-name-hint" class="step-field-hint">What the app shows. Empty: the ID.</small>
                                         </div>
                                     </div>
                                     <!-- The custom step's inputs, a row each: name, label,
@@ -496,9 +498,9 @@
                                     <div id="custom-step-slots" class="custom-step-inputs"></div>
                                     <div class="interaction-workflow">
                                         <fieldset class="actions-builder" id="custom-step-actions-builder">
-                                            <legend class="actions-builder-header">Custom step actions</legend>
+                                            <legend class="actions-builder-header">Steps of the custom step</legend>
                                             <div id="custom-steps-selection-bar" class="steps-panel-barhost"></div>
-                                            <div id="custom-step-actions-container" role="group" aria-label="Custom step actions" tabindex="-1"></div>
+                                            <div id="custom-step-actions-container" role="group" aria-label="Steps of the custom step" tabindex="-1"></div>
                                             <div class="actions-builder-actions">
                                                 <div id="custom-step-actions-history-management" class="history-management"></div>
                                                 <div id="custom-step-toolbar" class="toolbar"></div>

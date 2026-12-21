@@ -37,7 +37,7 @@ describe('checkWorkflowSteps in the builder\'s words', () => {
 
     test('names a step by its number and title, and a field by its label', () => {
         const { errors } = inSteps({ actions: [{ type: 'a11yScan' }, { type: 'click', selector: '#a', programmatic: 'true' }] });
-        assert.deepEqual(errors, ['Step 2 - Click, Programmatic click: must be true or false, not "true"']);
+        assert.deepEqual(errors, ['Step 2 - Click, Click in code, not with the mouse: must be true or false, not "true"']);
     });
 
     test('numbers a nested step as the builder does, and says which list holds it', () => {
@@ -46,7 +46,7 @@ describe('checkWorkflowSteps in the builder\'s words', () => {
             { type: 'a11yScan' },
             { type: 'if', selectorExists: '#x', actions: [], elseActions: [{ type: 'navigate' }] },
         ] });
-        assert.deepEqual(errors, ['Step 3.1 - Navigate to URL (Else actions): needs URL']);
+        assert.deepEqual(errors, ['Step 3.1 - Navigate to URL (Otherwise): needs URL']);
     });
 
     test('uses the step\'s own title when it has one', () => {
@@ -101,8 +101,8 @@ describe('number fields\' bounds', () => {
     test('a Wait over an hour, or below zero, is refused before the run', () => {
         const { errors } = checkWorkflowSteps({ actions: [{ type: 'wait', ms: 1e12 }, { type: 'wait', ms: -5 }, { type: 'wait', ms: 3600000 }], wording: 'steps' });
         assert.equal(errors.length, 2);
-        assert.match(errors[0], /^Step 1 - Wait, Milliseconds:/);
-        assert.match(errors[1], /^Step 2 - Wait, Milliseconds:/);
+        assert.match(errors[0], /^Step 1 - Wait, Wait for \(ms\):/);
+        assert.match(errors[1], /^Step 2 - Wait, Wait for \(ms\):/);
     });
 });
 

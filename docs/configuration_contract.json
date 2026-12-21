@@ -6,7 +6,7 @@
     "AI agents"
   ],
   "purpose": "Generate valid run specs (the workflow files the headless runner takes and other tools exchange) and app configuration files, including custom steps.",
-  "generatedAt": "2026-12-18T15:55:46.955Z",
+  "generatedAt": "2026-12-21T18:11:27.411Z",
   "sourceOfTruth": {
     "actionDefinitionsFile": "src/workflow/action-definitions.js",
     "workflowEngineFile": "src/workflow/workflow-engine.js",
@@ -194,7 +194,7 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Scan label",
+          "label": "Scan name",
           "description": "Label shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}."
         },
         "scanTags": {
@@ -293,22 +293,22 @@
         "applyDefaultStyle": {
           "type": "boolean",
           "required": false,
-          "label": "Blur exclusions",
-          "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Context) in the scan's screenshots, so they show what was checked.",
+          "label": "Blur what is left out",
+          "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Include selectors) in its screenshots, so they show what was checked.",
           "default": true
         },
         "preserveHover": {
           "type": "boolean",
           "required": false,
-          "label": "Preserve hover state",
+          "label": "Keep the hover state",
           "description": "Keep current :hover styling for this scan/evidence capture. Disable to clear transient hover before capture.",
           "default": false
         },
         "waitTimeout": {
           "type": "number",
           "required": false,
-          "label": "Wait timeout (ms)",
-          "description": "How long Wait for waits for its selector before the step fails.",
+          "label": "Give up waiting after (ms)",
+          "description": "How long the scan waits for that element before the step fails.",
           "default": 10000
         },
         "stageTimeout": {
@@ -321,7 +321,7 @@
         "pageReadyTimeout": {
           "type": "number",
           "required": false,
-          "label": "Page ready timeout (ms)",
+          "label": "Wait for the page to load, up to (ms)",
           "description": "Before scanning, wait up to this long for the page to finish loading: the load event, web fonts and images (not lazy ones). If it has not finished by then, the scan runs anyway and its report says what was still loading. 0 checks without waiting.",
           "default": 3000
         },
@@ -342,14 +342,14 @@
         "waitForSelector": {
           "type": "string",
           "required": false,
-          "label": "Wait for",
+          "label": "Wait for an element (selector)",
           "description": "Start the scan only once this selector is on the page, for content that loads late. If it does not appear within the wait timeout, the step fails rather than scanning the page without it."
         },
         "waitVisible": {
           "type": "boolean",
           "required": false,
-          "label": "Require visibility",
-          "description": "With Wait for, wait until the element is visible, not only on the page.",
+          "label": "The element must be visible",
+          "description": "Wait until the element is visible, not only on the page.",
           "default": true
         },
         "includeRuleIds": {
@@ -362,24 +362,24 @@
           "type": "string|string[]",
           "required": false,
           "label": "Exclude rules",
-          "description": "Rule IDs to exclude for this scan only. Use a comma separated string."
+          "description": "The rules this scan leaves out, separated by commas."
         },
         "includeTags": {
           "type": "string|string[]",
           "required": false,
-          "label": "Include tags",
+          "label": "Include rule tags",
           "description": "Run only the rules with these tags, within the scan's WCAG version and level (rules that test no WCAG criterion, such as best practices, as tagged). Their criteria are reported as with Include rules: partly checked when some of a criterion's checks do not run. Use a comma separated string."
         },
         "excludeTags": {
           "type": "string|string[]",
           "required": false,
-          "label": "Exclude tags",
-          "description": "Rule tags to exclude for this scan only. Use a comma separated string."
+          "label": "Exclude rule tags",
+          "description": "Rules with any of these tags are left out of this scan. Separate them with commas."
         },
         "includeMode": {
           "type": "string",
           "required": false,
-          "label": "Combine Include rules and tags",
+          "label": "With both rules and tags, run",
           "description": "With both Include rules and Include tags: run only the rules that are in both, or every rule that is in either.",
           "default": "and",
           "options": [
@@ -434,7 +434,7 @@
         "screenshotView": {
           "type": "boolean",
           "required": false,
-          "label": "Screenshot view",
+          "label": "Page screenshot",
           "description": "Take a screenshot of the page once the scan is done, shown with its results. Set to false for a scan that needs no picture of the page: it runs faster and its report is smaller. Pictures of the flagged elements (Element screenshots) are set apart.",
           "default": true
         },
@@ -462,7 +462,7 @@
         "elementScreenshotsMax": {
           "type": "number",
           "required": false,
-          "label": "Most element screenshots",
+          "label": "Element screenshots, at most",
           "description": "The most pictures one scan takes when Element screenshots is on; 0 for no limit, though a scan still has 30 seconds for its pictures. Elements past it say so beside their finding.",
           "default": 50,
           "integer": true,
@@ -471,7 +471,7 @@
         "elementScreenshotsPerRule": {
           "type": "number",
           "required": false,
-          "label": "Most element screenshots per rule",
+          "label": "Element screenshots per rule, at most",
           "description": "The most elements pictured for each rule, so the rules checked first don't take every picture; 0 for no limit. An element pictured for one rule shows that picture under every rule that flags it.",
           "default": 0,
           "integer": true,
@@ -521,25 +521,25 @@
     "click": {
       "label": "Click",
       "category": "interaction",
-      "description": "Click by selector, or click by visible text (labelText). When labelText is set, selector becomes an optional scope.",
+      "description": "Click an element, found by selector or by its text. With both, the text is looked for inside the selector.",
       "requiredFields": [],
       "fields": {
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Element selector / scope selector",
-          "description": "If labelText is NOT set, this is the CSS selector for the element to click. If labelText IS set, this is an optional scope container selector. Use :ctx inside forEachElement."
+          "label": "Element selector",
+          "description": "The element to click. With Text to click, the part of the page the text is looked for in. Use :ctx inside Iterate for the current item."
         },
         "labelText": {
           "type": "string",
           "required": false,
           "label": "Text to click",
-          "description": "Visible text (or accessible name sources) to find. If set, this is the target, and selector is treated as an optional scope."
+          "description": "Visible text, or accessible name, of the element to click. When set it is what is clicked, and Element selector only says where to look for it."
         },
         "programmatic": {
           "type": "boolean",
           "required": false,
-          "label": "Programmatic click",
+          "label": "Click in code, not with the mouse",
           "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
           "default": false
         },
@@ -547,16 +547,16 @@
           "type": "string",
           "required": false,
           "label": "Mouse button",
-          "description": "If the click is done with the left or right button.",
+          "description": "The mouse button the click is made with.",
           "default": "left",
           "options": [
             {
               "value": "left",
-              "label": "left"
+              "label": "Left"
             },
             {
               "value": "right",
-              "label": "right"
+              "label": "Right"
             }
           ]
         },
@@ -564,109 +564,109 @@
           "type": "string",
           "required": false,
           "label": "Single or double click",
-          "description": "If it is single or double click.",
+          "description": "One click, or two in a row.",
           "default": "click",
           "options": [
             {
               "value": "click",
-              "label": "single"
+              "label": "Single"
             },
             {
               "value": "doubleClick",
-              "label": "double"
+              "label": "Double"
             }
           ]
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before clicking. A pointer click may still scroll if the element is outside the viewport.",
           "default": true
         },
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive (labelText)",
-          "description": "Use case-sensitive comparison when clicking by labelText.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match (labelText)",
-          "description": "Match full text when true. Default is substring match.",
+          "label": "Match the whole text",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "allowPointerFallback": {
           "type": "boolean",
           "required": false,
-          "label": "Allow pointer fallback",
-          "description": "When clicking by labelText, allow clicking non-interactive targets near the matched text.",
+          "label": "Also click plain text",
+          "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
           "default": false
         },
         "pointerFallbackMaxMatches": {
           "type": "number",
           "required": false,
-          "label": "Pick nth match",
-          "description": "When labelText appears multiple times, pick the nth visible match (1 = first).",
+          "label": "Which plain text to click",
+          "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
           "default": 1,
           "integer": true
         },
         "timeout": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "When clicking by labelText, how long to wait for the target to appear.",
+          "label": "Give up looking after (ms)",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000
         },
         "waitUntil": {
           "type": "string",
           "required": false,
-          "label": "Wait until",
-          "description": "If set, waits for a possible navigation after the click.",
+          "label": "If it opens a page, wait until",
+          "description": "When a click that opens another page is done. A click that opens none is done after a second.",
           "options": [
             {
               "value": "load",
-              "label": "load"
+              "label": "Everything has loaded (load)"
             },
             {
               "value": "domcontentloaded",
-              "label": "domcontentloaded"
+              "label": "The HTML is read (domcontentloaded)"
             },
             {
               "value": "networkidle0",
-              "label": "networkidle0"
+              "label": "The network is quiet (networkidle0)"
             }
           ]
         },
         "retries": {
           "type": "number",
           "required": false,
-          "label": "Retry attempts",
-          "description": "Extra attempts if the click fails.",
+          "label": "Retries",
+          "description": "How many more times to try if the click fails.",
           "default": 0,
           "integer": true
         },
         "retryDelay": {
           "type": "number",
           "required": false,
-          "label": "Retry delay (ms)",
-          "description": "Time in ms between retries.",
+          "label": "Pause between tries (ms)",
+          "description": "How long to wait before trying again.",
           "default": 500
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this click fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -725,15 +725,15 @@
         "delay": {
           "type": "number",
           "required": false,
-          "label": "Key delay (ms)",
-          "description": "Delay in ms between keystrokes.",
+          "label": "Pause between keys (ms)",
+          "description": "How long to wait between one key and the next.",
           "default": 0
         },
         "clear": {
           "type": "boolean",
           "required": false,
-          "label": "Clear before typing",
-          "description": "Clear the field before typing.",
+          "label": "Clear the field first",
+          "description": "Empty the field before typing.",
           "default": false
         },
         "pressEnter": {
@@ -746,20 +746,20 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before typing. Focusing the field may still make the browser scroll it into view.",
           "default": true
         }
@@ -787,14 +787,14 @@
         "labelText": {
           "type": "string",
           "required": false,
-          "label": "Label to find the field",
-          "description": "Label that the field to edit has."
+          "label": "Field label",
+          "description": "The field's visible label or accessible name."
         },
         "selector": {
           "type": "string",
           "required": false,
           "label": "Field selector",
-          "description": "CSS selector of the input or textarea."
+          "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among."
         },
         "value": {
           "type": "string",
@@ -805,34 +805,34 @@
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive when select by label",
-          "description": "Use case-sensitive comparison.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match when select by label",
-          "description": "Match the full text when true. Default is substring match.",
+          "label": "Match the whole label",
+          "description": "The label must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before setting its value.",
           "default": true
         }
@@ -859,14 +859,14 @@
         "labelText": {
           "type": "string",
           "required": false,
-          "label": "Label to find the field",
-          "description": "Label that the field to edit has."
+          "label": "Field label",
+          "description": "The field's visible label or accessible name."
         },
         "selector": {
           "type": "string",
           "required": false,
           "label": "Field selector",
-          "description": "CSS selector of the input."
+          "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among."
         },
         "value": {
           "type": "string",
@@ -877,34 +877,34 @@
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive when select by label",
-          "description": "Use case-sensitive comparison.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match when select by label",
-          "description": "Match the full text when true. Default is substring match.",
+          "label": "Match the whole label",
+          "description": "The label must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before setting its value.",
           "default": true
         }
@@ -941,109 +941,109 @@
         "labelText": {
           "type": "string",
           "required": true,
-          "label": "Text to find",
+          "label": "Text to click",
           "description": "Text to look for. Spaces are trimmed."
         },
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Scope selector",
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement."
-        },
-        "programmatic": {
-          "type": "boolean",
-          "required": false,
-          "label": "Programmatic click",
-          "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
-          "default": false
+          "label": "Look inside (selector)",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item."
         },
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive",
-          "description": "Use case-sensitive comparison.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "mouseButton": {
           "type": "string",
           "required": false,
           "label": "Mouse button",
-          "description": "If the click is done with the left or right button.",
+          "description": "The mouse button the click is made with.",
           "default": "left",
           "options": [
             {
               "value": "left",
-              "label": "left"
+              "label": "Left"
             },
             {
               "value": "right",
-              "label": "right"
+              "label": "Right"
             }
           ]
+        },
+        "programmatic": {
+          "type": "boolean",
+          "required": false,
+          "label": "Click in code, not with the mouse",
+          "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
+          "default": false
         },
         "clickKind": {
           "type": "string",
           "required": false,
           "label": "Single or double click",
-          "description": "If it is single or double click.",
+          "description": "One click, or two in a row.",
           "default": "click",
           "options": [
             {
               "value": "click",
-              "label": "single"
+              "label": "Single"
             },
             {
               "value": "doubleClick",
-              "label": "double"
+              "label": "Double"
             }
           ]
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match",
-          "description": "Match the full text when true. Default is substring match.",
+          "label": "Match the whole text",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "allowPointerFallback": {
           "type": "boolean",
           "required": false,
-          "label": "Allow pointer fallback",
-          "description": "It tries to click not only on interactive elements.",
+          "label": "Also click plain text",
+          "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
           "default": false
         },
         "pointerFallbackMaxMatches": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "If text appears multiple times, either pick first match (fast) or allow picking nth.",
+          "label": "Which plain text to click",
+          "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
           "default": 1,
           "integer": true
         },
         "timeout": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "How long to wait for the target to appear.",
+          "label": "Give up looking after (ms)",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before clicking. A pointer click may still scroll if the element is outside the viewport.",
           "default": true
         }
@@ -1083,20 +1083,20 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before focusing. Focusing may still make the browser scroll the element into view.",
           "default": true
         }
@@ -1128,20 +1128,20 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before hovering. Hovering may still scroll if the element is outside the viewport.",
           "default": true
         }
@@ -1167,73 +1167,73 @@
         "labelText": {
           "type": "string",
           "required": true,
-          "label": "Text to find",
+          "label": "Text of the element",
           "description": "Text to look for. Spaces are trimmed."
         },
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Scope selector",
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement."
+          "label": "Look inside (selector)",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item."
         },
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive",
-          "description": "Use case-sensitive comparison.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match",
-          "description": "Match the full text when true. Default is substring match.",
+          "label": "Match the whole text",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "timeout": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "How long to wait for the target to appear.",
+          "label": "Give up looking after (ms)",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "postWaitForSelector": {
           "type": "string",
           "required": false,
-          "label": "Wait after hover",
-          "description": "Selector that must appear after hovering (e.g., a menu panel)."
+          "label": "Then wait for (selector)",
+          "description": "An element that must appear after the focus, such as a menu, before the step is done."
         },
         "postWaitVisible": {
           "type": "boolean",
           "required": false,
-          "label": "Require visibility",
-          "description": "Require the post-hover selector to be visible.",
+          "label": "It must be visible",
+          "description": "Wait until that element is visible, not only on the page.",
           "default": true
         },
         "postWaitTimeout": {
           "type": "number",
           "required": false,
-          "label": "Post-wait timeout (ms)",
-          "description": "Timeout for the post-hover wait.",
+          "label": "Give up waiting after (ms)",
+          "description": "How long to wait for that element before the step fails.",
           "default": 10000
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before focusing. Focusing may still make the browser scroll the element into view.",
           "default": true
         }
@@ -1259,73 +1259,73 @@
         "labelText": {
           "type": "string",
           "required": true,
-          "label": "Text to find",
+          "label": "Text of the element",
           "description": "Text to look for. Spaces are trimmed."
         },
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Scope selector",
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement."
+          "label": "Look inside (selector)",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item."
         },
         "caseSensitive": {
           "type": "boolean",
           "required": false,
-          "label": "Case sensitive",
-          "description": "Use case-sensitive comparison.",
+          "label": "Match upper and lower case",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false
         },
         "exact": {
           "type": "boolean",
           "required": false,
-          "label": "Exact match",
-          "description": "Match the full text when true. Default is substring match.",
+          "label": "Match the whole text",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false
         },
         "timeout": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "How long to wait for the target to appear.",
+          "label": "Give up looking after (ms)",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action action.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "postWaitForSelector": {
           "type": "string",
           "required": false,
-          "label": "Wait after hover",
-          "description": "Selector that must appear after hovering (e.g., a menu panel)."
+          "label": "Then wait for (selector)",
+          "description": "An element that must appear after the hover, such as a menu, before the step is done."
         },
         "postWaitVisible": {
           "type": "boolean",
           "required": false,
-          "label": "Require visibility",
-          "description": "Require the post-hover selector to be visible.",
+          "label": "It must be visible",
+          "description": "Wait until that element is visible, not only on the page.",
           "default": true
         },
         "postWaitTimeout": {
           "type": "number",
           "required": false,
-          "label": "Post-wait timeout (ms)",
-          "description": "Timeout for the post-hover wait.",
+          "label": "Give up waiting after (ms)",
+          "description": "How long to wait for that element before the step fails.",
           "default": 10000
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before hovering. Hovering may still scroll if the element is outside the viewport.",
           "default": true
         }
@@ -1349,13 +1349,13 @@
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Target selector",
+          "label": "Move the pointer to (selector)",
           "description": "Optional selector to move the pointer to. If omitted, the pointer is moved to a neutral viewport location."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before moving the pointer onto it.",
           "default": true
         }
@@ -1378,29 +1378,29 @@
         "visible": {
           "type": "boolean",
           "required": false,
-          "label": "Require visibility",
-          "description": "Require visibility when true. Existence is enough when false.",
+          "label": "It must be visible",
+          "description": "Wait until the element is visible. Off, being on the page is enough.",
           "default": true
         },
         "timeout": {
           "type": "number",
           "required": false,
-          "label": "Timeout (ms)",
-          "description": "Timeout in ms.",
+          "label": "Give up after (ms)",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1424,7 +1424,7 @@
         "ms": {
           "type": "number",
           "required": false,
-          "label": "Milliseconds",
+          "label": "Wait for (ms)",
           "description": "Time to wait in ms, at most an hour (3600000).",
           "default": 2000,
           "min": 0,
@@ -1433,15 +1433,15 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1471,15 +1471,15 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1501,27 +1501,37 @@
         "to": {
           "type": "string",
           "required": false,
-          "label": "Destination",
-          "description": "Use “top” or “bottom” to jump."
+          "label": "Scroll to",
+          "description": "The top or the bottom of the page, or a distance from where it is.",
+          "options": [
+            {
+              "value": "top",
+              "label": "Top of the page"
+            },
+            {
+              "value": "bottom",
+              "label": "Bottom of the page"
+            }
+          ]
         },
         "y": {
           "type": "number",
           "required": false,
-          "label": "Offset Y (px)",
-          "description": "Vertical offset in pixels when “to” is not set."
+          "label": "Distance (px)",
+          "description": "How far to scroll from where the page is, in pixels. Not used with the top or the bottom."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1550,7 +1560,7 @@
         "preset": {
           "type": "string",
           "required": false,
-          "label": "Viewport preset",
+          "label": "Viewport size",
           "description": "Viewport presets. Choose \"Custom size\" to set an exact width/height below, or use a variable token such as {var:preset}.",
           "default": "default",
           "options": [
@@ -1628,15 +1638,15 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1668,36 +1678,36 @@
         "waitUntil": {
           "type": "string",
           "required": false,
-          "label": "Wait until",
+          "label": "The page is ready when",
           "description": "When to consider navigation complete.",
           "default": "load",
           "options": [
             {
               "value": "load",
-              "label": "load"
+              "label": "Everything has loaded (load)"
             },
             {
               "value": "domcontentloaded",
-              "label": "domcontentloaded"
+              "label": "The HTML is read (domcontentloaded)"
             },
             {
               "value": "networkidle0",
-              "label": "networkidle0"
+              "label": "The network is quiet (networkidle0)"
             }
           ]
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1720,50 +1730,50 @@
         "waitUntil": {
           "type": "string",
           "required": false,
-          "label": "Wait until",
+          "label": "The page is ready when",
           "description": "When to consider the reload complete.",
           "default": "domcontentloaded",
           "options": [
             {
               "value": "load",
-              "label": "load"
+              "label": "Everything has loaded (load)"
             },
             {
               "value": "domcontentloaded",
-              "label": "domcontentloaded"
+              "label": "The HTML is read (domcontentloaded)"
             },
             {
               "value": "networkidle0",
-              "label": "networkidle0"
+              "label": "The network is quiet (networkidle0)"
             }
           ]
-        },
-        "timeout": {
-          "type": "number",
-          "required": false,
-          "label": "Timeout (ms)",
-          "description": "Navigation timeout in ms for the reload.",
-          "default": 30000
         },
         "bypassCache": {
           "type": "boolean",
           "required": false,
-          "label": "Bypass cache",
-          "description": "Temporarily disable the browser cache during the reload.",
+          "label": "Ignore the browser's cache",
+          "description": "Load everything again from the server, not from the browser's cache.",
           "default": false
+        },
+        "timeout": {
+          "type": "number",
+          "required": false,
+          "label": "Give up after (ms)",
+          "description": "How long the page may take to load again before the step fails.",
+          "default": 30000
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this refresh fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1798,8 +1808,8 @@
         "deficiency": {
           "type": "string",
           "required": false,
-          "label": "Deficiency type",
-          "description": "Vision deficiency simulation mode.",
+          "label": "See the page with",
+          "description": "How the page is shown from here on, until another step changes it.",
           "default": "none",
           "options": [
             {
@@ -1832,18 +1842,18 @@
             }
           ]
         },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
-        },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -1909,18 +1919,18 @@
             }
           ]
         },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
-        },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -2178,12 +2188,6 @@
           "label": "Other language",
           "description": "A language not in the list, as a BCP 47 tag (es-MX, fr-CA, zh-Hant-HK, a variable such as {var:lang}). Used instead of Language when filled."
         },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
-        },
         "reload": {
           "type": "boolean",
           "required": false,
@@ -2194,9 +2198,15 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -2251,15 +2261,15 @@
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -2296,32 +2306,32 @@
         "selector": {
           "type": "string",
           "required": true,
-          "label": "Select selector",
+          "label": "Dropdown selector",
           "description": "CSS selector of the select element."
         },
         "value": {
           "type": "string|number",
           "required": true,
           "label": "Option value",
-          "description": "Option value to select."
+          "description": "The value attribute of the option to choose."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "scrollIntoView": {
           "type": "boolean",
           "required": false,
-          "label": "Scroll into view",
+          "label": "Scroll to it first",
           "description": "Scroll the element to the center of the viewport before selecting the option.",
           "default": true
         }
@@ -2345,24 +2355,24 @@
         "actions"
       ],
       "fields": {
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Group name",
+          "description": "Name of the group for reporting."
+        },
         "actions": {
           "type": "Action[]",
           "required": true,
-          "label": "Actions",
-          "description": "Nested actions to run in order."
+          "label": "Steps",
+          "description": "The steps to run, in order."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional group",
-          "description": "If true and the group fails, mark as failed-optional and continue.",
+          "label": "Continue if this block fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
-        },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Group label",
-          "description": "Name of the group for reporting."
         }
       },
       "examples": [
@@ -2412,13 +2422,13 @@
         "actions": {
           "type": "Action[]",
           "required": true,
-          "label": "Actions",
+          "label": "Steps",
           "description": "The steps to run, with an A11y scan for each context. A scan with no label is named by its place, as \"Scan 2 of 4\"."
         },
         "keepContexts": {
           "type": "boolean",
           "required": false,
-          "label": "Keep each context's scan",
+          "label": "Keep each context's own scan",
           "description": "Save each context's own scan inside the merged scan, so the report can show the merged scan as its contexts, or take a context out of it, after the run. It makes the report bigger: about 30% more for each context of the scans merged. Turn it off for very large runs that will not be unmerged.",
           "default": true
         }
@@ -2465,8 +2475,8 @@
         "customStepId": {
           "type": "string",
           "required": true,
-          "label": "Custom step name",
-          "description": "Name of the custom step definition to run."
+          "label": "Custom step",
+          "description": "The custom step to run."
         },
         "argsJson": {
           "type": "string|object",
@@ -2483,36 +2493,36 @@
         "exportVars": {
           "type": "string[]",
           "required": false,
-          "label": "Export vars",
-          "description": "Optional variable names to copy back to parent scope after execution."
+          "label": "Variables to pass back",
+          "description": "Variables the custom step sets that the workflow can read after it."
         },
         "maxDepth": {
           "type": "number",
           "required": false,
-          "label": "Max nesting depth",
-          "description": "Safety limit for nested custom step calls.",
+          "label": "Calls inside calls, at most",
+          "description": "How deep custom steps may call other custom steps, as a safety limit.",
           "default": 15,
           "integer": true
         },
         "allowRecursion": {
           "type": "boolean",
           "required": false,
-          "label": "Allow direct self-recursion",
-          "description": "Allow only direct self-recursion for this call (A -> A). Indirect cycles (A -> B -> A) are still blocked.",
+          "label": "Let it call itself",
+          "description": "Allow this custom step to call itself. Two that call each other in turn are still stopped.",
           "default": false
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional step",
-          "description": "If true and this call fails, mark as failed-optional and continue.",
+          "label": "Continue if this step fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Call label",
-          "description": "Name for reporting/logging."
+          "label": "Call name",
+          "description": "What the log and the report call this call."
         }
       },
       "examples": [
@@ -2600,8 +2610,8 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Label",
-          "description": "Name for reporting/logging."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -2623,58 +2633,58 @@
         "selectorExists": {
           "type": "string",
           "required": false,
-          "label": "Selector exists",
-          "description": "Condition is true if this selector exists. Use :ctx inside forEachElement."
+          "label": "This element is on the page (selector)",
+          "description": "True when an element matches this selector. It decides on its own: the variable and the URL are then not looked at. Use :ctx inside Iterate for the current item."
         },
         "urlIncludes": {
           "type": "string",
           "required": false,
-          "label": "URL includes",
-          "description": "Condition is true if the URL includes this substring."
+          "label": "Or the URL contains",
+          "description": "True when the page's URL contains this text."
+        },
+        "var": {
+          "type": "string",
+          "required": false,
+          "label": "Or a variable",
+          "description": "The name of a variable to compare with Equals."
+        },
+        "equals": {
+          "type": "any",
+          "required": false,
+          "label": "Equals",
+          "description": "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true."
+        },
+        "onlyVisible": {
+          "type": "boolean",
+          "required": false,
+          "label": "It must be visible",
+          "description": "The element also has to be visible, inside the viewport.",
+          "default": true
         },
         "actions": {
           "type": "Action[]",
           "required": false,
-          "label": "If actions",
+          "label": "Then",
           "description": "Actions to run when the condition is true."
         },
         "elseActions": {
           "type": "Action[]",
           "required": false,
-          "label": "Else actions",
+          "label": "Otherwise",
           "description": "Actions to run when the condition is false."
-        },
-        "onlyVisible": {
-          "type": "boolean",
-          "required": false,
-          "label": "Only visible items",
-          "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
-          "default": true
-        },
-        "var": {
-          "type": "string",
-          "required": false,
-          "label": "Variable name",
-          "description": "Variable name to compare using “equals”."
-        },
-        "equals": {
-          "type": "any",
-          "required": false,
-          "label": "Equals value",
-          "description": "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional block",
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "label": "Continue if this block fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Block label",
-          "description": "Name for reporting."
+          "label": "Block name",
+          "description": "What the log and the report call this block."
         }
       },
       "examples": [
@@ -2781,27 +2791,27 @@
         "actions": {
           "type": "Action[]",
           "required": false,
-          "label": "If actions",
+          "label": "Then",
           "description": "Actions to run when the comparison is true."
         },
         "elseActions": {
           "type": "Action[]",
           "required": false,
-          "label": "Else actions",
+          "label": "Otherwise",
           "description": "Actions to run when the comparison is false."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional block",
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "label": "Continue if this block fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Block label",
-          "description": "Name for reporting."
+          "label": "Block name",
+          "description": "What the log and the report call this block."
         }
       },
       "examples": [
@@ -2915,21 +2925,21 @@
         "defaultActions": {
           "type": "Action[]",
           "required": false,
-          "label": "Default actions",
+          "label": "Otherwise",
           "description": "Actions to run when no case matches."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional block",
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "label": "Continue if this block fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Block label",
-          "description": "Name for reporting."
+          "label": "Block name",
+          "description": "What the log and the report call this block."
         }
       },
       "examples": [
@@ -3010,7 +3020,7 @@
         "actions": {
           "type": "Action[]",
           "required": false,
-          "label": "Case actions",
+          "label": "Steps",
           "description": "Actions to run when this case matches."
         }
       },
@@ -3041,8 +3051,8 @@
         "repetitions": {
           "type": "number",
           "required": false,
-          "label": "Repetitions",
-          "description": "How many times to repeat. Accepts a whole number or a variable token such as {var:count} (for example, a count stored by \"Count elements into variable\"). The variable is turned into a number when the step runs; if it is not a whole number the repeat runs 0 times and a warning is logged.",
+          "label": "Times to repeat",
+          "description": "How many times to run the steps: a whole number, or a variable such as {var:count}, for example one stored by \"Count elements into variable\". A variable that is not a whole number repeats 0 times, and the log says so.",
           "default": 1,
           "integer": true,
           "min": 1
@@ -3050,54 +3060,54 @@
         "itemsText": {
           "type": "string",
           "required": false,
-          "label": "Dataset (one item per line)",
+          "label": "Or once for each line",
           "description": "Optional dataset to drive iterations. Each non-empty line is one item. Lines may be plain text (mapped to item.value and available as {var:value}) or JSON objects (mapped to item.key and available as {var:item.key}). All values are normalized to strings. When provided, this overrides repetitions. Use this with runCustomStep argsJson to avoid repeating the same custom-step call for each static value."
         },
         "continueOnIterationError": {
           "type": "boolean",
           "required": false,
-          "label": "Continue on error",
-          "description": "If an iteration fails, the process continues to the next iteration.",
+          "label": "Go on if one time fails",
+          "description": "If the steps fail one time, the next time still runs.",
           "default": true
         },
         "actions": {
           "type": "Action[]",
           "required": true,
-          "label": "Actions",
-          "description": "Actions to run each time."
+          "label": "Steps to repeat",
+          "description": "The steps to run each time."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional block",
-          "description": "If one iteration fails, mark as failed-optional and continue.",
+          "label": "Continue if this block fails",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Block label",
-          "description": "Name for reporting."
+          "label": "Block name",
+          "description": "What the log and the report call this block."
         },
         "closeWorkerPages": {
           "type": "boolean",
           "required": false,
           "label": "Close worker pages",
-          "description": "Whether to close worker pages after all repeat iterations complete.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": true
         },
         "maxSeconds": {
           "type": "number",
           "required": false,
           "label": "Max time (s)",
-          "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": null
         },
         "perPageDelayMs": {
           "type": "number",
           "required": false,
           "label": "Delay per page (ms)",
-          "description": "Optional delay (in milliseconds) applied between iteration executions.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": 0
         }
       },
@@ -3146,121 +3156,121 @@
           "label": "Items selector",
           "description": "Selector that returns one or many elements."
         },
+        "limit": {
+          "type": "number",
+          "required": false,
+          "label": "Items, at most",
+          "description": "How many items to go through. 0 is all of them.",
+          "default": 0,
+          "integer": true
+        },
         "onlyVisible": {
           "type": "boolean",
           "required": false,
           "label": "Only visible items",
-          "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
+          "description": "Leave out items that are not visible.",
           "default": true
+        },
+        "iterSetupActions": {
+          "type": "Action[]",
+          "required": false,
+          "label": "Before each item",
+          "description": "Steps to run before the items are looked for, and again before each one: open a menu or a panel that holds them. :ctx does not work here."
+        },
+        "preActions": {
+          "type": "Action[]",
+          "required": false,
+          "label": "With each item, first",
+          "description": "Steps to run on an item before the rest. Use :ctx for the item."
+        },
+        "actions": {
+          "type": "Action[]",
+          "required": true,
+          "label": "With each item",
+          "description": "The steps to run on each item. Use :ctx for the item."
+        },
+        "reverse": {
+          "type": "boolean",
+          "required": false,
+          "label": "From last to first",
+          "description": "Go through the items in reverse order.",
+          "default": false
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Block name",
+          "description": "What the log and the report call this block."
         },
         "concurrency": {
           "type": "number",
           "required": false,
-          "label": "Concurrency",
+          "label": "Items at a time",
           "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
           "default": 1,
           "integer": true,
           "min": 1,
           "max": 8
         },
-        "continueOnIterationError": {
-          "type": "boolean",
-          "required": false,
-          "label": "Continue on error",
-          "description": "If an iteration fails, the process continues to the next iteration.",
-          "default": true
-        },
-        "maxIterationErrors": {
-          "type": "number",
-          "required": false,
-          "label": "Max iteration errors",
-          "description": "If set, stop after this many iteration errors (only applies when 'Continue on error' is enabled).",
-          "default": null,
-          "integer": true
-        },
-        "iterSetupActions": {
-          "type": "Action[]",
-          "required": false,
-          "label": "Iteration setup",
-          "description": "Actions that run before collecting items, and again before each iteration. Use this to reveal menus or panels that contain the target elements. Do not use :ctx here."
-        },
-        "preActions": {
-          "type": "Action[]",
-          "required": false,
-          "label": "Pre-actions",
-          "description": "Actions that run after an item is selected and scoped, before the main actions. Use :ctx here."
-        },
-        "actions": {
-          "type": "Action[]",
-          "required": true,
-          "label": "Actions",
-          "description": "Actions to run on each item. Use :ctx to target the current item."
-        },
-        "limit": {
-          "type": "number",
-          "required": false,
-          "label": "Max items",
-          "description": "Max number of elements to process. 0 means unlimited.",
-          "default": 0,
-          "integer": true
-        },
-        "reverse": {
-          "type": "boolean",
-          "required": false,
-          "label": "Reverse order",
-          "description": "Iterate from last to first when true.",
-          "default": false
-        },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Block label",
-          "description": "Label for logging only."
-        },
         "isolation": {
           "type": "string",
           "required": false,
-          "label": "Isolation",
+          "label": "Extra pages use",
           "description": "With a concurrency above 1, whether the extra pages share cookies and session with the main page (page), or each runs in a browser context of its own (context).",
           "default": "page",
           "options": [
             {
               "value": "page",
-              "label": "Shared session (page)"
+              "label": "The same session"
             },
             {
               "value": "context",
-              "label": "Separate sessions (context)"
+              "label": "A session each"
             }
           ]
         },
         "closeWorkerPages": {
           "type": "boolean",
           "required": false,
-          "label": "Close worker pages",
+          "label": "Close the extra pages at the end",
           "description": "Close the extra pages a concurrency above 1 opened once every item is done.",
           "default": true
         },
         "maxSeconds": {
           "type": "number",
           "required": false,
-          "label": "Max time (s)",
-          "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+          "label": "Time limit (s)",
+          "description": "The most the whole step may take, in seconds. Past it, the step fails.",
           "default": null
         },
         "perPageDelayMs": {
           "type": "number",
           "required": false,
-          "label": "Delay per iteration (ms)",
-          "description": "Optional delay (in milliseconds) applied between iteration executions.",
+          "label": "Pause between items (ms)",
+          "description": "How long to wait after one item before the next.",
           "default": 0
         },
         "dynamic": {
           "type": "boolean",
           "required": false,
-          "label": "Dynamic selection",
-          "description": "Re-evaluate the selector on each iteration. Use this when the DOM list changes between iterations.",
+          "label": "Look for the items again each time",
+          "description": "Run the selector again for every item, for a list that changes along the way. Only with one item at a time.",
           "default": false
+        },
+        "continueOnIterationError": {
+          "type": "boolean",
+          "required": false,
+          "label": "Go on if an item fails",
+          "description": "If the steps fail for one item, the next one still runs.",
+          "default": true
+        },
+        "maxIterationErrors": {
+          "type": "number",
+          "required": false,
+          "label": "Stop after this many failures",
+          "description": "How many items may fail before the step stops.",
+          "default": null,
+          "integer": true
         }
       },
       "examples": [
@@ -3374,94 +3384,94 @@
         "actions"
       ],
       "fields": {
+        "maxPages": {
+          "type": "number",
+          "required": false,
+          "label": "Pages, at most",
+          "description": "Maximum number of pages to visit.",
+          "default": 30,
+          "integer": true
+        },
         "maxDepth": {
           "type": "number",
           "required": false,
-          "label": "Max depth",
+          "label": "Links deep, at most",
           "description": "Maximum link depth to follow from seeds. 0 means only the seed pages.",
           "default": 2,
           "integer": true
         },
+        "sameOriginOnly": {
+          "type": "boolean",
+          "required": false,
+          "label": "Stay on the same site",
+          "description": "Only follow links to the same origin (protocol, domain and port) as the pages it starts from.",
+          "default": true
+        },
+        "continueOnIterationError": {
+          "type": "boolean",
+          "required": false,
+          "label": "Go on if a page fails",
+          "description": "If the steps fail on one page, the next one is still visited.",
+          "default": true
+        },
+        "actions": {
+          "type": "Action[]",
+          "required": true,
+          "label": "On each page",
+          "description": "The steps to run on every page, usually Navigate and A11y scan."
+        },
         "strategy": {
           "type": "string",
           "required": false,
-          "label": "Strategy",
-          "description": "Queue strategy: 'By level first' or 'Deep as possible first'.",
+          "label": "Order",
+          "description": "Visit every page at one depth before the next, or follow each branch of links to its end first.",
           "default": "bfs",
           "options": [
             {
               "value": "bfs",
-              "label": "By level first"
+              "label": "Level by level"
             },
             {
               "value": "dfs",
-              "label": "Deep as possible first"
+              "label": "One branch at a time"
             }
           ]
         },
         "isolation": {
           "type": "string",
           "required": false,
-          "label": "Isolation",
+          "label": "Pages use",
           "description": "Whether worker pages share cookies and session with the main page (page), or run in isolated browser contexts (context).",
           "default": "page",
           "options": [
             {
               "value": "page",
-              "label": "Shared session (page)"
+              "label": "The same session"
             },
             {
               "value": "context",
-              "label": "Separate sessions (context)"
+              "label": "A session each"
             }
           ]
-        },
-        "maxPages": {
-          "type": "number",
-          "required": false,
-          "label": "Max pages",
-          "description": "Maximum number of pages to visit.",
-          "default": 30,
-          "integer": true
-        },
-        "continueOnIterationError": {
-          "type": "boolean",
-          "required": false,
-          "label": "Continue on error",
-          "description": "If an iteration fails, the process continues to the next iteration.",
-          "default": true
-        },
-        "actions": {
-          "type": "Action[]",
-          "required": true,
-          "label": "Actions for each visited page",
-          "description": "Actions to run on every visited page, typically navigate + a11yScan."
         },
         "maxSeconds": {
           "type": "number",
           "required": false,
-          "label": "Max time (s)",
-          "description": "Maximum crawl time in seconds.",
+          "label": "Time limit (s)",
+          "description": "The most the crawl may take, in seconds. Past it, no more pages are visited.",
           "default": 600
-        },
-        "sameOriginOnly": {
-          "type": "boolean",
-          "required": false,
-          "label": "Same origin only",
-          "description": "Only crawl URLs on the same origin as the seed/current page.",
-          "default": true
         },
         "perPageDelayMs": {
           "type": "number",
           "required": false,
-          "label": "Delay per page (ms)",
-          "description": "Delay between pages in milliseconds.",
+          "label": "Pause between pages (ms)",
+          "description": "How long to wait after one page before the next.",
           "default": 200
         },
         "maxLinksPerPage": {
           "type": "number",
           "required": false,
-          "label": "Max links per page",
+          "label": "Links taken from a page, at most",
           "description": "Maximum number of discovered links to enqueue per visited page.",
           "default": 200,
           "integer": true
@@ -3469,33 +3479,33 @@
         "include": {
           "type": "string",
           "required": false,
-          "label": "Include patterns",
+          "label": "Only URLs that match",
           "description": "One pattern per line. Supports /regex/flags or wildcards (* and ?). If set, only matching URLs are enqueued."
         },
         "exclude": {
           "type": "string",
           "required": false,
-          "label": "Exclude patterns",
+          "label": "Skip URLs that match",
           "description": "One pattern per line. Supports /regex/flags or wildcards (* and ?). Matching URLs are skipped."
         },
         "queueVar": {
           "type": "string",
           "required": false,
-          "label": "Queue variable",
+          "label": "Variable for the queue",
           "description": "Variable path storing the URL queue (array).",
           "default": "crawl.queue"
         },
         "visitedVar": {
           "type": "string",
           "required": false,
-          "label": "Visited variable",
+          "label": "Variable for the pages visited",
           "description": "Variable path storing visited URLs (array).",
           "default": "crawl.visited"
         },
         "varNs": {
           "type": "string",
           "required": false,
-          "label": "Variable namespace",
+          "label": "Prefix for each page's variables",
           "description": "Namespace used for per-page variables: crawl_url, crawl_depth, crawl_index, crawl_total.",
           "default": "crawl"
         }
@@ -3510,69 +3520,69 @@
         "selector": {
           "type": "string",
           "required": false,
-          "label": "Element selector",
+          "label": "This element matches (selector)",
           "description": "The element the text and attribute checks read: the first one this selector matches. Use :ctx for the current item (:ctx alone for the item itself). If nothing matches, each of those checks fails. On its own, with no check, the element being there is the condition."
-        },
-        "selectorExists": {
-          "type": "string",
-          "required": false,
-          "label": "Selector exists",
-          "description": "A condition: an element matches this selector. Use :ctx for inside the current item. Independent of Element selector."
-        },
-        "selectorAttr": {
-          "type": "string",
-          "required": false,
-          "label": "Attribute name",
-          "description": "The element's attribute that Attribute equals and Attribute contains read. With neither, the condition is that the element has it."
-        },
-        "attrEquals": {
-          "type": "string",
-          "required": false,
-          "label": "Attribute equals",
-          "description": "A condition: the attribute's value is exactly this."
-        },
-        "attrContains": {
-          "type": "string",
-          "required": false,
-          "label": "Attribute contains",
-          "description": "A condition: the attribute's value contains this."
         },
         "selectorTextEquals": {
           "type": "string",
           "required": false,
-          "label": "Text equals",
+          "label": "Its text is",
           "description": "A condition: the element's text is exactly this."
         },
         "selectorTextContains": {
           "type": "string",
           "required": false,
-          "label": "Text contains",
+          "label": "Its text contains",
           "description": "A condition: the element's text contains this."
+        },
+        "selectorAttr": {
+          "type": "string",
+          "required": false,
+          "label": "It has this attribute",
+          "description": "The element's attribute that Attribute equals and Attribute contains read. With neither, the condition is that the element has it."
+        },
+        "attrEquals": {
+          "type": "string",
+          "required": false,
+          "label": "The attribute is",
+          "description": "A condition: the attribute's value is exactly this."
+        },
+        "attrContains": {
+          "type": "string",
+          "required": false,
+          "label": "The attribute contains",
+          "description": "A condition: the attribute's value contains this."
+        },
+        "or": {
+          "type": "boolean",
+          "required": false,
+          "label": "One condition is enough",
+          "description": "Skip when any condition matches, instead of only when all of them do.",
+          "default": false
+        },
+        "selectorExists": {
+          "type": "string",
+          "required": false,
+          "label": "This other element exists (selector)",
+          "description": "True when an element matches this selector. Use :ctx for inside the current item. Apart from the element above."
         },
         "var": {
           "type": "string",
           "required": false,
-          "label": "Variable name",
+          "label": "This variable",
           "description": "The variable Variable equals compares."
         },
         "varEquals": {
           "type": "string",
           "required": false,
-          "label": "Variable equals",
+          "label": "Equals",
           "description": "A condition: the variable equals this, compared as text (2310 equals the number 2310). An unset variable equals nothing."
         },
         "urlIncludes": {
           "type": "string",
           "required": false,
-          "label": "URL includes",
+          "label": "The URL contains",
           "description": "A condition: the page's address contains this."
-        },
-        "or": {
-          "type": "boolean",
-          "required": false,
-          "label": "Use OR across conditions",
-          "description": "Skip when any condition matches, instead of only when all of them do.",
-          "default": false
         }
       },
       "examples": [
@@ -3615,36 +3625,36 @@
         "waitUntil": {
           "type": "string",
           "required": false,
-          "label": "Wait until",
+          "label": "The page is ready when",
           "description": "Navigation completion signal.",
           "default": "load",
           "options": [
             {
               "value": "load",
-              "label": "load"
+              "label": "Everything has loaded (load)"
             },
             {
               "value": "domcontentloaded",
-              "label": "domcontentloaded"
+              "label": "The HTML is read (domcontentloaded)"
             },
             {
               "value": "networkidle0",
-              "label": "networkidle0"
+              "label": "The network is quiet (networkidle0)"
             }
           ]
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -3666,20 +3676,20 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Display label",
-          "description": "Display label for logs and reports."
+          "label": "Name in the report",
+          "description": "What the log and the report call this screenshot."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         },
         "preserveHover": {
           "type": "boolean",
           "required": false,
-          "label": "Preserve hover state",
+          "label": "Keep the hover state",
           "description": "Keep current :hover styling in this screenshot. Disable to clear transient hover before capture.",
           "default": false
         }
@@ -3718,35 +3728,35 @@
         "attr": {
           "type": "string",
           "required": false,
-          "label": "Attribute name",
-          "description": "If set, reads the given attribute instead of textContent (e.g. href, aria-label, data-id)."
+          "label": "Attribute to read",
+          "description": "Read this attribute (href, aria-label, data-id) instead of the text."
         },
         "rawAttr": {
           "type": "boolean",
           "required": false,
-          "label": "Read raw attribute value",
-          "description": "When attr is href, read the raw HTML attribute (e.g. ../page.html) instead of the resolved absolute URL.",
+          "label": "As written in the HTML",
+          "description": "For href: read it as the HTML has it (../page.html), not as the full URL it leads to.",
           "default": false
         },
         "useInnerText": {
           "type": "boolean",
           "required": false,
-          "label": "Use rendered text (innerText)",
-          "description": "Use innerText instead of textContent. Slower but respects visibility and CSS.",
+          "label": "Only the text shown on screen",
+          "description": "Read the text as rendered, without what CSS hides. Slower.",
           "default": false
         },
         "trim": {
           "type": "boolean",
           "required": false,
-          "label": "Trim whitespace",
-          "description": "Trim and collapse whitespace when true.",
+          "label": "Tidy up the spaces",
+          "description": "Remove the spaces around the text and join runs of them into one.",
           "default": true
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -3803,15 +3813,15 @@
         "logValue": {
           "type": "boolean",
           "required": false,
-          "label": "Log the value",
+          "label": "Write the count in the log",
           "description": "Write the stored count to the run log.",
           "default": false
         },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -3866,29 +3876,29 @@
           "label": "Variable name",
           "description": "Variable name."
         },
+        "from": {
+          "type": "string",
+          "required": false,
+          "label": "Take the value from",
+          "description": "What the variable holds: the value typed, or the URL of the page open when the step runs.",
+          "options": [
+            {
+              "value": "url",
+              "label": "The current page's URL"
+            }
+          ]
+        },
         "value": {
           "type": "string|number|boolean",
           "required": true,
           "label": "Value",
           "description": "Value to assign. For strings, you can use {var:name}."
         },
-        "from": {
-          "type": "string",
-          "required": false,
-          "label": "Source",
-          "description": "Set from a runtime source instead of a literal value. Supported: url.",
-          "options": [
-            {
-              "value": "url",
-              "label": "Current page URL"
-            }
-          ]
-        },
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -3919,8 +3929,8 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         }
       },
       "examples": [
@@ -3950,59 +3960,59 @@
         "value": {
           "type": "string",
           "required": false,
-          "label": "Literal value",
-          "description": "Literal/template value to record. Supports {var:name}, {index}, {oneBased}, {total}. Exactly one of value/fromVar/from must be set."
+          "label": "Text to record",
+          "description": "The text to record. Supports {var:name}, {index}, {oneBased} and {total}. It comes before a variable, and a variable before the page."
         },
         "fromVar": {
           "type": "string",
           "required": false,
-          "label": "From variable",
+          "label": "Or a variable's value",
           "description": "Record the current value of this workflow variable."
         },
         "from": {
           "type": "string",
           "required": false,
-          "label": "From page",
+          "label": "Or something on the page",
           "description": "Record a page-derived value instead of a literal/variable.",
           "options": [
             {
               "value": "url",
-              "label": "Current page URL"
+              "label": "The page's URL"
             },
             {
               "value": "selectorText",
-              "label": "Text content of a selector"
+              "label": "An element's text"
             },
             {
               "value": "selectorAttr",
-              "label": "Attribute of a selector"
+              "label": "An element's attribute"
             }
           ]
-        },
-        "label": {
-          "type": "string",
-          "required": false,
-          "label": "Display label",
-          "description": "Display label; defaults to the key."
-        },
-        "selector": {
-          "type": "string",
-          "required": false,
-          "label": "Element selector",
-          "description": "Used when from is selectorText or selectorAttr. Use selector: \"title\" for the page title, \"h1\" for the main heading."
         },
         "attr": {
           "type": "string",
           "required": false,
           "label": "Attribute name",
-          "description": "Used when from is selectorAttr (e.g. href, aria-label)."
+          "description": "The attribute to read, such as href or aria-label."
+        },
+        "selector": {
+          "type": "string",
+          "required": false,
+          "label": "Element selector",
+          "description": "The element to read. \"title\" is the page's title, \"h1\" its main heading."
         },
         "trim": {
           "type": "boolean",
           "required": false,
-          "label": "Trim whitespace",
-          "description": "Trim and collapse whitespace when reading from the page.",
+          "label": "Tidy up the spaces",
+          "description": "Remove the spaces around the text and join runs of them into one.",
           "default": true
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "label": "Name in the report",
+          "description": "Display label; defaults to the key."
         },
         "tags": {
           "type": "array",
@@ -4013,14 +4023,14 @@
         "when": {
           "type": "string",
           "required": false,
-          "label": "Condition (JSON object)",
+          "label": "Only when (JSON)",
           "description": "Only record when this predicate matches. JSON object with the same shape as skipIteration's condition fields (selectorExists, selector+selectorTextEquals/selectorTextContains, selector+selectorAttr+attrEquals/attrContains, urlIncludes, var+varEquals, or). Omit to always record. Example: {\"selectorExists\":\".empty-state\"}"
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         }
       },
@@ -4073,13 +4083,13 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Display label",
+          "label": "Name in the report",
           "description": "Optional label for the artifact shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}. If empty, the system will generate “Evidence N”."
         },
         "evidenceVariant": {
           "type": "string",
           "required": false,
-          "label": "Variants to save",
+          "label": "Save it as",
           "description": "Which variants to generate for this evidence capture.",
           "default": "both",
           "options": [
@@ -4100,24 +4110,24 @@
         "onError": {
           "type": "string",
           "required": false,
-          "label": "On error",
+          "label": "If saving fails",
           "description": "What to do if saving evidence fails. Default is to continue the workflow and record the artifact error.",
           "default": "continue",
           "options": [
             {
               "value": "continue",
-              "label": "Continue (record error)"
+              "label": "Go on, and note the error"
             },
             {
               "value": "fail",
-              "label": "Fail workflow"
+              "label": "Stop the workflow"
             }
           ]
         },
         "preserveHover": {
           "type": "boolean",
           "required": false,
-          "label": "Preserve hover state",
+          "label": "Keep the hover state",
           "description": "Keep current :hover styling for evidence capture. Disable to clear transient hover before capture.",
           "default": false
         }
@@ -4171,14 +4181,14 @@
         "label": {
           "type": "string",
           "required": false,
-          "label": "Log label",
-          "description": "Label for logging only."
+          "label": "Name in the log",
+          "description": "What the run's log calls this step."
         },
         "optional": {
           "type": "boolean",
           "required": false,
-          "label": "Optional action",
-          "description": "Do not stop the workflow if this action fails.",
+          "label": "Continue if this step fails",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false
         }
       },

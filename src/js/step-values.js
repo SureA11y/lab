@@ -51,7 +51,9 @@ export function createStepValues(builder) {
 
             const isSecret = !!fieldEl.querySelector(".sb-input-with-icon[data-secret='true']");
 
-            if (ftype === "boolean") {
+            if (ftype === "boolean" && control.type === "checkbox") {
+                obj[name] = control.checked;
+            } else if (ftype === "boolean") {
                 const val = control.value;
                 if (required) {
                     obj[name] = val === "true";
@@ -177,6 +179,12 @@ export function createStepValues(builder) {
         const isArrayText =
             type.includes("[]") && control.tagName === "INPUT" && control.type === "text";
         const acceptsNumber = /\bnumber\b/.test(type);
+
+        if (type === "boolean" && control.type === "checkbox") {
+            // "false" as text is false. No value at all is the default.
+            control.checked = value === "" || value == null ? control.defaultChecked : (value === true || value === "true");
+            return;
+        }
 
         if (type === "boolean" && control.tagName === "SELECT") {
             // "false" as text is false: Boolean("false") would turn it true.
@@ -325,6 +333,9 @@ export function createStepValues(builder) {
             if (!name) return;
             if (Object.prototype.hasOwnProperty.call(effectiveActionObj, name)) {
                 setFieldValue(fieldEl, effectiveActionObj[name]);
+            } else if (builder.defs[actionObj?.type]?.fields?.[name]?.emptyLabel) {
+                // Its empty choice is what a step without the field does.
+                setFieldValue(fieldEl, "");
             }
             if (effectiveActionObj[maskedFlagKey(name)] === true) {
                 applyMaskedFlagToField(fieldEl);
@@ -339,8 +350,8 @@ export function createStepValues(builder) {
         if (typeof lineEl._applyScanEngine === "function") {
             lineEl._applyScanEngine();
         }
-        if (typeof lineEl._applySubjectFieldVisibility === "function") {
-            lineEl._applySubjectFieldVisibility();
+        if (typeof lineEl._refreshFields === "function") {
+            lineEl._refreshFields();
         }
         if (typeof lineEl._applyRunCustomStepOpen === "function") {
             lineEl._applyRunCustomStepOpen();

@@ -368,6 +368,7 @@ export function svgIcon(name) {
         disable: `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle>
                   <path d="M7.5 16.5l9-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>`,
         enable: `<path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>`,
+        minus: `<path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>`,
         add: `<path d="M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
 <path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>`,
         menu: `<circle cx="12" cy="6" r="1.6" fill="currentColor"></circle>

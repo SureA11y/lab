@@ -976,7 +976,7 @@
           ]
         },
         "applyDefaultStyle": {
-          "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Context) in the scan's screenshots, so they show what was checked.",
+          "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Include selectors) in its screenshots, so they show what was checked.",
           "default": true,
           "type": "boolean"
         },
@@ -986,7 +986,7 @@
           "type": "boolean"
         },
         "waitTimeout": {
-          "description": "How long Wait for waits for its selector before the step fails.",
+          "description": "How long the scan waits for that element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1051,7 +1051,7 @@
           "type": "string"
         },
         "waitVisible": {
-          "description": "With Wait for, wait until the element is visible, not only on the page.",
+          "description": "Wait until the element is visible, not only on the page.",
           "default": true,
           "type": "boolean"
         },
@@ -1066,7 +1066,7 @@
           }
         },
         "excludeRuleIds": {
-          "description": "Rule IDs to exclude for this scan only. Use a comma separated string.",
+          "description": "The rules this scan leaves out, separated by commas.",
           "type": [
             "string",
             "array"
@@ -1086,7 +1086,7 @@
           }
         },
         "excludeTags": {
-          "description": "Rule tags to exclude for this scan only. Use a comma separated string.",
+          "description": "Rules with any of these tags are left out of this scan. Separate them with commas.",
           "type": [
             "string",
             "array"
@@ -1209,7 +1209,7 @@
     },
     "action.click": {
       "title": "Click",
-      "description": "Click by selector, or click by visible text (labelText). When labelText is set, selector becomes an optional scope.",
+      "description": "Click an element, found by selector or by its text. With both, the text is looked for inside the selector.",
       "type": "object",
       "required": [
         "type"
@@ -1231,11 +1231,11 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "labelText": {
-          "description": "Visible text (or accessible name sources) to find. If set, this is the target, and selector is treated as an optional scope.",
+          "description": "Visible text, or accessible name, of the element to click. When set it is what is clicked, and Element selector only says where to look for it.",
           "type": "string"
         },
         "selector": {
-          "description": "If labelText is NOT set, this is the CSS selector for the element to click. If labelText IS set, this is an optional scope container selector. Use :ctx inside forEachElement.",
+          "description": "The element to click. With Text to click, the part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
           "type": "string"
         },
         "programmatic": {
@@ -1244,7 +1244,7 @@
           "type": "boolean"
         },
         "mouseButton": {
-          "description": "If the click is done with the left or right button.",
+          "description": "The mouse button the click is made with.",
           "default": "left",
           "type": "string",
           "anyOf": [
@@ -1262,7 +1262,7 @@
           ]
         },
         "clickKind": {
-          "description": "If it is single or double click.",
+          "description": "One click, or two in a row.",
           "default": "click",
           "type": "string",
           "anyOf": [
@@ -1285,22 +1285,22 @@
           "type": "boolean"
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison when clicking by labelText.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "exact": {
-          "description": "Match full text when true. Default is substring match.",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "allowPointerFallback": {
-          "description": "When clicking by labelText, allow clicking non-interactive targets near the matched text.",
+          "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
           "default": false,
           "type": "boolean"
         },
         "pointerFallbackMaxMatches": {
-          "description": "When labelText appears multiple times, pick the nth visible match (1 = first).",
+          "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
           "default": 1,
           "anyOf": [
             {
@@ -1314,7 +1314,7 @@
           ]
         },
         "timeout": {
-          "description": "When clicking by labelText, how long to wait for the target to appear.",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1328,7 +1328,7 @@
           ]
         },
         "waitUntil": {
-          "description": "If set, waits for a possible navigation after the click.",
+          "description": "When a click that opens another page is done. A click that opens none is done after a second.",
           "type": "string",
           "anyOf": [
             {
@@ -1346,7 +1346,7 @@
           ]
         },
         "retries": {
-          "description": "Extra attempts if the click fails.",
+          "description": "How many more times to try if the click fails.",
           "default": 0,
           "anyOf": [
             {
@@ -1360,7 +1360,7 @@
           ]
         },
         "retryDelay": {
-          "description": "Time in ms between retries.",
+          "description": "How long to wait before trying again.",
           "default": 500,
           "anyOf": [
             {
@@ -1374,12 +1374,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this click fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -1419,7 +1419,7 @@
           "type": "string"
         },
         "delay": {
-          "description": "Delay in ms between keystrokes.",
+          "description": "How long to wait between one key and the next.",
           "default": 0,
           "anyOf": [
             {
@@ -1433,7 +1433,7 @@
           ]
         },
         "clear": {
-          "description": "Clear the field before typing.",
+          "description": "Empty the field before typing.",
           "default": false,
           "type": "boolean"
         },
@@ -1443,12 +1443,12 @@
           "type": "boolean"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1484,11 +1484,11 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "selector": {
-          "description": "CSS selector of the input or textarea.",
+          "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
           "type": "string"
         },
         "labelText": {
-          "description": "Label that the field to edit has.",
+          "description": "The field's visible label or accessible name.",
           "type": "string"
         },
         "value": {
@@ -1496,22 +1496,22 @@
           "type": "string"
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "exact": {
-          "description": "Match the full text when true. Default is substring match.",
+          "description": "The label must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1546,11 +1546,11 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "selector": {
-          "description": "CSS selector of the input.",
+          "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
           "type": "string"
         },
         "labelText": {
-          "description": "Label that the field to edit has.",
+          "description": "The field's visible label or accessible name.",
           "type": "string"
         },
         "value": {
@@ -1569,22 +1569,22 @@
           "description": "Set by the app in place of \"value\", which is never saved. The value has to be supplied again before the step can run."
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "exact": {
-          "description": "Match the full text when true. Default is substring match.",
+          "description": "The label must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1636,16 +1636,16 @@
           "type": "string"
         },
         "selector": {
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
           "type": "string"
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "mouseButton": {
-          "description": "If the click is done with the left or right button.",
+          "description": "The mouse button the click is made with.",
           "default": "left",
           "type": "string",
           "anyOf": [
@@ -1668,7 +1668,7 @@
           "type": "boolean"
         },
         "clickKind": {
-          "description": "If it is single or double click.",
+          "description": "One click, or two in a row.",
           "default": "click",
           "type": "string",
           "anyOf": [
@@ -1686,17 +1686,17 @@
           ]
         },
         "exact": {
-          "description": "Match the full text when true. Default is substring match.",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "allowPointerFallback": {
-          "description": "It tries to click not only on interactive elements.",
+          "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
           "default": false,
           "type": "boolean"
         },
         "pointerFallbackMaxMatches": {
-          "description": "If text appears multiple times, either pick first match (fast) or allow picking nth.",
+          "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
           "default": 1,
           "anyOf": [
             {
@@ -1710,7 +1710,7 @@
           ]
         },
         "timeout": {
-          "description": "How long to wait for the target to appear.",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1724,12 +1724,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1769,12 +1769,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1814,12 +1814,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -1859,21 +1859,21 @@
           "type": "string"
         },
         "selector": {
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
           "type": "string"
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "exact": {
-          "description": "Match the full text when true. Default is substring match.",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "timeout": {
-          "description": "How long to wait for the target to appear.",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1887,25 +1887,25 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "postWaitForSelector": {
-          "description": "Selector that must appear after hovering (e.g., a menu panel).",
+          "description": "An element that must appear after the focus, such as a menu, before the step is done.",
           "type": "string"
         },
         "postWaitVisible": {
-          "description": "Require the post-hover selector to be visible.",
+          "description": "Wait until that element is visible, not only on the page.",
           "default": true,
           "type": "boolean"
         },
         "postWaitTimeout": {
-          "description": "Timeout for the post-hover wait.",
+          "description": "How long to wait for that element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1955,21 +1955,21 @@
           "type": "string"
         },
         "selector": {
-          "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+          "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
           "type": "string"
         },
         "caseSensitive": {
-          "description": "Use case-sensitive comparison.",
+          "description": "Tell \"Log in\" from \"LOG IN\".",
           "default": false,
           "type": "boolean"
         },
         "exact": {
-          "description": "Match the full text when true. Default is substring match.",
+          "description": "The element's text must be exactly this. Off, it only has to contain it.",
           "default": false,
           "type": "boolean"
         },
         "timeout": {
-          "description": "How long to wait for the target to appear.",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -1983,25 +1983,25 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action action.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "postWaitForSelector": {
-          "description": "Selector that must appear after hovering (e.g., a menu panel).",
+          "description": "An element that must appear after the hover, such as a menu, before the step is done.",
           "type": "string"
         },
         "postWaitVisible": {
-          "description": "Require the post-hover selector to be visible.",
+          "description": "Wait until that element is visible, not only on the page.",
           "default": true,
           "type": "boolean"
         },
         "postWaitTimeout": {
-          "description": "Timeout for the post-hover wait.",
+          "description": "How long to wait for that element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -2086,12 +2086,12 @@
           "type": "string"
         },
         "visible": {
-          "description": "Require visibility when true. Existence is enough when false.",
+          "description": "Wait until the element is visible. Off, being on the page is enough.",
           "default": true,
           "type": "boolean"
         },
         "timeout": {
-          "description": "Timeout in ms.",
+          "description": "How long to wait for the element before the step fails.",
           "default": 10000,
           "anyOf": [
             {
@@ -2105,12 +2105,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2156,12 +2156,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2196,12 +2196,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2231,11 +2231,24 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "to": {
-          "description": "Use “top” or “bottom” to jump.",
-          "type": "string"
+          "description": "The top or the bottom of the page, or a distance from where it is.",
+          "type": "string",
+          "anyOf": [
+            {
+              "enum": [
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "\\{\\s*[Vv][Aa][Rr]\\s*:|\\{\\s*(?:index|oneBased|total)\\s*\\}",
+              "description": "text with a {var:…} token"
+            }
+          ]
         },
         "y": {
-          "description": "Vertical offset in pixels when “to” is not set.",
+          "description": "How far to scroll from where the page is, in pixels. Not used with the top or the bottom.",
           "anyOf": [
             {
               "type": "number"
@@ -2248,12 +2261,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2344,12 +2357,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2403,12 +2416,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2457,7 +2470,7 @@
           ]
         },
         "timeout": {
-          "description": "Navigation timeout in ms for the reload.",
+          "description": "How long the page may take to load again before the step fails.",
           "default": 30000,
           "anyOf": [
             {
@@ -2471,17 +2484,17 @@
           ]
         },
         "bypassCache": {
-          "description": "Temporarily disable the browser cache during the reload.",
+          "description": "Load everything again from the server, not from the browser's cache.",
           "default": false,
           "type": "boolean"
         },
         "optional": {
-          "description": "Do not stop the workflow if this refresh fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2511,7 +2524,7 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "deficiency": {
-          "description": "Vision deficiency simulation mode.",
+          "description": "How the page is shown from here on, until another step changes it.",
           "default": "none",
           "type": "string",
           "anyOf": [
@@ -2534,12 +2547,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2605,12 +2618,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2711,12 +2724,12 @@
           "type": "boolean"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2757,12 +2770,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -2798,19 +2811,19 @@
           "type": "string"
         },
         "value": {
-          "description": "Option value to select.",
+          "description": "The value attribute of the option to choose.",
           "type": [
             "string",
             "number"
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "scrollIntoView": {
@@ -2846,7 +2859,7 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "optional": {
-          "description": "If true and the group fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
@@ -2855,7 +2868,7 @@
           "type": "string"
         },
         "actions": {
-          "description": "Nested actions to run in order.",
+          "description": "The steps to run, in order.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
@@ -2939,7 +2952,7 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "customStepId": {
-          "description": "Name of the custom step definition to run.",
+          "description": "The custom step to run.",
           "type": "string"
         },
         "argsJson": {
@@ -2957,14 +2970,14 @@
           }
         },
         "exportVars": {
-          "description": "Optional variable names to copy back to parent scope after execution.",
+          "description": "Variables the custom step sets that the workflow can read after it.",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "maxDepth": {
-          "description": "Safety limit for nested custom step calls.",
+          "description": "How deep custom steps may call other custom steps, as a safety limit.",
           "default": 15,
           "anyOf": [
             {
@@ -2978,17 +2991,17 @@
           ]
         },
         "allowRecursion": {
-          "description": "Allow only direct self-recursion for this call (A -> A). Indirect cycles (A -> B -> A) are still blocked.",
+          "description": "Allow this custom step to call itself. Two that call each other in turn are still stopped.",
           "default": false,
           "type": "boolean"
         },
         "optional": {
-          "description": "If true and this call fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Name for reporting/logging.",
+          "description": "What the log and the report call this call.",
           "type": "string"
         }
       },
@@ -3061,7 +3074,7 @@
           "type": "string"
         },
         "label": {
-          "description": "Name for reporting/logging.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -3091,32 +3104,32 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "selectorExists": {
-          "description": "Condition is true if this selector exists. Use :ctx inside forEachElement.",
+          "description": "True when an element matches this selector. It decides on its own: the variable and the URL are then not looked at. Use :ctx inside Iterate for the current item.",
           "type": "string"
         },
         "onlyVisible": {
-          "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
+          "description": "The element also has to be visible, inside the viewport.",
           "default": true,
           "type": "boolean"
         },
         "urlIncludes": {
-          "description": "Condition is true if the URL includes this substring.",
+          "description": "True when the page's URL contains this text.",
           "type": "string"
         },
         "var": {
-          "description": "Variable name to compare using “equals”.",
+          "description": "The name of a variable to compare with Equals.",
           "type": "string"
         },
         "equals": {
           "description": "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true."
         },
         "optional": {
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Name for reporting.",
+          "description": "What the log and the report call this block.",
           "type": "string"
         },
         "actions": {
@@ -3201,12 +3214,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Name for reporting.",
+          "description": "What the log and the report call this block.",
           "type": "string"
         },
         "actions": {
@@ -3288,12 +3301,12 @@
           "type": "string"
         },
         "optional": {
-          "description": "If true and the block fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Name for reporting.",
+          "description": "What the log and the report call this block.",
           "type": "string"
         },
         "cases": {
@@ -3391,7 +3404,7 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "repetitions": {
-          "description": "How many times to repeat. Accepts a whole number or a variable token such as {var:count} (for example, a count stored by \"Count elements into variable\"). The variable is turned into a number when the step runs; if it is not a whole number the repeat runs 0 times and a warning is logged.",
+          "description": "How many times to run the steps: a whole number, or a variable such as {var:count}, for example one stored by \"Count elements into variable\". A variable that is not a whole number repeats 0 times, and the log says so.",
           "default": 1,
           "anyOf": [
             {
@@ -3410,33 +3423,33 @@
           "type": "string"
         },
         "optional": {
-          "description": "If one iteration fails, mark as failed-optional and continue.",
+          "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "continueOnIterationError": {
-          "description": "If an iteration fails, the process continues to the next iteration.",
+          "description": "If the steps fail one time, the next time still runs.",
           "default": true,
           "type": "boolean"
         },
         "label": {
-          "description": "Name for reporting.",
+          "description": "What the log and the report call this block.",
           "type": "string"
         },
         "actions": {
-          "description": "Actions to run each time.",
+          "description": "The steps to run each time.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
           }
         },
         "closeWorkerPages": {
-          "description": "Whether to close worker pages after all repeat iterations complete.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": true,
           "type": "boolean"
         },
         "maxSeconds": {
-          "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": null,
           "anyOf": [
             {
@@ -3450,7 +3463,7 @@
           ]
         },
         "perPageDelayMs": {
-          "description": "Optional delay (in milliseconds) applied between iteration executions.",
+          "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
           "default": 0,
           "anyOf": [
             {
@@ -3496,7 +3509,7 @@
           "type": "string"
         },
         "limit": {
-          "description": "Max number of elements to process. 0 means unlimited.",
+          "description": "How many items to go through. 0 is all of them.",
           "default": 0,
           "anyOf": [
             {
@@ -3510,17 +3523,17 @@
           ]
         },
         "reverse": {
-          "description": "Iterate from last to first when true.",
+          "description": "Go through the items in reverse order.",
           "default": false,
           "type": "boolean"
         },
         "onlyVisible": {
-          "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
+          "description": "Leave out items that are not visible.",
           "default": true,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the log and the report call this block.",
           "type": "string"
         },
         "concurrency": {
@@ -3563,7 +3576,7 @@
           "type": "boolean"
         },
         "maxSeconds": {
-          "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+          "description": "The most the whole step may take, in seconds. Past it, the step fails.",
           "default": null,
           "anyOf": [
             {
@@ -3577,7 +3590,7 @@
           ]
         },
         "perPageDelayMs": {
-          "description": "Optional delay (in milliseconds) applied between iteration executions.",
+          "description": "How long to wait after one item before the next.",
           "default": 0,
           "anyOf": [
             {
@@ -3591,17 +3604,17 @@
           ]
         },
         "dynamic": {
-          "description": "Re-evaluate the selector on each iteration. Use this when the DOM list changes between iterations.",
+          "description": "Run the selector again for every item, for a list that changes along the way. Only with one item at a time.",
           "default": false,
           "type": "boolean"
         },
         "continueOnIterationError": {
-          "description": "If an iteration fails, the process continues to the next iteration.",
+          "description": "If the steps fail for one item, the next one still runs.",
           "default": true,
           "type": "boolean"
         },
         "maxIterationErrors": {
-          "description": "If set, stop after this many iteration errors (only applies when 'Continue on error' is enabled).",
+          "description": "How many items may fail before the step stops.",
           "default": null,
           "anyOf": [
             {
@@ -3615,21 +3628,21 @@
           ]
         },
         "iterSetupActions": {
-          "description": "Actions that run before collecting items, and again before each iteration. Use this to reveal menus or panels that contain the target elements. Do not use :ctx here.",
+          "description": "Steps to run before the items are looked for, and again before each one: open a menu or a panel that holds them. :ctx does not work here.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
           }
         },
         "preActions": {
-          "description": "Actions that run after an item is selected and scoped, before the main actions. Use :ctx here.",
+          "description": "Steps to run on an item before the rest. Use :ctx for the item.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
           }
         },
         "actions": {
-          "description": "Actions to run on each item. Use :ctx to target the current item.",
+          "description": "The steps to run on each item. Use :ctx for the item.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
@@ -3677,7 +3690,7 @@
           ]
         },
         "strategy": {
-          "description": "Queue strategy: 'By level first' or 'Deep as possible first'.",
+          "description": "Visit every page at one depth before the next, or follow each branch of links to its end first.",
           "default": "bfs",
           "type": "string",
           "anyOf": [
@@ -3727,12 +3740,12 @@
           ]
         },
         "continueOnIterationError": {
-          "description": "If an iteration fails, the process continues to the next iteration.",
+          "description": "If the steps fail on one page, the next one is still visited.",
           "default": true,
           "type": "boolean"
         },
         "maxSeconds": {
-          "description": "Maximum crawl time in seconds.",
+          "description": "The most the crawl may take, in seconds. Past it, no more pages are visited.",
           "default": 600,
           "anyOf": [
             {
@@ -3746,12 +3759,12 @@
           ]
         },
         "sameOriginOnly": {
-          "description": "Only crawl URLs on the same origin as the seed/current page.",
+          "description": "Only follow links to the same origin (protocol, domain and port) as the pages it starts from.",
           "default": true,
           "type": "boolean"
         },
         "perPageDelayMs": {
-          "description": "Delay between pages in milliseconds.",
+          "description": "How long to wait after one page before the next.",
           "default": 200,
           "anyOf": [
             {
@@ -3802,7 +3815,7 @@
           "type": "string"
         },
         "actions": {
-          "description": "Actions to run on every visited page, typically navigate + a11yScan.",
+          "description": "The steps to run on every page, usually Navigate and A11y scan.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/action"
@@ -3859,7 +3872,7 @@
           "type": "string"
         },
         "selectorExists": {
-          "description": "A condition: an element matches this selector. Use :ctx for inside the current item. Independent of Element selector.",
+          "description": "True when an element matches this selector. Use :ctx for inside the current item. Apart from the element above.",
           "type": "string"
         },
         "var": {
@@ -3925,12 +3938,12 @@
           ]
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -3960,11 +3973,11 @@
           "description": "The step's own title in the app's builder and in the run's log, in place of its type's."
         },
         "label": {
-          "description": "Display label for logs and reports.",
+          "description": "What the log and the report call this screenshot.",
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         },
@@ -4010,26 +4023,26 @@
           "type": "string"
         },
         "attr": {
-          "description": "If set, reads the given attribute instead of textContent (e.g. href, aria-label, data-id).",
+          "description": "Read this attribute (href, aria-label, data-id) instead of the text.",
           "type": "string"
         },
         "rawAttr": {
-          "description": "When attr is href, read the raw HTML attribute (e.g. ../page.html) instead of the resolved absolute URL.",
+          "description": "For href: read it as the HTML has it (../page.html), not as the full URL it leads to.",
           "default": false,
           "type": "boolean"
         },
         "useInnerText": {
-          "description": "Use innerText instead of textContent. Slower but respects visibility and CSS.",
+          "description": "Read the text as rendered, without what CSS hides. Slower.",
           "default": false,
           "type": "boolean"
         },
         "trim": {
-          "description": "Trim and collapse whitespace when true.",
+          "description": "Remove the spaces around the text and join runs of them into one.",
           "default": true,
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -4074,7 +4087,7 @@
           "type": "boolean"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -4118,7 +4131,7 @@
           ]
         },
         "from": {
-          "description": "Set from a runtime source instead of a literal value. Supported: url.",
+          "description": "What the variable holds: the value typed, or the URL of the page open when the step runs.",
           "type": "string",
           "anyOf": [
             {
@@ -4134,7 +4147,7 @@
           ]
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -4169,7 +4182,7 @@
           "type": "string"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         }
       },
@@ -4208,7 +4221,7 @@
           "type": "string"
         },
         "value": {
-          "description": "Literal/template value to record. Supports {var:name}, {index}, {oneBased}, {total}. Exactly one of value/fromVar/from must be set.",
+          "description": "The text to record. Supports {var:name}, {index}, {oneBased} and {total}. It comes before a variable, and a variable before the page.",
           "type": "string"
         },
         "fromVar": {
@@ -4234,15 +4247,15 @@
           ]
         },
         "selector": {
-          "description": "Used when from is selectorText or selectorAttr. Use selector: \"title\" for the page title, \"h1\" for the main heading.",
+          "description": "The element to read. \"title\" is the page's title, \"h1\" its main heading.",
           "type": "string"
         },
         "attr": {
-          "description": "Used when from is selectorAttr (e.g. href, aria-label).",
+          "description": "The attribute to read, such as href or aria-label.",
           "type": "string"
         },
         "trim": {
-          "description": "Trim and collapse whitespace when reading from the page.",
+          "description": "Remove the spaces around the text and join runs of them into one.",
           "default": true,
           "type": "boolean"
         },
@@ -4258,7 +4271,7 @@
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         }
@@ -4366,11 +4379,11 @@
           "type": "string"
         },
         "label": {
-          "description": "Label for logging only.",
+          "description": "What the run's log calls this step.",
           "type": "string"
         },
         "optional": {
-          "description": "Do not stop the workflow if this action fails.",
+          "description": "If this step fails, the failure is noted and the workflow goes on.",
           "default": false,
           "type": "boolean"
         }

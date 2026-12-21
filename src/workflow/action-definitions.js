@@ -8,7 +8,7 @@ function scrollIntoViewField(verb, note = "") {
         type: "boolean",
         required: false,
         default: true,
-        alias: "Scroll into view",
+        alias: "Scroll to it first",
         description: `Scroll the element to the center of the viewport before ${verb}.` + (note ? ` ${note}` : "")
     };
 }
@@ -22,7 +22,7 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Scan label",
+                alias: "Scan name",
                 description: "Label shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}.",
                 placeholder: "After action",
                 example: "Product {oneBased} details"
@@ -40,6 +40,7 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Include selectors",
+                hint: "Empty: the whole page.",
                 cssSelector: true,
                 description: "The parts of the page this scan checks: every element these CSS selectors match, comma separated. Empty, the scan checks the whole page. A selector that matches nothing scans nothing, and the report says so.",
                 placeholder: "main",
@@ -49,9 +50,11 @@ const ACTION_DEFINITIONS = {
                 type: "string|string[]",
                 required: false,
                 alias: "Exclude selectors",
+                hint: "Left out of the scan.",
                 cssSelector: true,
                 description: "The parts of the page this scan leaves out: every element these CSS selectors match, comma separated.",
-                example: ".cookie, .ads, [data-test='skip-a11y']"
+                example: ".cookie, .ads, [data-test='skip-a11y']",
+                placeholder: ".cookie, .ads"
             },
             includeBestPractice: {
                 type: "boolean",
@@ -94,14 +97,14 @@ const ACTION_DEFINITIONS = {
             },
             applyDefaultStyle: {
                 type: "boolean",
-                alias: "Blur exclusions",
+                alias: "Blur what is left out",
                 required: false,
                 default: true,
-                description: "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Context) in the scan's screenshots, so they show what was checked."
+                description: "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Include selectors) in its screenshots, so they show what was checked."
             },
             preserveHover: {
                 type: "boolean",
-                alias: "Preserve hover state",
+                alias: "Keep the hover state",
                 required: false,
                 default: false,
                 description: "Keep current :hover styling for this scan/evidence capture. Disable to clear transient hover before capture."
@@ -109,12 +112,13 @@ const ACTION_DEFINITIONS = {
             waitTimeout: {
                 type: "number",
                 required: false,
-                alias: "Wait timeout (ms)",
-                description: "How long Wait for waits for its selector before the step fails.",
+                alias: "Give up waiting after (ms)",
+                description: "How long the scan waits for that element before the step fails.",
                 placeholder: 10000,
                 default: 10000,
                 example: 15000,
-                step: 500
+                step: 500,
+                when: {field: "waitForSelector"}
             },
             stageTimeout: {
                 type: "number",
@@ -124,12 +128,12 @@ const ACTION_DEFINITIONS = {
                 placeholder: 60000,
                 default: 60000,
                 example: 120000,
-                step: 1000
+                step: 500
             },
             pageReadyTimeout: {
                 type: "number",
                 required: false,
-                alias: "Page ready timeout (ms)",
+                alias: "Wait for the page to load, up to (ms)",
                 description: "Before scanning, wait up to this long for the page to finish loading: the load event, web fonts and images (not lazy ones). If it has not finished by then, the scan runs anyway and its report says what was still loading. 0 checks without waiting.",
                 placeholder: 3000,
                 default: 3000,
@@ -151,12 +155,13 @@ const ACTION_DEFINITIONS = {
                 placeholder: 25000,
                 default: 25000,
                 example: 40000,
-                step: 500
+                step: 1
             },
             waitForSelector: {
                 type: "string",
                 required: false,
-                alias: "Wait for",
+                alias: "Wait for an element (selector)",
+                hint: "For content that loads late.",
                 description: "Start the scan only once this selector is on the page, for content that loads late. If it does not appear within the wait timeout, the step fails rather than scanning the page without it.",
                 placeholder: ".main-content",
                 example: "main .product-list"
@@ -165,46 +170,53 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Require visibility",
-                description: "With Wait for, wait until the element is visible, not only on the page."
+                alias: "The element must be visible",
+                description: "Wait until the element is visible, not only on the page.",
+                when: {field: "waitForSelector"}
             },
             includeRuleIds: {
                 type: "string|string[]",
                 required: false,
                 ruleIds: true,
                 alias: "Include rules",
+                hint: "Only these run. Separate with commas.",
                 description: "The only rules this scan runs: the rest of its level's rules do not. Name a WCAG criterion (wcag-1.4.3-contrast-minimum) to check it in full, or single checks (contrast-minimum); a criterion only some of whose checks run is reported as partly checked unless one of them fails. Use a comma separated string.",
-                example: "wcag-1.4.3-contrast-minimum, landmark-one-main"
+                example: "wcag-1.4.3-contrast-minimum, landmark-one-main",
+                placeholder: "wcag-1.4.3-contrast-minimum"
             },
             excludeRuleIds: {
                 type: "string|string[]",
                 required: false,
                 ruleIds: true,
                 alias: "Exclude rules",
-                description: "Rule IDs to exclude for this scan only. Use a comma separated string.",
-                example: "contrast-minimum, region"
+                description: "The rules this scan leaves out, separated by commas.",
+                example: "contrast-minimum, region",
+                placeholder: "contrast-minimum, region"
             },
             includeTags: {
                 type: "string|string[]",
                 required: false,
-                alias: "Include tags",
+                alias: "Include rule tags",
                 description: "Run only the rules with these tags, within the scan's WCAG version and level (rules that test no WCAG criterion, such as best practices, as tagged). Their criteria are reported as with Include rules: partly checked when some of a criterion's checks do not run. Use a comma separated string.",
-                example: "contrast, forms"
+                example: "contrast, forms",
+                placeholder: "contrast, forms"
             },
             excludeTags: {
                 type: "string|string[]",
                 required: false,
-                alias: "Exclude tags",
-                description: "Rule tags to exclude for this scan only. Use a comma separated string.",
-                example: "contrast, landmarks"
+                alias: "Exclude rule tags",
+                description: "Rules with any of these tags are left out of this scan. Separate them with commas.",
+                example: "contrast, landmarks",
+                placeholder: "landmarks"
             },
             includeMode: {
                 type: "string",
                 required: false,
-                alias: "Combine Include rules and tags",
+                alias: "With both rules and tags, run",
                 description: "With both Include rules and Include tags: run only the rules that are in both, or every rule that is in either.",
                 default: "and",
-                options: [{ value: "and", label: "Rules in both" }, { value: "or", label: "Rules in either" }]
+                options: [{ value: "and", label: "Rules in both" }, { value: "or", label: "Rules in either" }],
+                when: {all: [{field: "includeRuleIds"}, {field: "includeTags"}]}
             },
             engineMode: {
                 type: "string",
@@ -226,7 +238,7 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Screenshot view",
+                alias: "Page screenshot",
                 description: "Take a screenshot of the page once the scan is done, shown with its results. Set to false for a scan that needs no picture of the page: it runs faster and its report is smaller. Pictures of the flagged elements (Element screenshots) are set apart."
             },
             elementScreenshots: {
@@ -247,9 +259,11 @@ const ACTION_DEFINITIONS = {
                 min: 0,
                 required: false,
                 default: 50,
-                alias: "Most element screenshots",
+                alias: "Element screenshots, at most",
+                hint: "0: no limit.",
                 description: "The most pictures one scan takes when Element screenshots is on; 0 for no limit, though a scan still has 30 seconds for its pictures. Elements past it say so beside their finding.",
-                example: 20
+                example: 20,
+                when: {field: "elementScreenshots", not: ["off"]}
             },
             elementScreenshotsPerRule: {
                 type: "number",
@@ -257,9 +271,11 @@ const ACTION_DEFINITIONS = {
                 min: 0,
                 required: false,
                 default: 0,
-                alias: "Most element screenshots per rule",
+                alias: "Element screenshots per rule, at most",
+                hint: "0: no limit.",
                 description: "The most elements pictured for each rule, so the rules checked first don't take every picture; 0 for no limit. An element pictured for one rule shows that picture under every rule that flags it.",
-                example: 3
+                example: 3,
+                when: {field: "elementScreenshots", not: ["off"]}
             }
         },
         fieldOrder: {
@@ -267,28 +283,37 @@ const ACTION_DEFINITIONS = {
             secondary: [
                 "context",
                 "exclude",
-                "screenshotView",
                 "frames",
-                "elementScreenshots",
-                "elementScreenshotsMax",
-                "elementScreenshotsPerRule",
-                "includeBestPractice",
-                "findingsSource",
-                "applyDefaultStyle",
-                "preserveHover",
-                "engineMode",
-                "locale",
-                "waitForSelector",
-                "waitVisible",
-                "waitTimeout",
                 "includeRuleIds",
                 "excludeRuleIds",
                 "includeTags",
                 "excludeTags",
                 "includeMode",
+                "engineMode",
+                "includeBestPractice",
+                "elementScreenshots",
+                "elementScreenshotsMax",
+                "elementScreenshotsPerRule",
+                "screenshotView",
+                "applyDefaultStyle",
+                "preserveHover",
+                "waitForSelector",
+                "waitTimeout",
+                "pageReadyTimeout",
+                "waitVisible",
+                "findingsSource",
+                "locale",
                 "stageTimeout",
-                "heavyNodeThreshold",
-            ]
+                "heavyNodeThreshold"
+            ],
+            sections: {
+                context: "What to scan",
+                includeRuleIds: "Rules",
+                elementScreenshots: "Screenshots",
+                waitForSelector: "Before it starts",
+                findingsSource: "Results",
+                stageTimeout: "Large pages"
+            }
         },
         examples: [
             {
@@ -322,28 +347,31 @@ const ACTION_DEFINITIONS = {
     click: {
         label: "Click",
         category: "interaction",
-        description: "Click by selector, or click by visible text (labelText). When labelText is set, selector becomes an optional scope.",
+        description: "Click an element, found by selector or by its text. With both, the text is looked for inside the selector.",
         fields: {
             labelText: {
                 type: "string",
                 required: false,
                 alias: "Text to click",
-                description: "Visible text (or accessible name sources) to find. If set, this is the target, and selector is treated as an optional scope.",
+                hint: "What the element says, or its accessible name.",
+                description: "Visible text, or accessible name, of the element to click. When set it is what is clicked, and Element selector only says where to look for it.",
                 placeholder: "Log in",
                 example: "Add to cart"
             },
             selector: {
                 type: "string",
                 required: false,
-                alias: "Element selector / scope selector",
-                description: "If labelText is NOT set, this is the CSS selector for the element to click. If labelText IS set, this is an optional scope container selector. Use :ctx inside forEachElement.",
+                alias: "Element selector",
+                hint: "With a text to click too: where to look for it.",
+                description: "The element to click. With Text to click, the part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
                 placeholder: "#open-modal",
                 example: ":ctx a.details"
             },
             programmatic: {
                 type: "boolean",
                 required: false,
-                alias: "Programmatic click",
+                alias: "Click in code, not with the mouse",
+                hint: "For an element something else covers.",
                 description: "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
                 default: false
             },
@@ -351,39 +379,42 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Mouse button",
-                description: "If the click is done with the left or right button.",
+                description: "The mouse button the click is made with.",
                 default: "left",
-                options: ["left", "right"]
+                options: [{value: "left", label: "Left"}, {value: "right", label: "Right"}]
             },
             clickKind: {
                 type: "string",
                 required: false,
                 alias: "Single or double click",
-                description: "If it is single or double click.",
+                description: "One click, or two in a row.",
                 default: "click",
-                options: [{value: "click", label: "single"}, {value: "doubleClick", label: "double"}]
+                options: [{value: "click", label: "Single"}, {value: "doubleClick", label: "Double"}]
             },
             scrollIntoView: scrollIntoViewField("clicking", "A pointer click may still scroll if the element is outside the viewport."),
             caseSensitive: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive (labelText)",
-                description: "Use case-sensitive comparison when clicking by labelText."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\".",
+                when: {field: "labelText"}
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match (labelText)",
-                description: "Match full text when true. Default is substring match."
+                alias: "Match the whole text",
+                description: "The element's text must be exactly this. Off, it only has to contain it.",
+                when: {field: "labelText"}
             },
             allowPointerFallback: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Allow pointer fallback",
-                description: "When clicking by labelText, allow clicking non-interactive targets near the matched text."
+                alias: "Also click plain text",
+                description: "If no link, button or other control has the text, click the text itself, wherever it is.",
+                when: {field: "labelText"}
             },
             pointerFallbackMaxMatches: {
                 type: "number",
@@ -391,33 +422,38 @@ const ACTION_DEFINITIONS = {
                 required: false,
                 default: 1,
                 step: 1,
-                alias: "Pick nth match",
-                description: "When labelText appears multiple times, pick the nth visible match (1 = first).",
-                example: 2
+                alias: "Which plain text to click",
+                hint: "1 is the first on the page.",
+                description: "When the plain text appears several times: which one to click, counting from the top of the page.",
+                example: 2,
+                when: {all: [{field: "labelText"}, {field: "allowPointerFallback", is: ["true"]}]}
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "When clicking by labelText, how long to wait for the target to appear.",
+                alias: "Give up looking after (ms)",
+                description: "How long to wait for the element before the step fails.",
                 example: 5000
             },
             waitUntil: {
                 type: "string",
                 required: false,
-                alias: "Wait until",
-                description: "If set, waits for a possible navigation after the click.",
-                options: ["load", "domcontentloaded", "networkidle0"]
+                alias: "If it opens a page, wait until",
+                description: "When a click that opens another page is done. A click that opens none is done after a second.",
+                options: [{value: "load", label: "Everything has loaded (load)"}, {value: "domcontentloaded", label: "The HTML is read (domcontentloaded)"}, {value: "networkidle0", label: "The network is quiet (networkidle0)"}],
+                emptyLabel: "A moment has passed",
+                initial: "load"
             },
             retries: {
                 type: "number",
                 integer: true,
                 required: false,
                 default: 0,
-                alias: "Retry attempts",
-                description: "Extra attempts if the click fails.",
+                alias: "Retries",
+                hint: "0: one try only.",
+                description: "How many more times to try if the click fails.",
                 step: 1,
                 example: 2
             },
@@ -425,50 +461,59 @@ const ACTION_DEFINITIONS = {
                 type: "number",
                 required: false,
                 default: 500,
-                alias: "Retry delay (ms)",
-                description: "Time in ms between retries.",
+                alias: "Pause between tries (ms)",
+                description: "How long to wait before trying again.",
                 step: 500,
-                example: 1000
+                example: 1000,
+                when: {field: "retries", above: 0}
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this click fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Open the menu"
             }
         },
         fieldOrder: {
-            primary: ["selector", "labelText", "programmatic"],
+            primary: ["selector", "labelText"],
             secondary: [
-                "mouseButton",
-                "clickKind",
-                "scrollIntoView",
-                "caseSensitive",
                 "exact",
+                "caseSensitive",
                 "allowPointerFallback",
                 "pointerFallbackMaxMatches",
-                "timeout",
+                "mouseButton",
+                "clickKind",
+                "programmatic",
+                "scrollIntoView",
                 "waitUntil",
+                "timeout",
                 "retries",
                 "retryDelay",
-                "optional",
-                "label"
-            ]
+                "label",
+                "optional"
+            ],
+            sections: {
+                exact: "Matching the text",
+                mouseButton: "The click",
+                waitUntil: "Waiting and retrying",
+                label: "This step"
+            }
         },
         examples: [
             { title: "Click by selector", snippet: { type: "click", selector: "#open-modal" } },
             { title: "Click details inside the current card", snippet: { type: "click", selector: ":ctx a.details" } },
             { title: "Click by text (global)", snippet: { type: "click", labelText: "Log in" } },
             { title: "Click by text within scope", snippet: { type: "click", labelText: "Details", selector: ":ctx" } }
-        ]
+        ],
+        needsOne: {fields: ["selector", "labelText"], message: "Give an element selector, a text to click, or both"}
     },
 
     type: {
@@ -496,8 +541,8 @@ const ACTION_DEFINITIONS = {
                 type: "number",
                 required: false,
                 default: 0,
-                alias: "Key delay (ms)",
-                description: "Delay in ms between keystrokes.",
+                alias: "Pause between keys (ms)",
+                description: "How long to wait between one key and the next.",
                 step: 500,
                 example: 50
             },
@@ -505,8 +550,8 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Clear before typing",
-                description: "Clear the field before typing."
+                alias: "Clear the field first",
+                description: "Empty the field before typing."
             },
             pressEnter: {
                 type: "boolean",
@@ -519,28 +564,21 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Search for shoes"
             },
             scrollIntoView: scrollIntoViewField("typing", "Focusing the field may still make the browser scroll it into view.")
         },
         fieldOrder: {
             primary: ["selector", "text"],
-            secondary: [
-                "delay",
-                "clear",
-                "pressEnter",
-                "scrollIntoView",
-                "optional",
-                "label"
-            ]
+            secondary: ["delay", "label", "clear", "pressEnter", "scrollIntoView", "optional"]
         },
         examples: [
             {
@@ -559,16 +597,18 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Field selector",
-                description: "CSS selector of the input or textarea.",
+                hint: "Instead of its label, or to say where it is.",
+                description: "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
                 placeholder: "#email",
                 example: "input[name='email']"
             },
             labelText: {
                 type: "string",
                 required: false,
-                alias: "Label to find the field",
-                description: "Label that the field to edit has.",
-                placeholder: "name",
+                alias: "Field label",
+                hint: "The label people see on the field.",
+                description: "The field's visible label or accessible name.",
+                placeholder: "Email address",
                 example: "Email address"
             },
             value: {
@@ -583,40 +623,42 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive when select by label",
-                description: "Use case-sensitive comparison."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\".",
+                when: {field: "labelText"}
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match when select by label",
-                description: "Match the full text when true. Default is substring match.",
-                placeholder: false
+                alias: "Match the whole label",
+                description: "The label must be exactly this. Off, it only has to contain it.",
+                when: {field: "labelText"},
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Fill in the email"
             },
             scrollIntoView: scrollIntoViewField("setting its value")
         },
         fieldOrder: {
             primary: ["labelText", "selector", "value"],
-            secondary: ["caseSensitive", "exact", "scrollIntoView", "optional", "label"]
+            secondary: ["label", "exact", "caseSensitive", "scrollIntoView", "optional"]
         },
         examples: [
             {title: "Fill email quickly", snippet: {type: "setValue", selector: "#email", value: "user@example.com"}}
-        ]
+        ],
+        needsOne: {fields: ["labelText", "selector"], message: "Say which field: give its label, a selector, or both"}
     },
 
     setPassword: {
@@ -628,16 +670,18 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Field selector",
-                description: "CSS selector of the input.",
+                hint: "Instead of its label, or to say where it is.",
+                description: "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
                 placeholder: "#password",
                 example: "#password"
             },
             labelText: {
                 type: "string",
                 required: false,
-                alias: "Label to find the field",
-                description: "Label that the field to edit has.",
-                placeholder: "password",
+                alias: "Field label",
+                hint: "The label people see on the field.",
+                description: "The field's visible label or accessible name.",
+                placeholder: "Password",
                 example: "Password"
             },
             value: {
@@ -652,41 +696,43 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive when select by label",
-                description: "Use case-sensitive comparison."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\".",
+                when: {field: "labelText"}
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match when select by label",
-                description: "Match the full text when true. Default is substring match.",
-                placeholder: false
+                alias: "Match the whole label",
+                description: "The label must be exactly this. Off, it only has to contain it.",
+                when: {field: "labelText"},
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Fill in the password"
             },
             scrollIntoView: scrollIntoViewField("setting its value")
         },
         fieldOrder: {
             primary: ["labelText", "selector", "value"],
-            secondary: ["caseSensitive", "exact", "scrollIntoView", "optional", "label"]
+            secondary: ["label", "exact", "caseSensitive", "scrollIntoView", "optional"]
         },
         examples: [
             {title: "Fill a password", snippet: {type: "setPassword", labelText: "Password", valueMasked: true}},
             {title: "Fill a password from the environment", snippet: {type: "setPassword", labelText: "Password", value: {"$env": "SHOP_PASSWORD"}}}
-        ]
+        ],
+        needsOne: {fields: ["labelText", "selector"], message: "Say which field: give its label, a selector, or both"}
     },
 
     clickByText: {
@@ -697,7 +743,7 @@ const ACTION_DEFINITIONS = {
             labelText: {
                 type: "string",
                 required: true,
-                alias: "Text to find",
+                alias: "Text to click",
                 description: "Text to look for. Spaces are trimmed.",
                 placeholder: "Log in",
                 example: "Add to cart"
@@ -705,29 +751,32 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: "string",
                 required: false,
-                alias: "Scope selector",
-                description: "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
-                example: "nav"
+                alias: "Look inside (selector)",
+                hint: "Empty: the whole page.",
+                description: "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                example: "nav",
+                placeholder: "nav"
             },
             caseSensitive: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive",
-                description: "Use case-sensitive comparison."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\"."
             },
             mouseButton: {
                 type: "string",
                 required: false,
                 alias: "Mouse button",
-                description: "If the click is done with the left or right button.",
+                description: "The mouse button the click is made with.",
                 default: "left",
-                options: ["left", "right"]
+                options: [{value: "left", label: "Left"}, {value: "right", label: "Right"}]
             },
             programmatic: {
                 type: "boolean",
                 required: false,
-                alias: "Programmatic click",
+                alias: "Click in code, not with the mouse",
+                hint: "For an element something else covers.",
                 description: "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
                 default: false
             },
@@ -735,74 +784,80 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Single or double click",
-                description: "If it is single or double click.",
+                description: "One click, or two in a row.",
                 default: "click",
-                options: [{value: "click", label: "single"}, {value: "doubleClick", label: "double"}]
+                options: [{value: "click", label: "Single"}, {value: "doubleClick", label: "Double"}]
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match",
-                description: "Match the full text when true. Default is substring match.",
-                placeholder: false
+                alias: "Match the whole text",
+                description: "The element's text must be exactly this. Off, it only has to contain it.",
             },
             allowPointerFallback: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Allow pointer fallback",
-                description: "It tries to click not only on interactive elements.",
-                placeholder: false
+                alias: "Also click plain text",
+                description: "If no link, button or other control has the text, click the text itself, wherever it is.",
             },
             pointerFallbackMaxMatches: {
                 type: "number",
                 integer: true,
                 required: false,
                 default: 1,
-                alias: "Timeout (ms)",
-                description: "If text appears multiple times, either pick first match (fast) or allow picking nth.",
-                example: 2
+                alias: "Which plain text to click",
+                hint: "1 is the first on the page.",
+                description: "When the plain text appears several times: which one to click, counting from the top of the page.",
+                example: 2,
+                when: {field: "allowPointerFallback", is: ["true"]}
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "How long to wait for the target to appear.",
+                alias: "Give up looking after (ms)",
+                description: "How long to wait for the element before the step fails.",
                 example: 5000
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Open the cart"
             },
             scrollIntoView: scrollIntoViewField("clicking", "A pointer click may still scroll if the element is outside the viewport.")
         },
         fieldOrder: {
-            primary: ["labelText", "selector", "programmatic",],
+            primary: ["labelText", "selector"],
             secondary: [
-                "mouseButton",
-                "clickKind",
-                "caseSensitive",
                 "exact",
+                "caseSensitive",
                 "allowPointerFallback",
                 "pointerFallbackMaxMatches",
-                "timeout",
+                "mouseButton",
+                "clickKind",
+                "programmatic",
                 "scrollIntoView",
-                "optional",
-                "label"
-            ]
+                "timeout",
+                "label",
+                "optional"
+            ],
+            sections: {
+                exact: "Matching the text",
+                mouseButton: "The click",
+                timeout: "This step"
+            }
         },
         examples: [
             {title: "Click a Login button", snippet: {type: "clickByText", labelText: "Log in"}},
@@ -830,21 +885,21 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Focus the search field"
             },
             scrollIntoView: scrollIntoViewField("focusing", "Focusing may still make the browser scroll the element into view.")
         },
         fieldOrder: {
             primary: ["selector"],
-            secondary: ["scrollIntoView", "optional", "label"]
+            secondary: ["label", "scrollIntoView", "optional"]
         },
         examples: [
             {title: "Focus main heading", snippet: {type: "focus", selector: "h1"}}
@@ -868,21 +923,21 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Open the first menu"
             },
             scrollIntoView: scrollIntoViewField("hovering", "Hovering may still scroll if the element is outside the viewport.")
         },
         fieldOrder: {
             primary: ["selector"],
-            secondary: ["scrollIntoView", "optional", "label"]
+            secondary: ["label", "scrollIntoView", "optional"]
         },
         examples: [
             {title: "Open a hover menu", snippet: {type: "hover", selector: "#menu > li:nth-child(2) > a"}}
@@ -897,7 +952,7 @@ const ACTION_DEFINITIONS = {
             labelText: {
                 type: "string",
                 required: true,
-                alias: "Text to find",
+                alias: "Text of the element",
                 description: "Text to look for. Spaces are trimmed.",
                 placeholder: "Log in",
                 example: "Add to cart"
@@ -905,87 +960,96 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: "string",
                 required: false,
-                alias: "Scope selector",
-                description: "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
-                example: "nav"
+                alias: "Look inside (selector)",
+                hint: "Empty: the whole page.",
+                description: "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                example: "nav",
+                placeholder: "nav"
             },
             caseSensitive: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive",
-                description: "Use case-sensitive comparison."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\"."
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match",
-                description: "Match the full text when true. Default is substring match.",
-                placeholder: false
+                alias: "Match the whole text",
+                description: "The element's text must be exactly this. Off, it only has to contain it.",
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "How long to wait for the target to appear.",
+                alias: "Give up looking after (ms)",
+                description: "How long to wait for the element before the step fails.",
                 example: 5000
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Focus the Products link"
             },
             postWaitForSelector: {
                 type: "string",
                 required: false,
-                alias: "Wait after hover",
-                description: "Selector that must appear after hovering (e.g., a menu panel).",
-                example: ".submenu"
+                alias: "Then wait for (selector)",
+                hint: "What it opens, such as a menu.",
+                description: "An element that must appear after the focus, such as a menu, before the step is done.",
+                example: ".submenu",
+                placeholder: ".submenu"
             },
             postWaitVisible: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Require visibility",
-                description: "Require the post-hover selector to be visible."
+                alias: "It must be visible",
+                description: "Wait until that element is visible, not only on the page.",
+                when: {field: "postWaitForSelector"}
             },
             postWaitTimeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Post-wait timeout (ms)",
-                description: "Timeout for the post-hover wait.",
-                example: 3000
+                alias: "Give up waiting after (ms)",
+                description: "How long to wait for that element before the step fails.",
+                example: 3000,
+                when: {field: "postWaitForSelector"}
             },
             scrollIntoView: scrollIntoViewField("focusing", "Focusing may still make the browser scroll the element into view.")
         },
         fieldOrder: {
-            primary: ["labelText"],
+            primary: ["labelText", "selector"],
             secondary: [
-                "selector",
-                "caseSensitive",
                 "exact",
-                "timeout",
+                "caseSensitive",
                 "scrollIntoView",
-                "optional",
-                "label",
+                "timeout",
                 "postWaitForSelector",
+                "postWaitTimeout",
                 "postWaitVisible",
-                "postWaitTimeout"
-            ]
+                "label",
+                "optional"
+            ],
+            sections: {
+                exact: "Finding the element",
+                postWaitForSelector: "After the focus",
+                label: "This step"
+            }
         },
         examples: [
             {title: "Open a hover Menu button", snippet: {type: "focusByText", labelText: "Log in"}}
@@ -1000,7 +1064,7 @@ const ACTION_DEFINITIONS = {
             labelText: {
                 type: "string",
                 required: true,
-                alias: "Text to find",
+                alias: "Text of the element",
                 description: "Text to look for. Spaces are trimmed.",
                 placeholder: "Log in",
                 example: "Add to cart"
@@ -1008,87 +1072,96 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: "string",
                 required: false,
-                alias: "Scope selector",
-                description: "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
-                example: "nav"
+                alias: "Look inside (selector)",
+                hint: "Empty: the whole page.",
+                description: "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                example: "nav",
+                placeholder: "nav"
             },
             caseSensitive: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Case sensitive",
-                description: "Use case-sensitive comparison."
+                alias: "Match upper and lower case",
+                description: "Tell \"Log in\" from \"LOG IN\"."
             },
             exact: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Exact match",
-                description: "Match the full text when true. Default is substring match.",
-                placeholder: false
+                alias: "Match the whole text",
+                description: "The element's text must be exactly this. Off, it only has to contain it.",
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "How long to wait for the target to appear.",
+                alias: "Give up looking after (ms)",
+                description: "How long to wait for the element before the step fails.",
                 example: 5000
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action action."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Open the Products menu"
             },
             postWaitForSelector: {
                 type: "string",
                 required: false,
-                alias: "Wait after hover",
-                description: "Selector that must appear after hovering (e.g., a menu panel).",
-                example: ".submenu"
+                alias: "Then wait for (selector)",
+                hint: "What it opens, such as a menu.",
+                description: "An element that must appear after the hover, such as a menu, before the step is done.",
+                example: ".submenu",
+                placeholder: ".submenu"
             },
             postWaitVisible: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Require visibility",
-                description: "Require the post-hover selector to be visible."
+                alias: "It must be visible",
+                description: "Wait until that element is visible, not only on the page.",
+                when: {field: "postWaitForSelector"}
             },
             postWaitTimeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Post-wait timeout (ms)",
-                description: "Timeout for the post-hover wait.",
-                example: 3000
+                alias: "Give up waiting after (ms)",
+                description: "How long to wait for that element before the step fails.",
+                example: 3000,
+                when: {field: "postWaitForSelector"}
             },
             scrollIntoView: scrollIntoViewField("hovering", "Hovering may still scroll if the element is outside the viewport.")
         },
         fieldOrder: {
-            primary: ["labelText"],
+            primary: ["labelText", "selector"],
             secondary: [
-                "selector",
-                "caseSensitive",
                 "exact",
-                "timeout",
+                "caseSensitive",
                 "scrollIntoView",
-                "optional",
-                "label",
+                "timeout",
                 "postWaitForSelector",
+                "postWaitTimeout",
                 "postWaitVisible",
-                "postWaitTimeout"
-            ]
+                "label",
+                "optional"
+            ],
+            sections: {
+                exact: "Finding the element",
+                postWaitForSelector: "After the hover",
+                label: "This step"
+            }
         },
         examples: [
             {title: "Open a hover Menu button", snippet: {type: "hoverByText", labelText: "Log in"}}
@@ -1103,15 +1176,17 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: "string",
                 required: false,
-                alias: "Target selector",
+                alias: "Move the pointer to (selector)",
+                hint: "Empty: a neutral place on the page.",
                 description: "Optional selector to move the pointer to. If omitted, the pointer is moved to a neutral viewport location.",
-                example: "body"
+                example: "body",
+                placeholder: "body"
             },
             scrollIntoView: scrollIntoViewField("moving the pointer onto it")
         },
         fieldOrder: {
-            primary: [],
-            secondary: ["selector", "scrollIntoView"]
+            primary: ["selector"],
+            secondary: ["scrollIntoView"]
         },
     },
 
@@ -1132,37 +1207,36 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Require visibility",
-                description: "Require visibility when true. Existence is enough when false.",
-                placeholder: true
+                alias: "It must be visible",
+                description: "Wait until the element is visible. Off, being on the page is enough.",
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 10000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "Timeout in ms.",
+                alias: "Give up after (ms)",
+                description: "How long to wait for the element before the step fails.",
                 example: 15000
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Wait for the results"
             }
         },
         fieldOrder: {
             primary: ["selector"],
-            secondary: ["visible", "timeout", "optional", "label"]
+            secondary: ["timeout", "label", "visible", "optional"]
         },
         examples: [
             {
@@ -1185,7 +1259,7 @@ const ACTION_DEFINITIONS = {
                 // An hour: past 2^31 - 1 ms (about 24.8 days) a timer fires at once.
                 max: 3600000,
                 step: 500,
-                alias: "Milliseconds",
+                alias: "Wait for (ms)",
                 description: "Time to wait in ms, at most an hour (3600000).",
                 placeholder: 1500,
                 example: 1500
@@ -1194,20 +1268,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Let the carousel settle"
             }
         },
         fieldOrder: {
             primary: ["ms"],
-            secondary: ["optional", "label"]
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Give time to a spinner", snippet: {type: "wait", ms: 1200}}
@@ -1231,20 +1305,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Bring the footer into view"
             }
         },
         fieldOrder: {
             primary: ["selector"],
-            secondary: ["optional", "label"]
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Reveal footer", snippet: {type: "scrollIntoView", selector: "#footer"}}
@@ -1259,41 +1333,48 @@ const ACTION_DEFINITIONS = {
             to: {
                 type: "string",
                 required: false,
-                alias: "Destination",
-                description: "Use “top” or “bottom” to jump.",
-                placeholder: "bottom",
-                example: "bottom"
+                alias: "Scroll to",
+                description: "The top or the bottom of the page, or a distance from where it is.",
+                example: "bottom",
+                options: [{value: "top", label: "Top of the page"}, {value: "bottom", label: "Bottom of the page"}],
+                emptyLabel: "A distance"
             },
             y: {
                 type: "number",
                 required: false,
-                alias: "Offset Y (px)",
-                description: "Vertical offset in pixels when “to” is not set.",
-                example: 600
+                alias: "Distance (px)",
+                hint: "Down the page; a negative number goes up.",
+                description: "How far to scroll from where the page is, in pixels. Not used with the top or the bottom.",
+                example: 600,
+                placeholder: 600,
+                when: {field: "to", empty: true},
+                step: 1,
+                negative: true
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Scroll to the end of the list"
             }
         },
         fieldOrder: {
-            primary: [],
-            secondary: ["to", "y", "optional", "label"]
+            primary: ["to", "y"],
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Scroll to bottom", snippet: {type: "scroll", to: "bottom"}},
             {title: "Scroll down 600 px", snippet: {type: "scroll", y: 600}}
-        ]
+        ],
+        needsOne: {fields: ["to", "y"], message: "Choose the top or the bottom, or give a distance"}
     },
 
     setViewport: {
@@ -1304,7 +1385,7 @@ const ACTION_DEFINITIONS = {
             preset: {
                 type: "string",
                 required: false,
-                alias: "Viewport preset",
+                alias: "Viewport size",
                 description: "Viewport presets. Choose \"Custom size\" to set an exact width/height below, or use a variable token such as {var:preset}.",
                 default: "default",
                 options: viewportPresetOptions({includeCustom: true})
@@ -1329,7 +1410,9 @@ const ACTION_DEFINITIONS = {
                 alias: "Width (px)",
                 description: "Viewport width in CSS pixels. Only used when the preset above is \"Custom size\".",
                 placeholder: 1024,
-                example: 390
+                example: 390,
+                when: {field: "preset", is: ["custom"], literal: true},
+                step: 1
             },
             height: {
                 type: "number",
@@ -1337,32 +1420,28 @@ const ACTION_DEFINITIONS = {
                 alias: "Height (px)",
                 description: "Viewport height in CSS pixels. Only used when the preset above is \"Custom size\".",
                 placeholder: 768,
-                example: 844
+                example: 844,
+                when: {field: "preset", is: ["custom"], literal: true},
+                step: 1
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Phone size"
             }
         },
         fieldOrder: {
-            // width/height are rendered as primary fields too (right after preset),
-            // but stay hidden (via wireSetViewportPresetToggle in
-            // actions-builder.module.js) unless preset is "custom" - they must not
-            // be tucked behind "Show more options" since, when set, they silently
-            // override the preset at runtime. zoom moves to secondary so it doesn't
-            // sit between preset and the width/height pair it's conditionally tied to.
-            primary: ["preset", "width", "height"],
-            secondary: ["zoom", "optional", "label"]
+            primary: ["preset", "width", "height", "zoom"],
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Simulate mobile viewport", snippet: {type: "setViewport", preset: "custom", width: 375, height: 812}}
@@ -1386,28 +1465,28 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "load",
-                alias: "Wait until",
+                alias: "The page is ready when",
                 description: "When to consider navigation complete.",
-                options: ["load", "domcontentloaded", "networkidle0"]
+                options: [{value: "load", label: "Everything has loaded (load)"}, {value: "domcontentloaded", label: "The HTML is read (domcontentloaded)"}, {value: "networkidle0", label: "The network is quiet (networkidle0)"}]
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Open the products page"
             }
         },
         fieldOrder: {
             primary: ["url"],
-            secondary: ["waitUntil", "optional", "label"]
+            secondary: ["waitUntil", "label", "optional"]
         },
         examples: [
             {
@@ -1430,44 +1509,44 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "domcontentloaded",
-                alias: "Wait until",
+                alias: "The page is ready when",
                 description: "When to consider the reload complete.",
-                options: ["load", "domcontentloaded", "networkidle0"]
+                options: [{value: "load", label: "Everything has loaded (load)"}, {value: "domcontentloaded", label: "The HTML is read (domcontentloaded)"}, {value: "networkidle0", label: "The network is quiet (networkidle0)"}]
             },
             timeout: {
                 type: "number",
                 required: false,
                 default: 30000,
                 step: 500,
-                alias: "Timeout (ms)",
-                description: "Navigation timeout in ms for the reload.",
+                alias: "Give up after (ms)",
+                description: "How long the page may take to load again before the step fails.",
                 example: 20000
             },
             bypassCache: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Bypass cache",
-                description: "Temporarily disable the browser cache during the reload."
+                alias: "Ignore the browser's cache",
+                description: "Load everything again from the server, not from the browser's cache."
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this refresh fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Reload the cart"
             }
         },
         fieldOrder: {
-            primary: [],
-            secondary: ["waitUntil", "timeout", "bypassCache", "optional", "label"]
+            primary: ["waitUntil", "bypassCache"],
+            secondary: ["timeout", "label", "optional"]
         },
         examples: [
             { title: "Reload current page", snippet: { type: "refresh" } },
@@ -1485,8 +1564,8 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "none",
-                alias: "Deficiency type",
-                description: "Vision deficiency simulation mode.",
+                alias: "See the page with",
+                description: "How the page is shown from here on, until another step changes it.",
                 options: [
                     { value: "none", label: "None (reset)" },
                     { value: "blurredVision", label: "Blurred vision" },
@@ -1501,20 +1580,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "As seen without red perception"
             }
         },
         fieldOrder: {
-            primary: ["deficiency", "label"],
-            secondary: ["optional"]
+            primary: ["deficiency"],
+            secondary: ["label", "optional"]
         },
         examples: [
             { title: "Simulate deuteranopia", snippet: { type: "emulateVisionDeficiency", deficiency: "deuteranopia" } },
@@ -1555,20 +1634,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Dark mode"
             }
         },
         fieldOrder: {
-            primary: ["colorScheme", "highContrast", "label"],
-            secondary: ["optional"]
+            primary: ["colorScheme", "highContrast"],
+            secondary: ["label", "optional"]
         },
         examples: [
             { title: "Scan the dark theme", snippet: { type: "setColorScheme", colorScheme: "dark" } },
@@ -1645,6 +1724,7 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 alias: "Other language",
+                hint: "Used instead of the one chosen.",
                 description: "A language not in the list, as a BCP 47 tag (es-MX, fr-CA, zh-Hant-HK, a variable such as {var:lang}). Used instead of Language when filled.",
                 placeholder: "es-MX",
                 example: "fr-CA"
@@ -1660,20 +1740,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "German"
             }
         },
         fieldOrder: {
-            primary: ["language", "customLanguage", "label"],
-            secondary: ["reload", "optional"]
+            primary: ["language", "customLanguage", "reload"],
+            secondary: ["label", "optional"]
         },
         examples: [
             { title: "Scan the German version", snippet: { type: "setLanguage", language: "de-DE" } },
@@ -1692,35 +1772,38 @@ const ACTION_DEFINITIONS = {
                 type: "string[]",
                 required: false,
                 alias: "Keys to press",
+                hint: "In order, separated by commas.",
                 description: "List of keys to press in order. Each item can be a single key (\"Tab\", \"Enter\") or a key combination using \"+\" to press multiple keys together (\"Shift+F10\", \"Control+S\"). Multiple entries are executed sequentially.",
-                placeholder: ["Tab", "Shift+F10"],
+                placeholder: "Tab, Shift+F10, Enter",
                 example: "Tab, Tab, Enter"
             },
             text: {
                 type: "string",
                 required: false,
                 alias: "Text to type",
+                hint: "Typed after the keys, if both are given.",
                 description: "Text to type using the keyboard.",
-                example: "running shoes"
+                example: "running shoes",
+                placeholder: "running shoes"
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Move to the second link and follow it"
             }
         },
         fieldOrder: {
             primary: ["keys", "text"],
-            secondary: ["optional", "label"]
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Tab and activate", snippet: {type: "keyboard", keys: ["Tab", "Enter"]}},
@@ -1728,7 +1811,8 @@ const ACTION_DEFINITIONS = {
                 title: "Open context menu",
                 snippet: { type: "keyboard", keys: ["Shift+F10"] }
             }
-        ]
+        ],
+        needsOne: {fields: ["keys", "text"], message: "Give keys to press, a text to type, or both"}
     },
 
     select: {
@@ -1739,7 +1823,7 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: "string",
                 required: true,
-                alias: "Select selector",
+                alias: "Dropdown selector",
                 description: "CSS selector of the select element.",
                 placeholder: "#country",
                 example: "#country"
@@ -1748,7 +1832,8 @@ const ACTION_DEFINITIONS = {
                 type: "string|number",
                 required: true,
                 alias: "Option value",
-                description: "Option value to select.",
+                hint: "The option's value in the HTML, not the text it shows.",
+                description: "The value attribute of the option to choose.",
                 placeholder: "CH",
                 example: "ES"
             },
@@ -1756,21 +1841,21 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Choose Spain"
             },
             scrollIntoView: scrollIntoViewField("selecting the option")
         },
         fieldOrder: {
             primary: ["selector", "value"],
-            secondary: ["scrollIntoView", "optional", "label"]
+            secondary: ["label", "scrollIntoView", "optional"]
         },
         examples: [
             {title: "Choose Switzerland", snippet: {type: "select", selector: "#country", value: "CH"}}
@@ -1786,13 +1871,13 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional group",
-                description: "If true and the group fails, mark as failed-optional and continue."
+                alias: "Continue if this block fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Group label",
+                alias: "Group name",
                 description: "Name of the group for reporting.",
                 placeholder: "Grouped actions",
                 example: "Accept the cookie banner"
@@ -1800,14 +1885,14 @@ const ACTION_DEFINITIONS = {
             actions: {
                 type: "Action[]",
                 required: true,
-                alias: "Actions",
-                description: "Nested actions to run in order.",
+                alias: "Steps",
+                description: "The steps to run, in order.",
                 placeholder: [{type: "click", selector: "#start"}]
             }
         },
         fieldOrder: {
-            primary: ["actions"],
-            secondary: ["optional", "label"]
+            primary: ["label", "actions"],
+            secondary: ["optional"]
         },
         examples: [
             {
@@ -1850,7 +1935,7 @@ const ACTION_DEFINITIONS = {
             actions: {
                 type: "Action[]",
                 required: true,
-                alias: "Actions",
+                alias: "Steps",
                 description: "The steps to run, with an A11y scan for each context. A scan with no label is named by its place, as \"Scan 2 of 4\".",
                 placeholder: [{type: "a11yScan", label: "Light · desktop"}]
             },
@@ -1858,7 +1943,7 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Keep each context's scan",
+                alias: "Keep each context's own scan",
                 description: "Save each context's own scan inside the merged scan, so the report can show the merged scan as its contexts, or take a context out of it, after the run. It makes the report bigger: about 30% more for each context of the scans merged. Turn it off for very large runs that will not be unmerged."
             }
         },
@@ -1892,8 +1977,8 @@ const ACTION_DEFINITIONS = {
             customStepId: {
                 type: "string",
                 required: true,
-                alias: "Custom step name",
-                description: "Name of the custom step definition to run.",
+                alias: "Custom step",
+                description: "The custom step to run.",
                 placeholder: "scan-desktop-mobile",
                 example: "accept-cookies"
             },
@@ -1904,7 +1989,8 @@ const ACTION_DEFINITIONS = {
                 description: "Optional inputs passed to this custom step: an object, or the same object as JSON text. Example: {\"label\":\"Settings\"}",
                 multiline: true,
                 placeholder: "{\"label\":\"Account\", \"section\":\"Main\"}",
-                example: "{\"label\":\"Settings\"}"
+                example: "{\"label\":\"Settings\"}",
+                code: true
             },
             slots: {
                 type: "Action[]",
@@ -1916,44 +2002,46 @@ const ACTION_DEFINITIONS = {
             exportVars: {
                 type: "string[]",
                 required: false,
-                alias: "Export vars",
-                description: "Optional variable names to copy back to parent scope after execution.",
-                example: "total, firstTitle"
+                alias: "Variables to pass back",
+                hint: "Separate with commas.",
+                description: "Variables the custom step sets that the workflow can read after it.",
+                example: "total, firstTitle",
+                placeholder: "total, firstTitle"
             },
             maxDepth: {
                 type: "number",
                 integer: true,
                 required: false,
                 default: 15,
-                alias: "Max nesting depth",
-                description: "Safety limit for nested custom step calls.",
+                alias: "Calls inside calls, at most",
+                description: "How deep custom steps may call other custom steps, as a safety limit.",
                 example: 5
             },
             allowRecursion: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Allow direct self-recursion",
-                description: "Allow only direct self-recursion for this call (A -> A). Indirect cycles (A -> B -> A) are still blocked."
+                alias: "Let it call itself",
+                description: "Allow this custom step to call itself. Two that call each other in turn are still stopped."
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional step",
-                description: "If true and this call fails, mark as failed-optional and continue."
+                alias: "Continue if this step fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Call label",
-                description: "Name for reporting/logging.",
+                alias: "Call name",
+                description: "What the log and the report call this call.",
                 example: "Accept cookies"
             }
         },
         fieldOrder: {
             primary: ["customStepId", "argsJson", "slots"],
-            secondary: ["exportVars", "maxDepth", "allowRecursion", "optional", "label"]
+            secondary: ["label", "exportVars", "maxDepth", "allowRecursion", "optional"]
         },
         examples: [
             {
@@ -2029,8 +2117,8 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Label",
-                description: "Name for reporting/logging."
+                alias: "Name in the log",
+                description: "What the run's log calls this step."
             }
         },
         fieldOrder: {
@@ -2053,8 +2141,9 @@ const ACTION_DEFINITIONS = {
             selectorExists: {
                 type: "string",
                 required: false,
-                alias: "Selector exists",
-                description: "Condition is true if this selector exists. Use :ctx inside forEachElement.",
+                alias: "This element is on the page (selector)",
+                hint: "When given, it alone decides.",
+                description: "True when an element matches this selector. It decides on its own: the variable and the URL are then not looked at. Use :ctx inside Iterate for the current item.",
                 placeholder: "#promo-code",
                 example: "#cookie-banner"
             },
@@ -2062,68 +2151,76 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Only visible items",
-                description: "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden)."
+                alias: "It must be visible",
+                description: "The element also has to be visible, inside the viewport.",
+                when: {field: "selectorExists"}
             },
             urlIncludes: {
                 type: "string",
                 required: false,
-                alias: "URL includes",
-                description: "Condition is true if the URL includes this substring.",
-                example: "/checkout"
+                alias: "Or the URL contains",
+                description: "True when the page's URL contains this text.",
+                example: "/checkout",
+                placeholder: "/checkout"
             },
             var: {
                 type: "string",
                 required: false,
-                alias: "Variable name",
-                description: "Variable name to compare using “equals”.",
-                example: "loggedIn"
+                alias: "Or a variable",
+                hint: "Its name. Looked at before the URL.",
+                description: "The name of a variable to compare with Equals.",
+                example: "loggedIn",
+                placeholder: "loggedIn"
             },
             equals: {
                 type: "any",
                 required: false,
-                alias: "Equals value",
+                alias: "Equals",
                 description: "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true.",
-                example: "true"
+                example: "true",
+                when: {field: "var"},
+                placeholder: "true"
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional block",
-                description: "If true and the block fails, mark as failed-optional and continue."
+                alias: "Continue if this block fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Block label",
-                description: "Name for reporting.",
+                alias: "Block name",
+                description: "What the log and the report call this block.",
                 example: "Only when the banner shows"
             },
             actions: {
                 type: "Action[]",
                 required: false,
-                alias: "If actions",
+                alias: "Then",
                 description: "Actions to run when the condition is true.",
                 placeholder: [{type: "type", selector: "#promo-code", text: "WELCOME"}]
             },
             elseActions: {
                 type: "Action[]",
                 required: false,
-                alias: "Else actions",
+                alias: "Otherwise",
                 description: "Actions to run when the condition is false.",
                 placeholder: [{type: "screenshot", label: "no-promo"}]
             }
         },
         fieldOrder: {
-            primary: ["selectorExists", "urlIncludes", "actions", "elseActions"],
-            secondary: [
-                "onlyVisible",
+            primary: [
+                "selectorExists",
+                "urlIncludes",
                 "var",
                 "equals",
-                "optional",
-                "label"
-            ]
+                "onlyVisible",
+                "actions",
+                "elseActions"
+            ],
+            secondary: ["label", "optional"]
         },
         examples: [
             {
@@ -2135,7 +2232,8 @@ const ACTION_DEFINITIONS = {
                     elseActions: [{type: "screenshot", label: "no-promo"}]
                 }
             }
-        ]
+        ],
+        needsOne: {fields: ["selectorExists", "var", "urlIncludes"], message: "Give a condition: an element, a variable or part of the URL"}
     },
 
     ifUrl: {
@@ -2164,7 +2262,8 @@ const ACTION_DEFINITIONS = {
                 alias: "Parameter name",
                 description: "Name of the query parameter to compare, when URL part is \"One query parameter\". A parameter missing from the URL equals nothing and contains nothing, so \"is different from\" and \"does not contain\" are true for it.",
                 placeholder: "step",
-                example: "lang"
+                example: "lang",
+                when: {field: "urlPart", is: ["param"]}
             },
             comparison: {
                 type: "string",
@@ -2192,34 +2291,34 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional block",
-                description: "If true and the block fails, mark as failed-optional and continue."
+                alias: "Continue if this block fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Block label",
-                description: "Name for reporting.",
+                alias: "Block name",
+                description: "What the log and the report call this block.",
                 example: "Spanish pages only"
             },
             actions: {
                 type: "Action[]",
                 required: false,
-                alias: "If actions",
+                alias: "Then",
                 description: "Actions to run when the comparison is true.",
                 placeholder: [{type: "screenshot", label: "checkout"}]
             },
             elseActions: {
                 type: "Action[]",
                 required: false,
-                alias: "Else actions",
+                alias: "Otherwise",
                 description: "Actions to run when the comparison is false.",
                 placeholder: [{type: "navigate", url: "https://example.com/checkout"}]
             }
         },
         fieldOrder: {
             primary: ["urlPart", "paramName", "comparison", "value", "actions", "elseActions"],
-            secondary: ["optional", "label"]
+            secondary: ["label", "optional"]
         },
         examples: [
             {
@@ -2276,7 +2375,9 @@ const ACTION_DEFINITIONS = {
                     {value: "query", label: "Query string (all parameters)"},
                     {value: "param", label: "One query parameter"},
                     {value: "hash", label: "Fragment (#…)"}
-                ]
+                ],
+                when: {field: "subject", is: ["url"]},
+                emptyLabel: "Choose…"
             },
             paramName: {
                 type: "string",
@@ -2284,7 +2385,8 @@ const ACTION_DEFINITIONS = {
                 alias: "Parameter name",
                 description: "When the URL part is \"One query parameter\": the parameter's name.",
                 placeholder: "step",
-                example: "lang"
+                example: "lang",
+                when: {all: [{field: "subject", is: ["url"]}, {field: "urlPart", is: ["param"]}]}
             },
             var: {
                 type: "string",
@@ -2292,20 +2394,21 @@ const ACTION_DEFINITIONS = {
                 alias: "Variable name",
                 description: "When comparing a variable: its name. Found the way {var:name} finds it; an unset variable equals nothing and contains nothing.",
                 placeholder: "path",
-                example: "plan"
+                example: "plan",
+                when: {field: "subject", is: ["var"]}
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional block",
-                description: "If true and the block fails, mark as failed-optional and continue."
+                alias: "Continue if this block fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Block label",
-                description: "Name for reporting.",
+                alias: "Block name",
+                description: "What the log and the report call this block.",
                 example: "By language"
             },
             cases: {
@@ -2318,13 +2421,13 @@ const ACTION_DEFINITIONS = {
             defaultActions: {
                 type: "Action[]",
                 required: false,
-                alias: "Default actions",
+                alias: "Otherwise",
                 description: "Actions to run when no case matches."
             }
         },
         fieldOrder: {
             primary: ["subject", "urlPart", "paramName", "var", "cases", "defaultActions"],
-            secondary: ["optional", "label"]
+            secondary: ["label", "optional"]
         },
         examples: [
             {
@@ -2374,7 +2477,7 @@ const ACTION_DEFINITIONS = {
             actions: {
                 type: "Action[]",
                 required: false,
-                alias: "Case actions",
+                alias: "Steps",
                 description: "Actions to run when this case matches."
             }
         },
@@ -2400,79 +2503,78 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 min: 1,
                 required: false,
-                alias: "Repetitions",
-                description: "How many times to repeat. Accepts a whole number or a variable token such as {var:count} (for example, a count stored by \"Count elements into variable\"). The variable is turned into a number when the step runs; if it is not a whole number the repeat runs 0 times and a warning is logged.",
+                alias: "Times to repeat",
+                description: "How many times to run the steps: a whole number, or a variable such as {var:count}, for example one stored by \"Count elements into variable\". A variable that is not a whole number repeats 0 times, and the log says so.",
                 default: 1,
                 example: 3
             },
             itemsText: {
                 type: "string",
                 required: false,
-                alias: "Dataset (one item per line)",
+                alias: "Or once for each line",
+                hint: "Read as {var:value}, or {var:item.name} for a line of JSON. Used in place of the number.",
                 description: "Optional dataset to drive iterations. Each non-empty line is one item. Lines may be plain text (mapped to item.value and available as {var:value}) or JSON objects (mapped to item.key and available as {var:item.key}). All values are normalized to strings. When provided, this overrides repetitions. Use this with runCustomStep argsJson to avoid repeating the same custom-step call for each static value.",
                 placeholder: "https://example.com\n{\"label\":\"Home\",\"url\":\"https://example.com/\"}\nCH",
-                example: "{\"label\":\"Country CH\",\"country\":\"CH\"}"
+                example: "{\"label\":\"Country CH\",\"country\":\"CH\"}",
+                code: true
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional block",
-                description: "If one iteration fails, mark as failed-optional and continue."
+                alias: "Continue if this block fails",
+                description: "If a step in it fails, the block is noted as failed and the workflow goes on."
             },
             continueOnIterationError: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Continue on error",
-                description: "If an iteration fails, the process continues to the next iteration."
+                alias: "Go on if one time fails",
+                description: "If the steps fail one time, the next time still runs."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Block label",
-                description: "Name for reporting.",
+                alias: "Block name",
+                description: "What the log and the report call this block.",
                 example: "Each category"
             },
             actions: {
                 type: "Action[]",
                 required: true,
-                alias: "Actions",
-                description: "Actions to run each time.",
+                alias: "Steps to repeat",
+                description: "The steps to run each time.",
                 placeholder: [{type: "click", selector: ".carousel-next"}]
             },
             closeWorkerPages: {
                 type: "boolean",
                 default: true,
                 alias: "Close worker pages",
-                description: "Whether to close worker pages after all repeat iterations complete."
+                description: "Not used by Repeat. Accepted so configurations that carry it still load.",
+                hidden: true
             },
             maxSeconds: {
                 type: "number",
                 default: null,
                 step: 1,
                 alias: "Max time (s)",
-                description: "Maximum allowed execution time (in seconds) for the entire repeat action.",
-                example: 300
+                description: "Not used by Repeat. Accepted so configurations that carry it still load.",
+                example: 300,
+                hidden: true
             },
             perPageDelayMs: {
                 type: "number",
                 default: 0,
                 step: 500,
                 alias: "Delay per page (ms)",
-                description: "Optional delay (in milliseconds) applied between iteration executions.",
-                example: 500
+                description: "Not used by Repeat. Accepted so configurations that carry it still load.",
+                example: 500,
+                hidden: true
             }
         },
         fieldOrder: {
             primary: ["repetitions", "itemsText", "continueOnIterationError", "actions"],
-            secondary: [
-                "optional",
-                "label",
-                "closeWorkerPages",
-                "maxSeconds",
-                "perPageDelayMs"
-            ]
+            secondary: ["label", "optional"]
         },
         examples: [
             {
@@ -2518,8 +2620,9 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 required: false,
                 default: 0,
-                alias: "Max items",
-                description: "Max number of elements to process. 0 means unlimited.",
+                alias: "Items, at most",
+                hint: "0: all of them.",
+                description: "How many items to go through. 0 is all of them.",
                 placeholder: 0,
                 example: 5
             },
@@ -2527,21 +2630,21 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Reverse order",
-                description: "Iterate from last to first when true."
+                alias: "From last to first",
+                description: "Go through the items in reverse order."
             },
             onlyVisible: {
                 type: "boolean",
                 required: false,
                 default: true,
                 alias: "Only visible items",
-                description: "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden)."
+                description: "Leave out items that are not visible."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Block label",
-                description: "Label for logging only.",
+                alias: "Block name",
+                description: "What the log and the report call this block.",
                 example: "Each product"
             },
             concurrency: {
@@ -2552,7 +2655,8 @@ const ACTION_DEFINITIONS = {
                 // As many as the queue allows runs at once: each worker is a
                 // page of its own, and Chrome's memory grows with them.
                 max: 8,
-                alias: "Concurrency",
+                alias: "Items at a time",
+                hint: "1 to 8. Above 1, each in a page of its own.",
                 description: "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
                 example: 3
             },
@@ -2560,44 +2664,49 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 enum: ["page", "context"],
                 default: "page",
-                alias: "Isolation",
-                options: [{value: "page", label: "Shared session (page)"}, {value: "context", label: "Separate sessions (context)"}],
-                description: "With a concurrency above 1, whether the extra pages share cookies and session with the main page (page), or each runs in a browser context of its own (context)."
+                alias: "Extra pages use",
+                options: [{value: "page", label: "The same session"}, {value: "context", label: "A session each"}],
+                description: "With a concurrency above 1, whether the extra pages share cookies and session with the main page (page), or each runs in a browser context of its own (context).",
+                when: {field: "concurrency", above: 1}
             },
             closeWorkerPages: {
                 type: "boolean",
                 default: true,
-                alias: "Close worker pages",
-                description: "Close the extra pages a concurrency above 1 opened once every item is done."
+                alias: "Close the extra pages at the end",
+                description: "Close the extra pages a concurrency above 1 opened once every item is done.",
+                when: {field: "concurrency", above: 1}
             },
             maxSeconds: {
                 type: "number",
                 default: null,
-                alias: "Max time (s)",
-                description: "Maximum allowed execution time (in seconds) for the entire repeat action.",
-                example: 600
+                alias: "Time limit (s)",
+                hint: "Empty: no limit.",
+                description: "The most the whole step may take, in seconds. Past it, the step fails.",
+                example: 600,
+                step: 1
             },
             perPageDelayMs: {
                 type: "number",
                 default: 0,
-                alias: "Delay per iteration (ms)",
+                alias: "Pause between items (ms)",
                 step: 500,
-                description: "Optional delay (in milliseconds) applied between iteration executions.",
+                description: "How long to wait after one item before the next.",
                 example: 500
             },
             dynamic: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Dynamic selection",
-                description: "Re-evaluate the selector on each iteration. Use this when the DOM list changes between iterations."
+                alias: "Look for the items again each time",
+                description: "Run the selector again for every item, for a list that changes along the way. Only with one item at a time.",
+                when: {field: "concurrency", notAbove: 1}
             },
             continueOnIterationError: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Continue on error",
-                description: "If an iteration fails, the process continues to the next iteration."
+                alias: "Go on if an item fails",
+                description: "If the steps fail for one item, the next one still runs."
             },
             // Keeping it here avoids a mismatch between UI config and runtime behavior.
             maxIterationErrors: {
@@ -2605,54 +2714,55 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 required: false,
                 default: null,
-                alias: "Max iteration errors",
-                description: "If set, stop after this many iteration errors (only applies when 'Continue on error' is enabled).",
-                example: 3
+                alias: "Stop after this many failures",
+                hint: "Empty: never.",
+                description: "How many items may fail before the step stops.",
+                example: 3,
+                when: {field: "continueOnIterationError", is: ["true"]}
             },
 
             iterSetupActions: {
                 type: "Action[]",
                 required: false,
-                alias: "Iteration setup",
-                description: "Actions that run before collecting items, and again before each iteration. Use this to reveal menus or panels that contain the target elements. Do not use :ctx here.",
+                alias: "Before each item",
+                description: "Steps to run before the items are looked for, and again before each one: open a menu or a panel that holds them. :ctx does not work here.",
                 placeholder: [{type: "hoverByText", selector: "header nav", labelText: "Products", exact: true}]
             },
             preActions: {
                 type: "Action[]",
                 required: false,
-                alias: "Pre-actions",
-                description: "Actions that run after an item is selected and scoped, before the main actions. Use :ctx here.",
+                alias: "With each item, first",
+                description: "Steps to run on an item before the rest. Use :ctx for the item.",
                 placeholder: [{type: "getText", selector: ":ctx", var: "scanTitle", trim: true}]
             },
             actions: {
                 type: "Action[]",
                 required: true,
-                alias: "Actions",
-                description: "Actions to run on each item. Use :ctx to target the current item."
+                alias: "With each item",
+                description: "The steps to run on each item. Use :ctx for the item."
             }
         },
 
         fieldOrder: {
-            primary: [
-                "targetSelector",
-                "onlyVisible",
-                "concurrency",
-                "continueOnIterationError",
-                "maxIterationErrors",
-                "iterSetupActions",
-                "preActions",
-                "actions"
-            ],
+            primary: ["targetSelector", "limit", "onlyVisible", "iterSetupActions", "preActions", "actions"],
             secondary: [
-                "limit",
                 "reverse",
-                "label",
+                "dynamic",
+                "concurrency",
                 "isolation",
-                "closeWorkerPages",
-                "maxSeconds",
                 "perPageDelayMs",
-                "dynamic"
-            ]
+                "closeWorkerPages",
+                "maxIterationErrors",
+                "maxSeconds",
+                "continueOnIterationError",
+                "label"
+            ],
+            sections: {
+                reverse: "Choosing the items",
+                concurrency: "Speed",
+                maxIterationErrors: "When to stop",
+                label: "This step"
+            }
         },
 
         examples: [
@@ -2718,7 +2828,8 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 required: false,
                 default: 2,
-                alias: "Max depth",
+                alias: "Links deep, at most",
+                hint: "0: only the pages it starts from.",
                 description: "Maximum link depth to follow from seeds. 0 means only the seed pages.",
                 example: 1
             },
@@ -2726,16 +2837,16 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "bfs",
-                alias: "Strategy",
-                options: [{value: "bfs", label: "By level first"}, {value: "dfs", label: "Deep as possible first"}],
-                description: "Queue strategy: 'By level first' or 'Deep as possible first'."
+                alias: "Order",
+                options: [{value: "bfs", label: "Level by level"}, {value: "dfs", label: "One branch at a time"}],
+                description: "Visit every page at one depth before the next, or follow each branch of links to its end first."
             },
             isolation: {
                 type: "string",
                 required: false,
                 default: "page",
-                alias: "Isolation",
-                options: [{value: "page", label: "Shared session (page)"}, {value: "context", label: "Separate sessions (context)"}],
+                alias: "Pages use",
+                options: [{value: "page", label: "The same session"}, {value: "context", label: "A session each"}],
                 description: "Whether worker pages share cookies and session with the main page (page), or run in isolated browser contexts (context)."
             },
             maxPages: {
@@ -2743,7 +2854,7 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 required: false,
                 default: 30,
-                alias: "Max pages",
+                alias: "Pages, at most",
                 description: "Maximum number of pages to visit.",
                 example: 50
             },
@@ -2751,32 +2862,32 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Continue on error",
-                description: "If an iteration fails, the process continues to the next iteration."
+                alias: "Go on if a page fails",
+                description: "If the steps fail on one page, the next one is still visited."
             },
             maxSeconds: {
                 type: "number",
                 required: false,
                 default: 600,
-                alias: "Max time (s)",
-                step: 60,
-                description: "Maximum crawl time in seconds.",
+                alias: "Time limit (s)",
+                step: 1,
+                description: "The most the crawl may take, in seconds. Past it, no more pages are visited.",
                 example: 900
             },
             sameOriginOnly: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Same origin only",
-                description: "Only crawl URLs on the same origin as the seed/current page."
+                alias: "Stay on the same site",
+                description: "Only follow links to the same origin (protocol, domain and port) as the pages it starts from."
             },
             perPageDelayMs: {
                 type: "number",
                 required: false,
                 default: 200,
                 step: 500,
-                alias: "Delay per page (ms)",
-                description: "Delay between pages in milliseconds.",
+                alias: "Pause between pages (ms)",
+                description: "How long to wait after one page before the next.",
                 example: 500
             },
             maxLinksPerPage: {
@@ -2784,7 +2895,7 @@ const ACTION_DEFINITIONS = {
                 integer: true,
                 required: false,
                 default: 200,
-                alias: "Max links per page",
+                alias: "Links taken from a page, at most",
                 description: "Maximum number of discovered links to enqueue per visited page.",
                 example: 100
             },
@@ -2792,25 +2903,29 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 multiline: true,
-                alias: "Include patterns",
+                alias: "Only URLs that match",
+                hint: "One pattern a line: * and ?, or /regex/.",
                 description: "One pattern per line. Supports /regex/flags or wildcards (* and ?). If set, only matching URLs are enqueued.",
-                placeholder: "^https://example\\.com/",
-                example: "^https://example\\.com/"
+                placeholder: "https://example.com/shop/*",
+                example: "^https://example\\.com/",
+                code: true
             },
             exclude: {
                 type: "string",
                 required: false,
                 multiline: true,
-                alias: "Exclude patterns",
+                alias: "Skip URLs that match",
+                hint: "One pattern a line: * and ?, or /regex/.",
                 description: "One pattern per line. Supports /regex/flags or wildcards (* and ?). Matching URLs are skipped.",
-                placeholder: "/(privacy|cookies|terms)",
-                example: "/(privacy|cookies|terms)"
+                placeholder: "/(privacy|cookies|terms)/",
+                example: "/(privacy|cookies|terms)",
+                code: true
             },
             queueVar: {
                 type: "string",
                 required: false,
                 default: "crawl.queue",
-                alias: "Queue variable",
+                alias: "Variable for the queue",
                 description: "Variable path storing the URL queue (array).",
                 example: "crawl.queue"
             },
@@ -2818,7 +2933,7 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "crawl.visited",
-                alias: "Visited variable",
+                alias: "Variable for the pages visited",
                 description: "Variable path storing visited URLs (array).",
                 example: "crawl.visited"
             },
@@ -2826,37 +2941,36 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "crawl",
-                alias: "Variable namespace",
+                alias: "Prefix for each page's variables",
                 description: "Namespace used for per-page variables: crawl_url, crawl_depth, crawl_index, crawl_total.",
                 example: "crawl"
             },
             actions: {
                 type: "Action[]",
                 required: true,
-                alias: "Actions for each visited page",
-                description: "Actions to run on every visited page, typically navigate + a11yScan."
+                alias: "On each page",
+                description: "The steps to run on every page, usually Navigate and A11y scan."
             }
         },
         fieldOrder: {
-            primary: [
-                "maxDepth",
-                "strategy",
-                "isolation",
-                "maxPages",
-                "continueOnIterationError",
-                "actions"
-            ],
+            primary: ["maxPages", "maxDepth", "sameOriginOnly", "continueOnIterationError", "actions"],
             secondary: [
-                "maxSeconds",
-                "sameOriginOnly",
-                "perPageDelayMs",
-                "maxLinksPerPage",
                 "include",
                 "exclude",
+                "maxLinksPerPage",
+                "strategy",
+                "maxSeconds",
+                "perPageDelayMs",
+                "isolation",
                 "queueVar",
                 "visitedVar",
                 "varNs"
-            ]
+            ],
+            sections: {
+                include: "Which links to follow",
+                strategy: "How it runs",
+                queueVar: "Variables"
+            }
         },
     },
 
@@ -2874,91 +2988,114 @@ const ACTION_DEFINITIONS = {
             selector: {
                 type: 'string',
                 required: false,
-                alias: "Element selector",
+                alias: "This element matches (selector)",
+                hint: ":ctx is the current item. On its own: the element is there.",
                 description: 'The element the text and attribute checks read: the first one this selector matches. Use :ctx for the current item (:ctx alone for the item itself). If nothing matches, each of those checks fails. On its own, with no check, the element being there is the condition.',
-                example: ":ctx .badge"
+                example: ":ctx .badge",
+                placeholder: ":ctx .badge"
             },
             selectorTextEquals: {
                 type: 'string',
                 required: false,
-                alias: "Text equals",
+                alias: "Its text is",
                 description: "A condition: the element's text is exactly this.",
-                example: "Sold out"
+                example: "Sold out",
+                placeholder: "Sold out",
+                when: {field: "selector"}
             },
             selectorTextContains: {
                 type: 'string',
                 required: false,
-                alias: "Text contains",
+                alias: "Its text contains",
                 description: "A condition: the element's text contains this.",
-                example: "sold out"
+                example: "sold out",
+                placeholder: "sold out",
+                when: {field: "selector"}
             },
             selectorAttr: {
                 type: 'string',
                 required: false,
-                alias: "Attribute name",
+                alias: "It has this attribute",
                 description: "The element's attribute that Attribute equals and Attribute contains read. With neither, the condition is that the element has it.",
-                example: "href"
+                example: "href",
+                placeholder: "href",
+                when: {field: "selector"}
             },
             attrEquals: {
                 type: 'string',
                 required: false,
-                alias: "Attribute equals",
+                alias: "The attribute is",
                 description: "A condition: the attribute's value is exactly this.",
-                example: "#"
+                example: "#",
+                placeholder: "#",
+                when: {all: [{field: "selector"}, {field: "selectorAttr"}]}
             },
             attrContains: {
                 type: 'string',
                 required: false,
-                alias: "Attribute contains",
+                alias: "The attribute contains",
                 description: "A condition: the attribute's value contains this.",
-                example: "/external/"
+                example: "/external/",
+                placeholder: "/external/",
+                when: {all: [{field: "selector"}, {field: "selectorAttr"}]}
             },
             selectorExists: {
                 type: 'string',
                 required: false,
-                alias: "Selector exists",
-                description: 'A condition: an element matches this selector. Use :ctx for inside the current item. Independent of Element selector.',
-                example: ":ctx .sold-out"
+                alias: "This other element exists (selector)",
+                description: "True when an element matches this selector. Use :ctx for inside the current item. Apart from the element above.",
+                example: ":ctx .sold-out",
+                placeholder: ":ctx .sold-out"
             },
             var: {
                 type: 'string',
                 required: false,
-                alias: "Variable name",
+                alias: "This variable",
+                hint: "Its name.",
                 description: 'The variable Variable equals compares.',
-                example: "status"
+                example: "status",
+                placeholder: "status"
             },
             varEquals: {
                 type: 'string',
                 required: false,
-                alias: "Variable equals",
+                alias: "Equals",
                 description: 'A condition: the variable equals this, compared as text (2310 equals the number 2310). An unset variable equals nothing.',
-                example: "done"
+                example: "done",
+                placeholder: "done",
+                when: {field: "var"}
             },
             urlIncludes: {
                 type: 'string',
                 required: false,
-                alias: "URL includes",
+                alias: "The URL contains",
                 description: "A condition: the page's address contains this.",
-                example: "/archive/"
+                example: "/archive/",
+                placeholder: "/archive/"
             },
             or: {
                 type: 'boolean',
                 required: false,
                 default: false,
-                alias: "Use OR across conditions",
+                alias: "One condition is enough",
+                hint: "Off: all of them must be true.",
                 description: 'Skip when any condition matches, instead of only when all of them do.'
             }
         },
         fieldOrder: {
-            primary: ["selector", "selectorExists", "selectorAttr", "attrEquals", "attrContains"],
-            secondary: [
+            primary: [
+                "selector",
                 "selectorTextEquals",
                 "selectorTextContains",
-                "var",
-                "varEquals",
-                "urlIncludes",
+                "selectorAttr",
+                "attrEquals",
+                "attrContains",
                 "or"
-            ]
+            ],
+            secondary: ["selectorExists", "urlIncludes", "var", "varEquals"],
+            sections: {
+                selectorExists: "More conditions"
+            }
         },
         examples: [
             {
@@ -2973,7 +3110,8 @@ const ACTION_DEFINITIONS = {
                 title: "Skip sold-out items, or anything on an archive page (either is enough)",
                 snippet: {type: "skipIteration", selectorExists: ":ctx .sold-out", urlIncludes: "/archive/", or: true}
             }
-        ]
+        ],
+        needsOne: {fields: ["selector", "selectorExists", "urlIncludes", "var"], message: "Give at least one condition: with none, no item is skipped"}
     },
 
     goBack: {
@@ -2985,28 +3123,28 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: false,
                 default: "load",
-                alias: "Wait until",
+                alias: "The page is ready when",
                 description: "Navigation completion signal.",
-                options: ["load", "domcontentloaded", "networkidle0"]
+                options: [{value: "load", label: "Everything has loaded (load)"}, {value: "domcontentloaded", label: "The HTML is read (domcontentloaded)"}, {value: "networkidle0", label: "The network is quiet (networkidle0)"}]
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Back to the list"
             }
         },
         fieldOrder: {
-            primary: [],
-            secondary: ["waitUntil", "optional", "label"]
+            primary: ["waitUntil"],
+            secondary: ["label", "optional"]
         },
         examples: [
             {title: "Return to listing", snippet: {type: "goBack", waitUntil: "domcontentloaded"}}
@@ -3021,28 +3159,29 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Display label",
-                description: "Display label for logs and reports.",
-                example: "Cart with one item"
+                alias: "Name in the report",
+                description: "What the log and the report call this screenshot.",
+                example: "Cart with one item",
+                placeholder: "Cart with one item"
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             },
             preserveHover: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Preserve hover state",
+                alias: "Keep the hover state",
                 description: "Keep current :hover styling in this screenshot. Disable to clear transient hover before capture."
             }
         },
         fieldOrder: {
             primary: ["label"],
-            secondary: ["name", "optional", "preserveHover"]
+            secondary: ["preserveHover", "optional"]
         },
         examples: [
             {title: "Capture after login", snippet: {type: "screenshot", label: "after-login"}}
@@ -3073,8 +3212,9 @@ const ACTION_DEFINITIONS = {
             attr: {
                 type: "string",
                 required: false,
-                alias: "Attribute name",
-                description: "If set, reads the given attribute instead of textContent (e.g. href, aria-label, data-id).",
+                alias: "Attribute to read",
+                hint: "Empty: the element's text.",
+                description: "Read this attribute (href, aria-label, data-id) instead of the text.",
                 placeholder: "href",
                 example: "href"
             },
@@ -3082,34 +3222,38 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Read raw attribute value",
-                description: "When attr is href, read the raw HTML attribute (e.g. ../page.html) instead of the resolved absolute URL."
+                alias: "As written in the HTML",
+                hint: "Off: the full URL.",
+                description: "For href: read it as the HTML has it (../page.html), not as the full URL it leads to.",
+                when: {field: "attr", is: ["href"]}
             },
             useInnerText: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Use rendered text (innerText)",
-                description: "Use innerText instead of textContent. Slower but respects visibility and CSS."
+                alias: "Only the text shown on screen",
+                description: "Read the text as rendered, without what CSS hides. Slower.",
+                when: {field: "attr", empty: true}
             },
             trim: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Trim whitespace",
-                description: "Trim and collapse whitespace when true."
+                alias: "Tidy up the spaces",
+                description: "Remove the spaces around the text and join runs of them into one.",
+                when: {field: "attr", empty: true}
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Read the product name"
             }
         },
         fieldOrder: {
             primary: ["selector", "var"],
-            secondary: ["attr", "rawAttr", "useInnerText", "trim", "label"]
+            secondary: ["attr", "label", "rawAttr", "useInnerText", "trim"]
         },
         examples: [
             {
@@ -3167,20 +3311,20 @@ const ACTION_DEFINITIONS = {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Log the value",
+                alias: "Write the count in the log",
                 description: "Write the stored count to the run log."
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Count the cart's items"
             }
         },
         fieldOrder: {
-            primary: ["selector", "var", "logValue"],
-            secondary: ["label"]
+            primary: ["selector", "var"],
+            secondary: ["label", "logValue"]
         },
         examples: [
             {
@@ -3228,26 +3372,28 @@ const ACTION_DEFINITIONS = {
                 alias: "Value",
                 description: "Value to assign. For strings, you can use {var:name}.",
                 placeholder: "Checkout",
-                example: "shoes"
+                example: "shoes",
+                when: {field: "from", empty: true}
             },
             from: {
                 type: "string",
                 required: false,
-                alias: "Source",
-                description: "Set from a runtime source instead of a literal value. Supported: url.",
-                options: [{ value: "url", label: "Current page URL" }]
+                alias: "Take the value from",
+                description: "What the variable holds: the value typed, or the URL of the page open when the step runs.",
+                options: [{value: "url", label: "The current page's URL"}],
+                emptyLabel: "What I type"
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Start with shoes"
             }
         },
         fieldOrder: {
-            primary: ["key", "value"],
-            secondary: ["from", "label"]
+            primary: ["key", "from", "value"],
+            secondary: ["label"]
         },
         examples: [
             {title: "Set section name", snippet: {type: "setVar", key: "section", value: "Checkout"}}
@@ -3270,8 +3416,8 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Forget the category"
             }
         },
@@ -3294,6 +3440,7 @@ const ACTION_DEFINITIONS = {
                 type: "string",
                 required: true,
                 alias: "Key",
+                hint: "Groups values in the report.",
                 description: "Grouping key for the report panel. Supports {var:name}.",
                 placeholder: "breadcrumb",
                 example: "Empty categories"
@@ -3301,58 +3448,62 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Display label",
+                alias: "Name in the report",
+                hint: "Empty: the key.",
                 description: "Display label; defaults to the key.",
                 example: "Category with no products"
             },
             value: {
                 type: "string",
                 required: false,
-                alias: "Literal value",
-                description: "Literal/template value to record. Supports {var:name}, {index}, {oneBased}, {total}. Exactly one of value/fromVar/from must be set.",
+                alias: "Text to record",
+                hint: "When given, it is what is recorded.",
+                description: "The text to record. Supports {var:name}, {index}, {oneBased} and {total}. It comes before a variable, and a variable before the page.",
                 placeholder: "Reached checkout on iteration {oneBased}/{total}",
                 example: "{var:category}"
             },
             fromVar: {
                 type: "string",
                 required: false,
-                alias: "From variable",
+                alias: "Or a variable's value",
+                hint: "Its name.",
                 description: "Record the current value of this workflow variable.",
-                example: "productName"
+                example: "productName",
+                placeholder: "productName"
             },
             from: {
                 type: "string",
                 required: false,
-                alias: "From page",
+                alias: "Or something on the page",
                 description: "Record a page-derived value instead of a literal/variable.",
-                options: [
-                    {value: "url", label: "Current page URL"},
-                    {value: "selectorText", label: "Text content of a selector"},
-                    {value: "selectorAttr", label: "Attribute of a selector"}
-                ]
+                options: [{value: "url", label: "The page's URL"}, {value: "selectorText", label: "An element's text"}, {value: "selectorAttr", label: "An element's attribute"}],
+                emptyLabel: "Nothing"
             },
             selector: {
                 type: "string",
                 required: false,
                 alias: "Element selector",
-                description: "Used when from is selectorText or selectorAttr. Use selector: \"title\" for the page title, \"h1\" for the main heading.",
+                description: "The element to read. \"title\" is the page's title, \"h1\" its main heading.",
                 placeholder: "nav.breadcrumb",
-                example: "h1"
+                example: "h1",
+                when: {field: "from", is: ["selectorText", "selectorAttr"]}
             },
             attr: {
                 type: "string",
                 required: false,
                 alias: "Attribute name",
-                description: "Used when from is selectorAttr (e.g. href, aria-label).",
+                description: "The attribute to read, such as href or aria-label.",
                 placeholder: "aria-label",
-                example: "aria-label"
+                example: "aria-label",
+                when: {field: "from", is: ["selectorAttr"]}
             },
             trim: {
                 type: "boolean",
                 required: false,
                 default: true,
-                alias: "Trim whitespace",
-                description: "Trim and collapse whitespace when reading from the page."
+                alias: "Tidy up the spaces",
+                description: "Remove the spaces around the text and join runs of them into one.",
+                when: {field: "from", is: ["selectorText", "selectorAttr"]}
             },
             tags: {
                 type: "array",
@@ -3360,28 +3511,31 @@ const ACTION_DEFINITIONS = {
                 required: false,
                 alias: "Tags",
                 description: "Freeform tags rolled up into the report's summary counts (e.g. [\"emptyView\"]).",
-                example: "emptyView"
+                example: "emptyView",
+                placeholder: "emptyView"
             },
             when: {
                 type: "string",
                 required: false,
-                alias: "Condition (JSON object)",
+                alias: "Only when (JSON)",
+                hint: "The same conditions as Skip iteration.",
                 description: "Only record when this predicate matches. JSON object with the same shape as skipIteration's condition fields (selectorExists, selector+selectorTextEquals/selectorTextContains, selector+selectorAttr+attrEquals/attrContains, urlIncludes, var+varEquals, or). Omit to always record. Example: {\"selectorExists\":\".empty-state\"}",
                 multiline: true,
                 placeholder: "{\"selectorExists\": \".empty-state\"}",
-                example: "{\"selectorExists\": \".no-results\"}"
+                example: "{\"selectorExists\": \".no-results\"}",
+                code: true
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             }
         },
         fieldOrder: {
-            primary: ["key", "value", "fromVar", "from"],
-            secondary: ["selector", "attr", "trim", "tags", "when", "label", "optional"]
+            primary: ["key", "value", "fromVar", "from", "attr", "selector", "trim"],
+            secondary: ["label", "tags", "when", "optional"]
         },
         examples: [
             {
@@ -3406,7 +3560,8 @@ const ACTION_DEFINITIONS = {
                 title: "Log a fixed marker with iteration context",
                 snippet: {type: "collectOutput", key: "note", value: "Reached checkout on iteration {oneBased}/{total}"}
             }
-        ]
+        ],
+        needsOne: {fields: ["value", "fromVar", "from"], message: "Say what to record: a text, a variable or something on the page"}
     },
 
     evidenceCapture: {
@@ -3418,7 +3573,7 @@ const ACTION_DEFINITIONS = {
             label: {
                 type: "string",
                 required: false,
-                alias: "Display label",
+                alias: "Name in the report",
                 description:
                     "Optional label for the artifact shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}. If empty, the system will generate “Evidence N”.",
                 placeholder: "Evidence after login",
@@ -3427,7 +3582,7 @@ const ACTION_DEFINITIONS = {
             evidenceVariant: {
                 type: "string",
                 required: false,
-                alias: "Variants to save",
+                alias: "Save it as",
                 description:
                     "Which variants to generate for this evidence capture.",
                 default: "both",
@@ -3440,20 +3595,17 @@ const ACTION_DEFINITIONS = {
             onError: {
                 type: "string",
                 required: false,
-                alias: "On error",
+                alias: "If saving fails",
                 description:
                     "What to do if saving evidence fails. Default is to continue the workflow and record the artifact error.",
                 default: "continue",
-                options: [
-                    { value: "continue", label: "Continue (record error)" },
-                    { value: "fail", label: "Fail workflow" }
-                ]
+                options: [{value: "continue", label: "Go on, and note the error"}, {value: "fail", label: "Stop the workflow"}]
             },
             preserveHover: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Preserve hover state",
+                alias: "Keep the hover state",
                 description: "Keep current :hover styling for evidence capture. Disable to clear transient hover before capture."
             }
         },
@@ -3491,22 +3643,23 @@ const ACTION_DEFINITIONS = {
                 required: true,
                 alias: "CSS rules",
                 description: "CSS text to inject. Supports {var:name}, {index}, {oneBased}, {total}.",
-                placeholder: "*,*::before,*::after{animation:none!important;transition:none!important}",
-                example: ".cdk-overlay-backdrop{pointer-events:none!important}"
+                placeholder: "* { animation: none !important }",
+                example: ".cdk-overlay-backdrop{pointer-events:none!important}",
+                code: true
             },
             label: {
                 type: "string",
                 required: false,
-                alias: "Log label",
-                description: "Label for logging only.",
+                alias: "Name in the log",
+                description: "What the run's log calls this step.",
                 example: "Hide the chat widget"
             },
             optional: {
                 type: "boolean",
                 required: false,
                 default: false,
-                alias: "Optional action",
-                description: "Do not stop the workflow if this action fails."
+                alias: "Continue if this step fails",
+                description: "If this step fails, the failure is noted and the workflow goes on."
             }
         },
         fieldOrder: {

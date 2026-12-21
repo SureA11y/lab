@@ -379,8 +379,8 @@ export function createStepPalette(builder) {
 
         const pasteBtn = iconButton({
             className: "secondary-button icon-button paste-button",
-            ariaLabel: "Paste action",
-            title: "Paste action",
+            ariaLabel: "Paste step",
+            title: "Paste step",
             iconName: "paste"
         });
         registerPasteButton(pasteBtn, builder.isListedType);

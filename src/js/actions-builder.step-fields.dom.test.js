@@ -52,9 +52,10 @@ const fieldControl = (actionsEl, name) =>
 const saved = (builder) => builder.getValue({ validate: false }).value[0];
 
 describe('a click step\'s programmatic', () => {
-    test('is a true/false choice, saved as a boolean', () => {
+    test('is a checkbox, saved as a boolean', () => {
         const { builder, actionsEl } = newBuilder([{ type: 'click', selector: '#a', programmatic: true }]);
-        assert.equal(fieldControl(actionsEl, 'programmatic').value, 'true');
+        assert.equal(fieldControl(actionsEl, 'programmatic').type, 'checkbox');
+        assert.equal(fieldControl(actionsEl, 'programmatic').checked, true);
         assert.equal(saved(builder).programmatic, true);
     });
 

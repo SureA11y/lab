@@ -428,26 +428,64 @@ button.secondary-button.custom-steps-chooser__item.is-current {
 .custom-step-inputs { margin-bottom: var(--space-4); }
 .custom-step-inputs__title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-main); }
 .custom-step-inputs__help { margin: 2px 0 var(--space-2); max-width: 65ch; font-size: var(--fs-xs); color: var(--text-muted); }
-.custom-step-inputs__table { width: 100%; max-width: 48rem; border-collapse: collapse; font-size: var(--fs-sm); }
+.custom-step-inputs__table { width: 100%; max-width: 60rem; border-collapse: collapse; font-size: var(--fs-sm); }
 .custom-step-inputs__table[hidden] { display: none; }
 .custom-step-inputs__table th {
     padding: 0 var(--space-2) var(--space-1) 0;
+    border: 0;
     text-align: left;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-main);
 }
-.custom-step-inputs__table td { padding: 0 var(--space-2) var(--space-2) 0; vertical-align: middle; }
-.custom-step-inputs__table th:nth-child(3), .custom-step-inputs__check { width: 5.5rem; text-align: center; }
-.custom-step-inputs__table th:last-child, .custom-step-inputs__table td:last-child { width: 40px; padding-right: 0; }
-.custom-step-inputs__table input[type="text"] { width: 100%; min-height: 32px; box-sizing: border-box; }
+.custom-step-inputs__table td { padding: 0 var(--space-2) var(--space-2) 0; border: 0; vertical-align: middle; }
+.custom-step-inputs__table .custom-step-inputs__check { width: 5.5rem; text-align: center; }
+.custom-step-inputs__table th:last-child, .custom-step-inputs__table .custom-step-inputs__end { width: 40px; padding-right: 0; }
+/* As the fields of the steps under it. */
+.custom-step-inputs__table input[type="text"],
+.custom-steps-panel .field-inline input[type="text"] {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    box-sizing: border-box;
+    font-size: var(--fs-sm);
+}
+@media (pointer: coarse) {
+    .custom-step-inputs__table input[type="text"],
+    .custom-steps-panel .field-inline input[type="text"] { min-height: 40px; font-size: 16px; }
+}
+@media (max-width: 640px) {
+    .custom-step-inputs__table, .custom-step-inputs__table tbody { display: block; }
+    .custom-step-inputs__table[hidden] { display: none; }
+    .custom-step-inputs__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .custom-step-inputs__table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--space-2);
+        margin-bottom: var(--space-2);
+        padding: var(--space-3);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius-sm);
+    }
+    .custom-step-inputs__table tbody td { grid-column: 1 / -1; padding: 0; }
+    .custom-step-inputs__table tbody td::before { content: attr(data-column) / ""; display: block; margin-bottom: 4px; }
+    .custom-step-inputs__table tbody .custom-step-inputs__check { grid-column: 1; width: auto; display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; text-align: left; }
+    .custom-step-inputs__table tbody .custom-step-inputs__check::before { margin: 0; }
+    .custom-step-inputs__table tbody .custom-step-inputs__end { grid-column: 2; width: auto; }
+    .custom-step-inputs__table tbody .custom-step-inputs__end::before { content: none; }
+}
 /* The label left empty shows what a call will show: the name in words,
    in italics, so it does not read as typed. */
 .custom-step-inputs__table .custom-step-inputs__label::placeholder { font-style: italic; }
 .custom-step-inputs__table input[aria-invalid="true"] { border-color: var(--danger); }
-.custom-step-inputs__check input { width: 18px; height: 18px; margin: 0; }
+.custom-step-inputs__check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .custom-step-inputs__table .custom-step-inputs__remove { min-width: 32px; min-height: 32px; padding: 0; justify-content: center; }
 .custom-step-inputs__empty { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--text-muted); }
 .custom-step-inputs__empty[hidden], .custom-step-inputs__error[hidden] { display: none; }
-.custom-step-inputs__error { margin: 0 0 var(--space-2); font-size: var(--fs-xs); color: var(--danger); }
+.custom-step-inputs__error { margin: 0 0 var(--space-2); font-size: var(--fs-xs); font-weight: 600; color: var(--danger); }
 button.secondary-button.custom-step-inputs__add { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; }

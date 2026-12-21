@@ -254,7 +254,7 @@ of a template. Merged again, a context put in a group leaves it; the
 review lists them and asks first; the review's header counts
 it among the merged scans, "(by the run)". Reports saved before the lab
 kept the contexts' own scans say they can't, and so do runs whose Merged
-scan step had **Keep each context's scan** turned off, which keeps the
+scan step had **Keep each context's own scan** turned off, which keeps the
 report smaller. Every change can be undone.
 
 What you group, name, merge and change is saved with the report; its

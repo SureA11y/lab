@@ -594,6 +594,24 @@ The first public release.
   input whose value has several lines (a list of viewports) is a textarea
   that grows with it, where its lines ran together ("desktop-lgtabletmobile");
   each input's label is tied to its field.
+- **Clearer step fields.** Every step's labels, help and choices were
+  rewritten: a short line under a field says what it is for or what leaving
+  it empty does, and the longer explanation stays in Step info. Yes and No
+  choices are checkboxes. Number fields have − and + buttons and the up and
+  down keys, 500 ms at a time for times and 1 for any other number, and
+  still take a variable; a long time is also shown in words ("10 s"). The
+  options of the longer steps are under headings, a field that the others
+  make unused is hidden, and "Show more options" says how many were
+  changed. An error goes as soon as its field is put right. The app now
+  stops a run whose step would do nothing (a Click with neither a selector
+  nor a text) or whose number is out of its limits, and says so on the
+  field. The custom step's own fields match, and its inputs are cards on a
+  phone.
+- **Set variable and Collect metadata keep the value you type.** Editing
+  either in the app also saved `from: "url"`, so the run stored the page's
+  URL instead. A configuration saved before still has it: open the step and
+  set **Take the value from** to **What I type** (in Collect metadata,
+  **Or something on the page** to **Nothing**).
 - **Quieter step cards.** Every card showed seven buttons (280 in a
   forty-step workflow) and a dashed "Show more options" box. A card now
   shows Collapse and a ⋯, and its other buttons where the pointer is or

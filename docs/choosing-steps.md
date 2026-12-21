@@ -11,7 +11,7 @@ every field, is in the [step reference](step-definitions.html).
 - A selector goes by an id, a role, a name or a data attribute before a class,
   and by a class before a position in the page.
 - Something that shows only sometimes, such as a cookie banner, goes inside a
-  **Condition** on *Selector exists*. `optional: true` also goes on without it,
+  **Condition** on *This element is on the page*. `optional: true` also goes on without it,
   but hides a click that broke.
 
 ## Waiting
@@ -20,7 +20,7 @@ every field, is in the [step reference](step-definitions.html).
   the content, not its container. **Wait** for a number of milliseconds only
   when there is nothing to wait for, such as an animation.
 - After a click that opens or loads something, wait before the next step that
-  needs it. A scan can do its own waiting with *Wait for*.
+  needs it. A scan can do its own waiting with *Wait for an element*.
 
 ## Choosing a branch
 
@@ -34,13 +34,13 @@ every field, is in the [step reference](step-definitions.html).
 
 | What you have | Use |
 | --- | --- |
-| A list you know: names, sizes, languages, addresses | **Repeat** with *Dataset* |
-| A number of times | **Repeat** with *Repetitions* |
+| A list you know: names, sizes, languages, addresses | **Repeat** with *Or once for each line* |
+| A number of times | **Repeat** with *Times to repeat* |
 | Elements the page has, however many | **Iterate** (`forEachElement`), with `:ctx` for the current one |
 | Pages found by following links | **Crawl queue** |
 | The same workflow for several sites or users, a report each | **Batch** rows, outside the workflow's steps |
 
-In a Repeat's dataset each line is an item. A line of plain text is read as
+In a Repeat's list each line is an item. A line of plain text is read as
 `{var:value}`. A line such as `{"name": "Cart", "url": "/cart"}` is read as
 `{var:item.name}` and `{var:item.url}`: never `{var:name}`.
 
@@ -54,7 +54,7 @@ In a Repeat's dataset each line is an item. A line of plain text is read as
 - A custom step reads its inputs, and also the variables of whoever calls it.
   Rely on the inputs: the call then says what the custom step needs.
 - A custom step that works out a value for its caller says so: list it in the
-  call's *Export vars*.
+  call's *Variables to pass back*.
 
 ## Group, custom step or copy
 

@@ -202,7 +202,7 @@
         // Skip iteration's Literal equals compared its text with nothing, and
         // was never read: it goes, and the step skips as it did.
         if (s.type === 'skipIteration' && 'textEquals' in s) {
-            set({ textEquals: undefined }, `textEquals ${show(s.textEquals)} dropped (it was never read: use Element selector :ctx with Text equals)`);
+            set({ textEquals: undefined }, `textEquals ${show(s.textEquals)} dropped (it was never read: use "This element matches" :ctx with "Its text is")`);
         }
 
         if (s.type === 'hoverByText' && typeof s.text === 'string' && s.labelText === undefined) {

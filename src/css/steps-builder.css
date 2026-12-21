@@ -360,56 +360,169 @@
 }
 
 /* Default field */
+:is(#actions-builder, #custom-step-actions-builder) {
+    /* The height of a field, and of the button beside one. */
+    --sb-control: 32px;
+}
+@media (pointer: coarse) {
+    :is(#actions-builder, #custom-step-actions-builder) { --sb-control: 40px; }
+}
 :is(#actions-builder, #custom-step-actions-builder) .field {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    min-height: 28px;
+    gap: 4px;
     min-width: 0;
 }
+:is(#actions-builder, #custom-step-actions-builder) .field[hidden] { display: none; }
 
-/* Labels wrap inside their own column. They used to be nowrap, which let a long
-   one ("Element Selector / Scope Selector") run straight over the next column's
-   label in any grid narrow enough to matter - nested steps, most of all. They
-   read as the step definitions write them, in sentence case: capitalizing
-   every word made "Stage limit (ms)" into "Stage Limit (Ms)". */
+/* Labels wrap inside their own column, in sentence case, as the step
+   definitions write them. */
 :is(#actions-builder, #custom-step-actions-builder) .field label {
+    margin: 0;
     font-size: var(--fs-sm);
+    letter-spacing: 0;
+    line-height: 1.35;
     overflow-wrap: break-word;
-    color: var(--text-muted);
+    color: var(--text-main);
 }
 
 :is(#actions-builder, #custom-step-actions-builder) .req-badge { color: var(--danger); }
 
-:is(#actions-builder, #custom-step-actions-builder) .field input[type="text"],
-:is(#actions-builder, #custom-step-actions-builder) .field input[type="password"],
-:is(#actions-builder, #custom-step-actions-builder) .field input[type="number"],
+:is(#actions-builder, #custom-step-actions-builder) .field input:is([type="text"], [type="password"]),
+:is(#actions-builder, #custom-step-actions-builder) .field textarea,
+:is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs textarea,
 :is(#actions-builder, #custom-step-actions-builder) select {
-    padding: 4px 8px;
-    height: 28px;
+    padding: 4px 10px;
+    min-height: var(--sb-control);
+    width: 100%;
+    box-sizing: border-box;
 
     border: 1px solid var(--field-border);
     border-radius: var(--radius-sm);
-
-    font-size: var(--sb-fs);
-    box-sizing: border-box;
-
-    width: 100%;
-    background: var(--surface-2);
+    background: var(--card);
     color: var(--text-main);
+    font-family: inherit;
+    font-size: var(--sb-fs);
+    line-height: 1.4;
+}
+:is(#actions-builder, #custom-step-actions-builder) .field textarea {
+    padding-block: 7px;
+    max-height: 24rem;
+    field-sizing: content;
+    resize: vertical;
+}
+:is(#actions-builder, #custom-step-actions-builder) .field[data-code="true"] :is(input, textarea) { font-family: var(--font-mono); font-size: var(--fs-xs); }
+:is(#actions-builder, #custom-step-actions-builder) .field[data-code="true"] ::placeholder { font-family: var(--font-mono); }
+/* A phone zooms into a field whose text is under 16px. */
+@media (pointer: coarse) {
+    :is(#actions-builder, #custom-step-actions-builder) .field :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size: 16px; }
 }
 
-:is(#actions-builder, #custom-step-actions-builder) .field input[type="number"] { width: 100%; }
+/* What a field is for, or what it does when empty: one short line. */
+.step-field-hint {
+    font-size: var(--fs-xs);
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+.step-field-hint[hidden] { display: none; }
+
+/* Yes or no: a checkbox and its label, both to click. */
+:is(#actions-builder, #custom-step-actions-builder) .field-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 24px;
+    margin-block: -3px;
+    padding-top: 3px;
+}
+:is(#actions-builder, #custom-step-actions-builder) .field-check label { flex: 1 1 auto; cursor: pointer; }
+:is(#actions-builder, #custom-step-actions-builder) .field-check input[type="checkbox"] { flex: none; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+:is(#actions-builder, #custom-step-actions-builder) .field--check { gap: 0; }
+:is(#actions-builder, #custom-step-actions-builder) .field--check > :is(.step-field-hint, .error) { margin-left: 24px; }
+/* After fields of another kind, checkboxes start a row of their own. */
+:is(#actions-builder, #custom-step-actions-builder) .fields > .field--check.starts-row { grid-column-start: 1; }
+@media (pointer: coarse) {
+    :is(#actions-builder, #custom-step-actions-builder) .field-check { min-height: 40px; margin-block: -8px; align-items: center; padding-top: 0; }
+    :is(#actions-builder, #custom-step-actions-builder) .field-check input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+}
+
+/* A number: its buttons at the end of the field, and a time in words. */
+:is(#actions-builder, #custom-step-actions-builder) .number-input {
+    display: flex;
+    align-items: stretch;
+    height: var(--sb-control);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    overflow: hidden;
+}
+:is(#actions-builder, #custom-step-actions-builder) .field .number-input > input[type="text"] {
+    flex: 1 1 auto;
+    width: 0;
+    min-width: 3rem;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+}
+:is(#actions-builder, #custom-step-actions-builder) .number-input:focus-within { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); border-color: var(--accent-border); }
+:is(#actions-builder, #custom-step-actions-builder) .number-input:has([aria-invalid="true"]) { border-color: var(--danger); }
+.number-input__time { align-self: center; flex: none; padding-right: 8px; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+.number-input__time:empty { display: none; }
+:is(#actions-builder, #custom-step-actions-builder) .number-input > .number-input__btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--card-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+:is(#actions-builder, #custom-step-actions-builder) .number-input > .number-input__btn:hover:not(:disabled, .is-off) { background: var(--accent-soft); color: var(--text-main); }
+.number-input__btn.is-off svg { opacity: .35; }
+.number-input__btn svg { width: 14px; height: 14px; }
+@media (pointer: coarse) {
+    :is(#actions-builder, #custom-step-actions-builder) .number-input > .number-input__btn { width: 40px; }
+}
+
+/* Over a run of the options that belong together. */
+.fields-section {
+    grid-column: 1 / -1;
+    margin: 4px 0 -6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--card-border);
+    font-family: inherit;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.3;
+    color: var(--text-main);
+}
+.fields-section[hidden] { display: none; }
+
+:is(#actions-builder, #custom-step-actions-builder) .field .sb-select-with-token { display: flex; flex-direction: column; gap: 4px; }
+:is(#actions-builder, #custom-step-actions-builder) .field .field-help { font-size: var(--fs-xs); color: var(--text-muted); }
+:is(#actions-builder, #custom-step-actions-builder) .field .field-help[hidden] { display: none; }
 
 /* The tags field (tags-input.js) is one field with the size of the others:
    the builder's input rule above would give its inner entry a border and a
    height of its own, a box inside the box. Its chips shrink to fit the
    line; more of them than fit wrap onto more lines. */
 :is(#actions-builder, #custom-step-actions-builder) .field .tag-input {
-    min-height: 28px;
-    padding: 1px 6px;
+    min-height: var(--sb-control);
+    padding: 1px 8px;
     gap: 4px;
     border-radius: var(--radius-sm);
+    background: var(--card);
     box-sizing: border-box;
     font-size: var(--sb-fs);
 }
@@ -417,6 +530,7 @@
     flex: 1 1 2rem;
     min-width: 2rem;
     height: 24px;
+    min-height: 0;
     padding: 0 2px;
     border: 0;
     background: transparent;
@@ -438,7 +552,7 @@
 .profiles-input__bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .profiles-input__bar .profiles-input__summary { margin: 0; flex: 0 1 auto; min-width: 0; font-size: var(--sb-fs); color: var(--text-main); overflow-wrap: anywhere; }
 :is(#actions-builder, #custom-step-actions-builder) .profiles-input__toggle,
-:is(#actions-builder, #custom-step-actions-builder) .profiles-input__done { min-height: 0; height: 28px; padding: 0 10px; font-size: var(--sb-fs); }
+:is(#actions-builder, #custom-step-actions-builder) .profiles-input__done { min-height: 0; height: var(--sb-control); padding: 0 10px; font-size: var(--sb-fs); }
 .profiles-input__panel {
     position: absolute;
     top: calc(100% + 4px);
@@ -474,15 +588,16 @@
 /* A field's button (the rules Catalog) is as tall as the field beside it. */
 :is(#actions-builder, #custom-step-actions-builder) .sb-inline-field-with-btn .sb-catalog-btn {
     min-height: 0;
-    height: 28px;
+    height: var(--sb-control);
     padding: 0 10px;
     font-size: var(--sb-fs);
 }
 :is(#actions-builder, #custom-step-actions-builder) .field input[type="checkbox"] { width: 16px; height: 16px; }
 
-:is(#actions-builder, #custom-step-actions-builder) .field input[aria-invalid="true"] { border-color: var(--danger); }
+:is(#actions-builder, #custom-step-actions-builder) .field :is(input, select, textarea)[aria-invalid="true"],
+:is(#actions-builder, #custom-step-actions-builder) .field[aria-invalid="true"] .tag-input { border-color: var(--danger); }
 
-:is(#actions-builder, #custom-step-actions-builder) .error { color: var(--danger); font-size: var(--fs-xxs); margin-top: 2px; }
+:is(#actions-builder, #custom-step-actions-builder) .error { color: var(--danger); font-size: var(--fs-xs); font-weight: 600; line-height: 1.35; }
 :is(#actions-builder, #custom-step-actions-builder) .error[hidden] { display: none !important; }
 
 /* Custom step usage: labeled inputs generated from the selected step's declared inputs.
@@ -498,15 +613,6 @@
 /* A value of several lines (a list of viewports) is a textarea, on a row
    of its own. */
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-input-row:has(textarea) { grid-column: 1 / -1; }
-:is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-input-row textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 4px 8px;
-    min-height: 28px;
-    resize: vertical;
-    font-size: var(--sb-fs);
-    line-height: 1.4;
-}
 
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs > .runcustomstep-dynamic-inputs__title {
     grid-column: 1 / -1;
@@ -521,9 +627,7 @@
 }
 
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-input-row label {
-    font-size: var(--fs-xs);
-    color: var(--text-muted);
-    text-transform: none;
+    font-size: var(--fs-sm);
 }
 
 /* An input the call gives that its custom step does not declare: its field
@@ -538,7 +642,7 @@
     flex: 1 1 auto;
     min-width: 0;
 }
-:is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-input__control > button { flex: none; height: 28px; min-height: 0; padding-block: 0; }
+:is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-input__control > button { flex: none; height: var(--sb-control); min-height: 0; padding-block: 0; }
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs__new,
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs__empty {
     grid-column: 1 / -1;
@@ -552,7 +656,8 @@
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs__error {
     margin: 2px 0 0;
     color: var(--danger);
-    font-size: var(--fs-xxs);
+    font-size: var(--fs-xs);
+    font-weight: 600;
 }
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs__error[hidden],
 :is(#actions-builder, #custom-step-actions-builder) .runcustomstep-dynamic-inputs__empty[hidden] { display: none; }
@@ -720,7 +825,8 @@
 
 :is(#actions-builder, #custom-step-actions-builder) .action-array__error {
     color: var(--danger);
-    font-size: var(--fs-xxs);
+    font-size: var(--fs-xs);
+    font-weight: 600;
     margin-top: 6px;
     display: none;
 }
@@ -752,14 +858,13 @@
     gap: 4px;
 }
 
-/* The eye button beside a password: a square the field's height (28px), its
-   top and bottom edges on the field's, with the field's border. Not the
-   app's 36px icon button, which stood taller than the field. */
+/* The eye button beside a password: a square the field's height, its top
+   and bottom edges on the field's, with the field's border. */
 :is(#actions-builder, #custom-step-actions-builder) .sb-input-with-icon__btn {
     flex: none;
     box-sizing: border-box;
-    width: 28px;
-    height: 28px;
+    width: var(--sb-control);
+    height: var(--sb-control);
     min-width: 0;
     min-height: 0;
     padding: 0;
@@ -1004,11 +1109,23 @@
 .is-conditionally-hidden[hidden] { display: none !important; }
 
 .fields-toggle-row {
-    flex: 0 0 100%;
     grid-column: 1 / -1;
-    margin: 0;
-    align-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
 }
+
+/* How many of the options under it are not as a new step has them. */
+.fields-toggle-note {
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent-on-soft);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+.fields-toggle-note[hidden] { display: none; }
 
 /* "Show more options": a small text button, as a link reads, not a box
    that looked like a field to fill. 24px high, the smallest target a
@@ -1042,14 +1159,17 @@
     box-shadow: var(--focus-ring);
 }
 
-.fields-toggle-icon {
-    margin-left: 0.5rem;
-    transition: transform 0.15s ease;
+.fields-toggle::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 2px 1px 3px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
 }
-
-.fields-toggle[aria-expanded="true"] .fields-toggle-icon {
-    transform: rotate(180deg);
-}
+.fields-toggle[aria-expanded="true"]::before { transform: rotate(45deg); margin-bottom: 3px; }
 
 /* ==========================================================================
    STEPS PANEL
@@ -1876,7 +1996,7 @@ button.roadmap__row:focus-visible { outline: var(--focus-outline); outline-offse
 #actionsContainer .line:is([data-action-type="setViewport"], [data-action-type="emulateVisionDeficiency"], [data-action-type="setColorScheme"], [data-action-type="setLanguage"], [data-action-type="injectCss"]) { --step-icon: var(--step-icon-setting); }
 #actionsContainer .line:is([data-action-type="getText"], [data-action-type="getCount"], [data-action-type="setVar"], [data-action-type="clearVar"], [data-action-type="collectOutput"]) { --step-icon: var(--step-icon-data); }
 #actionsContainer .line:is([data-action-type="screenshot"], [data-action-type="evidenceCapture"]) { --step-icon: var(--step-icon-camera); }
-#actionsContainer .line > .line-header .line-title-action-type { display: inline-flex; align-items: center; gap: 6px; }
+:is(#actions-builder, #custom-step-actions-builder) .line > .line-header .line-title-action-type { display: flex; align-items: center; gap: 6px; }
 #actionsContainer .line > .line-header .line-title-action-type::before {
     content: "";
     flex: none;

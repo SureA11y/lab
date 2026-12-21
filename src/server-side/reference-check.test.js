@@ -80,5 +80,5 @@ describe('variables', () => {
 
 test('a value still to be given is an error that says which', () => {
     const steps = [{ type: 'click', selector: '{ask:The button that opens the menu}' }];
-    assert.deepEqual(checkWorkflowSteps({ actions: steps, customSteps: [], wording: 'steps' }).errors, ['Step 1 - Click, Element selector / scope selector: still needs a value: The button that opens the menu']);
+    assert.deepEqual(checkWorkflowSteps({ actions: steps, customSteps: [], wording: 'steps' }).errors, ['Step 1 - Click, Element selector: still needs a value: The button that opens the menu']);
 });

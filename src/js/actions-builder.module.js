@@ -645,7 +645,8 @@ export function createActionsBuilder ({
     }
 
     function splitFieldsForAction(actionDef) {
-        const entries = Object.entries((actionDef && actionDef.fields) ? actionDef.fields : {});
+        // hidden: a field no step reads, accepted in a configuration.
+        const entries = Object.entries((actionDef && actionDef.fields) ? actionDef.fields : {}).filter(([, def]) => !def?.hidden);
         const fieldOrder = actionDef && actionDef.fieldOrder;
 
         const hasFieldOrder = !!(fieldOrder && (Array.isArray(fieldOrder.primary) || Array.isArray(fieldOrder.secondary)));
@@ -1140,7 +1141,7 @@ export function createActionsBuilder ({
         t.setAttribute("aria-expanded", "false");
         t.ariaExpanded = "false";
         t.title = "Expand";
-        t.setAttribute("aria-label", "Expand action panel");
+        t.setAttribute("aria-label", "Expand step");
         t.append(svgIcon('expand'));
     }
 
@@ -1157,7 +1158,7 @@ export function createActionsBuilder ({
         t.setAttribute("aria-expanded", "true");
         t.ariaExpanded = "true";
         t.title = "Collapse";
-        t.setAttribute("aria-label", "Collapse action panel");
+        t.setAttribute("aria-label", "Collapse step");
         t.append(svgIcon('collapse'));
     }
 
@@ -1212,14 +1213,16 @@ export function createActionsBuilder ({
             }
         });
 
+        lineEl._refreshFields?.();
+
         const t = lineEl.querySelector(".toggle-disabled");
 
         if (t) {
             // Update tooltip + accessible name
-            t.title = disabled ? "Enable this action" : "Disable this action";
+            t.title = disabled ? "Enable this step" : "Disable this step";
             t.setAttribute(
                 "aria-label",
-                disabled ? "Enable this action" : "Disable this action"
+                disabled ? "Enable this step" : "Disable this step"
             );
 
             // Swap icon
@@ -1264,7 +1267,7 @@ export function createActionsBuilder ({
     function createEditField(type, name) {
         const fieldDef = defs?.[type]?.fields?.[name];
         if (!fieldDef) return null;
-        const field = stepFields.fieldInputFor(name, fieldDef, type, 0);
+        const field = stepFields.fieldInputFor(name, fieldDef, type, 0, {yesNo: true});
         const holder = createEl("div", {className: "edit-together-field", dataset: {actionType: type}}, [
             createEl("div", {className: "fields"}, [field])
         ]);
@@ -1306,7 +1309,7 @@ export function createActionsBuilder ({
             // What setting a field by hand would bring up to date.
             line._applySetViewportPresetVisibility?.();
             line._applyScanEngine?.();
-            line._applySubjectFieldVisibility?.();
+            line._refreshFields?.();
             line._applyRunCustomStepInputs?.();
             line._applyRunCustomStepSlots?.();
         });
@@ -1520,13 +1523,17 @@ export function createActionsBuilder ({
 
     function refreshActionArraySummary(summaryEl, subContainer) {
         const items = $$(subContainer, ":scope > .line");
-        const names = items.map((l) => l.dataset.actionType);
-        summaryEl.textContent = `(${items.length})${names.length ? " " + names.join(" · ") : ""}`;
+        const names = items.map((l) => defs[l.dataset.actionType]?.label || l.dataset.actionType);
+        // A switch's cases are counted, not named one by one.
+        const cases = items.length > 0 && items.every((l) => l.dataset.actionType === "case");
+        const noun = cases ? "case" : "step";
+        summaryEl.textContent = `${items.length} ${noun}${items.length === 1 ? "" : "s"}${names.length && !cases ? ": " + names.join(" · ") : ""}`;
         // An empty list says "Nothing runs here." with one add button, not
         // its row of shortcuts (step-fields.js); a list of one kind of step
         // (a switch's cases) has a single button already.
         const list = subContainer.closest(".action-array");
         if (list && list.querySelector(":scope > .action-array__empty")) list.classList.toggle("is-empty", items.length === 0);
+        if (list && items.length && !list.querySelector('[aria-invalid="true"]')) setError(list, null);
     }
 
     // In step-info.js.
@@ -1580,6 +1587,22 @@ export function createActionsBuilder ({
     actionsEl.addEventListener("input", (event) => {
         if (event.target?.closest?.(".sb-input-with-icon[data-secret='true']")) refreshPasswordNeeds();
     });
+
+    // An error goes as soon as its field is put right. A password left empty
+    // is not one here, as in showFieldErrors.
+    const recheck = (event) => {
+        const line = event.target?.closest?.(".field")?.closest(".line");
+        if (!line || !actionsEl.contains(line)) return;
+        const kept = secretsOptional;
+        secretsOptional = true;
+        try {
+            stepValidation.recheckLine(line);
+        } finally {
+            secretsOptional = kept;
+        }
+    };
+    actionsEl.addEventListener("input", recheck);
+    actionsEl.addEventListener("change", recheck);
 
     // history baseline
     pushHistory("init", { force: true });

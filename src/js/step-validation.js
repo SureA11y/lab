@@ -3,6 +3,7 @@
 // out of actions-builder.module.js's createActionsBuilder; what it shares with
 // the rest of the editor it reaches through `builder`.
 
+import {fieldText} from './step-field-state.js';
 import {SELECT_TOKEN_SENTINEL, isTokenizedSelectValue, parseNumberFieldText, resolveSelectValueForSerialization} from './actions-builder.module.js';
 
 // A value left to be given, with what to ask for (server-side/reference-check.js).
@@ -10,14 +11,16 @@ const ASKED = /\{ask:([^{}]+)\}/;
 
 /**
  * builder: accessors for what the rest shares with this part
- * (RESERVED_ERROR_ATTR, collapseAction, engineOfLine, expandAction, invalidCssSelector, isEffectivelyDisabled, listLines, reservedVariableConflict, secretsOptional, setError, unknownRuleIds).
+ * (defs, RESERVED_ERROR_ATTR, collapseAction, engineOfLine, expandAction, invalidCssSelector, isEffectivelyDisabled, listLines, reservedVariableConflict, secretsOptional, setError, unknownRuleIds).
  */
 export function createStepValidation(builder) {
-    function validateLine(lineEl, report = null) {
+    // nested: false checks the step's own fields only.
+    function validateLine(lineEl, report = null, {nested = true} = {}) {
         // Skip validation entirely if disabled
         if (builder.isEffectivelyDisabled(lineEl)) return true;
 
         let ok = true;
+        const lineDef = builder.defs[lineEl.dataset.actionType] || {};
 
         // `missing` marks "you left a required field empty", the error the run
         // button most often stops on and the one worth the caret.
@@ -29,6 +32,13 @@ export function createStepValidation(builder) {
 
         // Only direct fields of this line
         lineEl.querySelectorAll(":scope > .fields > .field").forEach((fieldEl) => {
+            // Not read by the step, given what its other fields hold.
+            if (fieldEl.classList.contains("is-conditionally-hidden")) {
+                const unused = fieldEl.querySelector("input, select, textarea");
+                if (unused) builder.setError(unused, null);
+                return;
+            }
+            const fieldDef = lineDef.fields?.[fieldEl.dataset.fieldName] || {};
             const type = fieldEl.dataset.fieldType;
             const required = fieldEl.dataset.required === "true";
             const enumJson = fieldEl.dataset.enum || null;
@@ -124,7 +134,7 @@ export function createStepValidation(builder) {
             if (!required && !val) return;
 
             if (type === "boolean") {
-                if (val !== "true" && val !== "false") {
+                if (control.type !== "checkbox" && val !== "true" && val !== "false") {
                     builder.setError(control, "Choose true or false");
                     note(control, {missing: required && String(val) === ""});
                     ok = false;
@@ -134,7 +144,7 @@ export function createStepValidation(builder) {
 
             if (allowed && allowed.length) {
                 if (!allowed.map(String).includes(String(val))) {
-                    builder.setError(control, `Choose one of: ${allowed.join(", ")}`);
+                    builder.setError(control, "Choose one of the options");
                     note(control, {missing: required && String(val) === ""});
                     ok = false;
                     return;
@@ -151,6 +161,16 @@ export function createStepValidation(builder) {
                             ? "Provide a whole number or a variable such as {var:count}"
                             : "Provide a number or a variable such as {var:count}"));
                     note(control, {missing: required && val === ""});
+                    ok = false;
+                    return;
+                }
+                // The limits the run holds it to.
+                const n = Number(val);
+                const {min, max} = fieldDef;
+                if (Number.isFinite(n) && (n < (min ?? -Infinity) || n > (max ?? Infinity))) {
+                    builder.setError(control, min == null ? `Give ${max} or less`
+                        : (max == null ? `Give ${min} or more` : `Give a number from ${min} to ${max}`));
+                    note(control);
                     ok = false;
                 }
                 return;
@@ -201,6 +221,19 @@ export function createStepValidation(builder) {
                 }
             }
         });
+
+        // A step that needs one of several fields does nothing with none.
+        const {needsOne} = lineDef;
+        if (needsOne) {
+            const fieldOf = (name) => lineEl.querySelector(`:scope > .fields > .field[data-field-name="${name}"]`);
+            const fields = needsOne.fields.map(fieldOf).filter(Boolean);
+            const first = fields[0]?.querySelector("input, select, textarea");
+            if (first && !first.hasAttribute("aria-invalid") && fields.every((el) => fieldText(el) === "")) {
+                builder.setError(first, needsOne.message);
+                note(first, {missing: true});
+                ok = false;
+            }
+        }
 
         // Set color scheme and contrast keeps an empty field as it is, so with
         // both empty it would change nothing: the run refuses it, so it is
@@ -258,6 +291,8 @@ export function createStepValidation(builder) {
             }
         }
 
+        if (!nested) return ok;
+
         // Then validate nested arrays and their child lines recursively
         lineEl.querySelectorAll(":scope .action-array").forEach((arrWrap) => {
             const isRequired = arrWrap.dataset.required === "true";
@@ -267,7 +302,7 @@ export function createStepValidation(builder) {
             builder.setError(arrWrap, null);
 
             if (isRequired && items.length === 0) {
-                builder.setError(arrWrap, "At least one action is required");
+                builder.setError(arrWrap, "Add at least one step");
                 note(arrWrap, {missing: true});
                 ok = false;
                 return;
@@ -298,7 +333,7 @@ export function createStepValidation(builder) {
                 const childOk = validateLine(child, report);
                 if (!childOk) {
                     ok = false;
-                    builder.setError(arrWrap, "Some nested actions have errors");
+                    builder.setError(arrWrap, "Some of these steps have errors");
                     break;
                 }
             }
@@ -369,7 +404,20 @@ export function createStepValidation(builder) {
         return {allOk, firstFocusTarget};
     }
 
+    /**
+     * Checks a step again as it is edited, once it shows an error: the error
+     * goes as soon as it is put right, and so do those of the lists around it.
+     */
+    function recheckLine(lineEl) {
+        if (!lineEl.querySelector(':scope > .fields > .field[aria-invalid="true"]')) return;
+        validateLine(lineEl, null, {nested: false});
+        for (let list = lineEl.closest(".action-array"); list; list = list.parentElement.closest(".action-array")) {
+            if (!list.querySelector('[aria-invalid="true"]')) builder.setError(list, null);
+        }
+    }
+
     return {
+        recheckLine,
         validateContainer,
     };
 }

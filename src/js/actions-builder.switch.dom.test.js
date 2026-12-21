@@ -77,14 +77,14 @@ describe('switch in the builder', () => {
         builder.addAction('switch');
         const cases = arrayField(rootLine(actionsEl), 'cases');
         const buttons = [...controlsOf(cases).querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.textContent.trim());
-        assert.deepEqual(buttons, ['Add case', 'Paste action']);
+        assert.deepEqual(buttons, ['Add case', 'Paste step']);
     });
 
     test('the default list keeps the usual palette and shortcuts, and carries the default chip', () => {
         const { actionsEl, builder } = newBuilder();
         builder.addAction('switch');
         const defaults = arrayField(rootLine(actionsEl), 'defaultActions');
-        assert.ok(controlsOf(defaults).querySelector('button[aria-label="Add nested action"]'));
+        assert.ok(controlsOf(defaults).querySelector('button[aria-label="Add a step"]'));
         assert.ok(defaults.querySelector('.branch-chip--default'));
     });
 
