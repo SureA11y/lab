@@ -59,7 +59,7 @@ describe('a new engine adapter', () => {
     const out = runWithStub();
 
     test('is found beside surea11y, and the config makes it the lab\'s engine', () => {
-        assert.deepEqual(out.listed, ['stub', 'surea11y']);
+        assert.ok(out.listed.includes('stub') && out.listed.includes('surea11y'));
         assert.equal(out.engineId, 'stub');
     });
 

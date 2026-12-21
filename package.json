@@ -36,9 +36,9 @@
     "test": "node --test; code=$?; echo; echo 'Note: Chrome/Puppeteer-dependent tests (click-utils.js, deep-by-text.js, dom-metrics.js, text-metrics.js, page conditions, worker pages, the Compare hold) are NOT included above - they run separately via: npm run test:dom'; exit $code",
     "test:watch": "node --test --watch",
     "test:coverage": "node --test --experimental-test-coverage",
-    "test:dom": "node --test src/workflow/click-utils.browserspec.js src/workflow/deep-by-text.browserspec.js src/workflow/engine/nav.browserspec.js src/workflow/engine/post-step-delay.browserspec.js src/workflow/engine/worker-pages.browserspec.js src/workflow/engine/plan-order.browserspec.js src/server-side/metrics/dom-metrics.browserspec.js src/server-side/metrics/text-metrics.browserspec.js src/server-side/engines/surea11y-scan.browserspec.js src/server-side/page-conditions.browserspec.js src/server-side/hostile-pages.browserspec.js src/js/compare-hold.browserspec.js src/js/app-boot.browserspec.js src/js/tabs-ui.browserspec.js src/js/saved-library.browserspec.js src/js/conformance-procedures.browserspec.js src/js/standard-packs.browserspec.js src/js/guide.browserspec.js src/js/chat-panel.browserspec.js",
+    "test:dom": "node --test src/workflow/click-utils.browserspec.js src/workflow/deep-by-text.browserspec.js src/workflow/engine/nav.browserspec.js src/workflow/engine/post-step-delay.browserspec.js src/workflow/engine/worker-pages.browserspec.js src/workflow/engine/plan-order.browserspec.js src/server-side/metrics/dom-metrics.browserspec.js src/server-side/metrics/text-metrics.browserspec.js src/server-side/engines/surea11y-scan.browserspec.js src/server-side/engines/other-engines.browserspec.js src/server-side/page-conditions.browserspec.js src/server-side/hostile-pages.browserspec.js src/js/compare-hold.browserspec.js src/js/app-boot.browserspec.js src/js/tabs-ui.browserspec.js src/js/saved-library.browserspec.js src/js/conformance-procedures.browserspec.js src/js/standard-packs.browserspec.js src/js/guide.browserspec.js src/js/chat-panel.browserspec.js",
     "// test:dom:coverage": "reported % always understates real coverage: these files run most of their logic inside page.evaluate() callbacks executed in Chrome's own V8 isolate via CDP, invisible to Node's coverage instrumentation - see the comment at the top of each .browserspec.js file",
-    "test:dom:coverage": "node --test --experimental-test-coverage src/workflow/click-utils.browserspec.js src/workflow/deep-by-text.browserspec.js src/workflow/engine/nav.browserspec.js src/workflow/engine/post-step-delay.browserspec.js src/workflow/engine/worker-pages.browserspec.js src/workflow/engine/plan-order.browserspec.js src/server-side/metrics/dom-metrics.browserspec.js src/server-side/metrics/text-metrics.browserspec.js src/server-side/engines/surea11y-scan.browserspec.js src/server-side/page-conditions.browserspec.js src/server-side/hostile-pages.browserspec.js src/js/compare-hold.browserspec.js src/js/app-boot.browserspec.js src/js/saved-library.browserspec.js src/js/conformance-procedures.browserspec.js src/js/standard-packs.browserspec.js src/js/guide.browserspec.js src/js/chat-panel.browserspec.js"
+    "test:dom:coverage": "node --test --experimental-test-coverage src/workflow/click-utils.browserspec.js src/workflow/deep-by-text.browserspec.js src/workflow/engine/nav.browserspec.js src/workflow/engine/post-step-delay.browserspec.js src/workflow/engine/worker-pages.browserspec.js src/workflow/engine/plan-order.browserspec.js src/server-side/metrics/dom-metrics.browserspec.js src/server-side/metrics/text-metrics.browserspec.js src/server-side/engines/surea11y-scan.browserspec.js src/server-side/engines/other-engines.browserspec.js src/server-side/page-conditions.browserspec.js src/server-side/hostile-pages.browserspec.js src/js/compare-hold.browserspec.js src/js/app-boot.browserspec.js src/js/saved-library.browserspec.js src/js/conformance-procedures.browserspec.js src/js/standard-packs.browserspec.js src/js/guide.browserspec.js src/js/chat-panel.browserspec.js"
   },
   "keywords": [
     "accessibility",
@@ -79,9 +79,11 @@
     "@surea11y/pack-wai-aria": "^1.2.0",
     "@surea11y/puppeteer": "^2.1.0",
     "archiver": "^8.0.0",
+    "axe-core": "^4.14.1",
     "cheerio": "^1.2.0",
     "cross-env": "^10.1.0",
     "express": "^5.3.0",
+    "html_codesniffer": "^2.5.1",
     "jszip": "^3.10.1",
     "puppeteer": "^26.0.0",
     "sharp": "^0.35.6"
