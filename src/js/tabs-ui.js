@@ -1,77 +1,141 @@
 'use strict';
 
-// Top-level mode switch across the run / report / compare / queue / saved tabs. Generic over
-// the tab set so adding a mode is data, not new branching.
-export function setupModeSwitch(options = {}) {
-    const defs = [
-        { mode: 'run', tab: document.getElementById('mode-run'), pane: document.getElementById('pane-run') },
-        { mode: 'report', tab: document.getElementById('mode-open'), pane: document.getElementById('pane-open') },
-        { mode: 'compare', tab: document.getElementById('mode-compare'), pane: document.getElementById('pane-compare') },
-        { mode: 'queue', tab: document.getElementById('mode-queue'), pane: document.getElementById('pane-queue') },
-        { mode: 'saved', tab: document.getElementById('mode-saved'), pane: document.getElementById('pane-saved') },
-    ].filter((d) => d.tab && d.pane);
+// The app's sections (run workflow, open report, compare, queue, saved) and the
+// links of its menu. All of them stay in the page, one shown at a time, so each
+// keeps what it holds; the address (#saved) and the browser's history say which.
 
-    // The run and report tabs are required; the others are optional.
+const SECTIONS = [
+    {mode: 'run', link: 'mode-run', pane: 'pane-run', title: 'Run workflow'},
+    {mode: 'report', link: 'mode-open', pane: 'pane-open', title: 'Open report'},
+    {mode: 'compare', link: 'mode-compare', pane: 'pane-compare', title: 'Compare'},
+    {mode: 'queue', link: 'mode-queue', pane: 'pane-queue', title: 'Queue'},
+    {mode: 'saved', link: 'mode-saved', pane: 'pane-saved', title: 'Saved'},
+];
+// Frames to wait for a section to be tall enough to scroll to where it was.
+const SCROLL_FRAMES = 120;
+const USER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+
+/** The section an address names (#saved), or null. */
+export function modeOfHash(hash) {
+    return SECTIONS.find(({mode}) => hash === `#${mode}`)?.mode ?? null;
+}
+
+const isShown = (el) => !!el?.isConnected && el !== document.body && el.getClientRects().length > 0;
+
+/**
+ * -> { setActive }. `scroller()` is what scrolls the page; `closeDialog()`
+ * closes the modal dialog on screen and says whether there was one.
+ */
+export function setupModeSwitch({initialMode, scroller = () => document.scrollingElement, closeDialog = () => false} = {}) {
+    const defs = SECTIONS.map((s) => ({...s, link: document.getElementById(s.link), pane: document.getElementById(s.pane)}))
+        .filter((d) => d.link && d.pane);
+
+    // The run and report sections are required; the others are optional.
     if (defs.length < 2) return;
 
-    const tabs = defs.map((d) => d.tab);
-    const validModes = defs.map((d) => d.mode);
-    const initialMode = validModes.includes(options.initialMode) ? options.initialMode : 'run';
+    const defOf = (mode) => defs.find((d) => d.mode === mode) || defs[0];
+    const product = document.title;
+    // Where each section was left: { top, focus }.
+    const places = new Map();
+    let current = null;
+    // This entry's place in the history, to tell Back from Forward.
+    let position = history.state?.at ?? 0;
+    let scrolling = 0;
 
-    function clearInitialModeAttr() {
+    function leave() {
+        if (!current) return;
+        const active = document.activeElement;
+        places.set(current, {top: scroller()?.scrollTop ?? 0, focus: active?.closest('header') ? null : active});
+    }
+
+    /** Scrolls to where the section was, once what it draws makes it tall enough; the user moving ends it. */
+    function scrollBack(top) {
+        const turn = ++scrolling;
+        const stop = () => { if (turn === scrolling) scrolling += 1; };
+        for (const type of USER_MOVES) window.addEventListener(type, stop, {once: true, passive: true, capture: true});
+        let frames = 0;
+        let settled = 0;
+        const step = () => {
+            const box = scroller();
+            if (turn === scrolling && box && settled < 3 && frames < SCROLL_FRAMES) {
+                frames += 1;
+                if (Math.abs(box.scrollTop - top) > 1) box.scrollTop = top;
+                settled = Math.abs(box.scrollTop - top) > 1 ? 0 : settled + 1;
+                requestAnimationFrame(step);
+                return;
+            }
+            for (const type of USER_MOVES) window.removeEventListener(type, stop, {capture: true});
+        };
+        step();
+    }
+
+    /** Shows a section, and nothing else: its link, pane and title change before the listeners draw it. */
+    function show(mode, {dispatch = true, fromClick = false} = {}) {
+        if (mode !== current) {
+            leave();
+            scrolling += 1;
+        }
+        current = mode;
         document.documentElement.removeAttribute('data-initial-mode');
-    }
-
-    // `fromClick` tells the listeners the user pressed the tab: a results area
-    // that has to be drawn again can then wait a frame, so the tab is seen to
-    // change first. Calls from code keep drawing at once, as they expect.
-    function setActive(which, dispatch = true, moveFocus = true, { fromClick = false } = {}) {
-        const target = validModes.includes(which) ? which : 'run';
-        clearInitialModeAttr();
-
-        // The tab and its pane change before the listeners run: drawing a
-        // large report takes seconds, and until then the old tab stayed
-        // selected as if the click had done nothing.
         for (const d of defs) {
-            const isActive = d.mode === target;
-            d.tab.setAttribute('aria-selected', String(isActive));
-            d.tab.tabIndex = isActive ? 0 : -1;
-            d.pane.hidden = !isActive;
+            if (d.mode === mode) d.link.setAttribute('aria-current', 'page');
+            else d.link.removeAttribute('aria-current');
+            d.pane.hidden = d.mode !== mode;
         }
-
-        if (moveFocus) {
-            const active = defs.find((d) => d.mode === target);
-            if (active) active.tab.focus();
-        }
-
-        if (dispatch) {
-            document.dispatchEvent(new CustomEvent('a11ylab:modechange', { detail: { mode: target, fromClick } }));
-        }
+        document.title = `${defOf(mode).title} · ${product}`;
+        // `fromClick`: a results area to draw again can wait a frame, so the
+        // section is seen to change first. Calls from code draw at once.
+        if (dispatch) document.dispatchEvent(new CustomEvent('a11ylab:modechange', {detail: {mode, fromClick}}));
     }
 
-    function onTabKeydown(e) {
-        const key = e.key;
-        if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
-        e.preventDefault();
-
-        const currentIndex = tabs.indexOf(document.activeElement);
-        if (currentIndex === -1) return;
-
-        let nextIndex = currentIndex;
-        if (key === 'ArrowLeft') nextIndex = (currentIndex + tabs.length - 1) % tabs.length;
-        if (key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
-        if (key === 'Home') nextIndex = 0;
-        if (key === 'End') nextIndex = tabs.length - 1;
-
-        tabs[nextIndex].focus();
+    /** Goes to a section, as a new entry of the history when it is another one. */
+    function setActive(which, dispatch = true, moveFocus = true, {fromClick = false} = {}) {
+        const {mode, link} = defOf(which);
+        const changes = mode !== current;
+        if (changes) history.pushState({at: ++position}, '', `#${mode}`);
+        show(mode, {dispatch, fromClick});
+        if (moveFocus) link.focus();
+        if (changes && fromClick) scrollBack(places.get(mode)?.top ?? 0);
     }
 
     for (const d of defs) {
-        d.tab.addEventListener('click', () => setActive(d.mode, true, true, { fromClick: true }));
-        d.tab.addEventListener('keydown', onTabKeydown);
+        d.link.addEventListener('click', (e) => {
+            // With a modifier, the browser opens the section in a tab or window of its own.
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setActive(d.mode, true, true, {fromClick: true});
+        });
     }
 
-    setActive(initialMode, false, false);
+    // Back, Forward, or an address typed.
+    window.addEventListener('popstate', (e) => {
+        const mode = modeOfHash(location.hash);
+        const at = e.state?.at ?? position + 1;
+        if (!mode) return;
+        if (e.state?.at === undefined) history.replaceState({at}, '');
+        if (mode === current) {
+            position = at;
+            return;
+        }
+        // A dialog is what Back leaves first: the section stays, and so does its entry.
+        if (closeDialog()) {
+            history.go(position - at);
+            return;
+        }
+        position = at;
+        show(mode, {fromClick: true});
+        const {top = 0, focus = null} = places.get(mode) ?? {};
+        const active = document.activeElement;
+        // Focus elsewhere that stays on screen, such as in the chat, is left there.
+        if (!isShown(active) || active.closest('nav')) (isShown(focus) ? focus : defOf(mode).link).focus({preventScroll: true});
+        scrollBack(top);
+    });
+    // Each section goes back to where it was left, which the browser does not know.
+    history.scrollRestoration = 'manual';
 
-    return { setActive };
+    const first = defOf(initialMode).mode;
+    history.replaceState({at: position}, '', `#${first}`);
+    show(first, {dispatch: false});
+
+    return {setActive};
 }

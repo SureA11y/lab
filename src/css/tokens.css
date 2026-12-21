@@ -190,22 +190,16 @@ html.no-theme-transition * {
     transition: none !important;
 }
 
+html[data-initial-mode] :is(#pane-run, #pane-open, #pane-compare, #pane-queue, #pane-saved) { display: none; }
 html[data-initial-mode="run"] #pane-run,
 html[data-initial-mode="report"] #pane-open,
-html[data-initial-mode="compare"] #pane-compare {
+html[data-initial-mode="compare"] #pane-compare,
+html[data-initial-mode="queue"] #pane-queue,
+html[data-initial-mode="saved"] #pane-saved {
     display: block;
 }
 
-html[data-initial-mode="run"] #pane-open,
-html[data-initial-mode="run"] #pane-compare,
-html[data-initial-mode="report"] #pane-run,
-html[data-initial-mode="report"] #pane-compare,
-html[data-initial-mode="compare"] #pane-run,
-html[data-initial-mode="compare"] #pane-open {
-    display: none;
-}
-
-html[data-initial-mode="compare"] #results-container { display: none; }
+html:is([data-initial-mode="compare"], [data-initial-mode="queue"], [data-initial-mode="saved"]) #results-container { display: none; }
 /* =========================================================
    THEMES
    ========================================================= */

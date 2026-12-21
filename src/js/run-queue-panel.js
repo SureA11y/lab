@@ -1311,9 +1311,10 @@ export function createRunQueuePanel({
     // batch being sent, whose Delete waits for it.
     let compareBlocked = null;
     let sendingToCompare = null;
-    // The page's own title: a running batch puts its progress in front of it,
-    // for whoever is in another tab (§8.2).
-    const baseTitle = doc.title;
+    // The page's own title, which changes with the section: a running batch puts
+    // its progress in front of it, for whoever is in another tab (§8.2).
+    let baseTitle = doc.title;
+    let shownTitle = baseTitle;
     let finishedUnseen = false;
     let runningSessionId = null;
 
@@ -1900,6 +1901,7 @@ export function createRunQueuePanel({
 
     /** "(3/7) " in front of the title while a batch runs; "Batch finished · " until it is seen. */
     function updateTitle() {
+        if (doc.title !== shownTitle) baseTitle = doc.title;
         const live = state?.sessions.find((s) => s.state === 'running');
         let title = baseTitle;
         if (live) {
@@ -1909,6 +1911,7 @@ export function createRunQueuePanel({
         } else if (finishedUnseen) {
             title = `Batch finished · ${baseTitle}`;
         }
+        shownTitle = title;
         if (doc.title !== title) doc.title = title;
     }
 
@@ -1996,10 +1999,8 @@ export function createRunQueuePanel({
         /** Polls at the visible rate while shown; slower while hidden and a batch runs. */
         setVisible(isVisible) {
             visible = !!isVisible;
-            if (visible && finishedUnseen) {
-                finishedUnseen = false;
-                updateTitle();
-            }
+            if (visible) finishedUnseen = false;
+            updateTitle();
             if (visible) refresh();
             else schedule();
         },

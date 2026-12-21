@@ -13,7 +13,7 @@ function page() {
     const dom = new JSDOM(`<!doctype html><html><body>
         <header><h1>Lab</h1></header>
         <div class="mode-bar">
-            <div role="tablist"><button role="tab" id="a" aria-selected="false">a</button><button role="tab" id="b" aria-selected="true">b</button></div>
+            <ul class="mode-switch"><li><a id="a" href="#a">a</a></li><li><a id="b" href="#b" aria-current="page">b</a></li></ul>
             <button type="button" id="back-to-top">Back to top</button>
         </div></body></html>`, { url: 'http://127.0.0.1:3000/src/' });
     const win = dom.window;
@@ -48,7 +48,7 @@ describe('back to top', () => {
         assert.equal(bar.classList.contains('is-stuck'), true);
     });
 
-    test('scrolls to the top and puts focus on the selected tab', () => {
+    test('scrolls to the top and puts focus on the current section\'s link', () => {
         const { doc, button, scrolls, headerVisible } = page();
         headerVisible(false);
         button.click();

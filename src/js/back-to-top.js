@@ -5,7 +5,7 @@
  * the page header has scrolled out of view (the colour-theme and Activity
  * buttons go with it, so the corner is free), and the bar gets `is-stuck`
  * then, for its shadow. Pressing it scrolls to the top and puts focus on the
- * selected mode tab: the button hides itself at the top, and focus must not
+ * current section's link: the button hides itself at the top, and focus must not
  * be left on a hidden control.
  */
 export function installBackToTop({ bar, button, header, doc = document } = {}) {
@@ -56,13 +56,13 @@ export function installBackToTop({ bar, button, header, doc = document } = {}) {
         // The list itself narrows when the button appears beside it, while
         // its tabs, whose names never wrap, keep their size.
         resized.observe(tabs);
-        tabs.querySelectorAll('[role="tab"]').forEach((tab) => resized.observe(tab));
+        tabs.querySelectorAll('a').forEach((tab) => resized.observe(tab));
     }
     fitTabs();
 
     button.addEventListener('click', () => {
         win?.scrollTo?.({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
-        const tab = bar.querySelector('[role="tab"][aria-selected="true"]');
+        const tab = bar.querySelector('[aria-current="page"]');
         if (tab && typeof tab.focus === 'function') tab.focus({ preventScroll: true });
     });
 

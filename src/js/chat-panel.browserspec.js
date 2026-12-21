@@ -140,7 +140,7 @@ test('an answer is drawn as text, and its link goes to the finding', async () =>
     await page.click('.chat-ref');
     await page.waitForSelector('.is-pointed-at');
     assert.equal(await page.evaluate(() => document.activeElement.closest('.scan-results-wrapper')?.dataset.scanId), 'scan-1');
-    assert.equal(new URL(page.url()).hash, '');
+    assert.equal(new URL(page.url()).hash, '#report');
 
     await ask('And then?');
     await page.waitForFunction(() => document.querySelectorAll('.chat-answer').length === 2);
@@ -647,7 +647,7 @@ test('entries selected in the Saved tab are asked about, and its links go to the
     await link('the entry');
     await page.waitForFunction((entry) => document.activeElement.closest('[data-entry]')?.dataset.entry === entry, {}, id);
     await link('its finding');
-    await page.waitForFunction(() => document.querySelector('#mode-open').getAttribute('aria-selected') === 'true' && document.querySelector('.finding-open'), { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#mode-open').getAttribute('aria-current') === 'page' && document.querySelector('.finding-open'), { timeout: 15000 });
     await page.waitForFunction(() => {
         const { top, bottom } = document.activeElement.getBoundingClientRect();
         return document.activeElement.closest('.scan-results-wrapper') && top > 0 && bottom < innerHeight;
@@ -660,6 +660,6 @@ test('entries selected in the Saved tab are asked about, and its links go to the
     await link('its finding');
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] button')].some((b) => b.textContent === 'Stay here'));
     await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Stay here').click());
-    assert.equal(await page.$eval('#mode-saved', (el) => el.getAttribute('aria-selected')), 'true');
+    assert.equal(await page.$eval('#mode-saved', (el) => el.getAttribute('aria-current')), 'page');
     assert.deepEqual(errors, []);
 });

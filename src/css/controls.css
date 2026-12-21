@@ -711,10 +711,18 @@ html.has-mode-bar {
     .back-to-top { transform: none; }
 }
 
+.mode-bar nav {
+    display: flex;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
 .mode-switch {
     display: inline-flex;
     gap: var(--space-1);
     margin: 0;
+    padding: 0;
+    list-style: none;
     /* The tabs shrink, their names wrapping, before the back-to-top button
        is pushed off the screen. */
     min-width: 0;
@@ -736,7 +744,7 @@ html.has-mode-bar {
     padding: .65rem .9rem;
 
     background: transparent;
-    color: var(--text-muted);
+    text-decoration: none;
 
     font-family: var(--font-ui);
     font-weight: 600;
@@ -767,17 +775,19 @@ html.has-mode-bar {
     flex-wrap: wrap;
 }
 
-.mode-tab[aria-selected="true"] {
+/* Over a visited link's own colour. */
+.mode-tab:is(:link, :visited) { color: var(--text-muted); }
+.mode-tab:is(:link, :visited):is([aria-current="page"], :hover) { color: var(--text-main); }
+
+.mode-tab[aria-current="page"] {
     background: transparent;
-    color: var(--text-main);
     font-weight: 600;
     box-shadow: none;
     border-bottom-color: transparent;
 }
 
-.mode-tab:hover:not([aria-selected="true"]) {
+.mode-tab:hover:not([aria-current="page"]) {
     background: var(--surface-hover);
-    color: var(--text-main);
 }
 
 .mode-tab:focus-visible {
@@ -1036,7 +1046,7 @@ html.has-mode-bar {
     transform: scaleX(0);
     transition: transform var(--duration-base) var(--ease-spring);
 }
-.mode-tab[aria-selected="true"]::after { transform: scaleX(1); }
+.mode-tab[aria-current="page"]::after { transform: scaleX(1); }
 
 /* ---- Cards ---------------------------------------------------------------- */
 #config-section,
@@ -1109,7 +1119,7 @@ header.app-bar .mode-tab {
     border-radius: 9px;
 }
 header.app-bar .mode-tab::after { left: var(--space-3); right: var(--space-3); bottom: 4px; }
-header.app-bar .mode-tab[aria-selected="true"] { background: var(--surface-0); }
+header.app-bar .mode-tab[aria-current="page"] { background: var(--surface-0); }
 header.app-bar .back-to-top { margin-left: auto; }
 
 /* The header's buttons, in the line, not pinned to its corner. */
@@ -1145,7 +1155,7 @@ header.app-bar .theme-switch { order: 5; }
 }
 @media (forced-colors: active) {
     header.app-bar { border: 1px solid CanvasText; }
-    header.app-bar .mode-tab[aria-selected="true"] { outline: 2px solid Highlight; }
+    header.app-bar .mode-tab[aria-current="page"] { outline: 2px solid Highlight; }
 }
 
 /* The split button's menu (Download report's other formats), as a card. */

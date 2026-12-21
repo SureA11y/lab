@@ -27,15 +27,19 @@
                 // ignore
             }
 
-            try {
-                let mode = localStorage.getItem('a11ylab-active-mode');
-                document.documentElement.setAttribute(
-                    'data-initial-mode',
-                    (mode === 'report' || mode === 'compare') ? mode : 'run'
-                );
-            } catch (e) {
-                document.documentElement.setAttribute('data-initial-mode', 'run');
+            // The section to show before the app's script runs: the address's, a
+            // report's to open, or the last one used (tabs-ui.js).
+            let mode = location.hash.slice(1);
+            let modes = ['run', 'report', 'compare', 'queue', 'saved'];
+            if (!modes.includes(mode)) {
+                let query = new URLSearchParams(location.search);
+                try {
+                    mode = query.get('compare') ? 'compare' : query.get('report') ? 'report' : localStorage.getItem('a11ylab-active-mode');
+                } catch (e) {
+                    // ignore
+                }
             }
+            document.documentElement.setAttribute('data-initial-mode', modes.includes(mode) ? mode : 'run');
         })();
     </script>
     <!-- The app's styles, in order (css/app-styles.js) -->
@@ -70,7 +74,7 @@
         <img src="icon/logo.png" alt="" class="site-logo" />
         <span class="wordmark"><span class="wordmark-sure">sure</span><span class="wordmark-a11y">a11y</span><span class="wordmark-product">scanner</span></span>
     </h1>
-        <!-- Mode switch, in the app bar beside the title and the header's
+        <!-- The menu, in the app bar beside the title and the header's
              buttons, which sticks to the top of the window as the page scrolls;
              "Back to top" at its end once the page has scrolled. The bar's own
              small logo is the page's heading's, so it is not drawn twice. -->
@@ -79,57 +83,15 @@
                 <img src="icon/logo.png" alt="" class="site-logo" />
                 <span class="wordmark"><span class="wordmark-sure">sure</span><span class="wordmark-a11y">a11y</span><span class="wordmark-product">scanner</span></span>
             </div>
-            <div class="mode-switch" role="tablist" aria-label="Mode">
-                <button type="button"
-                        id="mode-run"
-                        class="mode-tab"
-                        role="tab"
-                        aria-label="run workflow"
-                        aria-selected="true"
-                        aria-controls="pane-run">
-                    <span id="mode-run-text">run workflow</span>
-                </button>
-                <button type="button"
-                        id="mode-open"
-                        class="mode-tab"
-                        role="tab"
-                        aria-label="open report"
-                        aria-selected="false"
-                        aria-controls="pane-open"
-                        tabindex="-1">
-                    open report
-                </button>
-                <button type="button"
-                        id="mode-compare"
-                        class="mode-tab"
-                        role="tab"
-                        aria-label="compare reports"
-                        aria-selected="false"
-                        aria-controls="pane-compare"
-                        tabindex="-1">
-                    compare
-                </button>
-                <button type="button"
-                        id="mode-queue"
-                        class="mode-tab"
-                        role="tab"
-                        aria-label="queue"
-                        aria-selected="false"
-                        aria-controls="pane-queue"
-                        tabindex="-1">
-                    queue
-                </button>
-                <button type="button"
-                        id="mode-saved"
-                        class="mode-tab"
-                        role="tab"
-                        aria-label="saved"
-                        aria-selected="false"
-                        aria-controls="pane-saved"
-                        tabindex="-1">
-                    saved
-                </button>
-            </div>
+            <nav aria-label="Main">
+                <ul class="mode-switch">
+                    <li><a id="mode-run" class="mode-tab" href="#run" aria-label="run workflow" aria-current="page">run workflow</a></li>
+                    <li><a id="mode-open" class="mode-tab" href="#report" aria-label="open report">open report</a></li>
+                    <li><a id="mode-compare" class="mode-tab" href="#compare" aria-label="compare reports">compare</a></li>
+                    <li><a id="mode-queue" class="mode-tab" href="#queue" aria-label="queue">queue</a></li>
+                    <li><a id="mode-saved" class="mode-tab" href="#saved" aria-label="saved">saved</a></li>
+                </ul>
+            </nav>
             <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <path d="M5 4h14"></path>
@@ -168,7 +130,7 @@
     <div class="app-bar-sentinel" aria-hidden="true"></div>
 
     <!-- Run pane: your existing form goes inside -->
-    <section id="pane-run" role="tabpanel" aria-labelledby="mode-run-text">
+    <section id="pane-run" aria-label="Run workflow">
         <form id="scan-form">
             <section id="config-section" class="config-section">
                 <header class="config-header">
@@ -652,7 +614,7 @@
         </form>
     </section>
 
-    <section id="pane-open" role="tabpanel" aria-labelledby="mode-open" hidden>
+    <section id="pane-open" aria-label="Open report" hidden>
         <div class="open-results-panel">
             <p class="hint">
                 Load a report zip from “Download report”, with its pictures, or a JSON report, with the button or by dropping the files here.
@@ -713,7 +675,7 @@
     </section>
 
     <!-- Compare pane: two reports diff side by side, three or more open the dashboard -->
-    <section id="pane-compare" role="tabpanel" aria-labelledby="mode-compare" hidden>
+    <section id="pane-compare" aria-label="Compare" hidden>
         <div class="compare-panel">
             <!-- How to load, said while there is nothing to compare; hidden
                  once there is, with the setup folded below, so the
@@ -812,7 +774,7 @@
 
     <!-- Queue pane: workflows added with "Add to queue" run here, up to N at a
          time, and each result is saved on the server as it finishes. -->
-    <section id="pane-queue" role="tabpanel" aria-labelledby="mode-queue" hidden>
+    <section id="pane-queue" aria-label="Queue" hidden>
         <div class="queue-panel">
             <p class="hint">Batches started with “Run batch” run here, one workflow after another or a few at a time.
                 Each result is saved on the server the moment it finishes, in a folder named after the time the queue started.</p>
@@ -841,7 +803,7 @@
     </section>
 
     <!-- Saved pane: reports, batches, workflows and comparisons kept until deleted (saved-panel.js). -->
-    <section id="pane-saved" role="tabpanel" aria-labelledby="mode-saved" hidden>
+    <section id="pane-saved" aria-label="Saved" hidden>
         <div class="queue-panel saved-panel" tabindex="-1">
             <p class="hint">Reports, batches, workflows and comparisons you saved, kept on the server until you delete them.
                 <span id="saved-folder" class="saved-folder"></span></p>

@@ -112,7 +112,7 @@ test('the app loads and every tab opens, with no page error', async () => {
     const { page, errors } = await openApp();
     for (const tab of ['#mode-open', '#mode-compare', '#mode-queue', '#mode-saved', '#mode-run']) {
         await page.click(tab);
-        assert.equal(await page.$eval(tab, (el) => el.getAttribute('aria-selected')), 'true', tab);
+        assert.equal(await page.$eval(tab, (el) => el.getAttribute('aria-current')), 'page', tab);
     }
     assert.deepEqual(errors, []);
     await page.close();

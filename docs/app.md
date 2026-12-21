@@ -3,15 +3,21 @@
 The app is where workflows are built and watched, and where reports are read,
 downloaded and compared. Start it with `npm start` and open
 http://127.0.0.1:3000 (`PORT` and `HOST` change where it listens). It has five
-tabs:
+sections, in the menu at the top:
 
-| Tab | What it is for |
+| Section | What it is for |
 | --- | --- |
 | **run workflow** | Build a workflow, run it, and read its report |
 | **open report** | Open saved reports: one, or several merged into one |
 | **compare** | Compare reports: two side by side, or up to 24 as a dashboard |
 | **queue** | Batches: many runs of a workflow, a few at a time, each kept on the server |
 | **saved** | Reports, batches and workflows you chose to keep, to find and open again |
+
+Each keeps what it holds while you are in another. The browser's **Back** and
+**Forward** go through the ones you visited, to where you were in the page; they
+undo nothing, and do not bring back a report another one replaced. With a dialog
+open, Back closes it. Each section has an address, such as `/#saved`, to bookmark
+or to open in a tab of its own, which starts with no workflow or report in it.
 
 ## Building a workflow
 

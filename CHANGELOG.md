@@ -350,6 +350,10 @@ The first public release.
   ([how to](docs/app.md#saved-results-and-workflows)).
 - **Compare names a report by the name it was given**, when it has one, before
   its scenario's name or its address.
+- **The browser's Back and Forward go through the app's sections**, to where you
+  were in each. The menu's items are links, each with an address (`/#saved`) to
+  bookmark or open in a tab of its own. With the keyboard, Tab goes from one to
+  the next; the arrow keys no longer do.
 - **Ask about what is saved**: the chat can look in the Saved tab when you let
   it, in one project, everything or the entries you tick (**Ask about these**).
   It compares results over time and reuses saved workflows. Off in each new

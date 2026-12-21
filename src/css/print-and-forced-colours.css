@@ -422,7 +422,7 @@
     .mode-tab {
         border-bottom-color: Canvas;
     }
-    .mode-tab[aria-selected="true"] {
+    .mode-tab[aria-current="page"] {
         border-bottom: 2px solid Highlight;
     }
 

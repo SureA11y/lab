@@ -62,5 +62,5 @@
         return doc;
     }
 
-    return { installBackdropClose, backdropOf };
+    return { installBackdropClose, backdropOf, cancel };
 });

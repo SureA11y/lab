@@ -203,7 +203,7 @@ test('a workflow runs from the saved tab, and its saved result says where it cam
     await page.waitForSelector('.saved-rerun-dialog button');
     await page.click('.saved-rerun-dialog button');
     await says('#queue-status', '^Queued “Checkout flow”: 1 run');
-    assert.equal(await page.$eval('#mode-queue', (el) => el.getAttribute('aria-selected')), 'true');
+    assert.equal(await page.$eval('#mode-queue', (el) => el.getAttribute('aria-current')), 'page');
     await page.waitForSelector('#queue-sessions [data-queue-action="save"]', { timeout: 60000 });
     await page.click('#queue-sessions [data-queue-action="save"]');
     await submitDetails('Release 3.3');

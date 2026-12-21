@@ -5,7 +5,7 @@ import {getRunNotifier} from './run-notify.js';
 import {setupExpectedScansField} from './expected-scans-field.js';
 import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
-import {setupModeSwitch} from './tabs-ui.js';
+import {modeOfHash, setupModeSwitch} from './tabs-ui.js';
 import {collectScanTags, makeTagFilter, scanMatchesTagFilter, applyScanTagsEdit} from './scan-tag-filter.js';
 import {makeProfileFilter, scanMatchesProfileFilter, keptProfileKeys, isProfileFilterActive} from './scan-profile-filter.js';
 import {createAdvancedDialog} from './advanced-dialog.js';
@@ -1857,7 +1857,7 @@ function storeActiveMode(mode) {
 
     /** What is on screen for the chat to be about (chat-panel.js). */
     function viewsForChat() {
-        const tab = document.querySelector('.mode-tab[aria-selected="true"]')?.id;
+        const tab = document.querySelector('.mode-tab[aria-current="page"]')?.id;
         if (tab === 'mode-saved') return [{kind: 'saved', key: 'saved', name: 'what is saved', digest: () => ({version: 1, kind: 'saved'}), show: () => false}];
         const shown = tab === 'mode-compare' ? comparisonForChat() : reportForChat({'mode-run': 'run', 'mode-open': 'report'}[tab]);
         return [tab === 'mode-run' && actionsBuilder ? createWorkflowView(workflowForChat) : null, shown].filter(Boolean);
@@ -3253,8 +3253,17 @@ function storeActiveMode(mode) {
     // ?report=<url> opens a report, ?compare=<url>&compare=<url> compares
     // reports, so the app can be linked to, or embedded, given a report.
     const openQuery = compareTab.readOpenQuery();
-    const initialMode = openQuery ? openQuery.mode : getStoredActiveMode();
-    const tabsmode = setupModeSwitch({initialMode});
+    const initialMode = modeOfHash(location.hash) ?? (openQuery ? openQuery.mode : getStoredActiveMode());
+    const tabsmode = setupModeSwitch({
+        initialMode,
+        scroller: pageScroller,
+        closeDialog() {
+            const open = [...document.querySelectorAll('dialog:modal')];
+            const dialog = open.find((d) => d.contains(document.activeElement)) || open.at(-1);
+            if (dialog) globalThis.A11Y_DIALOG_BACKDROP?.cancel(dialog);
+            return !!dialog;
+        },
+    });
     trackOpenDialogs(document);
     // Every modal dialog closes on a click on its backdrop, as with Escape.
     globalThis.A11Y_DIALOG_BACKDROP?.installBackdropClose(document);
@@ -3283,7 +3292,7 @@ function storeActiveMode(mode) {
     setupChatPanel({
         header: document.querySelector('body > header'),
         getViews: viewsForChat,
-        isOffered: () => !document.querySelector('#mode-queue[aria-selected="true"]'),
+        isOffered: () => !document.querySelector('#mode-queue[aria-current="page"]'),
         openSaved: (ref, finding) => savedUi.goTo(ref, finding, async (id) => {
             const [view] = viewsForChat();
             const found = view?.kind === 'report' && view.digest().findings.find((f) => f.id === id);
