@@ -558,10 +558,9 @@ The first public release.
   camelCase name (left out, the name in words). Saved custom steps load as
   before; `inputs` takes `label` in configurations and run specs
   (`schemas/run-spec.v1.schema.json`).
-- **The Workflow's steps panel is open where there is room.** On a screen
-  1280px wide or more it opens beside the steps each time the app loads,
-  an outline that stays in view, the way around a deep workflow; narrower,
-  it starts as its rail. Selecting steps opens it, since steps are ticked
+- **The Workflow's steps panel starts as its rail**, like the custom steps'.
+  Shown or hidden, it stays so while the app is open, also when the Workflow
+  is collapsed and expanded. Selecting steps opens it, since steps are ticked
   there (it could start folded away). While selecting with none ticked,
   Disable, Enable and Edit together read as off, and the row that adds
   steps is hidden, as it was meant to be.

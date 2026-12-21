@@ -79,10 +79,9 @@ to use.
   halfway through a run.
 - The **steps panel** beside the workflow lists its steps as a tree, to find
   them and go to them, and to select several to switch off, on, or change
-  together. On a screen 1280px wide or more it is open each time the app
-  loads, an outline that stays in view as the steps scroll; narrower, it is
-  a rail at the left until shown. Selecting opens it, as steps are ticked
-  there. The list never scrolls by itself: **Show current step** appears when
+  together. It is a rail at the left until shown, and then an outline that
+  stays in view as the steps scroll; shown or hidden, it stays so while the
+  app is open. Selecting opens it, as steps are ticked there. The list never scrolls by itself: **Show current step** appears when
   the step you went to is out of sight in it.
 - **Variables** carry values between steps: read a page's text or count its
   elements into one, and use it as `{var:name}` in any field.

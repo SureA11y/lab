@@ -505,6 +505,7 @@ test('the steps panel offers to show the current step only while its row is out 
     const { page, errors } = await openApp();
     const actions = Array.from({ length: 60 }, (_, i) => ({ type: 'click', selector: `#item-${i + 1}` }));
     await filterThenOpenConfig(page, '#config-file', { url: siteUrl, state: { 'actions-workflow': actions } });
+    await page.click('#workflow-steps-panel .steps-panel__show');
     const button = '#workflow-steps-panel .steps-panel__show-current';
     const tree = '#workflow-steps-panel [role="tree"]';
     const offered = (on) => page.waitForFunction((sel, want) => (getComputedStyle(document.querySelector(sel)).visibility === 'visible') === want, {}, button, on);
@@ -631,39 +632,41 @@ test('with no custom step chosen, its editor takes neither a click nor the keybo
     await page.close();
 });
 
-test('the Workflow\'s steps panel opens beside the steps where there is room, on every load; Add custom step is in reach outside it', async () => {
+test('the steps panels start as a rail at any width, and stay as left when the Workflow is collapsed and expanded; Add custom step is in reach outside them', async () => {
     const { page, errors } = await openApp();
-    await page.setViewport({ width: 1180, height: 900 });
-    await page.reload({ waitUntil: 'networkidle0' });
-    await page.click('#mode-run');
-    await page.waitForSelector('#workflow-steps-panel .steps-panel__show');
     const hidden = () => page.evaluate(() => ['#workflow-steps-panel', '#custom-steps-steps-panel'].map((id) => {
         const host = document.querySelector(id);
         return host.querySelector('.steps-panel__full').hidden && !host.querySelector('.steps-panel__rail').hidden;
     }));
-    // Narrower than 1280px, both panels open as a rail.
-    assert.equal(await page.$$eval('#actionsContainer > .line', (lines) => lines.length), 1);
-    assert.deepEqual(await hidden(), [true, true]);
+    const load = async (width) => {
+        await page.setViewport({ width, height: 900 });
+        await page.reload({ waitUntil: 'networkidle0' });
+        await page.click('#mode-run');
+        await page.waitForSelector('#workflow-steps-panel .steps-panel__show');
+    };
+    const collapseAndExpand = async () => {
+        const expanded = () => page.$eval('#workflow-toggle', (b) => b.getAttribute('aria-expanded'));
+        assert.equal(await expanded(), 'true');
+        await page.$eval('#workflow-toggle', (b) => b.click());
+        assert.equal(await expanded(), 'false');
+        await page.$eval('#workflow-toggle', (b) => b.click());
+        assert.equal(await expanded(), 'true');
+    };
+    for (const width of [1180, 1440]) {
+        await load(width);
+        assert.deepEqual(await hidden(), [true, true], `${width}px`);
+        await collapseAndExpand();
+        assert.deepEqual(await hidden(), [true, true]);
+        await page.click('#workflow-steps-panel .steps-panel__show');
+        await collapseAndExpand();
+        assert.deepEqual(await hidden(), [false, true]);
+        await page.click('#workflow-steps-panel .steps-panel__hide');
+        await collapseAndExpand();
+        assert.deepEqual(await hidden(), [true, true]);
+    }
     // Add custom step is in the editor's toolbar, not in the panel.
     await page.click('#custom-steps-toggle');
     assert.equal(await page.$eval('#custom-step-add-btn', (b) => !b.closest('.steps-panel') && !!b.closest('.custom-step-panel-toolbar') && b.offsetParent !== null), true);
-    // Shown, and the page loaded again: folded again.
-    await page.click('#workflow-steps-panel .steps-panel__show');
-    assert.deepEqual(await hidden(), [false, true]);
-    await page.reload({ waitUntil: 'networkidle0' });
-    await page.waitForSelector('#workflow-steps-panel .steps-panel__show');
-    assert.deepEqual(await hidden(), [true, true]);
-    // 1280px and up, the Workflow's opens as the steps' outline; hidden, it
-    // opens again on the next load. The Custom steps' stays a rail.
-    await page.setViewport({ width: 1280, height: 900 });
-    await page.reload({ waitUntil: 'networkidle0' });
-    await page.waitForSelector('#workflow-steps-panel .steps-panel__hide');
-    assert.deepEqual(await hidden(), [false, true]);
-    await page.click('#workflow-steps-panel .steps-panel__hide');
-    assert.deepEqual(await hidden(), [true, true]);
-    await page.reload({ waitUntil: 'networkidle0' });
-    await page.waitForSelector('#workflow-steps-panel .steps-panel__hide');
-    assert.deepEqual(await hidden(), [false, true]);
     assert.deepEqual(errors, []);
     await page.close();
 });

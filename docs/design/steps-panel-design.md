@@ -39,12 +39,11 @@ Worked out on clickable prototypes before any code:
    that keeps the way back, where you are and the number of matches. The
    panel is for finding and filtering steps only: Custom steps' add, paste,
    undo and redo are in its editor's toolbar, in reach whatever the panel.
-   Where there is room for it beside the steps (a window 1280px wide or
-   more), the **Workflow's panel opens each time the app loads**, a sticky
-   outline of the steps: the way around a deep workflow, and where steps are
-   ticked to select them. Narrower, it starts in its rail. The **Custom
-   steps' starts in its rail** whatever the width. Shown or hidden is not
-   kept, in the browser or in the config.
+   Both panels **start in their rail**, whatever the width. Shown, the panel
+   is a sticky outline of the steps: the way around a deep workflow, and
+   where steps are ticked to select them. Shown or hidden, it stays so while
+   the app is open, also when its section is collapsed and expanded; it is
+   not kept in the browser or in the config.
 5. **Selecting is a mode.** A Select button turns on checkboxes; Done turns
    them off and clears the selection. Ticking a container selects that
    container only, never the steps inside it. Selecting opens the panel if
