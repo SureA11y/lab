@@ -159,6 +159,14 @@ Two browser tabs can hold the same entry. Each entry counts the times it was
 saved over, sent back with a save. An older count is refused, and the app offers Save as
 new.
 
+**The command-line runner** saves with `--save`, off by default so that a
+schedule does not fill the library. Its entry has the workflow it ran, without
+the passwords a spec can hold, and `runner`, which stands for its store and
+scenario: the runs that share it share an origin, so each has a previous one.
+A spec read from the library is the origin itself. Named baselines stay the
+runner's own: they are replaced on purpose and gate a build, and an entry can
+be renamed or deleted from the app.
+
 ## 6. Running again
 
 **Run again** asks which of the two:
@@ -356,9 +364,6 @@ reached through a VPN has Saved and no chat.
 
 ## 13. Open
 
-- **The command-line runner**: whether it saves into the library, and whether
-  its named baselines and saved results become one thing. To take up now
-  that phase 3 is built, as comparing with a previous result is where they meet.
 - **Re-running a report whose scans were merged from several files**: it has
   no single configuration. Proposed: no Re-run, with the reason.
 

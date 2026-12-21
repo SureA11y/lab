@@ -350,6 +350,12 @@ The first public release.
   ([how to](docs/app.md#saved-results-and-workflows)).
 - **Compare names a report by the name it was given**, when it has one, before
   its scenario's name or its address.
+- **The command-line runner can save its results in the app**: `--save`, or
+  `--save-project <name>`, puts the run or the batch in the saved tab, with the
+  workflow it ran and without its passwords. Off unless given
+  ([how to](docs/scheduled-scans-guide.md#keeping-results-in-the-app)).
+- **Fixed: a relative `A11Y_SAVED_DIR`** is read from the lab's folder, as
+  documented, wherever the server is started from.
 - **Fixed: buttons shown while there was nothing for them to do.** Cancel all
   with an empty queue, and Remove all and the path prefixes with nothing to
   compare, are hidden until there is something, as they were meant to be.

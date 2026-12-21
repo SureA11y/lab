@@ -61,6 +61,7 @@ const savedEntry = {
         revision: { type: 'integer' },
         content: { type: 'integer' },
         origin: { type: ['string', 'null'] },
+        runner: { type: 'string', description: 'Only on a result the command-line runner saved: the same for every run of its scenario from the same folder.' },
         savedAt: { type: 'string', format: 'date-time' },
         ranAt: { type: ['string', 'null'] },
         summary: { type: 'object' },

@@ -348,3 +348,50 @@ test('a result run again is compared with the one before it, from the queue and 
     assert.deepEqual(await compared(), ['Release 3.1', 'Release 3.2']);
     assert.equal(await page.$eval('[data-context="time"]', (b) => b.getAttribute('aria-pressed')), 'true');
 });
+
+test('results of the command-line runner are saved when asked, compared and run again', async () => {
+    const work = path.join(temp, 'runner');
+    fs.mkdirSync(work, { recursive: true });
+    fs.writeFileSync(path.join(work, 'spec.json'), JSON.stringify({
+        type: 'a11y-run-spec', specVersion: 1, url: siteUrl, scenarioName: 'Nightly',
+        viewport: { width: 1111, height: 700 }, actions: [{ type: 'a11yScan', label: 'Fixture' }],
+    }));
+    const run = (args, savedDir = path.join(temp, 'saved')) => new Promise((resolve) => {
+        let out = '';
+        const child = spawn(process.execPath, [path.join(ROOT, 'src/cli/run-workflow.js'), 'spec.json', '--quiet', ...args], {
+            cwd: work, env: { ...process.env, A11Y_SAVED_DIR: savedDir },
+        });
+        for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { out += chunk; });
+        child.on('exit', (code) => resolve({ code, out }));
+    });
+
+    assert.equal((await run([])).code, 0);
+    assert.equal((await saved()).entries.length, 0, 'off unless asked for');
+    for (let i = 0; i < 2; i += 1) {
+        const { code, out } = await run(['--save-project', 'Shop']);
+        assert.equal(code, 0, out);
+        assert.match(out, /Saved {6}“Nightly” in Shop/);
+    }
+    const blocked = path.join(work, 'spec.json');
+    const refused = await run(['--save'], blocked);
+    assert.equal(refused.code, 0, 'the run stands when it cannot be saved');
+    assert.match(refused.out, /Warning: could not save/);
+
+    assert.deepEqual(await rows(2), ['Nightly', 'Nightly']);
+    assert.match(await page.$eval('.saved-row', (el) => el.textContent), /from the command line/);
+    assert.equal((await page.$$('.saved-row .compare-previous')).length, 1);
+    await page.click('.saved-row .compare-previous');
+    await says('#compare-status', 'and the result before it');
+
+    await rows(2);
+    await page.click('.saved-row [data-saved-action="rerun"]');
+    await page.waitForSelector('.saved-rerun-dialog button');
+    await page.click('.saved-rerun-dialog button.secondary-button');
+    await says('#statusRun', 'Its viewport, 1111 × 700, is not a preset');
+    await rows(2);
+    await page.click('.saved-row [data-saved-action="rerun"]');
+    await page.waitForSelector('.saved-rerun-dialog button');
+    await page.click('.saved-rerun-dialog button');
+    await says('#queue-status', '^Queued');
+    await page.waitForSelector('.queue-session:first-of-type [data-queue-action="save"]:not([aria-disabled])', { timeout: 60000 });
+});

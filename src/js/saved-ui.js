@@ -379,7 +379,9 @@ export function createSavedUi(app) {
             const problem = app.cfgIO.applyConfig(config, app.afterConfigLoaded);
             if (problem) throw new Error(problem);
             app.afterConfigLoaded();
-            const notes = app.cfgIO.takeLoadNotes();
+            // What a workflow run from the command line set and the form has no place for.
+            const unplaced = globalThis.A11Y_RUN_SPEC.uiConfigFromRunSpec(config.runSpec, {viewportPresets: globalThis.A11Y_SCAN_INPUTS.VIEWPORT_PRESETS}).notes;
+            const notes = [...app.cfgIO.takeLoadNotes(), ...unplaced];
             setFormOrigin(entry);
             const hidden = JSON.stringify(config).includes('Masked":true');
             app.tabsmode?.setActive('run');

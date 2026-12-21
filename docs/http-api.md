@@ -85,7 +85,7 @@ in `A11Y_SAVED_DIR` with a `saved.json`. `kind` is `report`, `batch`,
 
 | Call | What it does |
 | --- | --- |
-| `GET /saved` | `{ dir, bytes, entries }`: every entry with its `id`, `kind`, `name`, `project`, `note`, `revision`, `content`, `origin`, `savedAt`, `ranAt`, `summary` and size in `bytes`. |
+| `GET /saved` | `{ dir, bytes, entries }`: every entry with its `id`, `kind`, `name`, `project`, `note`, `revision`, `content`, `origin`, `savedAt`, `ranAt`, `summary` and size in `bytes`; `runner`, only on what the command-line runner saved, is the same for every run of its scenario. |
 | `GET /saved/search?q=` | `{ ids }`: the entries whose name, project, note, workflow or page addresses hold every word. |
 | `POST /saved/reports?name=&project=&note=&origin=` | Saves a report (`origin`, the id of the entry it was run again from, if any): the body is a zip (`application/zip`) with one `*.a11y-report.json` at its top and its pictures in `images/`. Anything else in it is dropped. |
 | `POST /saved/comparisons?name=&project=&note=` | Saves a comparison: the body is the zip Compare downloads, with its `comparison.json`, its `reports/` and its `images/`. Its HTML page is dropped. |

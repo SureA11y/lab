@@ -8,6 +8,7 @@
 const { buildViewportFromPreset } = require('../shared/scan-inputs.js');
 const runSpec = require('../shared/run-spec.js');
 const { parseFormats } = require('./export-formats');
+const { MAX_PROJECT } = require('../server-side/saved-library');
 
 const SPEC_DEPS = { buildViewportFromPreset };
 
@@ -17,7 +18,7 @@ function normalizeRunSpec(raw, { validateUrl = null } = {}) {
 
 const FLAGS_WITH_VALUE = new Set([
     '--spec', '--out', '--url', '--scenario', '--baseline', '--promote', '--keep', '--store', '--format', '--review',
-    '--ignore-path-prefix'
+    '--ignore-path-prefix', '--save-project'
 ]);
 
 function parseCliArgs(argv) {
@@ -42,6 +43,9 @@ function parseCliArgs(argv) {
         check: false,
         dryRun: false,
         noBatch: false,
+        // Keep the result in the app's saved library too.
+        save: false,
+        saveProject: null,
         acceptUntrustedCerts: false,
         httpsFirst: false,
         help: false,
@@ -88,6 +92,10 @@ function parseCliArgs(argv) {
             options.dryRun = true;
             continue;
         }
+        if (arg === '--save') {
+            options.save = true;
+            continue;
+        }
         if (arg === '--no-batch') {
             options.noBatch = true;
             continue;
@@ -108,6 +116,12 @@ function parseCliArgs(argv) {
             if (arg === '--url') options.url = String(value);
             if (arg === '--scenario') options.scenarioName = String(value);
             if (arg === '--review') options.reviewPath = String(value);
+            if (arg === '--save-project') {
+                options.save = true;
+                options.saveProject = String(value).trim();
+                if (!options.saveProject) errors.push('--save-project needs a name');
+                if (options.saveProject.length > MAX_PROJECT) errors.push(`--save-project can have ${MAX_PROJECT} characters at most`);
+            }
             if (arg === '--ignore-path-prefix') {
                 const added = String(value).split(',').map((p) => p.trim()).filter(Boolean);
                 if (!added.length) errors.push('--ignore-path-prefix needs a path, such as /v1');
@@ -153,6 +167,7 @@ function parseCliArgs(argv) {
             ['--ignore-path-prefix', options.pathPrefixes.length || null],
             ['--fail-on-lean', options.failOnLean || null], ['--fail-on-failures', options.failOnFailures || null],
             ['--check', options.check || null],
+            ['--save', options.save || null],
         ].filter(([, value]) => value != null).map(([flag]) => flag);
         if (unused.length) errors.push(`--dry-run writes nothing and compares with nothing, so it does not take ${unused.join(', ')}`);
     }

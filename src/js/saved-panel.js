@@ -228,7 +228,9 @@ export function createSavedPanel({
     function entryRow(entry) {
         const s = entry.summary || {};
         const from = entry.origin ? byId(entry.origin) : null;
-        const about = [aboutLine(entry), from ? `run again from “${from.name}”` : ''].filter(Boolean).join(' · ');
+        // Runs of one command-line scenario share an origin that none was run again from.
+        const again = from && !(entry.runner && from.runner);
+        const about = [aboutLine(entry), entry.runner ? 'from the command line' : '', again ? `run again from “${from.name}”` : ''].filter(Boolean).join(' · ');
         const previous = previousOf(entry);
         const open = expanded.has(entry.id);
         const when = whenOf(entry);

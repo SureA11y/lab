@@ -139,6 +139,7 @@ describe('the folder', () => {
         assert.equal(savedDirFrom({}, '/home/me'), path.join('/home/me', 'surea11y-saved'));
         assert.equal(savedDirFrom({ A11Y_SAVED_DIR: '~/kept' }, '/home/me'), path.join('/home/me', 'kept'));
         assert.equal(savedDirFrom({ A11Y_SAVED_DIR: '/data/kept' }, '/home/me'), path.resolve('/data/kept'));
+        assert.equal(savedDirFrom({ A11Y_SAVED_DIR: 'kept' }, '/home/me'), path.join(__dirname, '..', '..', 'kept'));
     });
 
     test('is not made until something is saved', async () => {

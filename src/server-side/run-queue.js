@@ -269,6 +269,19 @@ function redactMaskedFields(value) {
 }
 
 /**
+ * Flags the value of every setPassword step as hidden, for redactMaskedFields
+ * to remove: a spec written by hand can hold one unflagged. A reference to the
+ * environment holds no password, and stays.
+ */
+function hidePasswords(value) {
+    if (Array.isArray(value)) return value.map(hidePasswords);
+    if (!isPlainObject(value)) return value;
+    const out = Object.fromEntries(Object.entries(value).map(([key, v]) => [key, hidePasswords(v)]));
+    if (value.type === 'setPassword' && value.value != null && !isPlainObject(value.value)) out.valueMasked = true;
+    return out;
+}
+
+/**
  * What the panel and the manifest show of a finished run's payload: its
  * findings by outcome, one per rule per scan, added up from each scan's
  * summary as the live totals are. payload.findings is no use for this: it
@@ -1992,7 +2005,7 @@ module.exports = {
     automaticConcurrency,
     createRunQueue,
     hasMaskedValues,
-    redactMaskedFields,
+    hidePasswords, redactMaskedFields,
     summarizePayload,
     findMaskedSlots,
     describeMaskedSlot,

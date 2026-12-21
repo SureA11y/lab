@@ -757,6 +757,13 @@ Instances   <span class="hot">4 new</span>, 9 fixed, 0 still failing
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
+  --save             Also keep the result in the app's saved tab, a batch as
+                     one entry, with the workflow it ran. Off unless given.
+                     Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
+                     stays there until deleted: --keep leaves it alone. Only
+                     a run that finished is saved, and not its passwords.
+  --save-project &lt;name&gt;
+                     Save it under this project (turns --save on)
   --no-batch         Run a config's workflow once, with its batch left off
   --dry-run          Take every step in a browser but the scans, screenshots
                      and evidence, and say how each went: which failed and

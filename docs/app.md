@@ -583,6 +583,10 @@ run whose workflow came from the saved tab, so a new version is compared before
 it is saved. A batch of several runs is compared run by run, each with the run
 of the same name (under **Show runs** in the saved tab).
 
+The command-line runner saves here too when asked, with
+[`--save`](scheduled-scans-guide.md#keeping-results-in-the-app); such a result says it
+comes from the command line.
+
 **From saved…** loads from here wherever a file is loaded: in **Load config**'s
 menu (a workflow, or the one a saved result ran, to open or to append), beside
 **Add report(s)** in open report, beside **Load reports** in compare (comparisons too, one at a time), and beside

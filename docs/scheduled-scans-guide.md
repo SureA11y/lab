@@ -426,6 +426,13 @@ node src/cli/run-workflow.js <spec.json> [options]
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
+  --save             Also keep the result in the app's saved tab, a batch as
+                     one entry, with the workflow it ran. Off unless given.
+                     Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
+                     stays there until deleted: --keep leaves it alone. Only
+                     a run that finished is saved, and not its passwords.
+  --save-project <name>
+                     Save it under this project (turns --save on)
   --no-batch         Run a config's workflow once, with its batch left off
   --dry-run          Take every step in a browser but the scans, screenshots
                      and evidence, and say how each went: which failed and
@@ -447,6 +454,32 @@ node src/cli/run-workflow.js <spec.json> [options]
   -q, --quiet        Only print the summary
   -h, --help         Show this message
 ```
+
+#### Keeping results in the app
+
+`--save` also puts the result in the app's
+[saved tab](app.md#saved-results-and-workflows), to open, compare and run again
+there:
+
+```bash
+node src/cli/run-workflow.js specs/checkout.json --save-project Shop
+```
+
+It is off unless given, since what is saved stays until it is deleted: on a
+schedule, keep it for the runs worth finding later, such as a release's. A
+batch is one entry. Passwords in the spec are left out, and asked for when it
+is run again; an `$env` reference stays. A run that failed or was cancelled is
+not saved, and one that cannot be saved says so and keeps its exit code.
+
+**Compare with the previous** finds the last saved run of the same scenario
+from the same `--store`, the ones `--baseline auto` compares. The named
+baselines of `--promote` stay in the store and are not saved results.
+
+The folder is the app's, `surea11y-saved` in your home folder or
+`A11Y_SAVED_DIR`. In a container, mount one at `/lab/saved` (`-v
+"$HOME/surea11y-saved:/lab/saved"`), or it goes with the container.
+
+#### One workflow, several environments
 
 `--url` is how one workflow serves several environments:
 

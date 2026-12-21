@@ -36,6 +36,7 @@ const { checkSpec } = require('./check-spec');
 const { resolveSecretRefs, describeMissing } = require('../shared/secret-refs.js');
 const { buildDryRunReport } = require('./dry-run-report');
 const { buildComparisonHtml } = require('./comparison-html');
+const { saveRunResult, saveBatchResult } = require('./save-result');
 
 const EXIT_OK = EXIT.OK;
 const EXIT_RUN_FAILED = EXIT.RUN_FAILED;
@@ -93,6 +94,13 @@ Options:
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
+  --save             Also keep the result in the app's saved tab, a batch as
+                     one entry, with the workflow it ran. Off unless given.
+                     Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
+                     stays there until deleted: --keep leaves it alone. Only
+                     a run that finished is saved, and not its passwords.
+  --save-project <name>
+                     Save it under this project (turns --save on)
   --no-batch         Run a config's workflow once, with its batch left off
   --dry-run          Take every step in a browser but the scans, screenshots
                      and evidence, and say how each went: which failed and
@@ -514,6 +522,11 @@ async function runBatchFile(raw, options) {
 
     printBatchSummary(manifest, batchDir);
 
+    if (options.save) {
+        await keepInLibrary(() => saveBatchResult(batchDir, manifest, batch.runs, options),
+            cancel.isCancelled() ? 'the batch was cancelled' : (manifest.items.some((i) => i.status === 'done') ? null : 'none of its runs finished'));
+    }
+
     if (options.keep) {
         const pruned = pruneBatches(batchDir, options.keep);
         if (pruned.error) console.error(`Warning: ${pruned.error}`);
@@ -645,6 +658,9 @@ async function main(argv) {
             baselineLabel: baseline.label,
             isCancelled: cancel.isCancelled,
         });
+        if (options.save) {
+            await keepInLibrary(() => saveRunResult(outDir, finalSpec, options), result.status === 'done' && result.payload ? null : 'the run did not finish');
+        }
         return result.exitCode;
     } finally {
         cancel.stop();
@@ -680,6 +696,20 @@ function readBaseline(request, { outDir, spec, options }) {
     const loaded = loadBaselinePayload(target.target);
     if (!loaded.ok) return { error: loaded.error };
     return { payload: loaded.payload, label: target.label };
+}
+
+/** --save: `save` it unless there is a reason not to. A result that cannot be saved is still in its folder, so it never changes the exit code. */
+async function keepInLibrary(save, whyNot) {
+    if (whyNot) {
+        console.error(`Note: not saved in the saved tab: ${whyNot}`);
+        return;
+    }
+    try {
+        const entry = await save();
+        console.log(`Saved      “${entry.name}”${entry.project ? ` in ${entry.project}` : ''}, in the saved tab (${entry.id})`);
+    } catch (e) {
+        console.error(`Warning: could not save it in the saved tab: ${e.message}`);
+    }
 }
 
 /** Ctrl+C asks the run to stop; a second one forces the exit. */

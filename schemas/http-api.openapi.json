@@ -1438,6 +1438,10 @@
                               "null"
                             ]
                           },
+                          "runner": {
+                            "type": "string",
+                            "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
+                          },
                           "savedAt": {
                             "type": "string",
                             "format": "date-time"
@@ -1591,6 +1595,10 @@
                         "null"
                       ]
                     },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -1734,6 +1742,10 @@
                         "null"
                       ]
                     },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -1852,6 +1864,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
                     },
                     "savedAt": {
                       "type": "string",
@@ -1974,6 +1990,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
                     },
                     "savedAt": {
                       "type": "string",
@@ -2171,6 +2191,10 @@
                         "null"
                       ]
                     },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -2281,6 +2305,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
                     },
                     "savedAt": {
                       "type": "string",
@@ -2414,6 +2442,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
                     },
                     "savedAt": {
                       "type": "string",
@@ -2550,6 +2582,10 @@
                         "null"
                       ]
                     },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -2682,6 +2718,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "runner": {
+                      "type": "string",
+                      "description": "Only on a result the command-line runner saved: the same for every run of its scenario from the same folder."
                     },
                     "savedAt": {
                       "type": "string",

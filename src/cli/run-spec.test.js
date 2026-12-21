@@ -74,6 +74,7 @@ describe('parseCliArgs', () => {
             '--fail-on-lean',
             '--fail-on-failures',
             '--check',
+            '--save-project', 'Shop',
             '--quiet',
         ]);
 
@@ -97,6 +98,8 @@ describe('parseCliArgs', () => {
             check: true,
             dryRun: false,
             noBatch: false,
+            save: true,
+            saveProject: 'Shop',
             acceptUntrustedCerts: true,
             httpsFirst: true,
             help: false,

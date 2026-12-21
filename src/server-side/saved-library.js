@@ -18,7 +18,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { sessionStamp, fileStem, writeJsonAtomic, readManifest, runFoldersOfFile, MANIFEST_NAME, CONFIG_SUFFIX } = require('./queue-files');
 const { IMAGES_DIR, createBatchImages, packResultImages, imagePathsInFile } = require('./batch-package');
-const { summarizePayload, redactMaskedFields, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
+const { summarizePayload, redactMaskedFields, hidePasswords, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
 const { resolveBatch } = require('../shared/batch-rows.js');
 
@@ -52,13 +52,13 @@ function savedError(statusCode, message) {
     return err;
 }
 
-/** The library's folder: A11Y_SAVED_DIR, `~` allowed, else ~/surea11y-saved. */
+/** The library's folder: A11Y_SAVED_DIR, from the lab's folder and `~` allowed, else ~/surea11y-saved. */
 function savedDirFrom(env = process.env, home = os.homedir()) {
     const given = String(env.A11Y_SAVED_DIR || '').trim();
     if (!given) return path.join(home, 'surea11y-saved');
     if (given === '~') return home;
     if (/^~[\\/]/.test(given)) return path.join(home, given.slice(2));
-    return path.resolve(given);
+    return path.resolve(__dirname, '..', '..', given);
 }
 
 function text(value, max, label) {
@@ -442,17 +442,27 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
 
     /** A finished batch, each run with its active result alone. */
     async function saveBatch(fromDir, input) {
-        const details = detailsFrom(input);
         const manifest = readManifest(fromDir);
         if (!manifest) throw savedError(404, 'That batch is no longer there.');
+        return batchOf(manifest, input, {
+            place: async (item, folder) => {
+                await copyResult(fromDir, item.file, folder, item.file);
+                return JSON.parse(await fs.promises.readFile(path.join(folder, item.file), 'utf8'));
+            },
+            readConfig: async () => JSON.parse(await fs.promises.readFile(path.join(fromDir, manifest.configFile), 'utf8')),
+        });
+    }
+
+    /** A batch from its manifest: `place(item, folder)` writes a run's result there and gives it. */
+    async function batchOf(manifest, input, { place, readConfig = null, about = {} }) {
+        const details = detailsFrom(input);
         const withResults = manifest.items.filter((i) => i && isPlainFileName(i.file));
         if (!withResults.length) throw savedError(409, 'That batch has no results to save.');
         return create('batch', details, async (folder) => {
             const pages = new Set();
             let timestamp = null;
             for (const item of withResults) {
-                await copyResult(fromDir, item.file, folder, item.file);
-                const payload = JSON.parse(await fs.promises.readFile(path.join(folder, item.file), 'utf8'));
+                const payload = await place(item, folder);
                 for (const url of pagesOf(payload)) pages.add(url);
                 timestamp = ranAtOf(payload);
             }
@@ -467,9 +477,9 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             if (origin) kept.origin = { id: origin };
 
             let config = null;
-            if (isPlainFileName(manifest.configFile)) {
+            if (readConfig && isPlainFileName(manifest.configFile)) {
                 try {
-                    config = JSON.parse(await fs.promises.readFile(path.join(fromDir, manifest.configFile), 'utf8'));
+                    config = await readConfig();
                 } catch {
                     // Missing or cut short: rebuilt from batch.json below.
                 }
@@ -497,7 +507,60 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 },
                 pages: [...pages],
                 origin,
+                ...about,
             };
+        });
+    }
+
+    /** The entry a file is in, by id, or null for one elsewhere. */
+    async function entryHolding(file) {
+        try {
+            const [root, at] = await Promise.all([fs.promises.realpath(dir), fs.promises.realpath(file)]);
+            const id = path.relative(root, at).split(path.sep)[0];
+            return (await entry(id)).id;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * Where a runner's result comes from: the saved entry its spec was read
+     * from, else the first one saved of its `line`, so all of them share it.
+     */
+    async function runnerAbout(kind, { line, specPath }) {
+        const held = await entryHolding(specPath);
+        if (held) return { runner: line, origin: held };
+        const [latest] = (await list()).entries.filter((e) => e.kind === kind && e.runner === line);
+        return { runner: line, origin: latest ? latest.origin || latest.id : null };
+    }
+
+    /** Copies a runner's result in, with no password its spec held. */
+    async function placeRunnerResult(from, folder, file, extra) {
+        await copyResult(from.dir, from.file, folder, file);
+        const payload = JSON.parse(await fs.promises.readFile(path.join(folder, file), 'utf8'));
+        if (payload.actions) payload.actions = redactMaskedFields(hidePasswords(payload.actions));
+        for (const [key, value] of Object.entries(extra)) if (value) payload[key] = value;
+        await fs.promises.writeFile(path.join(folder, file), JSON.stringify(payload), 'utf8');
+        return payload;
+    }
+
+    /** A run of the command-line runner: `from` is `{ dir, file }`, its payload and images/ (src/cli/save-result.js). */
+    async function saveRunnerReport({ from, config, vars, line, specPath }, input) {
+        const details = detailsFrom(input);
+        const about = await runnerAbout('report', { line, specPath });
+        return create('report', details, async (folder) => {
+            const stem = fileStem(details.name);
+            const file = `${stem}${REPORT_SUFFIX}`;
+            const payload = await placeRunnerResult(from, folder, file, { reportName: details.name, config, vars });
+            return { ...aboutReport(payload, file, writeConfig(folder, stem, config)), ...about };
+        });
+    }
+
+    /** A batch of the runner: `sources` gives each item's `{ dir, file }` by its id. */
+    async function saveRunnerBatch({ manifest, sources, line, specPath }, input) {
+        return batchOf(manifest, input, {
+            place: (item, folder) => placeRunnerResult(sources.get(item.id), folder, item.file, { config: item.config, vars: item.vars }),
+            about: await runnerAbout('batch', { line, specPath }),
         });
     }
 
@@ -783,7 +846,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         }
     }
 
-    return { dir, list, search, entry, saveReport, saveWorkflow, saveComparison, saveRun, saveBatch, saveOverWorkflow, saveOverReview, saveOverComparison, hiddenValuesOf, queueItemsOf, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
+    return { dir, list, search, entry, saveReport, saveWorkflow, saveComparison, saveRun, saveBatch, saveRunnerReport, saveRunnerBatch, saveOverWorkflow, saveOverReview, saveOverComparison, hiddenValuesOf, queueItemsOf, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
 }
 
 module.exports = { createSavedLibrary, savedDirFrom, savedError, META_NAME, REPORT_SUFFIX, COMPARISON_NAME, MAX_NAME, MAX_PROJECT, MAX_NOTE };
