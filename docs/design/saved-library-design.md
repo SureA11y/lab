@@ -1,6 +1,6 @@
 # Saved Library — Design Notes
 
-> Status: **phase 1 built** (§14); the rest is proposed. Open points are in §13.
+> Status: **phases 1 and 2 built** (§14); the rest is proposed. Open points are in §13.
 > The user's guide is `docs/app.md`, "Saved results and workflows".
 >
 > A **saved** tab where reports, batches, workflows and comparisons are kept
@@ -145,23 +145,26 @@ save, with Cancel.
 
 **Saved entries can change, results cannot.**
 
-- An opened entry with changes says **Unsaved changes**, and offers **Save**
-  and **Save as new**.
+- **Save** on an opened entry asks whether to save over it or as a new one.
+  Saying **Unsaved changes** before that is not built.
 - A workflow can be saved over entirely.
-- A report can be saved over in its review, name, project and note only.
+- A report can be saved over in its review, name, project and note only: the
+  app sends those, never the scans.
   Anything that changes which scans it holds (merging, leaving scans out)
   offers **Save as new** alone, so a saved result stays the record of what
   was found that day.
 - A comparison can be saved over in its name, annotations and arrangement.
 
-Two browser tabs can hold the same entry. Each entry has a revision number,
-sent back with a save. An older one is refused, and the app offers Save as
+Two browser tabs can hold the same entry. Each entry counts the times it was
+saved over, sent back with a save. An older count is refused, and the app offers Save as
 new.
 
 ## 6. Running again
 
-- **Re-run** starts at once with the configuration the result ran.
-- **Edit and re-run** loads that configuration into the run workflow tab,
+**Run again** asks which of the two:
+
+- **Run now** starts at once with the configuration the result ran.
+- **Edit it first** loads that configuration into the run workflow tab,
   Batch section included, which says what it came from ("From *Checkout,
   release 3.2*") until another workflow replaces it. The user changes the
   step and presses Run.
@@ -269,9 +272,9 @@ files come and go, these stay.
 
 Built: `/saved` (the list), `/saved/search`, `/saved/reports`, `/saved/workflows`,
 `/saved/from-queue`, `/saved/entries/<id>/…` (runs, details, files, download),
-`/saved/project`, `/saved/delete` and `/saved/download.zip`. Phase 2 adds
-changing an entry's content, with its revision, and
-`POST /saved/entries/<id>/rerun`, with any hidden values.
+`/saved/project`, `/saved/delete` and `/saved/download.zip`. Phase 2 added
+`/saved/entries/<id>/workflow` and `/review`, which save over an entry, and
+`/masked-fields` and `/rerun`, which run it again.
 
 They are described in `docs/http-api.md` and its schema like the rest. Ids
 are matched against the list, never joined to a path as they come.

@@ -573,6 +573,12 @@ lists them, each to open, download or save as a report.
 | **Edit details** | Its name, project and note |
 | **Delete** | Removes it from the disk, once confirmed. There is no bin |
 
+**From saved…** loads from here wherever a file is loaded: in **Load config**'s
+menu (a workflow, or the one a saved result ran, to open or to append), beside
+**Add report(s)** in open report, beside **Load reports** in compare, and beside
+**Copy the review of another report** in the conformance review. It lists only
+what fits there, and a batch's runs one by one.
+
 Tick several entries to download them as one zip (a zip for each inside), send
 them to Compare, set their project or delete them together. What a filter hides
 is no longer ticked.

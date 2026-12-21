@@ -125,7 +125,7 @@ function tableSectionHTML(table, levels, review) {
  * `readOtherReview(file)` reads another report's review from a file the
  * reviewer picks, or null when it has none.
  */
-export function openConformanceReview({ payload, onChange = () => {}, readOtherReview = null } = {}) {
+export function openConformanceReview({ payload, onChange = () => {}, readOtherReview = null, pickSavedReport = null } = {}) {
     const api = globalThis.A11Y_CONFORMANCE_REPORT;
     if (!api || !payload) return null;
     const review = reviewOf(payload);
@@ -232,6 +232,7 @@ export function openConformanceReview({ payload, onChange = () => {}, readOtherR
         + `<p class="acr-status" role="status" data-acr-status>${first.totals.reviewed} of ${first.totals.criteria} WCAG criteria reviewed.</p>`
         + `<div class="acr-actions">`
         + (readOtherReview ? `<button type="button" class="secondary-button" data-acr-carry>Copy the review of another report…</button>`
+            + (pickSavedReport ? `<button type="button" class="secondary-button" data-acr-carry-saved aria-label="Copy the review of a saved report" title="Copy the review of a saved report">From saved…</button>` : '')
             + `<input type="file" data-acr-carry-file accept=".json,application/json,.zip,application/zip" hidden aria-hidden="true" tabindex="-1"/>` : '')
         + `</div>`
         + `<form class="acr-form" novalidate></form></div>`;
@@ -320,6 +321,10 @@ export function openConformanceReview({ payload, onChange = () => {}, readOtherR
         if (event.target.closest('[data-acr-carry]')) {
             dialog.querySelector('[data-acr-carry-file]')?.click();
         }
+        if (event.target.closest('[data-acr-carry-saved]')) {
+            pickSavedReport().then((file) => (file ? copyFrom(file) : null),
+                (err) => status(`Could not read the saved report: ${String(err?.message || err)}`));
+        }
     });
 
     dialog.addEventListener('change', async (event) => {
@@ -327,6 +332,11 @@ export function openConformanceReview({ payload, onChange = () => {}, readOtherR
         if (!input || !input.files || !input.files[0]) return;
         const file = input.files[0];
         input.value = '';
+        await copyFrom(file);
+        dialog.querySelector('[data-acr-carry]')?.focus();
+    });
+
+    async function copyFrom(file) {
         let other = null;
         try {
             other = await readOtherReview(file);
@@ -345,8 +355,7 @@ export function openConformanceReview({ payload, onChange = () => {}, readOtherR
         status(copied
             ? `Copied ${copied} verdict${copied === 1 ? '' : 's'} from ${file.name}, where this report had none. Saved in this report.`
             : `${file.name} has no verdict this report does not already have.`);
-        dialog.querySelector('[data-acr-carry]')?.focus();
-    });
+    }
 
     drawForm();
     document.body.append(dialog);

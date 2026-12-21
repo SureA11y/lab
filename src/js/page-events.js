@@ -10,7 +10,7 @@ import {STATUS} from './ui-constants.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * (appendConfigFileEl, cancelButton, configFileEl, configFileSplitBtnSlot, currentRunId, dryRunButton, form, loadAndRun, onDryRun, onRunScan, scanButton, setStatusRun, setUiState, urlInput).
+ * (appendConfigFileEl, cancelButton, configFileEl, configFileSplitBtnSlot, currentRunId, dryRunButton, form, loadAndRun, onDryRun, onRunScan, savedUi, scanButton, setStatusRun, setUiState, urlInput).
  */
 export function createPageEvents(app) {
     app.dryRunButton?.addEventListener('click', (event) => {
@@ -105,6 +105,18 @@ export function createPageEvents(app) {
                     onSelect: () => {
                         if (app.appendConfigFileEl) app.appendConfigFileEl.click();
                     }
+                },
+                {
+                    id: 'saved',
+                    label: 'Load from saved…',
+                    description: 'Open a workflow of the saved tab, or the one a saved result ran',
+                    onSelect: () => app.savedUi.loadWorkflow()
+                },
+                {
+                    id: 'append-saved',
+                    label: 'Append from saved…',
+                    description: 'Add a saved one’s custom steps and workflow to the current one',
+                    onSelect: () => app.savedUi.appendWorkflow()
                 }
             ]
         });

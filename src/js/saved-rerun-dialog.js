@@ -30,11 +30,11 @@ export function askHowToRerun(doc, {entry, blocked = null} = {}) {
             run.setAttribute('aria-disabled', 'true');
             run.setAttribute('aria-describedby', why.id);
         }
-        const dialog = make('dialog', {className: 'src-dialog confirm-dialog'}, [
+        const dialog = make('dialog', {className: 'src-dialog report-name-dialog saved-rerun-dialog'}, [
             make('div', {className: 'src-dialog-header'}, [
                 make('h2', {className: 'src-dialog-title', id: `${uid}-title`, textContent: `Run “${entry.name}”${workflow ? '' : ' again'}?`}),
             ]),
-            make('div', {className: 'src-dialog-body'}, [text, ...(why ? [why] : []), make('div', {className: 'confirm-dialog__actions'}, [run, edit, cancel])]),
+            make('div', {className: 'src-dialog-body'}, [text, ...(why ? [why] : []), make('div', {className: 'report-name-actions'}, [run, edit, cancel])]),
         ]);
         dialog.setAttribute('aria-labelledby', `${uid}-title`);
         dialog.setAttribute('aria-describedby', text.id);

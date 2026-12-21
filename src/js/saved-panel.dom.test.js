@@ -324,6 +324,62 @@ describe('running again', () => {
     });
 });
 
+test('every icon button says what it does on hover', async () => {
+    await open(library([report('r'), batch('b'), workflow('w', {configFile: 'w.json'})]));
+    const titles = (id) => $$(`tr[data-entry="${id}"] .queue-icon-button`).map((b) => b.title);
+    assert.deepEqual(titles('r'), ['Open', 'Download', 'Send to Compare', 'Run again', 'Edit details', 'Delete']);
+    assert.deepEqual(titles('b'), ['Download', 'Send to Compare', 'Run again', 'Edit details', 'Delete']);
+    assert.deepEqual(titles('w'), ['Open', 'Download', 'Run', 'Edit details', 'Delete']);
+});
+
+describe('From saved…', () => {
+    const runs = [{id: 'one', name: 'Shoes', file: 'Shoes.json'}, {id: 'two', name: 'Bags', file: null}];
+    const pick = async (lib, opts) => {
+        const {pickSaved} = await import('./saved-picker.js');
+        const picked = pickSaved(document, {title: 'Load', searchDelayMs: 0, request: async (url) => (await lib.fetchImpl(url)).json(), ...opts});
+        await settle();
+        return {picked, submit: () => $('dialog form').dispatchEvent(new window.Event('submit', {cancelable: true}))};
+    };
+    const tick = (key) => {
+        const input = $(`dialog [data-pick="${key}"]`);
+        input.checked = true;
+        input.dispatchEvent(new window.Event('change', {bubbles: true}));
+    };
+
+    test('lists only what fits, and takes one', async () => {
+        const {picked, submit} = await pick(library([report('r'), workflow('w', {configFile: 'w.json'})]), {fits: (e) => !!e.configFile});
+        assert.deepEqual($$('dialog .saved-name').map((n) => n.textContent), ['Workflow w']);
+        submit();
+        assert.match($('dialog [role="status"]').textContent, /Select an entry first/);
+        tick('w');
+        submit();
+        assert.deepEqual((await picked).map((p) => p.entry.id), ['w']);
+    });
+
+    test('takes several, runs of a batch among them, and drops what a search hides', async () => {
+        const {picked, submit} = await pick(library([report('r'), batch('b'), report('z')], {runs, searched: ['r', 'b']}), {multiple: true, runs: true, whole: false});
+        assert.equal($('dialog [data-pick="b"]'), null, 'the batch itself is not one to pick here');
+        $('dialog [data-runs-of="b"]').click();
+        await settle();
+        assert.equal($('dialog [data-pick="b:two"]'), null, 'a run with no result');
+        tick('z');
+        tick('b:one');
+        tick('r');
+        $('dialog input[type="search"]').value = 'shop';
+        $('dialog input[type="search"]').dispatchEvent(new window.Event('input'));
+        await settle(15);
+        submit();
+        assert.deepEqual((await picked).map((p) => [p.entry.id, p.run?.id]), [['r', undefined], ['b', 'one']]);
+    });
+
+    test('with nothing that fits says so, and gives nothing when dismissed', async () => {
+        const {picked} = await pick(library([report('r')]), {fits: () => false, nothing: 'No saved entry has a workflow yet.'});
+        assert.equal($('dialog [role="status"]').textContent, 'No saved entry has a workflow yet.');
+        $('dialog .secondary-button').click();
+        assert.equal(await picked, null);
+    });
+});
+
 describe('details', () => {
     test('of what came from an entry ask whether to save over it', async () => {
         const submit = () => $('dialog form').dispatchEvent(new window.Event('submit', {cancelable: true}));

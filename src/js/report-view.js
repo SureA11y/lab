@@ -882,6 +882,7 @@ export function createReportView(app) {
         saveReportBtn.className = 'secondary-button save-report-btn';
         saveReportBtn.textContent = 'Save';
         saveReportBtn.setAttribute('aria-label', 'Save this report in the saved tab');
+        saveReportBtn.title = 'Save this report in the saved tab';
         saveReportBtn.addEventListener('click', () => app.savedUi.saveReport(saveReportBtn));
         containerEl.appendChild(saveReportBtn);
 
@@ -897,6 +898,7 @@ export function createReportView(app) {
                 const dialog = openConformanceReview({
                     payload: app.getActiveBucket()?.payload || data,
                     readOtherReview: app.compareTab.readConformanceReviewFile,
+                    pickSavedReport: app.savedUi.pickReviewedReport,
                 });
                 // Back to the button that opened it.
                 dialog?.addEventListener('close', () => reviewBtn.focus(), {once: true});

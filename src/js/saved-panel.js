@@ -198,7 +198,7 @@ export function createSavedPanel({
                 'data-blocked-reason': why,
                 'data-focus-key': `compare:${entry.id}`,
             }),
-            action(entry.kind === 'workflow' ? 'Run' : 'Run again', 'rerun', entry, entry.configFile ? 'rerun' : 'blocked', entry.configFile ? {} : {
+            action(entry.kind === 'workflow' ? 'Run' : 'Run again', entry.kind === 'workflow' ? 'run' : 'rerun', entry, entry.configFile ? 'rerun' : 'blocked', entry.configFile ? {} : {
                 'aria-disabled': 'true',
                 'data-blocked-reason': NO_WORKFLOW,
                 'data-focus-key': `rerun:${entry.id}`,

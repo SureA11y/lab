@@ -231,14 +231,16 @@ const ICONS = {
     warning: ['M12 3L2 21h20z', 'M12 10v5', 'M12 18h.01'],
     // Load workflow: back into the editor, to type its passwords again.
     edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
+    // Run a workflow for the first time: play.
+    run: ['M7 4l12 8-12 8z'],
     // Run again: a circling arrow.
     rerun: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v4h-4'],
     // Delete a run from a finished batch: a bin.
     delete: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'],
     // Keep in the saved tab: a bookmark.
     save: ['M6 4h12v16l-6-4.5L6 20z'],
-    // Send to Compare: two columns side by side.
-    compare: ['M4 5h6v14H4z', 'M14 5h6v14h-6z'],
+    // Send to Compare: two pages side by side, with their lines, as bare columns read as a pause.
+    compare: ['M4 5h16v14H4z', 'M12 3v18', 'M7 10h2', 'M15 10h2', 'M15 14h2'],
     // What an entry of the saved tab is: a stack of runs, a chain of steps.
     batch: ['M12 3l9 5-9 5-9-5z', 'M3 12.5l9 5 9-5', 'M3 17l9 5 9-5'],
     workflow: ['M4 4h6v5H4z', 'M14 15h6v5h-6z', 'M7 9v8.5h7'],

@@ -342,7 +342,8 @@ The first public release.
   searches, filters and sorts them, opens or downloads each, and downloads,
   compares or deletes several at once. **Run again** queues the workflow a
   result ran, as it was or edited first, and what was opened from the tab can
-  be saved over: a workflow whole, a report in its review. They are in `surea11y-saved` in your
+  be saved over: a workflow whole, a report in its review. **From saved…**
+  loads from it wherever a file is loaded. They are in `surea11y-saved` in your
   home folder, or in `A11Y_SAVED_DIR`; in a container, mount `/lab/saved`
   ([how to](docs/app.md#saved-results-and-workflows)).
 - **Run next**, on a waiting run of a batch, starts it before the runs queued

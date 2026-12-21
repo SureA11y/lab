@@ -74,3 +74,16 @@ body.saved-mode-active #screenshots-container { display: none; }
     .saved-table tbody tr.is-selected > :is(th, td) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
     .queue-table tr.saved-run > td:first-child { border-left: 3px solid CanvasText; }
 }
+
+/* "From saved…" (saved-picker.js): the list scrolls, its filters and buttons stay. */
+.saved-pick { width: min(40rem, calc(100vw - 2rem)); }
+.saved-pick__form { display: grid; gap: var(--space-3); }
+.saved-pick__form .saved-filters { margin: 0; }
+.saved-pick__form .status { margin: 0; }
+.saved-pick__list { max-height: min(24rem, 45vh); margin: 0; padding: 2px; overflow: auto; list-style: none; }
+.saved-pick__list li { padding: var(--space-2) 0; border-top: 1px solid var(--border-soft); }
+.saved-pick__list li:first-child { border-top: 0; }
+.saved-pick__option { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-weight: 400; overflow-wrap: anywhere; }
+.saved-pick__option input { flex: none; width: auto; margin: 3px 0 0; }
+.saved-pick__list li > .link-button { margin-left: 1.5rem; font-size: var(--fs-sm); }
+.saved-pick__runs { margin: 0 0 0 1.5rem; padding: 0; list-style: none; }

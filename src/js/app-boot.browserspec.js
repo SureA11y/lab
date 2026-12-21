@@ -197,8 +197,12 @@ test('a report opens on the Open report tab, and two in Compare', async () => {
 test('all five tabs are in sight at a phone\'s width', async () => {
     const { page } = await openApp();
     await page.setViewport({ width: 390, height: 844 });
-    const [inner, outer] = await page.$eval('header.app-bar .mode-switch', (el) => [el.scrollWidth, el.clientWidth]);
-    assert.ok(inner <= outer, `${inner}px of tabs in ${outer}px`);
+    // Just after a resize the widths can still be the old ones.
+    const fits = () => page.waitForFunction(() => {
+        const el = document.querySelector('header.app-bar .mode-switch');
+        return el.scrollWidth <= el.clientWidth;
+    }, { timeout: 5000 });
+    await assert.doesNotReject(fits, 'the tabs fit in their row');
     await page.close();
 });
 

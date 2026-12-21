@@ -214,7 +214,7 @@
                                 Export config
                             </button>
                             <!-- Keeps it in the saved tab (saved-ui.js). -->
-                            <button type="button" id="keep-config-button" class="secondary-button" aria-label="Save this configuration in the saved tab">
+                            <button type="button" id="keep-config-button" class="secondary-button" aria-label="Save this configuration in the saved tab" title="Save this configuration in the saved tab">
                                 Save
                             </button>
                         </span>
@@ -663,6 +663,9 @@
                     <button type="button" id="results-file-btn" class="secondary-button" aria-controls="resultsFiles">
                         Add report(s)
                     </button>
+                    <button type="button" id="results-saved-btn" class="secondary-button" aria-haspopup="dialog" title="Add reports from the saved tab">
+                        From saved…
+                    </button>
                     <input
                             type="file"
                             id="resultsFiles"
@@ -723,6 +726,7 @@
             <div class="compare-loaders">
                 <div class="compare-loader">
                     <button type="button" id="compare-load" class="secondary-button">Load reports…</button>
+                    <button type="button" id="compare-saved" class="secondary-button" aria-haspopup="dialog" title="Compare reports from the saved tab">From saved…</button>
                     <input type="file" id="compare-input" multiple accept=".a11y-report.json,.json,application/json,.zip,application/zip" class="visually-hidden" tabindex="-1" aria-hidden="true" />
                 </div>
                 <!-- Opens the order's own mode (compare-reorder.js): drag or

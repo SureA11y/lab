@@ -92,7 +92,7 @@ afterEach(async () => {
     assert.deepEqual(seen, []);
 });
 
-const says = (id, pattern, timeout = 30000) => page.waitForFunction(
+const says = (id, pattern, timeout = 15000) => page.waitForFunction(
     (sel, source) => new RegExp(source).test(document.querySelector(sel).textContent), { timeout }, id, pattern);
 const DIALOG = '.saved-details-dialog[open]';
 
@@ -200,8 +200,8 @@ test('a workflow runs from the saved tab, and its saved result says where it cam
     await saveWorkflow('Checkout flow');
     await rows(1);
     await page.click('[data-saved-action="rerun"]');
-    await page.waitForSelector('.confirm-dialog__actions button');
-    await page.click('.confirm-dialog__actions button');
+    await page.waitForSelector('.saved-rerun-dialog button');
+    await page.click('.saved-rerun-dialog button');
     await says('#queue-status', '^Queued “Checkout flow”: 1 run');
     assert.equal(await page.$eval('#mode-queue', (el) => el.getAttribute('aria-selected')), 'true');
     await page.waitForSelector('#queue-sessions [data-queue-action="save"]', { timeout: 60000 });
@@ -214,8 +214,49 @@ test('a workflow runs from the saved tab, and its saved result says where it cam
     assert.match(await page.$eval('.saved-row--batch', (el) => el.textContent), /run again from “Checkout flow”/);
 
     await page.click('.saved-row--batch [data-saved-action="rerun"]');
-    await page.waitForSelector('.confirm-dialog__actions button');
-    await page.click('.confirm-dialog__actions button:nth-child(2)');
+    await page.waitForSelector('.saved-rerun-dialog button');
+    await page.click('.saved-rerun-dialog button.secondary-button');
     await says('#statusRun', '^Loaded the workflow of “Release 3.3”');
     assert.match(await page.$eval('#config-origin', (el) => el.textContent), /From “Release 3.3”/);
+});
+
+test('the loaders take what is saved', async () => {
+    const pick = async (keys) => {
+        await page.waitForSelector('.saved-pick[open] [data-pick]');
+        for (const i of keys) await (await page.$$('.saved-pick [data-pick]'))[i].click();
+        await page.click('.saved-pick button[type="submit"]');
+        await page.waitForSelector('.saved-pick', { hidden: true });
+    };
+    const fromMenu = async (label) => {
+        await page.click('.config-actions .split-button__chevron');
+        await page.evaluate((text) => [...document.querySelectorAll('.config-actions [role="menuitem"]')].find((b) => b.textContent.includes(text)).click(), label);
+    };
+    await saveWorkflow('Checkout flow');
+    await saveReport('Release 3.2');
+
+    await page.click('#mode-run');
+    await page.$eval('#url-input', (el) => { el.value = ''; });
+    await fromMenu('Load from saved');
+    await pick([0]);
+    await says('#statusRun', '^Opened “Checkout flow”');
+    assert.equal(await page.$eval('#url-input', (el) => el.value), siteUrl);
+    await fromMenu('Append from saved');
+    await pick([0]);
+    await says('#statusRun', '[Aa]ppended');
+
+    await page.reload({ waitUntil: 'networkidle0' });
+    await page.click('#mode-open');
+    await page.click('#results-saved-btn');
+    await pick([0]);
+    await says('#statusReport', '^Opened “Release 3.2”');
+
+    await page.waitForSelector('.save-report-btn');
+    await page.waitForFunction(() => { document.querySelector('.save-report-btn').click(); return document.querySelector('.saved-details-dialog input[value="new"]'); });
+    await page.click(`${DIALOG} input[value="new"]`);
+    await submitDetails('Release 3.3');
+    await says('#statusReport', '^Saved “Release 3.3”');
+    await page.click('#mode-compare');
+    await page.click('#compare-saved');
+    await pick([0, 1]);
+    await page.waitForFunction(() => document.querySelectorAll('#compare-reports > li').length === 2, { timeout: 30000 });
 });

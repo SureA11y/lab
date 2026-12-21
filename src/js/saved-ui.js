@@ -4,6 +4,7 @@
 
 import {createSavedPanel, KIND_LABELS, whenOf} from './saved-panel.js';
 import {askSavedDetails} from './saved-details-dialog.js';
+import {pickSaved} from './saved-picker.js';
 import {askHowToRerun} from './saved-rerun-dialog.js';
 import {createImageStore, packPayloadImages, storedReportJson} from './report-package.js';
 import {MAX_REPORTS as MAX_COMPARE_REPORTS} from './report-comparison-controller.js';
@@ -27,7 +28,7 @@ function contentMark(payload) {
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * ($, afterConfigLoaded, buildExportPayload, cfgIO, compareTab, focusReportArea, getActiveBucket, queuePanel, resultsState, runQueueUi, setReportPayload, setStatusReport, setStatusRun, tabsmode, whenResultsComplete).
+ * ($, activeProfileFilter, afterConfigLoaded, appendConfigFileEl, buildExportPayload, cfgIO, compareInput, compareTab, focusReportArea, getActiveBucket, queuePanel, resultsFileInput, resultsState, runQueueUi, setReportPayload, setStatusReport, setStatusRun, stagedReportFiles, tabsmode, whenResultsComplete).
  */
 export function createSavedUi(app) {
     const root = app.$('#pane-saved');
@@ -231,7 +232,7 @@ export function createSavedUi(app) {
     }
 
     /** Opens a result in open report; with `entry`, as that entry, to save over later. */
-    async function openResult(result, {entry = null} = {}) {
+    async function openResult(result, {entry = null, say: tell = say.saved} = {}) {
         const task = getActivity().start(`Open “${result.name}”`, {quiet: true});
         try {
             task.step('Reading the report');
@@ -253,15 +254,15 @@ export function createSavedUi(app) {
             task.done(message);
         } catch (err) {
             const message = `Could not open “${result.name}”: ${String(err?.message || err)}`;
-            say.saved(message, 'error');
+            tell(message, 'error');
             task.fail(message);
         }
     }
 
     /** An entry's workflow in the editor: a workflow's own, or the one a result ran. */
-    async function openWorkflow(entry) {
+    async function openWorkflow(entry, {say: tell = say.saved} = {}) {
         if (document.body.classList.contains('is-running')) {
-            say.saved('A run is going on in the run workflow tab. Open this workflow once it ends.', 'error');
+            tell('A run is going on in the run workflow tab. Open this workflow once it ends.', 'error');
             return;
         }
         try {
@@ -282,7 +283,7 @@ export function createSavedUi(app) {
             ].filter(Boolean).join(' '), notes.length ? STATUS.WARNING : STATUS.OK);
             app.$('#mode-run')?.focus();
         } catch (err) {
-            say.saved(`Could not open “${entry.name}”: ${String(err?.message || err)}`, 'error');
+            tell(`Could not open “${entry.name}”: ${String(err?.message || err)}`, 'error');
         }
     }
 
@@ -320,6 +321,93 @@ export function createSavedUi(app) {
         });
     }
 
+    /* ---------- From saved: what a loader takes from the disk ---------- */
+
+    const request = async (url) => answerOf(await fetch(url));
+
+    async function fileFrom(url, name) {
+        const res = await fetch(url);
+        if (!res.ok) return answerOf(res);
+        const blob = await res.blob();
+        return new File([blob], name, {type: blob.type});
+    }
+
+    /** Gives a loader's own file field the files, as picking them there does. */
+    function hand(input, files) {
+        const held = new DataTransfer();
+        for (const file of files) held.items.add(file);
+        input.files = held.files;
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    const pickWorkflow = async (title, submitLabel) => (await pickSaved(document, {
+        title, submitLabel, request, fits: (e) => !!e.configFile, nothing: 'No saved entry has a workflow yet.',
+    }))?.[0]?.entry;
+
+    async function loadWorkflow() {
+        const entry = await pickWorkflow('Load a workflow from saved', 'Load');
+        if (entry) await openWorkflow(entry, {say: say.run});
+    }
+
+    async function appendWorkflow() {
+        const entry = await pickWorkflow('Append a workflow from saved', 'Append');
+        if (!entry) return;
+        try {
+            hand(app.appendConfigFileEl, [await fileFrom(fileUrl(entry, entry.configFile), `${safeBaseName(entry.name)}.a11y-config.json`)]);
+        } catch (err) {
+            say.run(`Could not append “${entry.name}”: ${String(err?.message || err)}`, STATUS.ERROR);
+        }
+    }
+
+    async function loadReports({button, input, title, whole, alone = false, tell}) {
+        const picks = await pickSaved(document, {
+            title, request, multiple: true, runs: true, whole, fits: (e) => e.kind !== 'workflow', nothing: 'No reports or batches are saved yet.',
+        });
+        if (!picks) return;
+        // A batch picked whole has its runs already.
+        const batches = new Set(picks.filter((p) => !p.run).map((p) => p.entry.id));
+        const chosen = picks.filter((p) => !p.run || !batches.has(p.entry.id));
+        // One on its own opens as that entry, to save over later.
+        const [only] = chosen;
+        if (alone && chosen.length === 1 && !app.stagedReportFiles.length) {
+            await runBusy(button, () => (only.run
+                ? openResult({name: only.run.name, file: only.run.file, fileUrl: fileUrl(only.entry, only.run.file)}, {say: tell})
+                : openResult({name: only.entry.name, file: only.entry.file, fileUrl: fileUrl(only.entry, only.entry.file)}, {entry: only.entry, say: tell})));
+            return;
+        }
+        await runBusy(button, async () => {
+            tell(`Reading ${plural(chosen.length, 'saved entry', 'saved entries')}…`, STATUS.BUSY);
+            try {
+                const files = [];
+                for (const {entry, run} of chosen) {
+                    const url = `/saved/entries/${encodeURIComponent(entry.id)}/download${run ? `?run=${encodeURIComponent(run.id)}` : ''}`;
+                    files.push(await fileFrom(url, `${safeBaseName(run ? run.name : entry.name)}.zip`));
+                }
+                hand(input, files);
+            } catch (err) {
+                tell(`Could not load from saved: ${String(err?.message || err)}`, STATUS.ERROR);
+            }
+        });
+    }
+
+    app.$('#results-saved-btn')?.addEventListener('click', (event) => loadReports({
+        button: event.currentTarget, input: app.resultsFileInput, title: 'Add reports from saved', whole: false, alone: true, tell: say.report,
+    }));
+    app.$('#compare-saved')?.addEventListener('click', (event) => {
+        const tell = app.compareTab.setCompareStatus;
+        if (app.compareTab.refuseWhileCompareLoads(tell)) return;
+        loadReports({button: event.currentTarget, input: app.compareInput, title: 'Compare reports from saved', whole: true, tell});
+    });
+
+    /** A saved report with a review, as the file its loader reads; null when none is picked. */
+    async function pickReviewedReport() {
+        const entry = (await pickSaved(document, {
+            title: 'Copy the review of a saved report', submitLabel: 'Copy its review', request,
+            fits: (e) => e.kind === 'report' && e.summary?.reviewed, nothing: 'No saved report has a review yet.',
+        }))?.[0]?.entry;
+        return entry ? fileFrom(fileUrl(entry, entry.file), entry.file) : null;
+    }
+
     /** Runs an entry's workflow in the queue, or opens it to edit first. */
     async function rerun(entry) {
         const how = await askHowToRerun(document, {
@@ -355,6 +443,9 @@ export function createSavedUi(app) {
         panel,
         saveReport,
         saveFromQueue,
+        loadWorkflow,
+        appendWorkflow,
+        pickReviewedReport,
         get formOrigin() { return formOrigin && {id: formOrigin.id, name: formOrigin.name, project: formOrigin.project}; },
         /** Another workflow is in the editor: it came from no entry. */
         formReplaced: () => setFormOrigin(null),

@@ -85,6 +85,7 @@ export function createCompareTab(app) {
             else control.removeAttribute('aria-disabled');
         };
         hold(app.compareClearBtn);
+        hold(document.getElementById('compare-saved'));
         hold(reorderBtn);
         hold(document.querySelector('#compare-reorder-bar [data-reorder-apply]'));
         // Drawn again when a load or an update ends, so a switch held now
