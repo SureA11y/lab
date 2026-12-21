@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const path = require('path');
 
 const { createSavedLibrary, savedDirFrom, MAX_NAME } = require('../server-side/saved-library');
-const { hidePasswords, redactMaskedFields } = require('../server-side/run-queue');
+const { withoutPasswords } = require('../server-side/run-queue');
 const { REPORTS_ROOT } = require('../server-side/report-paths');
 const { fileStem } = require('../server-side/queue-files');
 const { configForBatch } = require('../shared/batch-config.js');
@@ -21,7 +21,7 @@ const libraryOf = () => createSavedLibrary({ dir: savedDirFrom(process.env), rep
 
 /** A run's workflow as the app's configuration, without its passwords. */
 function configFromSpec(spec) {
-    const shown = redactMaskedFields(hidePasswords(spec));
+    const shown = withoutPasswords(spec);
     const { config } = runSpec.uiConfigFromRunSpec(shown, { viewportPresets: VIEWPORT_PRESETS });
     return { ...config, runSpec: runSpec.buildRunSpec(shown) };
 }

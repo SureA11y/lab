@@ -99,6 +99,15 @@ describe('lastRunScans', () => {
         assert.equal(lastRunScans(current, spec), 4);
     });
 
+    test('a password in the spec does not set apart the run that kept its steps without it', () => {
+        const typed = [{ type: 'setPassword', selector: '#p', value: 'hunter2' }, { type: 'a11yScan' }];
+        const current = writeRun('2026-08-17T10-00-00-000Z', null);
+        for (const kept of [[{ type: 'setPassword', selector: '#p', valueMasked: true }, { type: 'a11yScan' }], typed]) {
+            writeRun('2026-08-16T10-00-00-000Z', whole({ actions: kept }));
+            assert.equal(lastRunScans(current, { ...spec, actions: typed }), 4);
+        }
+    });
+
     test('is nothing when the runs before ran other steps', () => {
         writeRun('2026-08-16T10-00-00-000Z', whole({ actions: [{ type: 'a11yScan' }] }));
         const current = writeRun('2026-08-17T10-00-00-000Z', null);

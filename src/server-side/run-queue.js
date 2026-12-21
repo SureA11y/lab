@@ -281,6 +281,9 @@ function hidePasswords(value) {
     return out;
 }
 
+/** Steps as they are written to a file: with no hidden value and no password. */
+const withoutPasswords = (steps) => redactMaskedFields(hidePasswords(steps));
+
 /**
  * What the panel and the manifest show of a finished run's payload: its
  * findings by outcome, one per rule per scan, added up from each scan's
@@ -2005,7 +2008,7 @@ module.exports = {
     automaticConcurrency,
     createRunQueue,
     hasMaskedValues,
-    hidePasswords, redactMaskedFields,
+    hidePasswords, redactMaskedFields, withoutPasswords,
     summarizePayload,
     findMaskedSlots,
     describeMaskedSlot,

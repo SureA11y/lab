@@ -22,6 +22,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { withoutPasswords } = require('../server-side/run-queue');
+
 const DEFAULT_ROOT = 'a11y-runs';
 const PAYLOAD_FILE = 'payload.json';
 const RUNS_DIR = 'runs';
@@ -134,7 +136,9 @@ function lastRunScans(currentOutDir, spec) {
     const runsDir = path.dirname(path.resolve(currentOutDir));
     const current = path.basename(path.resolve(currentOutDir));
     const wanted = spec.scenarioName || null;
-    const actions = JSON.stringify(spec.actions);
+    // A payload keeps its steps without their passwords.
+    const stepsKey = (steps) => JSON.stringify(withoutPasswords(steps));
+    const actions = stepsKey(spec.actions);
     let read = 0;
     for (const name of listRunDirs(runsDir).filter((n) => n !== current).reverse()) {
         if (read >= LAST_RUN_LOOKBACK) break;
@@ -142,7 +146,7 @@ function lastRunScans(currentOutDir, spec) {
         if (!payload) continue;
         read += 1;
         if (wanted && payload.scenarioName && payload.scenarioName !== wanted) continue;
-        if (JSON.stringify(payload.actions) !== actions || !ranWhole(payload, spec)) continue;
+        if (stepsKey(payload.actions) !== actions || !ranWhole(payload, spec)) continue;
         let scans = payload.scans.length;
         for (const scan of payload.scans) {
             if (scan && Array.isArray(scan.contexts) && scan.contexts.length > 1) {

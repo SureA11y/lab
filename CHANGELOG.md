@@ -354,6 +354,8 @@ The first public release.
   it, in one project, everything or the entries you tick (**Ask about these**).
   It compares results over time and reuses saved workflows. Off in each new
   conversation ([how to](docs/report-chat.md#about-what-is-saved)).
+- **The runner's `payload.json` keeps no password typed in a spec.** Files
+  written before still hold theirs: delete them, or change the password.
 - **The command-line runner can save its results in the app**: `--save`, or
   `--save-project <name>`, puts the run or the batch in the saved tab, with the
   workflow it ran and without its passwords. Off unless given

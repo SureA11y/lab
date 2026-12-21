@@ -156,6 +156,9 @@ file never holds the password. A variable that is not set stops the run before
 a browser opens, with exit 2, naming it; `--check` says so as a warning, since
 the machine that checks a spec need not be the one that runs it.
 
+A password typed in the spec itself works too, and is left out of everything the
+run writes, but the spec file holds it: do not commit or share that file.
+
 ```bash
 SHOP_PASSWORD='…' node src/cli/run-workflow.js specs/checkout.json
 ```

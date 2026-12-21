@@ -56,6 +56,22 @@ test('a scan\'s picture is a file in images/, which the payload names by its pat
     }
 });
 
+test('payload.json keeps no password of a step, only a reference to one', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'payload-password-'));
+    const byName = { type: 'setPassword', selector: '#q', value: { $env: 'SHOP_PASSWORD' } };
+    const typed = { type: 'setPassword', selector: '#p', value: 'hunter2' };
+    next = { ...PAYLOAD, actions: [typed, byName, { type: 'repeatWhile', actions: [typed] }] };
+    try {
+        await runCli(dir);
+        const hidden = { type: 'setPassword', selector: '#p', valueMasked: true };
+        const written = JSON.parse(fs.readFileSync(path.join(dir, 'out', 'payload.json'), 'utf8'));
+        assert.deepEqual(written.actions, [hidden, byName, { type: 'repeatWhile', actions: [hidden] }]);
+    } finally {
+        next = PAYLOAD;
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test('payload.json is the payload as compact JSON, written without one JSON.stringify of it', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'payload-file-'));
     const spec = path.join(dir, 'spec.json');

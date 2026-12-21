@@ -25,7 +25,7 @@ const {
     defaultBatchDir, batchRunDirName, findPreviousBatchRun, pruneBatches, baselineFilePath, BATCH_MANIFEST, lastRunScans,
 } = require('./run-store');
 const { isBatch, checkBatch } = require('./batch-spec');
-const { summarizePayload } = require('../server-side/run-queue');
+const { summarizePayload, withoutPasswords } = require('../server-side/run-queue');
 const { buildSummaryMarkdown, engineChangesText, profilesText } = require('./summary-report');
 const { createStepProgress, summaryLines: stepSummaryLines } = require('./step-progress');
 const scanTime = require('../shared/scan-time-estimate.js');
@@ -811,6 +811,8 @@ async function runOne(finalSpec, options, { outDir, baselinePayload = null, base
         console.error(`Logs written to ${path.join(outDir, 'run.log.jsonl')}`);
         return { exitCode: EXIT_RUN_FAILED, status, payload: null, health: null, comparison: null };
     }
+
+    if (payload.actions) payload.actions = withoutPasswords(payload.actions);
 
     // Its pictures as files in images/, the payload naming each by its path:
     // the run's folder is a report package, as a queue batch is, and the

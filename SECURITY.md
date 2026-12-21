@@ -178,7 +178,8 @@ Keep these true, or change this page with them:
 ## Secrets
 
 A password typed in a **Set password value** step is never saved: not in an
-exported configuration, a report, a log or the queue's files. A password read
+exported configuration, a report, a log, the queue's files or the runner's
+results. One typed by hand in a runner's spec stays in that spec. A password read
 from the environment (`{"$env": "NAME"}`) is given to the browser only;
 everything written keeps the variable's name. Pages scanned while logged in
 can still show personal data in their screenshots and HTML: scan with test

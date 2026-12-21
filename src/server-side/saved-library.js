@@ -18,7 +18,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { sessionStamp, fileStem, writeJsonAtomic, readManifest, runFoldersOfFile, MANIFEST_NAME, CONFIG_SUFFIX } = require('./queue-files');
 const { IMAGES_DIR, createBatchImages, packResultImages, imagePathsInFile } = require('./batch-package');
-const { summarizePayload, redactMaskedFields, hidePasswords, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
+const { summarizePayload, redactMaskedFields, withoutPasswords, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
 const { resolveBatch } = require('../shared/batch-rows.js');
 
@@ -538,7 +538,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
     async function placeRunnerResult(from, folder, file, extra) {
         await copyResult(from.dir, from.file, folder, file);
         const payload = JSON.parse(await fs.promises.readFile(path.join(folder, file), 'utf8'));
-        if (payload.actions) payload.actions = redactMaskedFields(hidePasswords(payload.actions));
+        if (payload.actions) payload.actions = withoutPasswords(payload.actions);
         for (const [key, value] of Object.entries(extra)) if (value) payload[key] = value;
         await fs.promises.writeFile(path.join(folder, file), JSON.stringify(payload), 'utf8');
         return payload;
