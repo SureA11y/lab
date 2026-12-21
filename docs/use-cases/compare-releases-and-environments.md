@@ -32,7 +32,7 @@ serves staging and live. `comparison.html` is the comparison to read.
 
 ## In the app
 
-The **compare** tab takes any reports: from files, from a run just made, or
+The **compare** section takes any reports: from files, from a run just made, or
 from the queue.
 
 - Two reports are compared side by side.

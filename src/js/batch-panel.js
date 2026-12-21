@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The Batch section of the run workflow tab: rows pasted (or loaded from a file)
+ * The Batch section of run workflow: rows pasted (or loaded from a file)
  * as JSON and checked as they are typed with shared/batch-rows.js. While the
  * batch is enabled (the "Enable batch" / "Disable batch" button), the Run
  * button runs the batch - one queued run per row - and says so on its label.

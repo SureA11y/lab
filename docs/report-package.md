@@ -7,7 +7,7 @@ whoever gets the report can open, reuse and share on their own.
 
 ## The downloads
 
-In the run workflow and open report tabs, the report's download button:
+In the run workflow and open report sections, the report's download button:
 
 | Option | What you get |
 |---|---|
@@ -55,16 +55,16 @@ as it is. A picture the lab no longer has keeps its link and is logged.
 ## One format wherever a report is saved
 
 A report saved anywhere is in this format, and loads anywhere: the open
-report tab, Compare, or a package's own HTML.
+report section, Compare, or a package's own HTML.
 
-- **Download report**, in the run workflow and open report tabs: the package
+- **Download report**, in the run workflow and open report sections: the package
   above.
 - **Compare → Download with the reports (zip)**: the comparison's HTML,
   `comparison.json`, and each report under `reports/` as a package's JSON,
   their pictures in one shared `images/` folder (`writeComparisonZip`). A
   report Compare loaded from a package shows its pictures from `blob:`
   links that only live in the page; saved as they were, it would load back
-  broken, so they are packed again. The open report tab loads such a zip's
+  broken, so they are packed again. The open report section loads such a zip's
   reports too.
 
 - **Queue → Download all**: the batch's folder, which the lab keeps as a
@@ -160,7 +160,7 @@ them again.
 
 ## Loading it
 
-The open report tab takes a zip as well as JSON, picked or dropped. Each
+The open report section takes a zip as well as JSON, picked or dropped. Each
 report in the zip is staged on its own, named "zip › report". Compare reads
 zips the same way (`readCompareZip`), and a comparison bundle's reports too.
 

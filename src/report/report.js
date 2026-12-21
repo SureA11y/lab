@@ -986,7 +986,7 @@ function initComparisonPanes() {
 
 // Dashboard behaviour in an exported comparison of three or more reports: the
 // rule-grid filters and the chart tooltips. Same handlers as the app's, so a
-// downloaded dashboard behaves like the tab it came from.
+// downloaded dashboard behaves like the section it came from.
 function initComparisonDashboard() {
     document.querySelectorAll('.cmp2--dash').forEach((scope) => {
         scope.addEventListener('click', (event) => {

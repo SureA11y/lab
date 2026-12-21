@@ -54,7 +54,7 @@ describe('createLiveTotals', () => {
 
         totals.setHidden(true);
         totals.add({counts: {violations: 1}});
-        assert.equal(status.textContent, "3 fail, 2 can't tell, 10 pass, 1 scan, run finished", 'quiet on another tab');
+        assert.equal(status.textContent, "3 fail, 2 can't tell, 10 pass, 1 scan, run finished", 'quiet on another section');
 
         totals.setHidden(false);
         totals.reset();

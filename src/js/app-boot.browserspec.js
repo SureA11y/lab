@@ -5,9 +5,9 @@
 // reach the rest through `app`, made as the page boots: one made after the
 // code that first used it threw while the page loaded, and every unit test
 // still passed. This drives the page as a person would:
-// - it loads, and every tab opens;
+// - it loads, and every section opens;
 // - a workflow runs on a small page and ends with its summary;
-// - a report opens on the Open report tab, and two in Compare.
+// - a report opens on the Open report section, and two in Compare.
 //
 // Not named *.test.js, so `npm test` does not need Chrome; run with
 //   npm run test:dom
@@ -108,7 +108,7 @@ async function openApp() {
 
 const statusOf = (page, id) => page.$eval(id, (el) => el.textContent.trim());
 
-test('the app loads and every tab opens, with no page error', async () => {
+test('the app loads and every section opens, with no page error', async () => {
     const { page, errors } = await openApp();
     for (const tab of ['#mode-open', '#mode-compare', '#mode-queue', '#mode-saved', '#mode-run']) {
         await page.click(tab);
@@ -151,7 +151,7 @@ test('after a dry run, the last run\'s results say they are from before it, unti
     assert.ok((await page.$$('#results .scan-results-wrapper')).length >= 1, 'the run\'s scan is still drawn');
 
     await page.click('#mode-open');
-    assert.equal(await note(), null, 'not over the Report tab');
+    assert.equal(await note(), null, 'not over the Report section');
     await page.click('#mode-run');
     assert.notEqual(await note(), null);
 
@@ -180,7 +180,7 @@ test('a run with a number of scans shows its time left beside its Steps, as the 
     await page.close();
 });
 
-test('a report opens on the Open report tab, and two in Compare', async () => {
+test('a report opens on the Open report section, and two in Compare', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-open');
     await (await page.$('#resultsFiles')).uploadFile(reportFile);
@@ -194,7 +194,7 @@ test('a report opens on the Open report tab, and two in Compare', async () => {
     await page.close();
 });
 
-test('all five tabs are in sight at a phone\'s width', async () => {
+test('all five links are in sight at a phone\'s width', async () => {
     const { page } = await openApp();
     await page.setViewport({ width: 390, height: 844 });
     // Just after a resize the widths can still be the old ones.
@@ -202,7 +202,7 @@ test('all five tabs are in sight at a phone\'s width', async () => {
         const el = document.querySelector('header.app-bar .mode-switch');
         return el.scrollWidth <= el.clientWidth;
     }, { timeout: 5000 });
-    await assert.doesNotReject(fits, 'the tabs fit in their row');
+    await assert.doesNotReject(fits, 'the links fit in their row');
     await page.close();
 });
 
@@ -424,7 +424,7 @@ test("Ctrl+Z in the workflow keeps focus in the steps it rebuilds, the Profile p
     // History takes a change once its edits settle (250 ms).
     const recorded = () => new Promise((resolve) => setTimeout(resolve, 400));
     // Two changes to the scan's profiles, the panel left open on a checkbox.
-    // On the Run tab, whichever tab the last test left open; the steps are
+    // On the Run section, whichever section the last test left open; the steps are
     // drawn once their definitions load, after the page is idle.
     await page.click('#mode-run');
     const toggle = '#actionsContainer .profiles-input__toggle';
@@ -586,7 +586,7 @@ async function ringShown(page, selector) {
     return shown.length / points.length;
 }
 
-test('nothing marked hidden is shown, in any tab or in a report', async () => {
+test('nothing marked hidden is shown, in any section or in a report', async () => {
     const { page, errors } = await openApp();
     const shown = () => page.$$eval('[hidden]', (list) => list.filter((el) => el.getClientRects().length).map((el) => el.id || el.outerHTML.slice(0, 80)));
     for (const mode of ['run', 'compare', 'queue', 'saved', 'open']) {
@@ -791,8 +791,8 @@ test('a downloaded HTML report leaves out the review of scan groups and a merged
 
 test('Run settings closes with Done, which says the settings are kept as they change', async () => {
     const { page, errors } = await openApp();
-    // On the run workflow tab with its Configuration panel open: the app
-    // reopens on the tab last used, and earlier tests may leave either.
+    // On the run workflow section with its Configuration panel open: the app
+    // reopens on the section last used, and earlier tests may leave either.
     await page.click('#mode-run');
     await page.evaluate(() => {
         const toggle = document.querySelector('#config-toggle');

@@ -653,7 +653,7 @@ function createRunQueue({
     /**
      * The batch's configuration, workflow and Batch section with every row,
      * saved beside its results as "<name>.a11y-config.json" so loading it in
-     * the run workflow tab sets the batch up again. Masked values were left
+     * the run workflow section sets the batch up again. Masked values were left
      * out by the app.
      */
     function writeConfig(s, config) {
@@ -1685,7 +1685,7 @@ function createRunQueue({
 
     /**
      * What a running item is doing and how lively it is (§8.1), as ages so the
-     * tab needs no clock of its own to agree with the server's.
+     * section needs no clock of its own to agree with the server's.
      */
     // The time left of a running item, on the clock of its entries' times
     // (moved on by the time since the last one), or null: {state, remainingMs,
@@ -1948,7 +1948,7 @@ function createRunQueue({
 
     /**
      * A run's progress from absolute log index `since`, in the shape
-     * /workflow-progress answers with, for watching it in the run tab. Only a
+     * /workflow-progress answers with, for watching it in the run section. Only a
      * running item, or one that finished in the last minute, has a log.
      */
     function getItemProgress(itemId, since = 0) {

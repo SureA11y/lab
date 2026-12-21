@@ -81,7 +81,7 @@ describe('comparison controller — states', () => {
         assert.equal(ctrl.removeReport(999), false, 'an unknown key is a no-op');
     });
 
-    test('clear empties the tab', async () => {
+    test('clear empties the section', async () => {
         const { ctrl } = await make();
         ctrl.addReport(report({ runId: 'a', timestamp: '2026-01-01T00:00:00Z' }));
         ctrl.addReport(report({ runId: 'b', timestamp: '2026-02-01T00:00:00Z' }));
@@ -320,7 +320,7 @@ describe('comparison controller — column order', () => {
         assert.equal(ctrl.getContext(), 'versions', 'arranging by hand is what versions means');
     });
 
-    test('reports with no timestamp are counted so the tab can say so', async () => {
+    test('reports with no timestamp are counted so the section can say so', async () => {
         const { ctrl } = await make();
         ctrl.addReport(report({ runId: 'a', timestamp: '2026-01-01T00:00:00Z' }), 'dated.json');
         ctrl.addReport(report({ runId: 'b', name: 'no clock' }), 'undated.json');
@@ -347,7 +347,7 @@ describe('comparison controller — what it refuses and what it flags', () => {
         const again = ctrl.addReport(report({ runId: 'same', timestamp: '2026-01-01T00:00:00Z' }));
         assert.equal(first.duplicate, false);
         assert.equal(again.ok, true);
-        assert.equal(again.duplicate, true, 'the same run twice is legal, but the tab should say so');
+        assert.equal(again.duplicate, true, 'the same run twice is legal, but the section should say so');
     });
 
     test('one run exported per tag is not treated as a duplicate', async () => {
@@ -357,7 +357,7 @@ describe('comparison controller — what it refuses and what it flags', () => {
         assert.equal(mobile.duplicate, false);
     });
 
-    test('the tab holds a stated maximum', async () => {
+    test('the section holds a stated maximum', async () => {
         const { ctrl } = await make();
         const { MAX_REPORTS } = await load();
         for (let i = 0; i < MAX_REPORTS; i += 1) {
@@ -457,9 +457,9 @@ describe('comparison controller — snapshot and restore', () => {
     });
 });
 
-// The Compare tab is normally fed by files, but the report on screen can be sent
+// The Compare section is normally fed by files, but the report on screen can be sent
 // straight in. That shortcut has to know whether a report is comparable before it
-// switches tabs, so the same guard the controller applies on arrival is exported.
+// switches sections, so the same guard the controller applies on arrival is exported.
 describe('canCompareReport', () => {
     test('a report with rule-level findings can be compared', async () => {
         const { canCompareReport } = await load();
@@ -485,7 +485,7 @@ describe('canCompareReport', () => {
         const empty = { scans: [{ id: 's', url: 'https://x/' }] };
 
         assert.equal(canCompareReport(empty), false);
-        assert.equal(ctrl.addReport(empty).ok, false, 'the shortcut must not send in what the tab refuses');
+        assert.equal(ctrl.addReport(empty).ok, false, 'the shortcut must not send in what the section refuses');
     });
 });
 

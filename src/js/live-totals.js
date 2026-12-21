@@ -55,8 +55,8 @@ import {resultGlyphEl} from './result-glyph.js';
  * A "by type" disclosure under the bar expands a compact table of how many
  * steps of each type ran.
  *
- * Visibility follows the "Run workflow" tab: `setHidden(true)` hides the whole
- * counter (display:none) when the user moves to another top-level tab, and
+ * Visibility follows the "Run workflow" section: `setHidden(true)` hides the whole
+ * counter (display:none) when the user moves to another top-level section, and
  * `setHidden(false)` brings it back — the accumulated totals are untouched.
  *
  * Inline
@@ -123,7 +123,7 @@ export function createLiveTotals(deps = {}) {
     let ledgerBodyEl = null;
     let finished = false;
     let expanded = false;       // is the by-tag ledger open
-    let hidden = false;         // hidden because another tab is active
+    let hidden = false;         // hidden because another section is active
     let minimizeBtn = null;
     let restoreBtn = null;      // the round button the card collapses to
     let restoreCountEl = null;
@@ -625,7 +625,7 @@ export function createLiveTotals(deps = {}) {
     }
 
     function announce(text) {
-        // Quiet while another tab is active, as the hidden card was.
+        // Quiet while another section is active, as the hidden card was.
         if (hidden) return;
         const fresh = ensureAnnouncer();
         if (!announcerEl || announcerEl.textContent === text) return;
@@ -1046,7 +1046,7 @@ export function createLiveTotals(deps = {}) {
 
         /**
          * Hide (or reveal) the counter without touching its totals — used to keep
-         * it bound to the "Run workflow" tab. Hidden with display:none so it also
+         * it bound to the "Run workflow" section. Hidden with display:none so it also
          * drops out of the tab order and the accessibility tree while away.
          */
         setHidden(next) {

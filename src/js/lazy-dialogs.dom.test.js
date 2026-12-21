@@ -93,8 +93,8 @@ describe('lazy dialogs', () => {
     });
 });
 
-describe('lazy dialogs per results tab', () => {
-    test('clearing one tab\'s bodies leaves the other tab\'s', () => {
+describe('lazy dialogs per results section', () => {
+    test('clearing one section\'s bodies leaves the other section\'s', () => {
         L.setLazyScope('report');
         const report = lazyDialog(() => '<p>report</p>');
         L.setLazyScope('run');

@@ -18,7 +18,7 @@ import {PROGRESS_POLL_INTERVAL_MS, STATUS} from './ui-constants.js';
 export function createQueueRunWatch(app) {
     // A queued run is watched in a dialog over the queue: its own live view
     // (totals with step progress, live preview, log) fed from
-    // /queue/items/:id/progress. The run tab is left as it was, so a run from
+    // /queue/items/:id/progress. The run section is left as it was, so a run from
     // the form can go on meanwhile. Closing the dialog stops watching, not the
     // run.
     let runDialog = null;

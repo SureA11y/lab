@@ -1,6 +1,6 @@
 # Comparing More Than Two Reports
 
-> Status: **Shipped.** The Compare tab takes any number of reports: two render
+> Status: **Shipped.** The Compare section takes any number of reports: two render
 > the pairwise diff that already existed, three or more render the dashboard
 > described here. This document keeps the reasoning and the rejected
 > alternatives so they are not re-proposed; §11 records what was built and what
@@ -10,11 +10,11 @@
 > (rebuild: `node docs/design/mockups/multi-report/build-mockup.js`, or
 > `--reports a.json b.json …` to render it from real exports). It imports the
 > shipped renderer and extracts the shipped stylesheet rather than keeping
-> copies, so it cannot drift from what the tab shows.
+> copies, so it cannot drift from what the section shows.
 
 ## 1. What "compare multiple" actually means
 
-The Compare tab began by answering one question with two framings: *evolution*
+The Compare section began by answering one question with two framings: *evolution*
 (same subject over time) and *A/B* (two variants, no winner). Opening it to N
 reports does not scale that question — it splits into three that want different
 answers:
@@ -259,9 +259,9 @@ writes the HTML, and its menu offers *Download with the reports (zip)*
 as `reports/NN <name>.a11y-report.json` in column order, and `comparison.json`
 (`type: "a11y-comparison"`, `version: 1`): the context, the order choice (null
 for the context's default), the comparison's name, note and date, and the
-report files in column order. Each report is written as the tab holds it,
+report files in column order. Each report is written as the section holds it,
 which is what *Download as JSON* writes, so any of them also loads on its own.
-Loading the zip in the Compare tab replaces what is loaded (asking first when
+Loading the zip in the Compare section replaces what is loaded (asking first when
 something is) with that comparison, through the controller's `snapshot()` and
 `restore()`. A downloaded comparison loads on its own, since it replaces what
 is loaded.
@@ -271,7 +271,7 @@ in it is added like a loaded file, alongside any JSON files chosen with it.
 A queue's "Download all" zip also holds `batch.json`, which is left out; when
 that zip is loaded on its own, its runs keep the order they were queued in
 and, if they came from batch rows, the context is Versions, as "Send to
-Compare" from the queue tab does.
+Compare" from the queue section does.
 
 ## 10. Identity and ordering
 
@@ -305,22 +305,22 @@ Option **B**, the N-way index, plus the app view on top of it.
   ranked "what to fix first" cards and the rule grid. Namespaced `.cmp2 .dash-*`.
 - **`src/js/report-comparison-controller.js`** — holds a list rather than an A
   and a B. Two reports render the pairwise view unchanged (**R5**); three or more
-  render the dashboard; removing one drops back. `MAX_REPORTS` is 24 and the tab
+  render the dashboard; removing one drops back. `MAX_REPORTS` is 24 and the section
   says so rather than degrading silently.
-- **The tab** — one multi-select loader, a removable chip per report, and the
+- **The section** — one multi-select loader, a removable chip per report, and the
   framing toggle relabelled *Over time* / *Across variants*, which maps to
   `evolution`/`ab` for a pair and `trend`/`matrix` for a series.
 - **A second way in — the report already open.** A *Compare* button beside the
   download split button sends the run that just finished, or the file open in the
-  Report tab, straight in as a column and switches tabs. It passes exactly what
+  Report section, straight in as a column and switches sections. It passes exactly what
   *Download as JSON* would write (`buildExportPayload`, included scans through the
   active engine lens, globals recomputed), so the shortcut and the file loader put
   the same object in front of the engine — the round trip through the disk was
   the only difference, and it is gone. The clone is deliberate: the column keeps
   standing after the report behind it is refiltered or cleared. The button is only
-  offered for a report the tab would accept, which is `canCompareReport` — the
+  offered for a report the section would accept, which is `canCompareReport` — the
   same guard `addReport` applies on arrival, exported so the shortcut can ask
-  before moving the reader to a tab that would refuse them.
+  before moving the reader to a section that would refuse them.
 - **The export** — the dashboard styles sit inside the `compare:start` /
   `compare:end` markers, so a downloaded comparison carries the view, and
   `report.js` carries the grid filters and chart tooltips with it.
@@ -332,7 +332,7 @@ local versions installed and scanned in whatever order they were to hand produce
 dates that say the opposite of the truth. So the timestamp is the default, never
 the authority.
 
-- **The tab asks one question — what are these reports of?** Three answers, each
+- **The section asks one question — what are these reports of?** Three answers, each
   fixing the framing, the default order, the labels and the noun the sentences
   count in:
 
@@ -447,12 +447,12 @@ the document's own identity now lives:
   stated as a fact in the provenance block, not raised as a warning, because the
   tool cannot know whether the comparison was intended.
 
-- **A title and a note are typed**, in the tab, and nothing else is. Only a
+- **A title and a note are typed**, in the section, and nothing else is. Only a
   person knows what a comparison is for. Both are optional: an untitled
   comparison falls back to what the reports call themselves, then to the site,
   then to the generic label.
 
-  **The tab uses the report's own metadata line to set them**, not a form of its
+  **The section uses the report's own metadata line to set them**, not a form of its
   own. A comparison is a document too, and the line that describes it is
   corrected exactly the way a report's is: `data-meta-field` on each row,
   `mountReportMetaEditors` adding the `(modify)` control, the same editor with
@@ -581,11 +581,11 @@ worked through deliberately and are covered by tests:
   should it need a minimum window length to avoid labelling a normal fix-then-
   regress pair? The shipped engine uses two, which is deliberately noisy; only
   real run history will settle it.
-- **Scores across a series** — settled. The tab recomputes each loaded report's
+- **Scores across a series** — settled. The section recomputes each loaded report's
   globals the way the open report is computed, so a report whose score was
   withheld shows no figure and no delta. The series now breaks its line at that
   column instead of joining across it, and the column's own card says the score
   was withheld and why, so the gap is legible rather than merely present.
-- **Should a context be remembered?** The tab resets to *Runs over time* on
+- **Should a context be remembered?** The section resets to *Runs over time* on
   reload. Persisting the last choice is easy; whether it should outlive a set of
   files is not obvious.

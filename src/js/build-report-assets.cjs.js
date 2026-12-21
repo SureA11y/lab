@@ -10,7 +10,7 @@ const REPORT_DIR = path.join(__dirname, '..', 'report');
 const FONTS_DIR = path.join(__dirname, '..', 'fonts');
 const APP_CSS = path.join(__dirname, '..', 'css', 'compare.css');
 
-// The exported comparison reuses the app's Compare-tab styles rather than a
+// The exported comparison reuses the app's Compare-section styles rather than a
 // mirrored copy, so the two can't drift. The app's compare.css delimits that block.
 const COMPARE_START = '/* compare:start';
 const COMPARE_END = '/* compare:end */';

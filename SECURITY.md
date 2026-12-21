@@ -6,7 +6,7 @@ The lab is a tool for people checking sites they work on. Its server assumes
 that whoever can reach it may use it:
 
 - **It has no login.** Anyone who can reach its port can start runs, read the
-  reports it keeps, and delete them. What is saved in the saved tab
+  reports it keeps, and delete them. What is saved in the saved section
   (`A11Y_SAVED_DIR`) is included, and stays until deleted: pictures taken
   behind a login too.
 - **It opens any http or https page it is given,** in a real browser, from the
@@ -68,7 +68,7 @@ Then these go to the agent's provider:
   Names, emails or client data on a scanned page go as they are.
 - **For a workflow**: its steps, with their addresses, selectors and texts, the
   names of its variables, and the error messages of its last run.
-- **From the Saved tab**, only in a conversation where it is let: the names,
+- **From the Saved section**, only in a conversation where it is let: the names,
   projects, notes and counts of the entries chosen, and what the agent reads of
   them, as for a report or a workflow. The server refuses any other entry.
 - **From your folder**: `instructions.md`, the names of the skills and documents,

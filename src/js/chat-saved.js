@@ -2,7 +2,7 @@
 
 // Which saved entries a conversation of the chat may look in
 // (docs/design/saved-library-design.md §11): nothing, one project, all of
-// them, or the ones picked in the Saved tab. The server holds it to that.
+// them, or the ones picked in the Saved section. The server holds it to that.
 
 import {createEl as el} from './a11y-ui.utils.js';
 import {callJson} from './chat-calls.js';

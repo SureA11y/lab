@@ -10,7 +10,7 @@ The first public release.
 ### The lab
 
 - **A new design**, the same in the app, the exported report and the
-  comparison. One app bar holds the title, the mode tabs and the header's
+  comparison. One app bar holds the title, the menu and the header's
   buttons, and stays at the top as the page scrolls. The report opens on an
   overview (a ring of what passed, failures and needs review as tiles) and
   shows findings and scans as cards, with chips for counts and criteria (a
@@ -33,7 +33,7 @@ The first public release.
   ChatGPT, with the plan you have, its model and its effort, and each answer
   says what it took. On by default: `A11Y_AGENT=0` turns it off
   ([how to](docs/report-chat.md)).
-- **Build a workflow by asking**: in the Run Workflow tab the same chat proposes
+- **Build a workflow by asking**: in the Run Workflow section the same chat proposes
   steps, and custom steps with inputs that call one another, from what you say
   it has to do. It asks for the selectors it was not given, and nothing changes
   until you apply it, with an undo. It also says why a run or a dry run failed
@@ -107,7 +107,7 @@ The first public release.
   Scrolled up to read, new lines leave it where it is; scroll back down to
   the last line and it follows again. Watching a queued run does the same.
 - **No "How surea11y is tested" link beside the engine**: a report, a
-  comparison and the Compare tab name the engine and its version, without
+  comparison and the Compare section name the engine and its version, without
   the link after it.
 - **A can't tell count names only its leans**: beside a review row's
   count, and in the run's summary, the questions that lean are counted
@@ -333,15 +333,15 @@ The first public release.
   starts once there is room for its page and its loops' workers, and only
   while one more run still makes the batch faster, measured from the scans
   a minute each run adds and again as runs end: runs finish one after
-  another, and the first results come sooner. The queue tab says why runs
+  another, and the first results come sooner. The queue section says why runs
   wait. A loop with fewer workers than it asked for says so in its log. A
   number fixes the size, `off` removes it.
-- **A saved tab** keeps reports, batches, workflows and comparisons on the
+- **A saved section** keeps reports, batches, workflows and comparisons on the
   server until you delete them, with a name, a project and a note. **Save** is on a report, on
-  a batch and its runs in the queue, on the configuration and on a comparison. The tab
+  a batch and its runs in the queue, on the configuration and on a comparison. The section
   searches, filters and sorts them, opens or downloads each, and downloads,
   compares or deletes several at once. **Run again** queues the workflow a
-  result ran, as it was or edited first, and what was opened from the tab can
+  result ran, as it was or edited first, and what was opened from the section can
   be saved over: a workflow whole, a report in its review, a comparison in its
   arrangement. **Compare with the previous**, on a saved result and on a
   finished run in the queue, puts it beside the one before it. **From saved…**
@@ -354,14 +354,14 @@ The first public release.
   were in each. The menu's items are links, each with an address (`/#saved`) to
   bookmark or open in a tab of its own. With the keyboard, Tab goes from one to
   the next; the arrow keys no longer do.
-- **Ask about what is saved**: the chat can look in the Saved tab when you let
+- **Ask about what is saved**: the chat can look in the Saved section when you let
   it, in one project, everything or the entries you tick (**Ask about these**).
   It compares results over time and reuses saved workflows. Off in each new
   conversation ([how to](docs/report-chat.md#about-what-is-saved)).
 - **The runner's `payload.json` keeps no password typed in a spec.** Files
   written before still hold theirs: delete them, or change the password.
 - **The command-line runner can save its results in the app**: `--save`, or
-  `--save-project <name>`, puts the run or the batch in the saved tab, with the
+  `--save-project <name>`, puts the run or the batch in the saved section, with the
   workflow it ran and without its passwords. Off unless given
   ([how to](docs/scheduled-scans-guide.md#keeping-results-in-the-app)).
 - **Fixed: a relative `A11Y_SAVED_DIR`** is read from the lab's folder, as
@@ -437,7 +437,7 @@ The first public release.
   no standard is refused, as is a variable no one set or one set to nothing, rather than checking
   WCAG 2.2 AA instead. Needs surea11y core 1.15.
 - **Reports checked against different profiles are compared on those they
-  share**, in the Compare tab, the dashboard, and the runner's comparisons:
+  share**, in the Compare section, the dashboard, and the runner's comparisons:
   WCAG 2.2 AA + WAI-ARIA 1.2 beside WCAG 2.2 AA alone is compared on WCAG
   2.2 AA, and a WCAG 2.2 AAA report beside an AA one is read at AA. The
   comparison says what it compared on and what it left out, under its
@@ -460,7 +460,7 @@ The first public release.
   fail nothing, since they are what was checked rather than the pages; with
   `--fail-on-failures`, every failing instance fails the run, as with no
   baseline.
-- **A comparison can be read on some of its profiles.** In the Compare tab,
+- **A comparison can be read on some of its profiles.** In the Compare section,
   **Profiles compared** has a switch per profile every report checked; a
   profile turned off is left out of the comparison, the dashboard and their
   downloads, and the zip keeps the choice. A report read on fewer profiles
@@ -627,9 +627,9 @@ The first public release.
   The row's actions column is wide enough for Delete beside the other three
   buttons.
 - **The logo and title stay in view.** Once the page scrolls past its
-  header, the tab bar that stays at the top shows a small logo and title
-  before the tabs, shrinking into place from the header's size (not at
-  phone width, where the tabs fill the bar).
+  header, the menu bar that stays at the top shows a small logo and title
+  before the links, shrinking into place from the header's size (not at
+  phone width, where the links fill the bar).
 - **The testing guide keeps a bar at the top** once its title scrolls out
   of view: the logo, a link back to the scanner, shrinking into place from
   the header's size; Expand all, Collapse all and Back to top. Once the
@@ -647,7 +647,7 @@ The first public release.
   ones: the page used to stay as it was, live, until the new comparison
   appeared. The comparison now dims at once and cannot be used meanwhile,
   with a note that it is updating in view; the control pressed shows a
-  spinner, the tab's other controls wait, the status line says so, and the
+  spinner, the section's other controls wait, the status line says so, and the
   activity panel lists the change when it takes a moment.
 - **The dashboard's headline follows where failures are heading now.** It
   compared only the first run with the last, so a site that fell to its
@@ -662,10 +662,10 @@ The first public release.
   setup (what the reports are, profiles, path prefixes, the name) folds
   into **Settings**, and the page goes to the comparison's title. On a
   phone, Baseline and Latest stack, each the full width.
-- **Ignore path prefixes** in the Compare tab, and `--ignore-path-prefix`
+- **Ignore path prefixes** in the Compare section, and `--ignore-path-prefix`
   in the runner, compare one site served under two paths page by page:
   `/v1, /v2` makes `/v1/cart.html` and `/v2/cart.html` one page. When each
-  report sits under a folder of its own and no page matches, the tab offers
+  report sits under a folder of its own and no page matches, the section offers
   those folders. Only the matching changes; addresses shown and occurrence
   ids stay each report's own. The comparison zip, `comparison.html`,
   `summary.md` and `diff.json` keep or say the prefixes.

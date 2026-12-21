@@ -1,6 +1,6 @@
 'use strict';
 
-// State machine for the Compare tab. DOM-free: it holds the loaded reports and
+// State machine for the Compare section. DOM-free: it holds the loaded reports and
 // the framing, and produces the HTML for the current state via an injected
 // setHTML sink, so the logic is unit-tested without a browser. The a11y-ui.js
 // call site owns the chrome (the framing toggle, the loader, the report chips,
@@ -73,7 +73,7 @@ function ruleLabeller() {
  * has nothing to line up against another and is refused rather than rendered
  * as blank columns. Exported because a caller offering a “compare this one”
  * shortcut from elsewhere in the app needs the same answer *before* it sends
- * the reader to a tab that would only refuse the report on arrival.
+ * the reader to a section that would only refuse the report on arrival.
  */
 export function canCompareReport(report) {
     if (!report || !Array.isArray(report.scans)) return false;
@@ -115,7 +115,7 @@ export const COMPARISON_CONTEXTS = [
 
 const CONTEXT_BY_ID = Object.fromEntries(COMPARISON_CONTEXTS.map((c) => [c.id, c]));
 
-// How many reports the tab can render at once. Past this the time axis and the
+// How many reports the section can render at once. Past this the time axis and the
 // grid stay legible but the page stops being scannable, and the answer is
 // selecting a window rather than drawing more columns.
 export const MAX_REPORTS = 24;
@@ -446,7 +446,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
         },
 
         /**
-         * What the tab shows as chips, in the order the columns will appear.
+         * What the section shows as chips, in the order the columns will appear.
          * `dated` is false for a report with no timestamp — it cannot take part
          * in a chronological sort, and the chip should say so.
          */
@@ -526,7 +526,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
             if (typeof title === 'string') doc.title = title.trim();
             if (typeof note === 'string') doc.note = note.trim();
             // Settable for the same reason a report's timestamp is: the date a
-            // document states is not always the moment its tab was opened. An
+            // document states is not always the moment its section was opened. An
             // unreadable value is ignored rather than replacing a good stamp
             // with a bad one.
             if (typeof generatedAt === 'string' && !Number.isNaN(new Date(generatedAt).getTime())) {
@@ -635,7 +635,7 @@ export function createComparisonController({ setHTML, onState } = {}) {
         engines() { return identityApi().comparisonEngines(entries.map((e) => e.report)); },
         /** The engine's result on screen, or null. */
         shown() { return shown; },
-        /** Which view the current load renders — the tab explains the difference. */
+        /** Which view the current load renders — the section explains the difference. */
         shape() { return entries.length >= 3 ? 'series' : 'pair'; },
         refresh,
         getState: stateName,

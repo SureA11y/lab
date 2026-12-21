@@ -2,7 +2,7 @@
 
 /**
  * What a running workflow is doing, from its progress entries, for the queue
- * tab's running rows (docs/design/workflow-queue-batch-design.md §8.1): the step it
+ * section's running rows (docs/design/workflow-queue-batch-design.md §8.1): the step it
  * is on, inside which loop iterations, e.g. "Repeat 34 of 120 › Scan “Home”".
  *
  * Built from the entries' structured fields (extra.stepEvent, actionPath,

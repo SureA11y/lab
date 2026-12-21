@@ -147,7 +147,7 @@ test('the agent is told of what is saved only when it may look there', async () 
     const none = { instructions: '', skills: [], references: [] };
     const messages = [{ role: 'user', text: 'Hi' }];
     const subject = { version: 1, kind: 'saved' };
-    assert.match(instructionsFor(none, subject, true), /in the Saved tab, with no report open/);
+    assert.match(instructionsFor(none, subject, true), /in the Saved section, with no report open/);
     assert.doesNotMatch(instructionsFor(none, { version: 1, kind: 'workflow' }), /compare_saved/);
     const report = { version: 1, scans: [], findings: [], texts: [], rules: [] };
     assert.match(instructionsFor(none, report, 'off'), /has not let you look in them/);

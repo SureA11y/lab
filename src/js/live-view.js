@@ -11,12 +11,12 @@ import {createAdvancedDialog} from './advanced-dialog.js';
  * and the live preview cards with their screenshot lightbox, all fed from the
  * run's progress log entries.
  *
- * The run workflow tab builds these pieces itself, around its own form run.
+ * The run workflow section builds these pieces itself, around its own form run.
  * createLiveView builds a separate set inside any element (the watch dialog's
- * body), so a queued run can be watched without touching the run tab: its log,
+ * body), so a queued run can be watched without touching the run section: its log,
  * cards, totals and result dialogs stay as they were.
  *
- * The label helpers below are shared with the run tab, each taking the
+ * The label helpers below are shared with the run section, each taking the
  * variable state it resolves against.
  */
 
@@ -203,7 +203,7 @@ export function createLiveView({
     const stepState = {counter: null};
 
     // Opened from a card's screenshot. Its own, so this run's images never
-    // join the run tab's lightbox or its result dialogs.
+    // join the run section's lightbox or its result dialogs.
     const lightbox = createAdvancedDialog({options: {paged: true}});
     const noDialog = {addItem() {}, openById() {}};
 

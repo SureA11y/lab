@@ -26,7 +26,7 @@ see what a release fixed and what it broke.
 - **Ways to run it anywhere.** The app, a command line, an HTTP API and a
   GitHub Action.
 
-![The lab's compare tab: release 2 of the demo shop against release 1, accessibility improved, 9 failures down to 2](docs/assets/screens/app-compare.png)
+![The lab's compare section: release 2 of the demo shop against release 1, accessibility improved, 9 failures down to 2](docs/assets/screens/app-compare.png)
 
 <details>
 <summary>Watch a run, its report and a comparison (a 22-second animation)</summary>

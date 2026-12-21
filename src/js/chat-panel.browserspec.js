@@ -173,7 +173,7 @@ test('it can be stopped, and says when there is no answer', async () => {
     await statusIs('The plan has reached its limit');
 });
 
-test('each tab has its own conversation, and a message not sent is kept', async () => {
+test('each section has its own conversation, and a message not sent is kept', async () => {
     await openReport();
     await page.click('.chat-button');
     await page.type('#chat-message', 'half a mess');
@@ -620,7 +620,7 @@ test('beside a report, it looks in what is saved only when let, one project at a
     assert.deepEqual(errors, []);
 });
 
-test('entries selected in the Saved tab are asked about, and its links go to them', async () => {
+test('entries selected in the Saved section are asked about, and its links go to them', async () => {
     await clearSaved();
     const id = await saveEntry('May', 'Shop');
     await saveEntry('June', 'Shop', 'later');

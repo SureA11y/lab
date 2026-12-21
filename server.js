@@ -847,7 +847,7 @@ const runQueue = createRunQueue({
 });
 const interruptedSessions = runQueue.init();
 if (interruptedSessions.length) {
-    console.log(`[run-queue] ${interruptedSessions.length} queue session(s) were interrupted by the last shutdown; resume them from the queue tab.`);
+    console.log(`[run-queue] ${interruptedSessions.length} queue session(s) were interrupted by the last shutdown; resume them from the queue section.`);
 }
 registerQueueRoutes(app, runQueue, { reportsRoot: REPORTS_ROOT, baseDir: QUEUE_DIR });
 

@@ -68,8 +68,8 @@ async function readEvents(res, onEvent) {
  * ordered?, digest(pictures), show(finding) }, digest filling the Map given
  * with each picture's address by finding id, and show taking one of the digest's
  * findings and saying whether it went to it, or a workflow
- * (chat-workflow.js), or { kind: 'saved' } in the Saved tab. isOffered() says
- * whether the tab has a chat at all. openSaved(ref, finding) goes to a saved
+ * (chat-workflow.js), or { kind: 'saved' } in the Saved section. isOffered() says
+ * whether the section has a chat at all. openSaved(ref, finding) goes to a saved
  * entry, or to a finding of a saved report, and gives what to say when it cannot.
  */
 export async function setupChatPanel({header, getViews, isOffered = () => true, openSaved = async () => ''}) {
@@ -85,10 +85,10 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
     const talks = new Map();
     let shownKey;
     let shownView = null;
-    // As the reader left it: a tab without a chat hides it meanwhile.
+    // As the reader left it: a section without a chat hides it meanwhile.
     let open = false;
     let sent = {text: null, id: null};
-    // Of the two the Run tab can have, the one chosen, and the results last seen there.
+    // Of the two the Run section can have, the one chosen, and the results last seen there.
     let chosen = 'workflow';
     let lastResults = null;
     let proposals = 0;
@@ -283,7 +283,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
         }
     }
 
-    /** In the Saved tab nothing is in view: what it may look in is all there is to ask about. */
+    /** In the Saved section nothing is in view: what it may look in is all there is to ask about. */
     const needsScope = () => shownView?.kind === 'saved' && !scopeOf(talk?.saved);
 
     function nameScope() {
@@ -512,7 +512,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
     }
     newBtn.addEventListener('click', () => {
         startAgain();
-        // Looking in what is saved is asked for in each conversation; in the Saved tab, it is the subject.
+        // Looking in what is saved is asked for in each conversation; in the Saved section, it is the subject.
         if (shownView.kind !== 'saved') talk.saved = null;
         saved.show(talk.saved, state.agent);
         drawLog();
@@ -539,7 +539,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
     return {
         refresh,
         refreshSaved: () => (panel.hidden ? null : refreshSaved()),
-        /** Opens the chat of the Saved tab on these entries, in a conversation of their own. */
+        /** Opens the chat of the Saved section on these entries, in a conversation of their own. */
         askAbout(entries) {
             open = true;
             refresh();

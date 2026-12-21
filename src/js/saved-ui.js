@@ -1,5 +1,5 @@
-// The saved tab's wiring: saving a report, a batch, one of its runs, a
-// comparison or the configuration, and opening what is saved in its own tab
+// The saved section's wiring: saving a report, a batch, one of its runs, a
+// comparison or the configuration, and opening what is saved in its own section
 // (docs/design/saved-library-design.md).
 
 import {comparableCount, createSavedPanel, whenOf} from './saved-panel.js';
@@ -81,7 +81,7 @@ export function createSavedUi(app) {
     function setFormOrigin(entry) {
         formOrigin = entry ? {id: entry.id, kind: entry.kind, name: entry.name, project: entry.project, content: entry.content || 1} : null;
         if (!originEl) return;
-        originEl.textContent = formOrigin ? `From “${formOrigin.name}”, in the saved tab.` : '';
+        originEl.textContent = formOrigin ? `From “${formOrigin.name}”, in the saved section.` : '';
         originEl.hidden = !formOrigin;
     }
 
@@ -119,7 +119,7 @@ export function createSavedUi(app) {
             tell(`Saving “${details.name}”…`, STATUS.BUSY);
             try {
                 const entry = await (details.over ? over.send : send)(details, task);
-                const said = details.over ? `Saved over “${entry.name}”.` : `Saved “${entry.name}”. It is in the saved tab.`;
+                const said = details.over ? `Saved over “${entry.name}”.` : `Saved “${entry.name}”. It is in the saved section.`;
                 tell(said, STATUS.OK);
                 task.done(said);
                 await panel?.refresh();
@@ -159,7 +159,7 @@ export function createSavedUi(app) {
         if (!payload) return;
         const tell = app.resultsState.activeMode === 'report' ? say.report : say.run;
         const from = bucket.meta?.saved;
-        // Read again: its name or project may have changed in the tab.
+        // Read again: its name or project may have changed in the section.
         if (from) await panel?.refresh();
         const known = from ? panel?.entry(from.id) : null;
         const lost = leftOut(payload);
@@ -327,7 +327,7 @@ export function createSavedUi(app) {
                         return json;
                     },
                 }));
-                const opened = await app.compareTab.restoreComparison({...manifest, reports}, task, {what: `“${entry.name}”`, name: `“${entry.name}”, in the saved tab`});
+                const opened = await app.compareTab.restoreComparison({...manifest, reports}, task, {what: `“${entry.name}”`, name: `“${entry.name}”, in the saved section`});
                 if (!opened) {
                     tell(`“${entry.name}” was not opened.`);
                     return;
@@ -357,7 +357,7 @@ export function createSavedUi(app) {
             await afterPaint();
             app.setReportPayload(payload, {fileName: result.file, savedRef: ref});
             app.tabsmode?.setActive('report');
-            const message = `Opened “${result.name}” from the saved tab.`;
+            const message = `Opened “${result.name}” from the saved section.`;
             app.setStatusReport(message, STATUS.OK);
             app.focusReportArea();
             await app.whenResultsComplete();
@@ -408,7 +408,7 @@ export function createSavedUi(app) {
     /** An entry's workflow in the editor: a workflow's own, or the one a result ran. */
     async function openWorkflow(entry, {say: tell = say.saved} = {}) {
         if (document.body.classList.contains('is-running')) {
-            tell('A run is going on in the run workflow tab. Open this workflow once it ends.', 'error');
+            tell('A run is going on in the run workflow section. Open this workflow once it ends.', 'error');
             return;
         }
         try {
@@ -424,7 +424,7 @@ export function createSavedUi(app) {
             const hidden = JSON.stringify(config).includes('Masked":true');
             app.tabsmode?.setActive('run');
             app.setStatusRun([
-                entry.kind === 'workflow' ? `Opened “${entry.name}” from the saved tab.`
+                entry.kind === 'workflow' ? `Opened “${entry.name}” from the saved section.`
                     : `Loaded the workflow of “${entry.name}”. Change what you need, then press Run.`,
                 ...notes,
                 hidden ? 'Type its hidden values again, such as passwords: they are never saved.' : '',
@@ -463,7 +463,7 @@ export function createSavedUi(app) {
                 replaceWith: `with ${what}`,
                 asVersions: alone && chosen[0].kind === 'batch',
                 title: alone && chosen[0].kind === 'batch' ? chosen[0].name : '',
-                describe: (count) => `${plural(count, 'report')} added from the saved tab`,
+                describe: (count) => `${plural(count, 'report')} added from the saved section`,
                 say: say.saved,
             });
             const projects = new Set(chosen.map((e) => e.project));

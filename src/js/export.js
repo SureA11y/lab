@@ -393,7 +393,7 @@ function getComparisonContent() {
         return '';
     }
 
-    // Only the rendered diff travels; the tab's live chrome (hint, mode toggle,
+    // Only the rendered diff travels; the section's live chrome (hint, mode toggle,
     // file loaders, status) stays behind, as it does for the report export.
     const diff = mount.querySelector('.cmp2');
 
@@ -402,7 +402,7 @@ function getComparisonContent() {
 
 // What the rendered comparison calls itself.
 //
-// Read from the document masthead rather than reassembled from the tab's chrome:
+// Read from the document masthead rather than reassembled from the section's chrome:
 // the masthead is what travels into the file, so the file's <title>, its meta
 // description and its filename all say the same thing the page does. It used to
 // be scraped from a chip class that no longer exists, which is why every
@@ -449,7 +449,7 @@ async function buildComparison() {
 
     const template = await loadAsset('./report/comparison-template.html');
     // The base sheet carries the tokens, fonts and theme handling; the extracted
-    // Compare-tab block carries the .cmp2 components built on top of them.
+    // Compare-section block carries the .cmp2 components built on top of them.
     const css = await loadAsset('./report/report.min.css');
     const comparisonCss = await loadAsset('./report/comparison.min.css');
     const js = await loadAsset('./report/report.min.js');
@@ -562,7 +562,7 @@ async function downloadComparisonAsSingleHtml(task) {
 }
 
 // The same HTML, with the JSON of each compared report and comparison.json,
-// which lets the Compare tab load the zip back as this comparison.
+// which lets the Compare section load the zip back as this comparison.
 async function downloadComparisonWithReports(getSnapshot, task) {
     await startStep(task, 'Building the comparison');
     const html = await buildComparison();
@@ -585,11 +585,11 @@ async function downloadComparisonWithReports(getSnapshot, task) {
 }
 
 /**
- * Download control for the Compare tab: the comparison as one self-contained
+ * Download control for the Compare section: the comparison as one self-contained
  * HTML file, or, from its menu, a zip with that file and the reports it
- * compares, which the Compare tab can load back. `getSnapshot` returns the
+ * compares, which the Compare section can load back. `getSnapshot` returns the
  * comparison controller's snapshot(). `onError` receives anything thrown so
- * the caller can surface it in the tab's own status region.
+ * the caller can surface it in the section's own status region.
  *
  * Returns the control and setEnabled(), since there is nothing to download
  * until two reports are loaded.

@@ -59,7 +59,7 @@ level and any of the standards, such as WCAG 2.2 AA with WAI-ARIA 1.2
 and an MHTML copy of the page at a point of the workflow, add a **Save
 evidence** step there.
 
-![The run workflow tab: the configuration, and the first steps of a workflow that accepts the cookie banner and scans](assets/screens/app-workflow.png)
+![The run workflow section: the configuration, and the first steps of a workflow that accepts the cookie banner and scans](assets/screens/app-workflow.png)
 
 The **workflow** below is the steps, in order. There are about forty kinds:
 clicking, typing, choosing from a list, waiting, scrolling, moving through
@@ -393,7 +393,7 @@ the lab's.
 
 ## Opening saved reports
 
-The **open report** tab opens reports saved before: their JSON, or a
+The **open report** section opens reports saved before: their JSON, or a
 package's zip. What you add opens at once; several are merged into one
 report with all their scans, and stay listed, to choose which scans and
 screenshots of each to keep and load again (**Load 2 reports**). A file that
@@ -408,10 +408,10 @@ list of files and once it is loaded: open the zip to see them.
 
 ## Comparing reports
 
-![The compare tab: the demo shop's release 2 against release 1, accessibility improved, with the change in failures, broken elements and kinds of problem](assets/screens/app-compare.png)
+![The compare section: the demo shop's release 2 against release 1, accessibility improved, with the change in failures, broken elements and kinds of problem](assets/screens/app-compare.png)
 
-The **compare** tab takes two reports or more, from files, zips, the run
-workflow tab or the queue.
+The **compare** section takes two reports or more, from files, zips, the run
+workflow section or the queue.
 
 - **Two reports** are compared side by side: what was fixed, what is new, what
   still fails, rule by rule and element by element, with the scores beside
@@ -423,7 +423,7 @@ workflow tab or the queue.
 Say what the reports are, **runs over time**, **versions** or **variants**,
 and the comparison reads accordingly. A comparison can be named and
 annotated, and downloaded as a page, or with its reports as a zip that opens
-in the tab again.
+in the section again.
 
 When the reports were checked against more than one profile (WCAG 2.2 AA +
 WAI-ARIA 1.2, say), **Profiles compared** has a switch for each profile every
@@ -453,7 +453,7 @@ comparison says so, since every failure then reads as fixed or new, and reads
 each report on the profiles every report checked on some page. To compare
 such a site page by page, list the prefixes to leave out under **Ignore path
 prefixes** (`/v1, /v2`) and choose **Match pages**; when each report sits
-under a folder of its own, the tab offers those folders in one click. Only
+under a folder of its own, the section offers those folders in one click. Only
 the matching changes: the addresses shown and linked stay each report's own.
 The zip keeps the prefixes, and the runner takes them as
 `--ignore-path-prefix`.
@@ -474,7 +474,7 @@ With the batch on, **Run** sends it to the **queue**, which runs as many at a
 time as the batch has, up to eight (or the number set in **Runs at the same
 time**), and keeps every result on the server as it finishes
 (`reports/batches/<start time>/`). A run can be watched live; the whole batch
-downloads as one zip and goes to the compare tab in one go. A batch whose
+downloads as one zip and goes to the compare section in one go. A batch whose
 workflow types a password asks for it once, before it starts. Each run's
 status says when it was reached, in full (*6 Nov 2026, 11:33*; a running
 one when it started), and *Ran again* under it when its result came from
@@ -540,7 +540,7 @@ The same batches run from the command line ([the runner's guide](scheduled-scans
 
 ## Saved results and workflows
 
-The queue is history: it keeps the newest 100 batches. The **saved** tab is a
+The queue is history: it keeps the newest 100 batches. The **saved** section is a
 library: what you save there stays until you delete it.
 
 **Save** is on:
@@ -559,7 +559,7 @@ library: what you save there stays until you delete it.
 It asks for a name and, if you want, a project and a note. Passwords are
 never saved: they are typed again after opening a workflow.
 
-What was opened from the tab, or saved a moment ago, is saved again with
+What was opened from the section, or saved a moment ago, is saved again with
 **Save over** or **Save as a new entry**. Over a workflow goes the whole
 configuration; over a report, its review, name, project and note only: with
 other scans, tags or names of its scans, it is a new entry, so a saved result
@@ -567,7 +567,7 @@ stays the record of what was found. A comparison is saved over in its
 arrangement and its details; with other reports, it is a new entry. When the entry was saved from elsewhere
 meanwhile, only a new one can be made.
 
-The tab lists everything in one table: what it is, when it ran, its scans,
+The section lists everything in one table: what it is, when it ran, its scans,
 failures and can't tell, and its size. **Search** looks in names, projects,
 notes and page addresses; the filters keep a type, a project or a period.
 A batch is one entry, marked **Batch** with its number of runs: **Show runs**
@@ -585,9 +585,9 @@ lists them, each to open, download or save as a report.
 **Compare with the previous** is on a result that has an earlier one: the
 latest saved result of the same workflow, or the one it was run again from.
 It opens both in compare as runs over time. In the queue it is on a finished
-run whose workflow came from the saved tab, so a new version is compared before
+run whose workflow came from the saved section, so a new version is compared before
 it is saved. A batch of several runs is compared run by run, each with the run
-of the same name (under **Show runs** in the saved tab).
+of the same name (under **Show runs** in the saved section).
 
 **Ask about these**, with entries ticked, opens [the chat](report-chat.md#about-what-is-saved)
 on them, where the chat is on.
@@ -606,6 +606,6 @@ Tick several entries to download them as one zip (a zip for each inside), send
 them to Compare, set their project or delete them together. What a filter hides
 is no longer ticked.
 
-Everything is in the folder the tab names, `surea11y-saved` in your home folder
+Everything is in the folder the section names, `surea11y-saved` in your home folder
 unless [`A11Y_SAVED_DIR`](configuration.md) says another: a folder for each
 entry, which can be backed up or copied to another machine's library.

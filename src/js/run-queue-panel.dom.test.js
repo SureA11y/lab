@@ -1,6 +1,6 @@
 'use strict';
 
-// DOM tests for the queue tab (createRunQueuePanel), under jsdom: how sessions
+// DOM tests for the queue section (createRunQueuePanel), under jsdom: how sessions
 // and runs render, which actions each run offers, what is announced, and that
 // focus survives the re-render every poll does.
 
@@ -839,7 +839,7 @@ describe('run queue panel', () => {
         assert.deepEqual(changes, [true, false], 'once each way');
     });
 
-    test('keeps polling in the background while a batch runs, even with the tab hidden', async () => {
+    test('keeps polling in the background while a batch runs, even with the section hidden', async () => {
         let gets = 0;
         const running = session({state: 'running'}, [baseItem({status: 'running', file: null, fileUrl: null})]);
         const p = mod.createRunQueuePanel({
@@ -854,7 +854,7 @@ describe('run queue panel', () => {
             pollMs: 60000,
             hiddenPollMs: 5,
         });
-        await p.refresh(); // tab never shown
+        await p.refresh(); // section never shown
         await until(() => gets >= 3, 'three polls');
         await new Promise((r) => setTimeout(r, 30));
         assert.equal(gets, 3, 'stops once the batch has finished');
@@ -1156,12 +1156,12 @@ describe('run queue panel: a running run, and feedback while away', () => {
         await p.refresh();
         assert.equal(document.title, '(1/2) Accessibility lab');
         await p.refresh();
-        assert.equal(document.title, 'Batch finished · Accessibility lab', 'finished while the queue tab was not shown');
+        assert.equal(document.title, 'Batch finished · Accessibility lab', 'finished while the queue section was not shown');
         p.setVisible(true);
         assert.equal(document.title, 'Accessibility lab');
     });
 
-    test('a batch that finishes with the queue tab on screen leaves the title as it was', async () => {
+    test('a batch that finishes with the queue section on screen leaves the title as it was', async () => {
         document.title = 'Accessibility lab';
         const {p} = panel([running([live()]), {concurrency: 2, maxConcurrency: 4, sessions: [session()]}]);
         p.setVisible(true);

@@ -8,7 +8,7 @@
 // document, fills them all in its copy (fillLazyDialogs).
 
 // Each body's drawing function, with the results area it belongs to: the run
-// and report tabs each keep theirs (setLazyScope), so a tab's results set
+// and report sections each keep theirs (setLazyScope), so a section's results set
 // aside while the other is shown can still open their dialogs.
 const builders = new Map();
 let nextId = 0;
@@ -18,7 +18,7 @@ let currentScope = null;
 // dialog opens on a skeleton first, so the click is seen at once.
 export const SKELETON_FROM = 150;
 
-/** Bodies registered from now on belong to `scope` (a results tab). */
+/** Bodies registered from now on belong to `scope` (a results section). */
 export function setLazyScope(scope) {
     currentScope = scope;
 }
@@ -33,7 +33,7 @@ export function registerLazyBody(build) {
 
 /**
  * Forgets the bodies not drawn yet of `scope`, or of every scope: called
- * before a results tab is drawn again.
+ * before a results section is drawn again.
  */
 export function clearLazyBodies(scope) {
     if (scope === undefined) {

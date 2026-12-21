@@ -51,7 +51,7 @@ function checkScope(scope) {
     throw new Error(`Choose a project, or ${MAX_IDS} saved entries at most`);
 }
 
-/** An entry on a line. Its counts are of rules in each scan, as the tab shows them. */
+/** An entry on a line. Its counts are of rules in each scan, as the section shows them. */
 function entryLine(entry) {
     const s = entry.summary || {};
     const about = entry.kind === 'workflow' ? [count(s.steps || 0, 'step'), s.rows ? `a batch of ${count(s.rows, 'row')}` : '', s.url]

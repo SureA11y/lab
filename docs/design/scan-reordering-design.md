@@ -42,7 +42,7 @@ A reorder is a **pure permutation**. No count, metric or finding changes, and
 
 `a11yGlobalFindings` is the one derived value whose order follows the scans,
 because `getA11yGlobalFindings` builds its maps by iterating them. It is never
-displayed — it exists for export and for the Compare tab, and both rebuild it
+displayed — it exists for export and for the Compare section, and both rebuild it
 (`buildExportPayload` calls `recomputeDerivedReportData` on its clone). So the
 move path recomputes nothing.
 

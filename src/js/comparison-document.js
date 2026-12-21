@@ -6,7 +6,7 @@
 // Inside `.cmp2` on purpose. Only that subtree travels into the exported HTML
 // file, and a downloaded comparison with no name, no date and no list of what
 // went into it is unreadable the moment the person who made it is not standing
-// next to you. Anything rendered in the tab's own chrome would be left behind.
+// next to you. Anything rendered in the section's own chrome would be left behind.
 //
 // Shared by both renderers so a pair and a series describe themselves the same
 // way. Pure string builders, no DOM.

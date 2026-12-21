@@ -3,7 +3,7 @@
 /**
  * Makes what shows the lab to someone who hasn't run it, from the demo shop:
  *
- *   docs/assets/screens/app-workflow.png  the run workflow tab, with a workflow
+ *   docs/assets/screens/app-workflow.png  the run workflow section, with a workflow
  *   docs/assets/screens/app-report.png    a report's scans
  *   docs/assets/screens/app-compare.png   release 2 compared with release 1
  *   docs/assets/screens/demo.gif          a run, its report, the comparison
@@ -122,7 +122,7 @@ async function waitForText(page, selector, pattern, timeout = 120000) {
 
 /**
  * Scrolls so the heading starting with this text sits `offset` pixels from
- * the top, below the sticky tabs.
+ * the top, below the sticky links.
  */
 async function scrollToHeading(page, text, offset = 60) {
     await page.evaluate((wanted, below) => {
@@ -239,7 +239,7 @@ async function main() {
     await waitFor(`${APP}/health`);
     const browser = await puppeteer.launch({ headless: true, args: process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : [] });
     try {
-        // The run workflow tab, with the shopping flow loaded, and a run of it.
+        // The run workflow section, with the shopping flow loaded, and a run of it.
         console.log('workflow');
         const page = await newPage(browser);
         await page.goto(APP, { waitUntil: 'networkidle0' });
@@ -256,7 +256,7 @@ async function main() {
         await hold(page, frames, 5);
         await page.close();
 
-        // Release 1's report, as the open report tab shows it.
+        // Release 1's report, as the open report section shows it.
         console.log('report');
         const report = await newPage(browser, downloads);
         await report.goto(`${APP}/?report=${encodeURIComponent(served(run1, 'payload.json'))}`, { waitUntil: 'networkidle0' });
@@ -270,14 +270,14 @@ async function main() {
         await downloadSingleHtml(report, downloads, 'release-2.html', 'Demo shop tour, release 2');
         await report.close();
 
-        // Release 2 against release 1, in the compare tab.
+        // Release 2 against release 1, in the compare section.
         console.log('compare');
         const compare = await newPage(browser);
         const both = [run1, run2].map((dir) => `compare=${encodeURIComponent(served(dir, 'payload.json'))}`).join('&');
         await compare.goto(`${APP}/?${both}`, { waitUntil: 'networkidle0' });
         await compare.waitForFunction(() => /improved|worse|changed/i.test(document.querySelector('#compare-tab-content, [data-tab="compare"], main')?.textContent || ''), { timeout: 60000 });
         // The label above the title shows; the load status above it goes
-        // under the tabs.
+        // under the links.
         await scrollToHeading(compare, 'Demo shop tour', 72);
         await compare.screenshot({ path: path.join(SCREENS, 'app-compare.png') });
         await hold(compare, frames, 8);

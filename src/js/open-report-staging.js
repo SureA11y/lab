@@ -1,4 +1,4 @@
-// The Open report tab's list of staged reports: each file read and kept with
+// The Open report section's list of staged reports: each file read and kept with
 // the scans and screenshots chosen of it, the list drawn (focus kept as it
 // redraws), and the reports loaded, one on its own or several merged. Moved
 // out of a11y-ui.js; what it shares with the rest of the app it reaches
@@ -602,7 +602,7 @@ export function createOpenReportStaging(app) {
     }
 
     /**
-     * Loads the staged files into the open report tab, listing its steps in
+     * Loads the staged files into the open report section, listing its steps in
      * the activity panel's `task`.
      */
     // The scan groups each report chose, carried into the report they are

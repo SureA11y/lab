@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Asks what the saved tab says of an entry: its name, its project (the ones
+ * Asks what the saved section says of an entry: its name, its project (the ones
  * already used are suggested) and a note. `onSubmit(details)` does the saving
  * while the dialog stays open: one that fails says why there, with what was
  * typed kept. Resolves with what onSubmit gave, or null when dismissed.

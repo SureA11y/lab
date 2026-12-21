@@ -115,7 +115,7 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
         concurrencyChosen: queue.getState({ limit: 0 }).concurrencyChosen,
     })));
 
-    // Watching one run in the run tab: same shape as /workflow-progress, plus
+    // Watching one run in the run section: same shape as /workflow-progress, plus
     // the saved file's URL once it has one.
     app.get('/queue/items/:itemId/progress', (req, res) => respond(res, () => {
         const progress = queue.getItemProgress(req.params.itemId, req.query && req.query.since);

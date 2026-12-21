@@ -1,4 +1,4 @@
-// The queue tab's wiring: its panel, the queue's tab spinner, and opening a
+// The queue section's wiring: its panel, the queue's tab spinner, and opening a
 // queued run's result. Moved out of a11y-ui.js; what it shares with the rest
 // of the app it reaches through `app`.
 
@@ -36,7 +36,7 @@ export function createRunQueueUi(app) {
         activity: getActivity(),
         getFormWorkflow: app.getWorkflowWithPasswords,
         onWatch: (item, session) => app.queueRunWatch.watchQueuedRun(item, session),
-        // The empty queue's way to fill it: the run tab, its Batch section open.
+        // The empty queue's way to fill it: the run section, its Batch section open.
         onOpenBatch: () => {
             app.tabsmode?.setActive('run');
             const toggle = app.$('#batch-toggle');
@@ -136,7 +136,7 @@ export function createRunQueueUi(app) {
     }
 
     /**
-     * Loads a queue session's saved results into the Compare tab, in queue
+     * Loads a queue session's saved results into the Compare section, in queue
      * order. A batch's runs are versions in row order, so they arrive arranged
      * that way and under "Versions"; scan times need not follow the rows.
      * A batch is a comparison of its own, so it replaces what is loaded, as a

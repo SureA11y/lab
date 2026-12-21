@@ -1,6 +1,6 @@
 'use strict';
 
-// Real-Chrome test of the saved tab with its server: saving, opening, saving
+// Real-Chrome test of the saved section with its server: saving, opening, saving
 // over, running again and loading from it, as a person would.
 //
 // Not named *.test.js, so `npm test` does not need Chrome; run with
@@ -131,7 +131,7 @@ test('a report and a workflow are saved, listed, opened and deleted', async () =
     await saveWorkflow('Checkout flow');
     await saveReport('Release 3.2');
     assert.deepEqual(await rows(2), ['Release 3.2', 'Checkout flow']);
-    assert.equal(await page.$eval('#results-container', (el) => el.checkVisibility()), false, 'the report stays in its own tab');
+    assert.equal(await page.$eval('#results-container', (el) => el.checkVisibility()), false, 'the report stays in its own section');
 
     await page.click('.saved-row--report [data-saved-action="open"]');
     await says('#statusReport', '^Opened “Release 3.2”');
@@ -154,7 +154,7 @@ test('an opened workflow is saved over, or as a new one', async () => {
     await rows(1);
     await page.click('[data-saved-action="open"]');
     await says('#statusRun', '^Opened “Checkout flow”');
-    assert.equal(await page.$eval('#config-origin', (el) => el.textContent), 'From “Checkout flow”, in the saved tab.');
+    assert.equal(await page.$eval('#config-origin', (el) => el.textContent), 'From “Checkout flow”, in the saved section.');
     await page.$eval('#url-input', (el, url) => { el.value = `${url}next`; }, siteUrl);
     await page.click('#keep-config-button');
     await submitDetails();
@@ -196,7 +196,7 @@ test('a report is saved over in its review; with other scans, only as a new entr
     assert.equal((await saved()).entries.length, 2);
 });
 
-test('a workflow runs from the saved tab, and its saved result says where it came from', async () => {
+test('a workflow runs from the saved section, and its saved result says where it came from', async () => {
     await saveWorkflow('Checkout flow');
     await rows(1);
     await page.click('[data-saved-action="rerun"]');

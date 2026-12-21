@@ -49,7 +49,7 @@ const runRequest = {
     description: 'A run spec (schemas/run-spec.v1.schema.json). type and specVersion may be left out here; dryRun: true asks for a dry run.',
 };
 
-// An entry of the saved tab.
+// An entry of the saved section.
 const stringList = { type: 'array', items: { type: 'string' } };
 const savedDetails = { name: { type: 'string', maxLength: 200 }, project: { type: 'string', maxLength: 100 }, note: { type: 'string', maxLength: 1000 } };
 const savedEntry = {
@@ -189,7 +189,7 @@ function httpApiSchema() {
             '/queue/sessions/{sessionId}/delete': { post: { summary: 'Delete a finished batch', parameters: [pathParam('sessionId')], responses: ok('Deleted') } },
             '/queue/sessions/{sessionId}/download.zip': { get: { summary: 'The batch as a report package', parameters: [pathParam('sessionId')], responses: { 200: { description: 'A zip', content: { 'application/zip': {} } } } } },
             '/queue/sessions/{sessionId}/items/{itemId}/download.zip': { get: { summary: 'One run as a report package: its result, or with ?file= another of its results (a kept version, or a re-run\'s waiting for a choice)', parameters: [pathParam('sessionId'), pathParam('itemId'), { name: 'file', in: 'query', required: false, schema: { type: 'string' } }], responses: { 200: { description: 'A zip', content: { 'application/zip': {} } } } } },
-            '/saved': { get: { summary: 'What the saved tab keeps: its folder, its size and every entry', responses: ok('The entries', { type: 'object', properties: { dir: { type: 'string' }, bytes: { type: 'integer' }, entries: { type: 'array', items: savedEntry } } }) } },
+            '/saved': { get: { summary: 'What the saved section keeps: its folder, its size and every entry', responses: ok('The entries', { type: 'object', properties: { dir: { type: 'string' }, bytes: { type: 'integer' }, entries: { type: 'array', items: savedEntry } } }) } },
             '/saved/search': { get: { summary: 'The entries whose name, project, note, workflow or page addresses hold every word of q', parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string' } }], responses: ok('Their ids', { type: 'object', properties: { ids: stringList } }) } },
             '/saved/reports': {
                 post: {

@@ -3,7 +3,7 @@
 > Status: **built** (§14). Open points are in §13.
 > The user's guide is `docs/app.md`, "Saved results and workflows".
 >
-> A **saved** tab where reports, batches, workflows and comparisons are kept
+> A **saved** section where reports, batches, workflows and comparisons are kept
 > on purpose, found again, opened, run again and managed in bulk, without
 > going through files on disk.
 
@@ -74,7 +74,7 @@ deleting a saved report never breaks one.
   compare with the previous result without guessing whether an edited
   workflow is still the same one.
 
-## 4. The tab
+## 4. The section
 
 One flat list, newest first. Above it: search, a kind filter (All, Reports,
 Batches, Workflows, Comparisons), a project filter, a date filter and a sort
@@ -103,7 +103,7 @@ which copies it and leaves the batch whole.
 
 | Action | Report | Batch | Workflow | Comparison |
 | --- | --- | --- | --- | --- |
-| Open | open report tab | shows its runs | run workflow tab | compare tab |
+| Open | open report section | shows its runs | run workflow section | compare section |
 | Download | zip | zip | configuration | zip |
 | Send to Compare | yes | all its runs | | |
 | Re-run | yes | yes | Run | |
@@ -172,7 +172,7 @@ be renamed or deleted from the app.
 **Run again** asks which of the two:
 
 - **Run now** starts at once with the configuration the result ran.
-- **Edit it first** loads that configuration into the run workflow tab,
+- **Edit it first** loads that configuration into the run workflow section,
   Batch section included, which says what it came from ("From *Checkout,
   release 3.2*") until another workflow replaces it. The user changes the
   step and presses Run.
@@ -243,14 +243,14 @@ A folder per entry, in the formats the app already exports
 
 So a folder can be backed up, copied to another machine or read by a script.
 The server builds the list from the `saved.json` files, keeps it in memory,
-and reads the folder again when the tab opens. A folder without a valid
+and reads the folder again when the section opens. A folder without a valid
 `saved.json` is ignored, never deleted.
 
 An entry is written in a temporary folder beside the others and renamed when
 complete, so a stopped save leaves no half entry. `saved.json` is written
 atomically, as the queue's manifest is.
 
-**No automatic deletion.** The tab shows each entry's size and the total. A
+**No automatic deletion.** The section shows each entry's size and the total. A
 batch can take hundreds of megabytes, so the user has to see it. A save that
 runs out of disk says so and leaves nothing behind.
 
@@ -272,7 +272,7 @@ Pictures are always copied, never linked to `reports/`, where they are swept.
 `~/surea11y-saved`: visible, and outside the app's folder, so updating or
 removing the app does not take the library with it.
 
-The tab shows the folder in use. Another folder starts using that one and
+The section shows the folder in use. Another folder starts using that one and
 **moves nothing**.
 
 Changing it from the app is left for later: anyone who could reach the server
@@ -328,7 +328,7 @@ The server builds the digest with the code the page uses. This serves questions
 across time ("what keeps coming back in this project?", "did 3.2 fix what 3.1
 had?") and reuse ("one like my saved Checkout, for the account page").
 
-- **Only when the user asks.** Either entries are ticked in the tab and
+- **Only when the user asks.** Either entries are ticked in the section and
   **Ask about these** opens the chat on them, or **Look in saved**, above the
   message, says where it may look. It is at *Nothing* in each new conversation.
 - **One project at a time.** What the agent reads goes to its provider, so a
@@ -374,7 +374,7 @@ reached through a VPN has Saved and no chat.
 
 Each phase is useful without the next.
 
-1. **The library.** Storage, folder, API, the tab with search, filters, sort
+1. **The library.** Storage, folder, API, the section with search, filters, sort
    and bulk actions; saving and opening reports, batches and workflows.
 2. **Using it.** *From saved…* in every loader, Re-run, Edit and re-run,
    saving over an entry.

@@ -169,7 +169,7 @@ button.collapse-all-toggle:active:not(:disabled, [aria-disabled=true]) {
     display: none !important;
 }
 
-/* ---- Batch section (run workflow tab) ---- */
+/* ---- Batch section (run workflow) ---- */
 .batch-fieldset { border: 0; padding: 0; margin: 0; }
 .batch-legend { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; padding: 0 0 0 3px; }
 .batch-content { display: grid; gap: var(--space-2); padding: var(--space-2) 0 var(--space-2) var(--space-6); }

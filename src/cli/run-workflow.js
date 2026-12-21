@@ -94,7 +94,7 @@ Options:
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
-  --save             Also keep the result in the app's saved tab, a batch as
+  --save             Also keep the result in the app's saved section, a batch as
                      one entry, with the workflow it ran. Off unless given.
                      Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
                      stays there until deleted: --keep leaves it alone. Only
@@ -129,7 +129,7 @@ redirected output never gets it - the log lines are the record there - but the
 steps that ran appear in the summary either way.
 
 Writes payload.json, run.log.jsonl, summary.md, and when compared diff.json
-and comparison.html, the comparison as the app's Compare tab downloads it.
+and comparison.html, the comparison as the app's Compare section downloads it.
 With --format, one file per scan and format in exports/: <nn>-<scan>.sarif,
 <nn>-<scan>.junit.xml and <nn>-<scan>.earl.jsonld; with acr, one
 conformance-report.html and conformance-report.docx for the run.
@@ -701,14 +701,14 @@ function readBaseline(request, { outDir, spec, options }) {
 /** --save: `save` it unless there is a reason not to. A result that cannot be saved is still in its folder, so it never changes the exit code. */
 async function keepInLibrary(save, whyNot) {
     if (whyNot) {
-        console.error(`Note: not saved in the saved tab: ${whyNot}`);
+        console.error(`Note: not saved in the saved section: ${whyNot}`);
         return;
     }
     try {
         const entry = await save();
-        console.log(`Saved      “${entry.name}”${entry.project ? ` in ${entry.project}` : ''}, in the saved tab (${entry.id})`);
+        console.log(`Saved      “${entry.name}”${entry.project ? ` in ${entry.project}` : ''}, in the saved section (${entry.id})`);
     } catch (e) {
-        console.error(`Warning: could not save it in the saved tab: ${e.message}`);
+        console.error(`Warning: could not save it in the saved section: ${e.message}`);
     }
 }
 
@@ -881,7 +881,7 @@ async function runOne(finalSpec, options, { outDir, baselinePayload = null, base
             'utf8'
         );
         printComparison(comparison, baselinePayload, baselineLabel);
-        // The same comparison as a page to read, as the app's Compare tab
+        // The same comparison as a page to read, as the app's Compare section
         // downloads it.
         try {
             const page = await buildComparisonHtml(baselinePayload, payload, { title: finalSpec.scenarioName || '', pathPrefixes: options.pathPrefixes });

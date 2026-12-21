@@ -1,4 +1,4 @@
-/* The app's styles, part 12 of 15: the Compare tab, which build:report also copies into the exported comparison.
+/* The app's styles, part 12 of 15: the Compare section, which build:report also copies into the exported comparison.
    index.html links the parts in order (src/css/app-styles.js). */
 
 /* compare:start — build:report copies everything between these markers into
@@ -6,7 +6,7 @@
    source of truth. Keep the block contiguous and at the end of the file. */
 
 /* ============================================================================
-   Compare tab — mockup-based run comparison. Component styles live under
+   Compare section — mockup-based run comparison. Component styles live under
    .compare-panel / .cmp2 so the mockup class names don't collide with app CSS.
    Comparison-specific tokens map onto the app's theme-aware tokens; the two
    side hues (A/B mode) get explicit light/dark values.
@@ -440,7 +440,7 @@ body.queue-mode-active #screenshots-container { display: none; }
     .compare-reorder-chip[aria-pressed="true"], .compare-reorder-apply:not(:disabled) { border: 2px solid Highlight; }
 }
 /* What the comparison calls itself: the report's own metadata line, in the
-   Compare tab. The rows and their edit controls are the shared ones
+   Compare section. The rows and their edit controls are the shared ones
    (report-meta-edit.js), so only the spacing and the two states a report's line
    never has belong here. */
 .compare-doc:not(:empty) { margin: 0 0 var(--space-4); }
@@ -663,7 +663,7 @@ body.queue-mode-active #screenshots-container { display: none; }
 }
 
 /* ============================================================================
-   Compare tab — dashboard (three or more reports)
+   Compare section — dashboard (three or more reports)
    ----------------------------------------------------------------------------
    Everything under .cmp2 .dash-*: `.cmp2` so build:report's extraction picks it
    up for the exported comparison, `dash-` so none of it collides with app

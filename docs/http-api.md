@@ -71,13 +71,13 @@ every result on disk under `reports/batches/<start time>/`, with `batch.json`.
 | `POST /queue/sessions/{sessionId}/items/{itemId}/versions/activate` | `{ file }`: makes one of the row's `versions` its result (the one the batch's totals, zip and Send to Compare use); the active one becomes a version. |
 | `POST /queue/sessions/{sessionId}/items/{itemId}/versions/delete` | `{ file }`: deletes one of the row's `versions`, with the pictures and run folders only it used. Not the active one. |
 | `POST /queue/sessions/{sessionId}/items/{itemId}/delete` | Deletes one run that has ended, of a finished batch or of the running one: its row in `batch.json`, its results (its versions too), and the pictures (`images/`) and run folders (evidence, saved screenshots) that only it used; another run's stay. The batch's zip and Send to Compare follow. Refused (409) while the run itself still waits or runs, while another batch runs, while a re-run's result waits for a choice, and for the batch's only run: delete the batch instead. The batch's configuration, saved when it started, stays as it was. Answers `{ sessionId, deleted, remaining, removedPictures, removedRunFolders }`. |
-| `GET /queue/sessions/{sessionId}/download.zip` | The batch as a report package: each result, its pictures once, `batch.json` and its configuration. A row's versions and a re-run's result waiting for a choice are in it too; `batch.json` names them, and the Compare tab, given the zip, reads only each row's active result. |
+| `GET /queue/sessions/{sessionId}/download.zip` | The batch as a report package: each result, its pictures once, `batch.json` and its configuration. A row's versions and a re-run's result waiting for a choice are in it too; `batch.json` names them, and the Compare section, given the zip, reads only each row's active result. |
 | `GET /queue/sessions/{sessionId}/items/{itemId}/download.zip` | One run's report package; `?file=` another of its results, as its `candidate` and `versions` name them (each also has its own `fileUrl` and `zipUrl`). |
 | `POST /queue/sessions/{sessionId}/delete` | Deletes a finished batch and its files. |
 
 ## What is saved
 
-The [saved tab](app.md#saved-results-and-workflows)'s entries, each a folder
+The [saved section](app.md#saved-results-and-workflows)'s entries, each a folder
 in `A11Y_SAVED_DIR` with a `saved.json`. `kind` is `report`, `batch`,
 `workflow` or `comparison`; `name` is required, `project` and `note` are optional.
 
@@ -109,14 +109,14 @@ tool can show one in it, or embed it in a frame:
 
 | Address | Opens |
 | --- | --- |
-| `/?report=<url>` | The report at `<url>` in the open report tab: a report's JSON (`payload.json`, `*.a11y-report.json`), with its pictures from the `images/` folder beside it, or a report package's zip. |
-| `/?compare=<url>&compare=<url>` | Those reports in the Compare tab, in that order; a downloaded comparison's zip, or a queue's, given once. |
+| `/?report=<url>` | The report at `<url>` in the open report section: a report's JSON (`payload.json`, `*.a11y-report.json`), with its pictures from the `images/` folder beside it, or a report package's zip. |
+| `/?compare=<url>&compare=<url>` | Those reports in the Compare section, in that order; a downloaded comparison's zip, or a queue's, given once. |
 | `/#run`, `/#report`, `/#compare`, `/#queue`, `/#saved` | That section of the app. |
 
 `<url>` is fetched by the browser, so it must be one the page may read: on the
 lab itself (`/reports/...`, where the queue keeps its batches), or a server
 that allows it (CORS). A report that cannot be fetched or read says why in the
-tab; the app is otherwise as it always opens.
+section; the app is otherwise as it always opens.
 
 ## What the server knows
 

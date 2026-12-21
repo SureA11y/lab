@@ -206,7 +206,7 @@ theme switch needs a click on that switch instead; the step's help says so.
   `onMergedScanEnd`), so the live counts show one scan from that moment
   rather than when the run ends; a cancelled or failed run folds what is
   left as it stops.
-- The live totals (the run tab's counter, the queue's columns) add each scan's
+- The live totals (the run section's counter, the queue's columns) add each scan's
   findings as it finishes, and a merged scan counts a failure shared by its
   contexts once. So that the figures do not drop when the run ends, the
   runner reports the merge as a progress entry with the merged scan's counts
@@ -215,7 +215,7 @@ theme switch needs a click on that switch instead; the step's help says so.
   scan counts once from its first context (each scan's progress entry names
   the Merged scan it belongs to), and every scan that ran. The second is
   shown beside the first only when they differ: "12 scans (20 before
-  merging)" in the run tab, "20 before merging" under the count in the
+  merging)" in the run section, "20 before merging" under the count in the
   queue, also once the run is saved. Neither number goes down.
 
 ## 8. Phases

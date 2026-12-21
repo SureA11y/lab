@@ -109,7 +109,7 @@ export function createPageEvents(app) {
                 {
                     id: 'saved',
                     label: 'Load from saved…',
-                    description: 'Open a workflow of the saved tab, or the one a saved result ran',
+                    description: 'Open a workflow of the saved section, or the one a saved result ran',
                     onSelect: () => app.savedUi.loadWorkflow()
                 },
                 {

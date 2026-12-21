@@ -876,13 +876,13 @@ export function createReportView(app) {
         });
         containerEl.appendChild(downloadReportSplitBtn);
 
-        // Keeps it on the server, in the saved tab (saved-ui.js).
+        // Keeps it on the server, in the saved section (saved-ui.js).
         const saveReportBtn = document.createElement('button');
         saveReportBtn.type = 'button';
         saveReportBtn.className = 'secondary-button save-report-btn';
         saveReportBtn.textContent = 'Save';
-        saveReportBtn.setAttribute('aria-label', 'Save this report in the saved tab');
-        saveReportBtn.title = 'Save this report in the saved tab';
+        saveReportBtn.setAttribute('aria-label', 'Save this report in the saved section');
+        saveReportBtn.title = 'Save this report in the saved section';
         saveReportBtn.addEventListener('click', () => app.savedUi.saveReport(saveReportBtn));
         containerEl.appendChild(saveReportBtn);
 

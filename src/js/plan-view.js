@@ -1,7 +1,7 @@
 'use strict';
 
 // A plan of what to fix (shared/plan.js), in the main area in place of the
-// tab's content, as a roadmap or a list of issues: read, edited, taken out
+// section's content, as a roadmap or a list of issues: read, edited, taken out
 // of, and downloaded. Edits are kept in the plan given, with the names of the
 // fields changed in each item's `edited`.
 

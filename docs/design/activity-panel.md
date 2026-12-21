@@ -78,7 +78,7 @@ label no longer changes with each step.
 
 - **Only the start and the end are announced**, in a polite live region,
   never a step or a percentage. An error is announced at once (`role=alert`).
-  An action whose tab already says the same in its own status line (loading
+  An action whose section already says the same in its own status line (loading
   in Open report and Compare, Load configuration, the queue's actions) is
   quiet: the card shows, and the status line does the announcing, so nothing
   is said twice. A question is always announced.

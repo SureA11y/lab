@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * A run's progress log, as the run tab's live view reads it, at a size that
+ * A run's progress log, as the run section's live view reads it, at a size that
  * does not grow with the number of scans.
  *
  * The live view replays the log from the start: the log panel shows every

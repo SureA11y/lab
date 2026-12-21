@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The saved tab (docs/design/saved-library-design.md §4): what the library
+ * The saved section (docs/design/saved-library-design.md §4): what the library
  * keeps, as one table to search, filter and sort, with actions on each entry
  * and on the ones selected. A batch is one row, marked as such, that opens
  * into its runs. The page's part in opening, comparing and saving comes in
@@ -101,7 +101,7 @@ const downloadUrl = (id, run = null) => `/saved/entries/${encodeURIComponent(id)
 /**
  * @param {object} opts
  * @param {HTMLElement} opts.root  #pane-saved, holding the controls index.html gives it.
- * @param {(entry) => Promise} opts.onOpen  Opens a report or a workflow in its tab.
+ * @param {(entry) => Promise} opts.onOpen  Opens a report or a workflow in its section.
  * @param {(entry, run) => Promise} opts.onOpenRun
  * @param {(entries) => Promise} opts.onCompare
  * @param {(entry) => Promise} opts.onRerun  Asks and runs an entry's workflow again.
@@ -372,7 +372,7 @@ export function createSavedPanel({
         }
         return el(doc, 'div', {className: 'queue-empty'}, [
             el(doc, 'p', {className: 'queue-empty__title', text: 'Nothing saved yet'}),
-            el(doc, 'p', {className: 'hint queue-empty__text', text: 'Use Save on a report, on a batch or one of its runs in the queue, on a comparison, or on the configuration in the run workflow tab. It stays here until you delete it.'}),
+            el(doc, 'p', {className: 'hint queue-empty__text', text: 'Use Save on a report, on a batch or one of its runs in the queue, on a comparison, or on the configuration in the run workflow section. It stays here until you delete it.'}),
         ]);
     }
 

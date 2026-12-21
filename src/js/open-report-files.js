@@ -1,4 +1,4 @@
-// The Open report tab's files: picked or dropped, read and checked, listed
+// The Open report section's files: picked or dropped, read and checked, listed
 // with the scans and screenshots to keep of each, and loaded, one on its own
 // or several merged; and the grouping file a report can take. Moved out of
 // a11y-ui.js; what it shares with the rest of the app it reaches through
@@ -219,7 +219,7 @@ export function createOpenReportFiles(app) {
         });
     }
 
-    // Stages report files in the open report tab: reads and checks each now,
+    // Stages report files in the open report section: reads and checks each now,
     // and loads none yet. The file picker and a report given by URL
     // (openFromQuery) both come through here. -> true when at least one
     // file is a report.

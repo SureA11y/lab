@@ -1,6 +1,6 @@
 'use strict';
 
-// runFailureMessage: what the run tab logs when a run could not go on.
+// runFailureMessage: what the run section logs when a run could not go on.
 
 const {test, describe, before} = require('node:test');
 const assert = require('node:assert/strict');

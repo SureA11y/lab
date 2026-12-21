@@ -1,6 +1,6 @@
 'use strict';
 
-// "Where the failures are" in the Compare tab: the controller computes the
+// "Where the failures are" in the Compare section: the controller computes the
 // dispersion from the reports it holds and the renderers place it. The diff
 // engines only say how they ordered the reports.
 

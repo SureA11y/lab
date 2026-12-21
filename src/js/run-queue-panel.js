@@ -6,9 +6,9 @@ import { resultGlyphEl } from './result-glyph.js';
 import { estimateQueue, describeLeft, describeBatchLeft } from './queue-estimate.js';
 
 /**
- * The queue tab: what is waiting, running and finished, one section per queue
+ * The queue section: what is waiting, running and finished, one section per queue
  * session, with the links to each saved result and to the whole session as a
- * zip. State comes from GET /queue and is polled only while the tab is shown
+ * zip. State comes from GET /queue and is polled only while the section is shown
  * and a session is running.
  *
  * Re-rendered from scratch on every change; focus is put back on the
@@ -237,11 +237,11 @@ const ICONS = {
     rerun: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v4h-4'],
     // Delete a run from a finished batch: a bin.
     delete: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'],
-    // Keep in the saved tab: a bookmark.
+    // Keep in the saved section: a bookmark.
     save: ['M6 4h12v16l-6-4.5L6 20z'],
     // Send to Compare: two pages side by side, with their lines, as bare columns read as a pause.
     compare: ['M4 5h16v14H4z', 'M12 3v18', 'M7 10h2', 'M15 10h2', 'M15 14h2'],
-    // What an entry of the saved tab is: a stack of runs, a chain of steps.
+    // What an entry of the saved section is: a stack of runs, a chain of steps.
     batch: ['M12 3l9 5-9 5-9-5z', 'M3 12.5l9 5 9-5', 'M3 17l9 5 9-5'],
     workflow: ['M4 4h6v5H4z', 'M14 15h6v5h-6z', 'M7 9v8.5h7'],
 };
@@ -1173,7 +1173,7 @@ export function renderQueueSessions(doc, state, { isExpanded = () => true, compa
         // An empty queue says what fills it, with the way there.
         return el(doc, 'div', { className: 'queue-empty' }, [
             el(doc, 'p', { className: 'queue-empty__title', text: 'No batches yet' }),
-            el(doc, 'p', { className: 'hint queue-empty__text', text: 'Nothing queued yet. A batch runs a workflow once per row of a list: give it its rows in the Batch section of the run workflow tab, then use Run batch.' }),
+            el(doc, 'p', { className: 'hint queue-empty__text', text: 'Nothing queued yet. A batch runs a workflow once per row of a list: give it its rows in the Batch section of run workflow, then use Run batch.' }),
             el(doc, 'button', { type: 'button', className: 'secondary-button', 'data-queue-open-batch': true, text: 'Go to the Batch section' }),
         ]);
     }
@@ -1230,7 +1230,7 @@ export function describeChanges(prev, next) {
  * @param {(item, session) => void} opts.onOpen
  * @param {(item, session) => void} opts.onLoadWorkflow
  * @param {(session) => void} opts.onSendToCompare
- * @param {(session, item) => void} [opts.onSave] Keeps a batch, or one of its runs, in the saved tab.
+ * @param {(session, item) => void} [opts.onSave] Keeps a batch, or one of its runs, in the saved section.
  * @param {(session) => ?object} [opts.previousOf] The saved result before a batch's, or null.
  * @param {(session, item) => void} [opts.onComparePrevious] Compares a run with that result.
  * @param {(item, session) => void} opts.onWatch  Shows a running run live, in a dialog.
@@ -1273,7 +1273,7 @@ export function createRunQueuePanel({
     storage = (() => { try { return window.localStorage; } catch { return null; } })(),
     notifier = null,
     pollMs = 1500,
-    // While a batch runs and the tab is not shown: enough to keep its spinner
+    // While a batch runs and the section is not shown: enough to keep its spinner
     // honest without polling at the visible rate.
     hiddenPollMs = 5000,
     // With no batch known to run, while the page is on screen: a batch started
@@ -1918,7 +1918,7 @@ export function createRunQueuePanel({
     function batchFinished() {
         const session = state.sessions.find((s) => s.id === runningSessionId) || null;
         runningSessionId = null;
-        // Seen already if the queue tab is on screen.
+        // Seen already if the queue section is on screen.
         finishedUnseen = !(visible && !doc.hidden);
         if (!runNotifier.wouldNotify()) return;
         const name = session && session.name ? session.name : '';

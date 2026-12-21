@@ -2,7 +2,7 @@
 
 /**
  * comparison.html for a run compared with its baseline: the same document
- * the app's Compare tab downloads, drawn without a browser. The comparison
+ * the app's Compare section downloads, drawn without a browser. The comparison
  * renderer is pure (it builds the view as text), and so is the document
  * around it (js/viewer-documents.js), so the command line draws exactly what
  * the app would for these two reports, in their order: baseline, then run.

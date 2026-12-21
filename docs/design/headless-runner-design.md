@@ -190,7 +190,7 @@ modules on every run. The app reads them from `globalThis` at call time.
 
 `--baseline <path>` takes a previous `payload.json`, or the directory holding
 one, and is read before the run so a wrong path costs nothing. The comparison
-is `diffReports` in evolution mode — the same engine behind the Compare tab —
+is `diffReports` in evolution mode — the same engine behind the Compare section —
 and it writes `diff.json` next to the payload. A baseline newer than the run is
 reported rather than silently reordered.
 
@@ -202,7 +202,7 @@ Verified manually: an unchanged page reported 0 new and exited 0; a
 page with new violations reported 3 new rules over 4 instances and exited 3; a
 scan skipped by the heavy-node threshold reported *9 fixed, 0 new* — the exact
 false reading §4 describes — and exited 4 on the degradation instead. Payloads
-written by the CLI load into the app's Compare tab and produce the same counts.
+written by the CLI load into the app's Compare section and produce the same counts.
 
 **Phase 4 — scheduling. Done.** The schedule itself is one cron line, but a run
 left alone needed three things it did not have: to find its own predecessor, to
@@ -299,7 +299,7 @@ copy but to move: `sleep` is now a local helper in `a11y-runner.js`, and
 which both `run-spec.js` and the client import from.
 
 A payload runs about 1.8 MB with screenshots embedded, which is what makes it
-loadable in the app's Compare tab. `--keep` bounds that per scenario, but the
+loadable in the app's Compare section. `--keep` bounds that per scenario, but the
 number is the operator's to choose and nothing warns when a store grows.
 
 `--keep` prunes the directory holding the run, so pointing `--out` at a folder

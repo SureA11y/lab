@@ -97,7 +97,7 @@ describe('live view', () => {
         assert.equal(a.root.querySelector('.live-totals-fail .live-totals-value').textContent, '5');
         assert.equal(b.root.querySelector('.live-totals-fail .live-totals-value').textContent, '1');
         assert.ok(document.getElementById('a-totals') && document.getElementById('b-totals'));
-        // The run tab's resolver does not see a view's variables.
+        // The run section's resolver does not see a view's variables.
         assert.equal(resolveLabelTemplate('{var:lang}', null, undefined), '');
     });
 

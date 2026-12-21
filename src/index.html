@@ -175,8 +175,8 @@
                             <button type="button" id="save-config-button" class="secondary-button">
                                 Export config
                             </button>
-                            <!-- Keeps it in the saved tab (saved-ui.js). -->
-                            <button type="button" id="keep-config-button" class="secondary-button" aria-label="Save this configuration in the saved tab" title="Save this configuration in the saved tab">
+                            <!-- Keeps it in the saved section (saved-ui.js). -->
+                            <button type="button" id="keep-config-button" class="secondary-button" aria-label="Save this configuration in the saved section" title="Save this configuration in the saved section">
                                 Save
                             </button>
                         </span>
@@ -574,7 +574,7 @@
                 <div class="inline-actions">
                     <div id="statusRun" class="status" role="status"></div>
                     <button type="button" id="retry-untrusted-certs" class="secondary-button" hidden>Run again, accepting this certificate</button>
-                    <!-- Shown only where the browser can notify; the same choice as the Queue tab's (run-notify.js). -->
+                    <!-- Shown only where the browser can notify; the same choice as the Queue section's (run-notify.js). -->
                     <label class="run-notify" hidden><input type="checkbox" id="run-notify"> Notify me when runs finish</label>
                     <button type="button" id="cancel-button" class="secondary-button">Cancel</button>
                     <button type="button" id="dry-run-button" class="secondary-button" aria-describedby="dry-run-hint">Dry run</button>
@@ -625,7 +625,7 @@
                     <button type="button" id="results-file-btn" class="secondary-button" aria-controls="resultsFiles">
                         Add report(s)
                     </button>
-                    <button type="button" id="results-saved-btn" class="secondary-button" aria-haspopup="dialog" title="Add reports from the saved tab">
+                    <button type="button" id="results-saved-btn" class="secondary-button" aria-haspopup="dialog" title="Add reports from the saved section">
                         From saved…
                     </button>
                     <input
@@ -679,16 +679,16 @@
         <div class="compare-panel">
             <!-- How to load, said while there is nothing to compare; hidden
                  once there is, with the setup folded below, so the
-                 comparison starts near the top of the tab. -->
+                 comparison starts near the top of the section. -->
             <p class="hint" id="compare-hint">Compare exported reports — how accessibility evolved over time, or several variants side by side.
                 Two reports give the side-by-side diff; three or more open the dashboard.
                 A zip from “Download with the reports” loads back as the comparison it was; any other zip loads the reports in it.
-                Load them with the button, or drop them anywhere on this tab.</p>
+                Load them with the button, or drop them anywhere in this section.</p>
 
             <div class="compare-loaders">
                 <div class="compare-loader">
                     <button type="button" id="compare-load" class="secondary-button">Load reports…</button>
-                    <button type="button" id="compare-saved" class="secondary-button" aria-haspopup="dialog" title="Compare reports from the saved tab">From saved…</button>
+                    <button type="button" id="compare-saved" class="secondary-button" aria-haspopup="dialog" title="Compare reports from the saved section">From saved…</button>
                     <input type="file" id="compare-input" multiple accept=".a11y-report.json,.json,application/json,.zip,application/zip" class="visually-hidden" tabindex="-1" aria-hidden="true" />
                 </div>
                 <!-- Opens the order's own mode (compare-reorder.js): drag or

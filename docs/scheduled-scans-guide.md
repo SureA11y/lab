@@ -42,7 +42,7 @@ Four files land in a folder:
 | --- | --- | --- |
 | `summary.md` | A short written summary of the run | People |
 | `diff.json` | Exactly what changed since the run it was compared with | Other software |
-| `comparison.html` | The same comparison as a page, as the app's Compare tab downloads it | People |
+| `comparison.html` | The same comparison as a page, as the app's Compare section downloads it | People |
 | `payload.json` | The complete result, the same file the app produces; its pictures are in `images/` beside it | The app, later comparisons |
 | `run.log.jsonl` | A line-by-line record of what the workflow did | Whoever is debugging |
 
@@ -429,7 +429,7 @@ node src/cli/run-workflow.js <spec.json> [options]
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
-  --save             Also keep the result in the app's saved tab, a batch as
+  --save             Also keep the result in the app's saved section, a batch as
                      one entry, with the workflow it ran. Off unless given.
                      Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
                      stays there until deleted: --keep leaves it alone. Only
@@ -461,7 +461,7 @@ node src/cli/run-workflow.js <spec.json> [options]
 #### Keeping results in the app
 
 `--save` also puts the result in the app's
-[saved tab](app.md#saved-results-and-workflows), to open, compare and run again
+[saved section](app.md#saved-results-and-workflows), to open, compare and run again
 there:
 
 ```bash
@@ -531,7 +531,7 @@ Promoted baselines live outside `runs/` and are never pruned.
 `payload.json` names its screenshots by their path in `images/`
 (`images/<hash>.jpg`), as a report package does, so the run's folder is one:
 zip `payload.json` with `images/` and the app's **open report** and
-**compare** tabs load it with its pictures. Loaded alone, `payload.json`
+**compare** sections load it with its pictures. Loaded alone, `payload.json`
 shows its findings and says each picture is missing.
 
 ### The spec file
@@ -807,7 +807,7 @@ scanning is duplicated for it.
 | Entry point | `src/cli/run-workflow.js` | Arguments, output files, exit code |
 | Spec handling | `src/cli/run-spec.js`, `src/shared/run-spec.js` | Reads and validates a spec or exported config |
 | Run store | `src/cli/run-store.js` | Folders, `auto` and named baselines, pruning |
-| Comparison | `src/cli/baseline.js`, `src/shared/report-diff.js` | The same diff engine as the app's compare tab |
+| Comparison | `src/cli/baseline.js`, `src/shared/report-diff.js` | The same diff engine as the app's compare section |
 | Coverage check | `src/shared/run-health.js` | Decides whether a run was whole |
 | Prose | `src/cli/summary-report.js` | Writes `summary.md` |
 | The run itself | `src/server-side/workflow-run.js` | Shared with the server's `/workflow-start` route |

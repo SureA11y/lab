@@ -168,7 +168,7 @@ function attachCoreBaselines(payload, scans) {
 
 /**
  * Says the run is building its result from its scans, which on a long run
- * takes a while and holds the event loop: the queue tab shows "Saving
+ * takes a while and holds the event loop: the queue section shows "Saving
  * result" from here. A turn of the event loop first, so a poll can see it.
  */
 async function announceResultBuild(progress) {

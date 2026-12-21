@@ -50,7 +50,7 @@ import {createCustomStepsUi} from './custom-steps-ui.js';
 import {createRunWorkflowUi} from './run-workflow-ui.js';
 import {createOpenReportStaging} from './open-report-staging.js';
 
-// The tabs a reload comes back to, besides run workflow.
+// The sections a reload comes back to, besides run workflow.
 const STORED_MODES = ['report', 'compare', 'queue', 'saved'];
 
 function getStoredActiveMode() {
@@ -354,7 +354,7 @@ function storeActiveMode(mode) {
     let cfgIO = null;
     let afterConfigLoaded = () => {};
     const statusRunEl = $('#statusRun');
-    // "Notify me when runs finish" in the run bar: the same choice as the Queue tab's.
+    // "Notify me when runs finish" in the run bar: the same choice as the Queue section's.
     getRunNotifier().bindToggle($('#run-notify'), (message, kind) => setStatusRun(message, kind === 'error' ? STATUS.ERROR : STATUS.OK));
     const statusReportEl = $('#statusReport');
     const summaryEl = $('#summary');
@@ -534,8 +534,8 @@ function storeActiveMode(mode) {
     let runStartedAtMs = null;
 
     // Results buckets + active mode
-    // What the results area shows: which tab's results, which payload and
-    // grouping, so returning to a tab need not draw them again. Forgotten
+    // What the results area shows: which section's results, which payload and
+    // grouping, so returning to a section need not draw them again. Forgotten
     // whenever the area is cleared (clearResults).
     let resultsRenderedFor = null;
 
@@ -554,7 +554,7 @@ function storeActiveMode(mode) {
     let lastSummaryReportValue = 'true';
 
     // The results toolbar is rebuilt from scratch on every render - an engine
-    // change, a scan edit, a tab switch - so the presentation mode has to be
+    // change, a scan edit, a section switch - so the presentation mode has to be
     // remembered out here. Left on the select alone it snapped back to
     // "Findings" under the user whenever anything else in the bar was touched.
     let lastScanPresentationValue = 'evidence';
@@ -595,7 +595,7 @@ function storeActiveMode(mode) {
         return resultsState.activeMode === 'report' ? resultsState.report : resultsState.run;
     }
 
-    // Bumped by every draw of the results area, so a draw a tab click put off
+    // Bumped by every draw of the results area, so a draw a section click put off
     // until after a paint is dropped once another one has happened.
     let resultsRenderSeq = 0;
 
@@ -613,7 +613,7 @@ function storeActiveMode(mode) {
 
     /**
      * Until a put-off draw starts: the results the area holds belong to the
-     * other tab, so they make way for a busy note. Hiding them is cheap next
+     * other section, so they make way for a busy note. Hiding them is cheap next
      * to drawing, and lets the click be seen at once.
      */
     function showResultsPending() {
@@ -654,8 +654,8 @@ function storeActiveMode(mode) {
         }
     }
 
-    // The results a tab left, set aside so coming back puts them back instead
-    // of drawing them again: one per tab, used only if what they were drawn
+    // The results a section left, set aside so coming back puts them back instead
+    // of drawing them again: one per section, used only if what they were drawn
     // from is unchanged (resultsViewKey).
     const parkedResults = {run: null, report: null};
 
@@ -663,7 +663,7 @@ function storeActiveMode(mode) {
         return mode === 'report' ? resultsState.report : resultsState.run;
     }
 
-    /** Everything a tab's drawn results depend on. */
+    /** Everything a section's drawn results depend on. */
     function resultsViewKey(mode) {
         return {
             mode,
@@ -685,7 +685,7 @@ function storeActiveMode(mode) {
             resultsContainer.querySelector(':scope > .results-header-row')]);
     }
 
-    /** Moves the results on screen aside for their tab, if they are still current. */
+    /** Moves the results on screen aside for their section, if they are still current. */
     function parkRenderedResults() {
         const owner = resultsRenderedFor;
         if (!owner || owner.payload !== bucketFor(owner.mode).payload) return;
@@ -722,11 +722,11 @@ function storeActiveMode(mode) {
             reportMetaEditors,
         };
         // Panels beside the slots (run diagnostics, collected metadata) are
-        // this tab's too.
+        // this section's too.
         order.filter(isExtra).forEach((el) => el.remove());
     }
 
-    /** Puts a tab's set-aside results back, if they are still current. */
+    /** Puts a section's set-aside results back, if they are still current. */
     function restoreParkedResults(mode) {
         const parked = parkedResults[mode];
         parkedResults[mode] = null;
@@ -786,7 +786,7 @@ function storeActiveMode(mode) {
             screenshotsUi.renderer.setIssueGroupingSpec(selected.groups);
         }
 
-        // Coming back to a tab whose results are already on screen: drawing
+        // Coming back to a section whose results are already on screen: drawing
         // them again takes seconds for a large report and changes nothing.
         if (resultsRenderedFor
             && resultsRenderedFor.mode === resultsState.activeMode
@@ -797,8 +797,8 @@ function storeActiveMode(mode) {
             return;
         }
 
-        // The area holds the other tab's results: set them aside for the way
-        // back, and put this tab's back if they are still current.
+        // The area holds the other section's results: set them aside for the way
+        // back, and put this section's back if they are still current.
         if (resultsRenderedFor && resultsRenderedFor.mode !== resultsState.activeMode) parkRenderedResults();
         if (restoreParkedResults(resultsState.activeMode)) {
             resultsRenderSeq += 1;
@@ -806,14 +806,14 @@ function storeActiveMode(mode) {
             return;
         }
 
-        // Nothing to draw is quick: the other tab's results are only taken
+        // Nothing to draw is quick: the other section's results are only taken
         // away, which costs less than hiding them would.
         if (!deferRender || !getActiveBucket().payload) {
             renderActiveBucket();
             return;
         }
 
-        // A tab click: show that it took before the seconds a large report
+        // A section click: show that it took before the seconds a large report
         // takes to draw. A later click, or any other draw, supersedes this one.
         const seq = ++resultsRenderSeq;
         showResultsPending();
@@ -1387,7 +1387,7 @@ function storeActiveMode(mode) {
     }
 
     /**
-     * Over the Run tab's results, after a dry run: they are an earlier run's,
+     * Over the Run section's results, after a dry run: they are an earlier run's,
      * which the dry run left on screen.
      */
     function syncRunResultsNote() {
@@ -1417,7 +1417,7 @@ function storeActiveMode(mode) {
         drawScansInBatches = pageScroller().scrollTop < window.innerHeight;
         clearResultsPending();
         clearRenderedResultsUi();
-        // Drawn afresh: what was set aside for this tab, and the dialog bodies
+        // Drawn afresh: what was set aside for this section, and the dialog bodies
         // its last draw left waiting, are stale now.
         parkedResults[resultsState.activeMode] = null;
         setLazyScope(resultsState.activeMode);
@@ -2996,7 +2996,7 @@ function storeActiveMode(mode) {
         else setStatusRun(message, STATUS.OK);
     });
 
-    // The Compare tab (compare-tab.js).
+    // The Compare section (compare-tab.js).
     const compareTab = createCompareTab(app);
 
     // ---- "View all scans" dialog interactions (wired once) ----
@@ -3075,7 +3075,7 @@ function storeActiveMode(mode) {
     const batchUi = createBatchUi(app);
 
     // Files can be dropped where the app loads them, as well as picked with
-    // the button there (src/js/file-drop.js). Inside the run workflow tab,
+    // the button there (src/js/file-drop.js). Inside the run workflow section,
     // the Batch section takes rows; anywhere else in it, a configuration (which
     // itself recognises a rows file and passes it to the Batch section).
     attachFileDrop($('#pane-open .open-results-panel'), {
@@ -3107,18 +3107,18 @@ function storeActiveMode(mode) {
 
     document.addEventListener('a11ylab:modechange', (e) => {
         const mode = e?.detail?.mode;
-        // The live-totals counter belongs to the Run workflow tab. Hide it (without
-        // discarding the tally) whenever another top-level tab is active, and
+        // The live-totals counter belongs to the Run workflow section. Hide it (without
+        // discarding the tally) whenever another top-level section is active, and
         // bring it back on return. Dispatched on initial load too, so this also
         // sets the correct starting visibility.
         liveUi.liveTotals.setHidden(mode !== 'run');
-        // The Compare tab owns its own pane and doesn't use the run/report
+        // The Compare section owns its own pane and doesn't use the run/report
         // results area — hide the shared results while it's active.
         document.body.classList.toggle('compare-mode-active', mode === 'compare');
-        // The queue tab, like Compare, owns its pane and has no results bucket.
+        // The queue section, like Compare, owns its pane and has no results bucket.
         document.body.classList.toggle('queue-mode-active', mode === 'queue');
         runQueueUi.queuePanel?.setVisible(mode === 'queue');
-        // So does the saved tab.
+        // So does the saved section.
         document.body.classList.toggle('saved-mode-active', mode === 'saved');
         // The queue offers to compare with the saved result before a batch's.
         savedUi.panel?.setVisible(mode === 'saved' || mode === 'queue');
@@ -3128,7 +3128,7 @@ function storeActiveMode(mode) {
         }
         if (mode === 'compare') {
             // Compare has no results bucket, so setActiveMode (which persists the
-            // tab) is skipped — persist the choice here so it restores on reload.
+            // section) is skipped — persist the choice here so it restores on reload.
             storeActiveMode('compare');
             return;
         }
@@ -3146,7 +3146,7 @@ function storeActiveMode(mode) {
 
         tabsmode.setActive('report');
 
-        // Optional: switch to report tab automatically so user sees the staging area
+        // Optional: switch to report section automatically so user sees the staging area
         setActiveMode('report');
 
         // Stage it like a file
@@ -3284,7 +3284,7 @@ function storeActiveMode(mode) {
 
     liveUi.clearCustomStepsOnFreshBoot();
     // Tooltips and the keyboard-readable scan strips of "Where the failures
-    // are", in the report view and the Compare tab alike: one delegated layer.
+    // are", in the report view and the Compare section alike: one delegated layer.
     globalThis.A11Y_ISSUE_DISPERSION_VIEW?.installDispersionInteractions(document);
     // Links to a scan on the page go there without putting it in the URL.
     installInPageLinks(document);

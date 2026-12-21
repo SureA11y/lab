@@ -1,7 +1,7 @@
 'use strict';
 
 // DOM tests for the two report-level action buttons that sit beside the download
-// split button: "Compare", which hands the report on screen to the Compare tab,
+// split button: "Compare", which hands the report on screen to the Compare section,
 // and "Clear", which takes it off the screen once confirmed.
 //
 // What is pinned here is the labelling rather than the wiring (the click handlers

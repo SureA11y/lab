@@ -20,7 +20,7 @@ the page it starts on, and variables its steps can read as `{var:name}`.
    ]
    ```
 
-3. **Enable batch**, then **Run**: the runs go to the **queue** tab, a few at a
+3. **Enable batch**, then **Run**: the runs go to the **queue** section, a few at a
    time, each kept on the server as it finishes. **Send to Compare** shows
    them side by side; the batch downloads as one zip.
 

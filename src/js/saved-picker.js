@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * "From saved…": picks what a loader takes from the saved tab instead of the
+ * "From saved…": picks what a loader takes from the saved section instead of the
  * disk (docs/design/saved-library-design.md §7). It lists only the entries
  * `fits` keeps, to search and to filter by project; `multiple` ticks several.
  * `runs` lists a batch's runs to pick on their own, and `whole` lets the batch

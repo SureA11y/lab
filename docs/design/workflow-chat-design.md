@@ -203,7 +203,7 @@ updates those that need a new input.
 
 ## In the panel
 
-The Run workflow tab has two things to ask about, so the panel has a switch at
+The Run workflow section has two things to ask about, so the panel has a switch at
 its top there: **Workflow** and **Results**, each with its own conversation. It
 goes to Results when a run ends, unless something is being written.
 

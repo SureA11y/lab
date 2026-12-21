@@ -4,14 +4,14 @@
 > memory by `src/server-side/run-sweep.js`. The queue is
 > `src/server-side/run-queue.js` (scheduling, saving, resume) over
 > `queue-files.js` (folders, names, manifest, retention), with its HTTP routes
-> in `queue-routes.js` and the zip in `queue-zip.js`; the queue tab is
+> in `queue-routes.js` and the zip in `queue-zip.js`; the queue section is
 > `src/js/run-queue-panel.js`. Batch rows are read and checked by
-> `src/shared/batch-rows.js`, and the Batch section of the run workflow tab is
+> `src/shared/batch-rows.js`, and the Batch section of run workflow is
 > `src/js/batch-panel.js`. Extracting rows from a table on a page (phase 4) is
 > not built.
 >
 > This note records the design agreed for running several workflows from one
-> tab: a server-side queue with a configurable concurrency limit, batch runs
+> section: a server-side queue with a configurable concurrency limit, batch runs
 > that expand one workflow over a pasted list of rows, automatic saving of
 > every finished run, and download links for each result and for the whole
 > folder. §12 lists what is still
@@ -61,7 +61,7 @@ one workflow at a time or many at once from a data list.
   report on the page, as it always has.
 - **Batch on**: **Run** reads "Run batch (N runs)" and queues the workflow
   once per row of a pasted JSON list, each with that row's values filled in,
-  then opens the queue tab. A batch cannot show N reports on one page, so it
+  then opens the queue section. A batch cannot show N reports on one page, so it
   always goes through the queue, where each result is saved.
 
 The label always says which of the two a press will do. Everything after
@@ -115,7 +115,7 @@ from a forgotten row value without running the workflow.
 `executeWorkflowRun` and `runA11yWorkflow` into `createWorkflowContext`, so a
 spec saved for one row runs the same from the headless CLI.
 
-**Where the rows go in.** A collapsible "Batch" section in the run workflow tab,
+**Where the rows go in.** A collapsible "Batch" section in the run workflow section,
 above Custom steps and Workflow (the rows feed the steps, so they come first),
 collapsed unless a loaded config carries a batch. It holds an "Enable batch" /
 "Disable batch" button (beside "Load file…"), the rows (pasted, or "Load file…"), the run name
@@ -192,7 +192,7 @@ state.
   items are not interrupted. Lowering it below what is running pauses nothing
   (a run is a live browser session and cannot be frozen): the running items
   finish, and a waiting one starts only once fewer than the new number are
-  running. The queue tab says so when the setting is lowered.
+  running. The queue section says so when the setting is lowered.
 - Each item runs through `executeWorkflowRun` with its own abort controller,
   exactly as `/workflow-start` does. Cancel works per item (stops a running one,
   or removes a waiting one) and for the whole queue.
@@ -256,12 +256,12 @@ macOS, which keeps it near zero by design.
 `GET /queue` carries `hold` (`{ reason, heapPct, holdAtPct, resumeBelowPct,
 since }`, or null) and `resources` (the latest `heapPct`, `heapUsedMb`,
 `heapLimitMb`), both null with no batch running. Under the running batch's
-status line, in a smaller size, the queue tab shows "Server memory: 23% of its
+status line, in a smaller size, the queue section shows "Server memory: 23% of its
 4.0 GB limit.";
 while a run is held, "Holding the next run while server memory is high: 63%
 of its 4.0 GB limit. It starts once memory is below 50%; the runs already
 going carry on.", with a warning edge. The hold and its end are announced in
-the tab's status line; metrics.jsonl records them as `hold` and `resume`.
+the section's status line; metrics.jsonl records them as `hold` and `resume`.
 
 ### 5.3 Why the maximum is 8
 
@@ -310,7 +310,7 @@ its own folder named after the time it started, e.g.
 added if the name exists). A queue session starts when the queue goes from
 idle to running and lasts until it is idle again. One batch runs at a time:
 `POST /queue/items` is refused (409) while a session runs, so a folder only
-ever holds one batch. In the run workflow tab, "Run batch" is disabled with
+ever holds one batch. In the run workflow section, "Run batch" is disabled with
 that reason while a batch runs; a single Run (switch off) still starts, since
 it does not go through the queue.
 
@@ -321,7 +321,7 @@ folder, whatever the row names contain.
 **What.** When an item finishes — done, failed or cancelled — the server
 finalizes the payload (`finalizeWorkflowPayload`) and writes it as
 `<slug of scenario name>.json`, the JSON the app receives, with its pictures
-as files beside it (below), so the open report tab and Compare read it. The file is compact JSON written in ~1 MB
+as files beside it (below), so the open report section and Compare read it. The file is compact JSON written in ~1 MB
 pieces (`json-file-writer.js`), never one string: a long workflow's result,
 screenshots inline, can pass V8's ~512 MB string limit ("Invalid string
 length"), and a single `JSON.stringify` would also hold the event loop, and
@@ -500,12 +500,12 @@ cannot be undone. It is not offered on the running batch, and the server
 refuses it there too. Focus then moves to the next batch's heading.
 
 Each run is one table row. The panel polls `GET /queue` every 1.5 s while its
-tab is shown and a session is running, every 5 s while it is hidden, and once
+section is shown and a session is running, every 5 s while it is hidden, and once
 when the page loads. With no batch known to run it still polls every 30 s
 while the page is on screen, and at once when the page comes back on screen,
 so a batch started from another tab, browser or the API shows up without a
-reload; a page not on screen does no idle polling. While a batch runs, the queue tab carries the same spinner
-as the run tab and its accessible name reads "queue, running". It announces
+reload; a page not on screen does no idle polling. While a batch runs, the queue section carries the same spinner
+as the run section and its accessible name reads "queue, running". It announces
 runs as they finish through a status line rather than making the table a live
 region.
 
@@ -513,7 +513,7 @@ region.
 queue with that run's live view: the totals with the step progress (from the
 run's own workflow in `batch.json`), the live cards and the log from the start,
 fed from `GET /queue/items/:id/progress`. They are their own copies
-(`src/js/live-view.js`), so the run tab is left as it was and a run from the
+(`src/js/live-view.js`), so the run section is left as it was and a run from the
 form can go on meanwhile; in the dialog the totals are part of the content
 (`inline`), not the floating card. The dialog's title says which run it is
 ("Watching “Product v2.4” (workflow 2 of 3)") and its status line that it is
@@ -528,7 +528,7 @@ For the session as a whole:
 
 - **Download all** — one zip of the session folder (every result, its
   `images/`, `batch.json` and `metrics.jsonl`): a report package, which the
-  open report tab and Compare load with its pictures, without the lab.
+  open report section and Compare load with its pictures, without the lab.
   Streamed by the server with `archiver` from
   `GET /queue/sessions/<session>/download.zip`. The handler resolves the session folder
   from its id, refuses anything that is not a direct child of the base
@@ -545,7 +545,7 @@ For the session as a whole:
   the dashboard's 24 reports. A batch's runs arrive arranged in row order and
   under "Versions", since scan times need not follow the rows (at concurrency
   above 1 they will not); the comparison controller's `arrange(keys)` sets
-  that order. Other sessions keep the Compare tab's current framing. A run can
+  that order. Other sessions keep the Compare section's current framing. A run can
   be dropped from the comparison there. Disabled while that batch runs, like
   Download all.
 
@@ -594,7 +594,7 @@ It is not a live region: the log below already reports each step.
 
 `GET /queue` and a run's `/queue/items/:id/progress` give a running item
 `phase` (`running` or `saving`), `activity`, `sinceScanMs`, `sinceProgressMs`
-(ages rather than times, so the tab needs no clock that agrees with the
+(ages rather than times, so the section needs no clock that agrees with the
 server's) and `paceMs`.
 
 ### 8.2 While you are elsewhere
@@ -603,7 +603,7 @@ A batch can take hours, mostly with the app in another tab:
 
 - **The page title** carries a running batch's progress, "(3/7) surea11y
   scanner", and "Batch finished · surea11y scanner" once it ends unless the
-  queue tab was on screen; it goes back when the queue tab is next shown.
+  queue section was on screen; it goes back when the queue section is next shown.
 - **"Notify me when a batch finishes"**, beside the queue controls, shown only
   where the browser can notify. Ticking it asks the browser's permission; if
   refused, it unticks and says the site settings can allow it. The choice is
@@ -691,7 +691,7 @@ own.
 - **Exposure.** Anything under `reports/` can be downloaded by whoever can
   reach the server. That is fine on `127.0.0.1` and should be stated in the
   user docs.
-- **Clearing batches.** Delete in the queue tab removes one batch at a time.
+- **Clearing batches.** Delete in the queue section removes one batch at a time.
   The existing "clear reports" action (`DELETE /reports`) still only empties
   engine folders and leaves `reports/batches/` alone; a "delete all finished
   batches" action is not planned while retention keeps the newest 100.

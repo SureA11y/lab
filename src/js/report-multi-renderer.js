@@ -1,6 +1,6 @@
 'use strict';
 
-// Renders the Compare tab's dashboard for three or more reports, from a
+// Renders the Compare section's dashboard for three or more reports, from a
 // diffReportSeries() result (shared/report-multi-diff.js).
 //
 // Section order matters: where do we stand -> headline numbers -> what changed
@@ -689,7 +689,7 @@ function heroMatrix(d) {
 
 // ---------- headline numbers ----------
 
-// The unit every failure count on the tab is in, said once where the counts
+// The unit every failure count on the section is in, said once where the counts
 // start and again under the charts.
 function failureUnitNoteFor(d) {
     return failureUnitNote(problemKind(d.rows));

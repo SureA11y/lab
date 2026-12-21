@@ -96,7 +96,7 @@ export const REPORT_META_FIELDS = {
         saved: (value) => `Report timestamp set to ${formatReportTimestamp(value)}.`
     },
 
-    // ---- the Compare tab ----
+    // ---- the Compare section ----
     //
     // A comparison is a document too, and the line describing it is corrected
     // the same way: same control, same editor, same keys. Only the wording and

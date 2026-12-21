@@ -13,7 +13,7 @@
  * checkout's node_modules), and each version's app is started on a port of
  * its own. Both are captured the same way, in light and dark, at desktop and
  * phone widths, and with forced colours (Windows high contrast): the workflow
- * tab, the report views opened from a fixture report, its dialogs, Queue and
+ * section, the report views opened from a fixture report, its dialogs, Queue and
  * Compare, and the exported report and comparison in docs/gallery.
  *
  * Into dist/visual-diff/ (A11Y_VISUAL_DIFF_OUT to change it): base/ and
@@ -144,7 +144,7 @@ async function capture(browser, port, dir, gallery) {
         for (const name of names) {
             // Forced colours: the views where colour carries the most.
             if (theme === 'forced' && !['config', 'report-scan', 'report-gauges', 'dialog-details-fail'].includes(name)) continue;
-            // A context of its own: the app keeps the tab last open, and
+            // A context of its own: the app keeps the section last open, and
             // more, in storage, which would carry from one view to the next.
             const context = await browser.createBrowserContext();
             const page = await context.newPage();

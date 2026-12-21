@@ -102,7 +102,7 @@ export function createBatchUi(app) {
     }
 
     /**
-     * Run with the batch on: queue one run per row and go to the queue tab. A
+     * Run with the batch on: queue one run per row and go to the queue section. A
      * batch cannot show N reports on this page, so it always goes through the
      * queue, where each result is saved.
      */

@@ -1,6 +1,6 @@
 'use strict';
 
-// DOM tests for the saved tab (createSavedPanel) and its details dialog,
+// DOM tests for the saved section (createSavedPanel) and its details dialog,
 // under jsdom, on the page's own markup.
 
 const {test, describe, before, beforeEach} = require('node:test');

@@ -4,12 +4,12 @@
 // runCompareLoad). A load adds its reports over many frames, so while one is
 // under way everything else that changes the comparison is held: another
 // batch's Send to Compare, the batch's own Delete, Load reports and dropping
-// files, the Compare button of the Report tab, Remove all, removing or moving
+// files, the Compare button of the Report section, Remove all, removing or moving
 // a report, what the reports are, and Download. Held controls stay focusable,
 // read as unavailable and say why when pressed; all of them are let go when
 // the load ends.
 //
-// The hold lives in the page's setup and reaches across tabs, so the test
+// The hold lives in the page's setup and reaches across sections, so the test
 // drives the app itself: the real server serves the page, and the queue's
 // state and the batches' results are answered by request interception. A
 // result is held back until the test lets it go, so a load stays under way
@@ -202,7 +202,7 @@ async function startSendingA() {
 }
 
 describe('Compare holds everything that changes it while a load is under way', () => {
-    test('a batch being sent holds the other batches, its own Delete and the Compare tab', async () => {
+    test('a batch being sent holds the other batches, its own Delete and the Compare section', async () => {
         await startSendingA();
 
         assert.deepEqual(await state('[data-focus-key="compare:A"]'), { disabled: 'true', action: 'blocked', busy: 'true' });
@@ -291,8 +291,8 @@ describe('Compare holds everything that changes it while a load is under way', (
         assert.equal(await chips(), 3);
     });
 
-    test('the Report tab’s Compare button waits too, saying why where the reader is', async () => {
-        // A report open in the Report tab, from a file.
+    test('the Report section’s Compare button waits too, saying why where the reader is', async () => {
+        // A report open in the Report section, from a file.
         const file = path.join(queueDir, 'open.json');
         fs.mkdirSync(queueDir, { recursive: true });
         fs.writeFileSync(file, JSON.stringify(report('Open', 5)));
@@ -333,7 +333,7 @@ describe('a change to the comparison is drawn without freezing the page', () => 
         return r;
     }
 
-    test('the comparison says it is updating, holds the tab while it is, and gives focus back', async () => {
+    test('the comparison says it is updating, holds the section while it is, and gives focus back', async () => {
         releaseResults();
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compare-update-'));
         try {

@@ -76,7 +76,7 @@ export function createLiveUi(app) {
     }
 
     // The label helpers are shared with the watch dialog's live view
-    // (src/js/live-view.js); the run tab's resolve against its own vars.
+    // (src/js/live-view.js); the run section's resolve against its own vars.
     const resolveLabelTemplate = (raw, localVars) => resolveLiveLabel(raw, localVars, app.groupingUi.liveVarState);
     const deriveScreenshotCaption = (extra) => deriveLiveScreenshotCaption(extra, app.groupingUi.liveVarState);
 

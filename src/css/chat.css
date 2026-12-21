@@ -136,7 +136,7 @@ form.chat-form { margin: 0; padding: var(--space-3) var(--space-4); border: 0; b
 .chat-settings button[hidden], .chat-settings p[hidden] { display: none; }
 .chat-settings__status { min-height: 1.5em; margin: var(--space-2) 0 0; font-weight: 600; }
 
-/* Which of the two the Run tab's chat is about. */
+/* Which of the two the Run section's chat is about. */
 .chat-switch { display: flex; gap: var(--space-1); padding: var(--space-2) var(--space-4) 0; }
 .chat-switch[hidden] { display: none; }
 .chat-panel .chat-switch button { flex: 1; justify-content: center; }
@@ -169,7 +169,7 @@ form.chat-form { margin: 0; padding: var(--space-3) var(--space-4); border: 0; b
     header.app-bar .chat-button[aria-expanded="true"] { border-color: Highlight; }
 }
 
-/* A plan of what to fix, in place of the tab's content (src/js/plan-view.js). */
+/* A plan of what to fix, in place of the section's content (src/js/plan-view.js). */
 .has-plan main.page > :not(.plan-view, .app-bar-sentinel) { display: none; }
 .plan-view { padding: var(--space-5); border: 1px solid var(--card-border); border-radius: var(--radius-card); background: var(--card); overflow-wrap: anywhere; }
 .plan-view__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }

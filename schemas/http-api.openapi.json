@@ -1383,7 +1383,7 @@
     },
     "/saved": {
       "get": {
-        "summary": "What the saved tab keeps: its folder, its size and every entry",
+        "summary": "What the saved section keeps: its folder, its size and every entry",
         "responses": {
           "200": {
             "description": "The entries",

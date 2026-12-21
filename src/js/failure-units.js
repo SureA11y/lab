@@ -1,4 +1,4 @@
-// The units the comparison tab counts in, named the same way in the
+// The units the comparison section counts in, named the same way in the
 // two-report view and the series view:
 //  - a problem is one row: a WCAG or RGAA criterion in a report read by
 //    criterion (the default), a rule in one read by rule, or a mix when

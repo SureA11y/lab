@@ -193,7 +193,7 @@
     box-shadow: var(--elev-2);
 }
 
-/* Hidden while another top-level tab is active (kept out of the a11y tree). */
+/* Hidden while another top-level section is active (kept out of the a11y tree). */
 .live-totals.is-tab-hidden { display: none; }
 
 /* Going onto the run bar or back to its corner, the card slides rather than

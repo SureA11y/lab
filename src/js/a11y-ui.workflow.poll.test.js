@@ -1,6 +1,6 @@
 'use strict';
 
-// pollWorkflowUntilDone reads a run's progress until it ends. The run tab uses
+// pollWorkflowUntilDone reads a run's progress until it ends. The run section uses
 // it for runs started from the form and, through progressUrl and shouldStop,
 // for a queued run being watched.
 

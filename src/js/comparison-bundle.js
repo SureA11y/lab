@@ -1,9 +1,9 @@
 // A comparison downloaded with the reports it compares, and loaded back.
 //
 // The zip holds the comparison as one HTML file, each report as the JSON the
-// Compare tab loads, and comparison.json, which says how they were arranged:
+// Compare section loads, and comparison.json, which says how they were arranged:
 // what the reports are (runs over time, versions, variants), the column order
-// and the comparison's name, note and date. Loading the zip in the Compare tab
+// and the comparison's name, note and date. Loading the zip in the Compare section
 // puts all of that back, so a comparison can be passed on and picked up again
 // rather than rebuilt by hand. Any other zip, such as a queue's "Download
 // all", is read as the reports it holds.
@@ -52,7 +52,7 @@ export function reportFileNames(names) {
 }
 
 /**
- * comparison.json for a snapshot of the Compare tab:
+ * comparison.json for a snapshot of the Compare section:
  * { context, order, profilesOff, pathPrefixes, document: {title, note, generatedAt}, reports: [{name, report}] }
  * with the reports in column order.
  */
@@ -199,7 +199,7 @@ function isReportCandidate(entry) {
 }
 
 /**
- * Reads any zip given to the Compare tab.
+ * Reads any zip given to the Compare section.
  *
  * A downloaded comparison (it has comparison.json) comes back as
  * { kind: 'comparison', ...what readComparisonZip returns }.

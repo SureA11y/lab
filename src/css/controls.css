@@ -179,7 +179,7 @@ body.is-running #config-section .inline-actions {
 #config-section > .inline-actions.is-stuck {
     box-shadow: 0 -2px 8px rgb(0 0 0 / .12);
 }
-/* "Notify me when runs finish", in the run bar and the Queue tab's controls
+/* "Notify me when runs finish", in the run bar and the Queue section's controls
    (run-notify.js): a checkbox beside its words, on the buttons' line. */
 .run-notify {
     display: inline-flex;
@@ -547,7 +547,7 @@ button.src-dialog-close:focus-visible {
    MODE SWITCH
    ========================================================================== */
 
-/* The bar holding the tabs sticks to the top of the window, spanning the
+/* The bar holding the links sticks to the top of the window, spanning the
    page card's padding so content scrolls out of sight beneath it. Once the
    header is out of view (back-to-top.js) it gets a shadow and the Back to top
    button at its end, where the colour-theme and Activity buttons were. */
@@ -563,7 +563,7 @@ button.src-dialog-close:focus-visible {
     justify-content: space-between;
     gap: var(--space-2);
 
-    /* The top padding keeps a focused tab's outline in view once stuck. */
+    /* The top padding keeps a focused link's outline in view once stuck. */
     margin: calc(-1 * var(--space-1)) calc(-1 * var(--page-pad-x)) 0.75rem;
     padding: var(--space-1) var(--page-pad-x) 0;
 
@@ -579,9 +579,9 @@ button.src-dialog-close:focus-visible {
 
 /* The logo and title, small, at the bar's start once it is stuck: the page
    still says whose it is with the header out of view. It takes no room
-   until then, and none at phone width, where the tabs fill the bar.
+   until then, and none at phone width, where the links fill the bar.
    Hidden, it is the header's size (32px); as the bar sticks it shrinks to
-   22px, as if the header's title came down into the bar, and the tabs move
+   22px, as if the header's title came down into the bar, and the links move
    along with it. The size is a registered length so it can transition; a
    browser without @property shows it at 22px at once. */
 @property --mode-bar-brand-size {
@@ -634,7 +634,7 @@ html.has-mode-bar {
 .back-to-top {
     flex: none;
     align-self: center;
-    /* At the bar's end; the tabs stay next to the logo. */
+    /* At the bar's end; the links stay next to the logo. */
     margin-left: auto;
 
     display: inline-flex;
@@ -685,7 +685,7 @@ html.has-mode-bar {
     .mode-bar { --page-pad-x: 2.25rem; }
 }
 
-/* At phone width the tabs close up, leaving room for the button, which takes
+/* At phone width the links close up, leaving room for the button, which takes
    none until it shows. */
 @media (max-width: 600px) {
     .mode-bar { --page-pad-x: .75rem; }
@@ -697,7 +697,7 @@ html.has-mode-bar {
    row at a phone's usual width (390px). */
 @media (max-width: 420px) {
     .mode-bar .mode-tab { padding-inline: .3rem; font-size: .8125rem; }
-    /* Whatever still does not fit scrolls within the tabs, never under the
+    /* Whatever still does not fit scrolls within the links, never under the
        button beside them. */
     .mode-bar .mode-switch { min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .mode-bar .mode-switch::-webkit-scrollbar { display: none; }
@@ -723,7 +723,7 @@ html.has-mode-bar {
     margin: 0;
     padding: 0;
     list-style: none;
-    /* The tabs shrink, their names wrapping, before the back-to-top button
+    /* The links shrink, their names wrapping, before the back-to-top button
        is pushed off the screen. */
     min-width: 0;
     flex: 0 1 auto;
@@ -753,12 +753,12 @@ html.has-mode-bar {
     box-shadow: none;
     transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
     position: relative;
-    /* The tabs are named in lower case in the markup (and in the guides
-       that name them): shown capitalised, as a tool's tabs are. */
+    /* The links are named in lower case in the markup (and in the guides
+       that name them): shown capitalised, as a tool's links are. */
     text-transform: capitalize;
 }
 
-/* On a narrow screen the tabs take less padding, so with text spacing the
+/* On a narrow screen the links take less padding, so with text spacing the
    four of them and the back-to-top button still fit. */
 @media (max-width: 420px) {
     .mode-tab {
@@ -770,7 +770,7 @@ html.has-mode-bar {
 }
 
 /* When even wrapped names do not fit beside the back-to-top button (a narrow
-   screen with text spacing), back-to-top.js wraps the tabs on two rows. */
+   screen with text spacing), back-to-top.js wraps the links on two rows. */
 .mode-switch.is-wrapped {
     flex-wrap: wrap;
 }
@@ -944,8 +944,8 @@ html.has-mode-bar {
     [data-busy="true"]::before { animation-duration: 3s; }
 }
 
-/* A tab was pressed and its results are drawn a frame later (setActiveMode):
-   until then the other tab's results give way to a busy note. */
+/* A section's link was pressed and its results are drawn a frame later (setActiveMode):
+   until then the other section's results give way to a busy note. */
 #results-container.results-pending > :not(.results-pending-note) { display: none; }
 .results-pending-note { margin: var(--space-4) 0; }
 
@@ -1030,10 +1030,10 @@ html.has-mode-bar {
 }
 
 /* ==========================================================================
-   TABS, CARDS AND RUN — the tabs' gradient underline, the configuration as
+   LINKS, CARDS AND RUN — the links' gradient underline, the configuration as
    a card, Run pressed; then the app bar.
    ========================================================================== */
-/* ---- Tabs: a gradient underline that grows into place --------------------- */
+/* ---- Links: a gradient underline that grows into place --------------------- */
 .mode-tab::after {
     content: "";
     position: absolute;
@@ -1071,7 +1071,7 @@ html.has-mode-bar {
 }
 
 /* ==========================================================================
-   THE APP BAR — the title, the mode tabs and the header's buttons on one
+   THE APP BAR — the title, the menu and the header's buttons on one
    line, floating at the top of the window as the page scrolls.
    ========================================================================== */
 header.app-bar {
@@ -1095,7 +1095,7 @@ header.app-bar:has(.mode-bar.is-stuck) { box-shadow: var(--elev-2); }
 header.app-bar h1 { --logo-size: 24px; flex: none; margin: 0 var(--space-3) 0 0; padding: 0; }
 header.app-bar .wordmark-product { color: var(--text-soft); }
 
-/* The tab bar, inside it: no box of its own. */
+/* The menu, inside it: no box of its own. */
 header.app-bar .mode-bar {
     position: static;
     flex: 1 1 auto;
@@ -1110,7 +1110,7 @@ header.app-bar .mode-bar {
 }
 header.app-bar .mode-bar-brand { display: none; }
 header.app-bar .mode-switch { border-bottom: 0; gap: 2px; }
-/* The tabs as pills: the chosen one filled, its underline set aside. */
+/* The links as pills: the chosen one filled, its underline set aside. */
 header.app-bar .mode-tab {
     min-height: 36px;
     margin: 0;
@@ -1139,7 +1139,7 @@ header.app-bar .guide-link { order: 3; }
 header.app-bar button.activity-button { order: 4; }
 header.app-bar .theme-switch { order: 5; }
 
-/* Narrow: the title and the buttons on one line, the tabs under them,
+/* Narrow: the title and the buttons on one line, the links under them,
    scrolling sideways when they do not fit. */
 @media (max-width: 760px) {
     header.app-bar { flex-wrap: wrap; padding: var(--space-2); row-gap: var(--space-1); }

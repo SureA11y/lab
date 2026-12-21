@@ -45,7 +45,7 @@ by the lab as version 4; a reader of your own can check `reportVersion`.
 
 ## In the lab itself
 
-Up to 24 reports make a dashboard in the **compare** tab: what each cleared
+Up to 24 reports make a dashboard in the **compare** section: what each cleared
 and introduced, and how long each problem has been open. Download it as a
 page to share.
 

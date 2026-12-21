@@ -34,7 +34,7 @@ http://localhost:8781/.
 npm start
 ```
 
-Open http://127.0.0.1:3000. The **run workflow** tab opens with a workflow of
+Open http://127.0.0.1:3000. The **run workflow** section opens with a workflow of
 one step, a scan of the whole page. Type `http://localhost:8780/` as the URL
 and press **Run**. When it finishes, the report shows under the workflow:
 what failed, against which WCAG criteria, on which elements, and what a
@@ -75,7 +75,7 @@ node src/cli/run-workflow.js examples/specs/site-tour.spec.json
 
 It prints a summary, and keeps the run in
 `a11y-runs/Demo-shop-tour/runs/<time>/`: the report (`payload.json`, which
-the app's **Open report** tab opens), `summary.md` and the run's log. A
+the app's **Open report** section opens), `summary.md` and the run's log. A
 configuration saved from the app runs the same way.
 
 ## 6. Compare two releases
@@ -93,7 +93,7 @@ exits with code 3 because something new fails: what a CI job or a nightly
 check acts on. `comparison.html`, beside the report, is the comparison to
 read.
 
-In the app, the **compare** tab does the same with reports you load: two side
+In the app, the **compare** section does the same with reports you load: two side
 by side, or up to 24 as a dashboard.
 
 ## Next

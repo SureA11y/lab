@@ -1,7 +1,7 @@
 'use strict';
 
-// Dropping files where the app loads them: the open report tab, the Compare
-// tab, the run workflow tab (a configuration) and its Batch section (rows).
+// Dropping files where the app loads them: the open report section, the Compare
+// section, the run workflow section (a configuration) and its Batch section (rows).
 //
 // A drop hands its files to the same file input the area's button opens, and
 // fires that input's change event, so a dropped file goes through exactly what
@@ -9,7 +9,7 @@
 //
 // While files are dragged over the page, the zone under the pointer is
 // outlined and says what a drop does there; the innermost zone wins, so the
-// Batch section takes rows inside the run workflow tab. Anywhere else the
+// Batch section takes rows inside the run workflow section. Anywhere else the
 // cursor says a drop is not possible, and a drop there is stopped rather than
 // letting the browser navigate away to the file and lose what is on screen.
 //

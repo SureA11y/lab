@@ -5,7 +5,7 @@
  *
  * A queue batch's configuration, as "Save configuration" writes one: the
  * workflow and the Batch section with every row, so loading it in the run
- * workflow tab sets up the batch again (docs/design/workflow-queue-batch-design.md
+ * workflow section sets up the batch again (docs/design/workflow-queue-batch-design.md
  * §6). A batch queued from the app saves it beside its results as
  * "<name>.a11y-config.json"; one saved before that has only batch.json, which
  * keeps each run's configuration and row, and this rebuilds it from them.

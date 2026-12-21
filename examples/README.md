@@ -54,7 +54,7 @@ node src/cli/run-workflow.js examples/specs/all-pages.batch.json
 ```
 
 Each run lands in `a11y-runs/<name>/runs/<time>/`: `payload.json` (the
-report; load it in the app's **Open report** tab), `summary.md` and
+report; load it in the app's **Open report** section), `summary.md` and
 `run.log.jsonl`. A batch lands in `a11y-runs/<name>/batches/<time>/`, a folder
 per row beside `batch.json`.
 
@@ -79,7 +79,7 @@ Comparison  a11y-runs/Demo-shop-tour/runs/<time>/comparison.html
 
 and exits 3, because release 2 brought a failure release 1 did not have (the
 cart's unnamed button). `comparison.html` is the comparison to read; it is the
-page the app's Compare tab downloads. `diff.json` has the same for software.
+page the app's Compare section downloads. `diff.json` has the same for software.
 
 ## Reading what the lab writes
 

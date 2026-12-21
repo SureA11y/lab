@@ -1,7 +1,7 @@
 // Browser notifications when runs finish: a single run from Run Workflow, each
 // run of a batch, and the batch itself. One choice for all of them, kept in
 // this browser, with a "Notify me when runs finish" switch in Run Workflow's
-// bar and in the Queue tab; turning one on turns the other on.
+// bar and in the Queue section; turning one on turns the other on.
 //
 // A notification only shows while the page is not on screen: when it is, the
 // page itself already says the run finished. They share one tag, so a batch

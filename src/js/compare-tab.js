@@ -1,4 +1,4 @@
-// The Compare tab: many reports in one view, a diff of two or a dashboard of
+// The Compare section: many reports in one view, a diff of two or a dashboard of
 // three or more, with what the comparison calls itself and its downloads.
 // Moved out of a11y-ui.js; what it shares with the rest of the app it
 // reaches through `app`.
@@ -24,8 +24,8 @@ import {STATUS} from './ui-constants.js';
  * (buildExportPayload, compareActionsEl, compareClearBtn, compareContextDesc, compareContextSeg, compareDocEl, compareHintEl, compareInput, compareLoadBtn, compareOrderNote, comparePathsEl, compareProfilesEl, compareReportsEl, compareSettingsEl, compareStatusEl, getActiveBucket, getCurrentReportName, isZipFile, queuePanel, reportFilesLoadBtn, reportMetaRow, resultsState, runComparisonEl, setStatusReport, setStatusRun, stageReportFiles, tabsmode).
  */
 export function createCompareTab(app) {
-    // ---- Compare tab: many reports, one view (wired once) ----
-    // Every side is a report loaded explicitly in the Compare tab; the diff is
+    // ---- Compare section: many reports, one view (wired once) ----
+    // Every side is a report loaded explicitly in the Compare section; the diff is
     // rule-level (robust) with occurrence detail at two reports, and a dashboard
     // over the whole series at three or more. Nothing here touches the live
     // run/report view.
@@ -250,7 +250,7 @@ export function createCompareTab(app) {
 
         if (app.compareClearBtn) app.compareClearBtn.hidden = list.length === 0;
         foldCompareSettings(list.length >= 2);
-        // Nothing to name until there is a comparison: an empty tab asking for a
+        // Nothing to name until there is a comparison: an empty section asking for a
         // title is a form to fill in before anything has happened.
         // Written after the view, because the name the line reads is the one
         // the rendered document settled on.
@@ -309,7 +309,7 @@ export function createCompareTab(app) {
     }
 
     // After a load gives a comparison, the reader is taken to it: its title
-    // is scrolled to the top, under the tab bar that sticks there, and
+    // is scrolled to the top, under the app bar that sticks there, and
     // focused, so a keyboard or screen reader user starts where it starts.
     // Not after a change to one already drawn (a profile, a report moved),
     // where focus stays on the control pressed.
@@ -427,7 +427,7 @@ export function createCompareTab(app) {
     // as updating first, and the browser given a frame to show it:
     // - the comparison is dimmed, inert (nothing in it can be pressed or
     //   focused) and aria-busy, with a note that stays in view as it scrolls;
-    // - the control pressed shows a spinner, and the tab's other controls
+    // - the control pressed shows a spinner, and the section's other controls
     //   are held (aria-disabled) until it is drawn;
     // - the status line says it is updating, then what changed;
     // - the activity panel lists it, and shows a card only when it takes a
@@ -442,7 +442,7 @@ export function createCompareTab(app) {
         view.inert = on;
         if (on) {
             view.setAttribute('aria-busy', 'true');
-            // Below the tab bar, which sticks to the top of the window and
+            // Below the app bar, which sticks to the top of the window and
             // wraps to two lines on a narrow one.
             const bar = document.querySelector('.app-bar') || document.querySelector('.mode-bar');
             view.style.setProperty('--compare-updating-top', `${bar ? Math.round(bar.getBoundingClientRect().height) : 0}px`);
@@ -573,10 +573,10 @@ export function createCompareTab(app) {
         renderCompareOrderNote();
     }
 
-    // What the tab says after a load: how many are in, and which view that gives.
+    // What the section says after a load: how many are in, and which view that gives.
     // `lead` replaces the count for a caller that can say something better — the
     // in-app shortcut names the one report it sent and where it came from, since
-    // that arrival also moved the reader to another tab.
+    // that arrival also moved the reader to another section.
     function describeCompareLoad({ added, failures, duplicates, lead = null }) {
         if (!comparisonController) return;
 
@@ -810,7 +810,7 @@ export function createCompareTab(app) {
                 });
             }
             // A queue's zip on its own keeps its runs in the order they
-            // were queued, as "Send to Compare" from the queue tab does.
+            // were queued, as "Send to Compare" from the queue section does.
             if (zip.ordered && files.length === 1) batch = {rows: zip.rows};
         }
 
@@ -943,7 +943,7 @@ export function createCompareTab(app) {
 
     /**
      * Hand the report on screen — the run that just finished, or the file opened
-     * in the Report tab — straight to the Compare tab as one of its columns.
+     * in the Report section — straight to the Compare section as one of its columns.
      *
      * The comparison is normally fed by files, so the shortcut sends exactly what
      * a file would have carried: buildExportPayload gives the same deep clone that
@@ -968,7 +968,7 @@ export function createCompareTab(app) {
         // The button is only offered for a report that can be compared, so this is
         // the narrower case — every scan holding findings sits outside the filter,
         // or the dashboard is full. Say so where the reader still is, rather than
-        // moving them to a tab to show them an error.
+        // moving them to a section to show them an error.
         if (!result.ok) {
             const isReport = app.resultsState.activeMode === 'report';
             const setStatus = isReport ? app.setStatusReport : app.setStatusRun;
@@ -988,7 +988,7 @@ export function createCompareTab(app) {
             added: 1,
             failures: [],
             duplicates: result.duplicate ? 1 : 0,
-            // Pressing the button moved the reader to another tab, so the tab
+            // Pressing the button moved the reader to another section, so the section
             // says what arrived and where from rather than only counting.
             lead: `${result.name} added from the `
                 + `${app.resultsState.activeMode === 'report' ? 'open report' : 'run results'}`
@@ -1016,7 +1016,7 @@ export function createCompareTab(app) {
         saveBtn.className = 'secondary-button';
         saveBtn.textContent = 'Save';
         saveBtn.disabled = true;
-        saveBtn.title = 'Save this comparison in the saved tab';
+        saveBtn.title = 'Save this comparison in the saved section';
         saveBtn.setAttribute('aria-label', saveBtn.title);
         saveBtn.addEventListener('click', () => {
             if (saveBtn.dataset.busy !== 'true') app.savedUi.saveComparison(saveBtn);

@@ -290,11 +290,11 @@ so once in the run's log; each `metrics.jsonl` sample carries `pages`
 size is a `budget` record with its reason; each measurement of what a run
 added is a `pace` record (`runs`, `rate`, `before`, `limit`, `decision`).
 `GET /queue` carries `pages` with the last change, and `pace` (`limit`,
-`measuring`, `waiting`). The queue tab says why runs wait ("3 runs at once:
+`measuring`, `waiting`). The queue section says why runs wait ("3 runs at once:
 more would not make this batch faster on this server, so the next starts
 when one ends").
 
-- The queue tab says how many pages the budget allows at the moment and why
+- The queue section says how many pages the budget allows at the moment and why
   it last changed ("Fewer pages at once: memory is short"), beside the
   existing hold message.
 - A run whose loop got fewer workers than its step asks for says so in its

@@ -33,10 +33,10 @@ export function installBackToTop({ bar, button, header, doc = document } = {}) {
         observer.observe(header);
     }
 
-    // The tabs share the bar's line with the button: they shrink, their names
+    // The links share the bar's line with the button: they shrink, their names
     // wrapping, and when even that does not fit beside it (a narrow screen
     // with text spacing) they go on two rows (is-wrapped) rather than run
-    // under it. Measured again whenever the bar or a tab changes size.
+    // under it. Measured again whenever the bar or a link changes size.
     const tabs = bar.querySelector('.mode-switch');
     let pending = false;
     function fitTabs() {
@@ -54,7 +54,7 @@ export function installBackToTop({ bar, button, header, doc = document } = {}) {
         const resized = new win.ResizeObserver(schedule);
         resized.observe(bar);
         // The list itself narrows when the button appears beside it, while
-        // its tabs, whose names never wrap, keep their size.
+        // its links, whose names never wrap, keep their size.
         resized.observe(tabs);
         tabs.querySelectorAll('a').forEach((tab) => resized.observe(tab));
     }

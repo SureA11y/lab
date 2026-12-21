@@ -3,7 +3,7 @@
 /**
  * Comparing a finished run against the payload of a previous one.
  *
- * The diff itself is the app's Compare tab engine (shared/report-diff.js), so a
+ * The diff itself is the app's Compare section engine (shared/report-diff.js), so a
  * regression reported here is the same one the app shows.
  */
 

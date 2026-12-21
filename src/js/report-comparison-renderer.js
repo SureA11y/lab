@@ -1,6 +1,6 @@
 'use strict';
 
-// Renders the Compare tab from a diffReports() result (shared/report-diff.js) into the
+// Renders the Compare section from a diffReports() result (shared/report-diff.js) into the
 // mockup layout: report chips, verdict hero, KPI cards, a dumbbell severity
 // chart, a deterministic narrative, and the rule-by-rule finding diff with
 // occurrence drill-down. Pure string builders (unit-tested in Node, no DOM);
@@ -72,7 +72,7 @@ function reportsRow(d) {
 
 // ---------- verdict hero ----------
 
-// Every count in this tab is a problem, a failure or a broken element, and
+// Every count in this section is a problem, a failure or a broken element, and
 // the difference is the whole reason a run can improve without fixing a
 // single problem, so the hero spells it out once rather than leaving it to
 // be inferred from the numbers. What a problem is depends on how the reports

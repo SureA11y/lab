@@ -26,8 +26,8 @@ is): the server has no login, so anyone who could reach it could use your plan.
 
 Run a workflow, open a report or compare some, then open the chat. The line
 under its title says what it is about. It reads what is in view: scans left out of the report
-are left out of the answers. The Queue tab has no chat: open one of its results
-to ask about it. In the Saved tab it is about [what is saved](#about-what-is-saved).
+are left out of the answers. The Queue section has no chat: open one of its results
+to ask about it. In the Saved section it is about [what is saved](#about-what-is-saved).
 
 - **Enter** sends, **Shift+Enter** starts a new line, **Escape** closes the
   panel and keeps the conversation.
@@ -57,13 +57,13 @@ whose markup moved reads as fixed and new.
 
 ### About what is saved
 
-The agent looks in the [Saved tab](app.md#saved-results-and-workflows) only when
+The agent looks in the [Saved section](app.md#saved-results-and-workflows) only when
 you let it, in one of two ways:
 
 - **Look in saved**, above the message, in any conversation: a project, the
   entries with none, or everything. It starts at **Nothing** in each new
   conversation.
-- **Ask about these**, in the Saved tab, with up to 50 entries ticked: the chat is
+- **Ask about these**, in the Saved section, with up to 50 entries ticked: the chat is
   about those alone.
 
 It can then find entries, read their results and their workflows, and compare
@@ -75,7 +75,7 @@ It sees nothing outside what you chose, so a question about one project does not
 send another's results. Each answer lists the entries it read. A link to an entry
 goes to its row; one to a finding opens its report, asking first when another is
 open. It cannot save, change, delete or run an entry, look at the pictures of a
-saved result, or write a plan from the Saved tab: open the report for those.
+saved result, or write a plan from the Saved section: open the report for those.
 
 ### A plan of what to fix
 
@@ -97,7 +97,7 @@ page was scanned.
 
 ## Build a workflow
 
-In the **Run Workflow** tab, say what the workflow has to do, with the
+In the **Run Workflow** section, say what the workflow has to do, with the
 selectors, texts and addresses you know:
 
 > Create a custom step that opens a section of the menu by its name and scans
@@ -124,7 +124,7 @@ step and to its calls, or explain what one needs. How it chooses is in
 - **After a run or a dry run that failed**, ask what went wrong: it has the
   steps that failed and why.
 
-With results in the tab, **Workflow** and **Results** at the top of the panel
+With results in the section, **Workflow** and **Results** at the top of the panel
 choose what to talk about, each with its own conversation.
 
 It does not start runs, or change the address, the batch or the run settings.

@@ -1,12 +1,12 @@
-// The marks a tab carries while a run goes on: the spinner, the count
-// badge, and the words added to the tab's name so a screen reader hears
+// The marks a link carries while a run goes on: the spinner, the count
+// badge, and the words added to the link's name so a screen reader hears
 // them too.
 
 export function ensureRunTabIndicator() {
     return ensureTabIndicator('mode-run');
 }
 
-/** The spinner (and badge) slot inside a mode tab, made on first use. */
+/** The spinner (and badge) slot inside a menu link, made on first use. */
 export function ensureTabIndicator(tabId) {
     const tabRun = document.getElementById(tabId);
     if (!tabRun) return null;
@@ -55,7 +55,7 @@ export function setRunTabSpinner(isOn) {
     }
 }
 
-/** The queue tab works in the background while a batch runs: same spinner and "running" name. */
+/** The queue section works in the background while a batch runs: same spinner and "running" name. */
 export function setQueueTabSpinner(isOn) {
     const host = ensureTabIndicator('mode-queue');
     if (!host) return;

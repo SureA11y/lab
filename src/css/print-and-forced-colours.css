@@ -416,9 +416,9 @@
         background-color: ButtonText;
     }
 
-    /* A tab is underlined, not filled: every rest border is transparent, which
+    /* A link is underlined, not filled: every rest border is transparent, which
        the OS makes visible, so the unselected ones are pushed back to the
-       surface and only the current tab keeps a line. */
+       surface and only the current link keeps a line. */
     .mode-tab {
         border-bottom-color: Canvas;
     }

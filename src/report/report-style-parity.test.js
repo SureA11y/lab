@@ -87,7 +87,7 @@ describe('exported report styling parity', () => {
 });
 
 // The exported comparison takes the opposite approach to the report: rather than
-// a mirrored stylesheet, build:report extracts the Compare-tab block from the app
+// a mirrored stylesheet, build:report extracts the Compare-section block from the app
 // stylesheet, so the two cannot drift. What can break is the extraction itself —
 // the markers moving, or a rule landing outside them.
 describe('exported comparison styling', () => {
@@ -101,7 +101,7 @@ describe('exported comparison styling', () => {
         return APP_CSS.slice(APP_CSS.indexOf('*/', start) + 2, end);
     }
 
-    // Both comparison renderers: the pairwise diff and the dashboard the tab
+    // Both comparison renderers: the pairwise diff and the dashboard the section
     // shows for three or more reports. Everything either one emits has to reach
     // the extracted block, or it renders unstyled once downloaded.
     const COMPARISON_RENDERERS = [

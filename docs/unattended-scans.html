@@ -559,7 +559,7 @@ html { scroll-behavior: smooth; }
                     <tbody>
                         <tr><td><code>summary.md</code></td><td>The run written out in prose</td><td>People</td></tr>
                         <tr><td><code>diff.json</code></td><td>Exactly what changed since the compared run</td><td>Other software</td></tr>
-                        <tr><td><code>comparison.html</code></td><td>The same comparison as a page, as the app’s Compare tab downloads it</td><td>People</td></tr>
+                        <tr><td><code>comparison.html</code></td><td>The same comparison as a page, as the app’s Compare section downloads it</td><td>People</td></tr>
                         <tr><td><code>payload.json</code></td><td>The complete result, same as the app produces</td><td>The app, later comparisons</td></tr>
                         <tr><td><code>run.log.jsonl</code></td><td>Line by line, what the workflow did</td><td>Whoever is debugging</td></tr>
                     </tbody>
@@ -757,7 +757,7 @@ Instances   <span class="hot">4 new</span>, 9 fixed, 0 still failing
                      conformance review this run takes on, filling in only
                      what it has not decided; saved in payload.json. Without
                      it, a baseline's review is carried on.
-  --save             Also keep the result in the app's saved tab, a batch as
+  --save             Also keep the result in the app's saved section, a batch as
                      one entry, with the workflow it ran. Off unless given.
                      Goes to A11Y_SAVED_DIR (default: ~/surea11y-saved), and
                      stays there until deleted: --keep leaves it alone. Only
@@ -826,7 +826,7 @@ Instances   <span class="hot">4 new</span>, 9 fixed, 0 still failing
 
             <p><code>--keep</code> only ever deletes folders inside <code>runs/</code> that contain a <code>payload.json</code>. Promoted baselines live outside <code>runs/</code> and are never pruned.</p>
 
-            <p><code>payload.json</code> names its screenshots by their path in <code>images/</code> (<code>images/&lt;hash&gt;.jpg</code>), as a report package does, so the run’s folder is one: zip <code>payload.json</code> with <code>images/</code> and the app’s <strong>open report</strong> and <strong>compare</strong> tabs load it with its pictures. Loaded alone, <code>payload.json</code> shows its findings and says each picture is missing.</p>
+            <p><code>payload.json</code> names its screenshots by their path in <code>images/</code> (<code>images/&lt;hash&gt;.jpg</code>), as a report package does, so the run’s folder is one: zip <code>payload.json</code> with <code>images/</code> and the app’s <strong>open report</strong> and <strong>compare</strong> sections load it with its pictures. Loaded alone, <code>payload.json</code> shows its findings and says each picture is missing.</p>
         </section>
 
         <section id="spec">
@@ -1031,7 +1031,7 @@ Result     the workflow does not fit the site as it stands: 2 problems above</co
                         <tr><td>Entry point</td><td><code>src/cli/run-workflow.js</code></td><td>Arguments, output files, exit code</td></tr>
                         <tr><td>Spec handling</td><td><code>src/shared/run-spec.js</code></td><td>Reads and validates a spec or exported config</td></tr>
                         <tr><td>Run store</td><td><code>src/cli/run-store.js</code></td><td>Folders, <code>auto</code> and named baselines, pruning</td></tr>
-                        <tr><td>Comparison</td><td><code>src/shared/report-diff.js</code></td><td>The same diff engine as the app’s compare tab</td></tr>
+                        <tr><td>Comparison</td><td><code>src/shared/report-diff.js</code></td><td>The same diff engine as the app’s compare section</td></tr>
                         <tr><td>Coverage check</td><td><code>src/shared/run-health.js</code></td><td>Decides whether a run was whole</td></tr>
                         <tr><td>Prose</td><td><code>src/cli/summary-report.js</code></td><td>Writes <code>summary.md</code></td></tr>
                         <tr><td>The run itself</td><td><code>src/server-side/workflow-run.js</code></td><td>Shared with the server’s <code>/workflow-start</code> route</td></tr>

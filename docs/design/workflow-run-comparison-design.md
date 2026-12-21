@@ -1,6 +1,6 @@
 # Workflow Run Comparison ("Evolution") — Design Notes
 
-> Status: **Shipped** as the Compare tab. This records the reasoning behind the
+> Status: **Shipped** as the Compare section. This records the reasoning behind the
 > design and the alternatives that were rejected, so they are not re-proposed.
 > Outstanding work is in §9.
 
@@ -114,7 +114,7 @@ redeclaring a table.
 ## 8. Baseline selection and run identity
 
 **The baseline is loaded from a report file.** There is no run/report persistence:
-`localStorage` holds only tab mode, grouping state, theme and a carousel index,
+`localStorage` holds only section mode, grouping state, theme and a carousel index,
 and reports embed screenshots as base64 data URLs, so a history picker or a pinned
 baseline both need a new IndexedDB store first. File loading was already built and
 tested, so v1 ships on existing infrastructure.
@@ -145,8 +145,8 @@ it as a per-column qualifier, so same-metadata reports are told apart at a glanc
 
 ## 9. Current shape
 
-A dedicated **Compare tab**, a third top-level mode beside Run and Report, with
-two explicitly-loaded reports and two framings chosen in-tab:
+A dedicated **Compare section**, a third top-level mode beside Run and Report, with
+two explicitly-loaded reports and two framings chosen in it:
 
 - *Evolution* — directional (same subject over time): resolved / new / persistent.
 - *A/B* — symmetric (two builds or variants, no winner): A-only / B-only / both.
@@ -176,7 +176,7 @@ existing danger/warn/soft tokens.
 
 ## 10. Export
 
-The Compare tab downloads the rendered diff as one self-contained HTML file.
+The Compare section downloads the rendered diff as one self-contained HTML file.
 There are no screenshots in a comparison, so there is no zip variant.
 
 Because the export carries the rendered `.cmp2` subtree and nothing else, the
@@ -188,7 +188,7 @@ built from. Both are shared with the N-report view via
 fields; everything else is derived through `describeComparison` in
 `report-identity.js`.
 
-`build:report` extracts the Compare-tab block from `src/css/compare.css` — delimited
+`build:report` extracts the Compare-section block from `src/css/compare.css` — delimited
 by `/* compare:start */` and `/* compare:end */` — into
 `src/report/comparison.min.css`. The app's stylesheet stays the single source of
 truth, which is why the comparison does not follow the report's mirror-into-
@@ -198,22 +198,22 @@ fails if a `.cmp2` rule drifts outside them.
 `buildComparison` (`src/js/export.js`) inlines `report.min.css` for the base
 tokens, fonts and theme handling, then `comparison.min.css` for the components,
 and `report.min.js` for the theme toggle and the category tabs. Only the rendered
-`.cmp2` subtree travels; the tab's live chrome is left behind. The markup is
+`.cmp2` subtree travels; the section's live chrome is left behind. The markup is
 wrapped in `.compare-panel` because the A/B side hues are scoped to it.
 
 ## 11. Open
 
-- **Multi-run trend** — **done**, and it went further: the tab now takes any
+- **Multi-run trend** — **done**, and it went further: the section now takes any
   number of reports, rendering this pairwise view at two and a dashboard at three
   or more. The reasoning, the rejected alternatives (chaining this diff over
   consecutive pairs does not compose) and what is still open are in
   `multi-report-comparison-design.md`. This view is unchanged, and is what a pair
   of columns drills down into.
-- **The Compare tab is not browser-verified** — the logic layers are unit-tested
+- **The Compare section is not browser-verified** — the logic layers are unit-tested
   (diff engine, renderer, controller, identity) and the exported comparison has
-  been checked in a browser, but the tab's own DOM wiring (loaders, mode toggle,
+  been checked in a browser, but the section's own DOM wiring (loaders, mode toggle,
   pane clicks, the download button's enabled state) still needs a smoke test.
-- **Composition with filters** — the Compare tab feeds the controller the parsed
+- **Composition with filters** — the Compare section feeds the controller the parsed
   report directly, so the scan/tag filters over the open run do not apply to
   either side. That is consistent with comparing two files, but it has never been
   stated as a decision.

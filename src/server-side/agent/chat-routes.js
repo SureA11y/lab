@@ -35,7 +35,7 @@ function checkMessages(messages) {
     return ok;
 }
 
-/** What the page sent for a message to be about; `{ kind: 'saved' }` is the Saved tab, with nothing in view. */
+/** What the page sent for a message to be about; `{ kind: 'saved' }` is the Saved section, with nothing in view. */
 function checkSubject(digest) {
     if (digest?.kind === 'saved') return { version: 1, kind: 'saved' };
     return digest?.kind === 'workflow' ? checkWorkflow(digest) : checkDigest(digest);

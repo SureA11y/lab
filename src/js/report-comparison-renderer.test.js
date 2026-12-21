@@ -192,7 +192,7 @@ describe('comparisonDiffHTML — accessibility invariants', () => {
     }
 });
 
-// Problems and failures are two different counts, and the tab used to name
+// Problems and failures are two different counts, and the section used to name
 // them with four words between them ("issues", "instances", "occurrences",
 // "rules"). These pin the vocabulary (a problem is a criterion or rule, a
 // failure one element failing one problem, a broken element counted once),
@@ -210,7 +210,7 @@ describe('comparisonDiffHTML — problems and failures read as different things'
             const { comparisonDiffHTML, diffReports } = await load();
             const html = comparisonDiffHTML(diffReports(A(), B(), { mode }));
             assert.doesNotMatch(html, /\bissues?\b/i, '"issue" reads as one element to anyone who has not learnt otherwise');
-            assert.doesNotMatch(html, /occurrences?\b|failing instances?/i, 'the tab settled on "failures" for this unit');
+            assert.doesNotMatch(html, /occurrences?\b|failing instances?/i, 'the section settled on "failures" for this unit');
         });
 
         test(`${mode}: the hero explains what a problem, a failure and a broken element are`, async () => {
