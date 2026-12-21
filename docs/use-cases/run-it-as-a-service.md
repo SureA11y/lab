@@ -1,20 +1,21 @@
 # Run the lab as a service
 
 **For** platform teams who want other tools, or other teams, to start
-accessibility runs and take their reports without installing anything.
+accessibility runs and take their reports without installing the lab themselves.
 **You get** a server that takes a workflow over HTTP and answers with its
-report, in a container that brings its own browser.
+report.
 
 ## Steps
 
-1. Run the lab's server, in its container:
+1. On the machine that will do the runs, from the lab's folder, start its server:
 
    ```bash
-   docker build -t surea11y-lab .
-   docker run -d --name surea11y-lab -p 127.0.0.1:3000:3000 -v lab-reports:/lab/reports surea11y-lab server
+   npm ci
+   npm start        # http://127.0.0.1:3000
    ```
 
-   or with Compose: `examples/container/compose.yml`.
+   To keep it running, start it from what the machine has for services, such as
+   systemd.
 2. From any tool, post a workflow and take its report:
 
    ```bash
@@ -45,10 +46,9 @@ in `A11Y_ALLOWED_ORIGINS` ([configuration](../configuration.md)).
 
 - Show the results in the lab's own app: a report on the server opens with
   `http://<server>/?report=/reports/...` ([how](../http-api.md#opening-reports-in-the-app-by-address)).
-- Run the runner, not the server, from a scheduler or a pipeline: the same
-  image takes the runner's command line (`docker run --rm -v "$PWD:/work"
-  surea11y-lab spec.json`).
+- Run the runner, not the server, from a scheduler or a pipeline:
+  `node src/cli/run-workflow.js spec.json` ([the runner's guide](../scheduled-scans-guide.md)).
 
 ## See also
 
-[In a container](../container.md) · [The HTTP API](../http-api.md)
+[The HTTP API](../http-api.md) · [Roadmap: run the lab on a server](../roadmap.md#run-the-lab-on-a-server)

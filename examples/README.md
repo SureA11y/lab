@@ -11,7 +11,6 @@ The use-case guides (`docs/use-cases/`) build on these files.
 | `configs/` | A configuration as the app saves it |
 | `integrations/` | Small scripts around the lab's formats: issues to file and close, a CSV, a batch from a sitemap, a run over HTTP |
 | `ci/` | A GitHub Actions workflow that checks every pull request |
-| `container/` | The app and the runner with Docker Compose |
 
 ## Before you start
 
@@ -106,20 +105,12 @@ node examples/integrations/sitemap-to-batch.js http://localhost:8780/sitemap.xml
 node examples/integrations/run-over-http.js examples/specs/home.spec.json report.json --server http://127.0.0.1:3000
 ```
 
-## In CI and in a container
+## In CI
 
 - `ci/accessibility.yml` is a GitHub Actions workflow to copy into the site's
   repository: it runs a spec on every pull request, compares it with the last
   run on `main`, writes the summary into the checks, and fails on new failures.
   `docs/ci-action.md` explains its inputs.
-- `container/compose.yml` runs the app and its HTTP API in a container, and
-  the runner on demand. `docs/container.md` explains the image.
-
-```bash
-docker compose -f examples/container/compose.yml up -d lab        # http://127.0.0.1:3000
-docker compose -f examples/container/compose.yml run --rm runner \
-  examples/specs/home.spec.json --url http://host.docker.internal:8780/
-```
 
 ## What the demo shop gets wrong
 

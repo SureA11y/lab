@@ -6,8 +6,7 @@ files you can run. They are a starting point, not the list.
 The lab is made of pieces that each do one thing and work with the others:
 workflows that drive a browser through a site, scans that check what it
 shows against a standard, reports and comparisons in published formats, and
-ways to run all of it (the app, the command line, an HTTP API, a container,
-CI). The guides below combine them in ways we found useful; yours may combine
+ways to run all of it (the app, the command line, an HTTP API, CI). The guides below combine them in ways we found useful; yours may combine
 them differently. If you build something the guides do not cover, we would
 like to hear about it.
 

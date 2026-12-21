@@ -479,8 +479,7 @@ from the same `--store`, the ones `--baseline auto` compares. The named
 baselines of `--promote` stay in the store and are not saved results.
 
 The folder is the app's, `surea11y-saved` in your home folder or
-`A11Y_SAVED_DIR`. In a container, mount one at `/lab/saved` (`-v
-"$HOME/surea11y-saved:/lab/saved"`), or it goes with the container.
+`A11Y_SAVED_DIR`.
 
 #### One workflow, several environments
 

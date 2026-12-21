@@ -8,7 +8,7 @@
   each step by step. They are a starting point, not the list: the pieces
   combine in ways no guide covers.
 - [Examples](../examples/README.md): workflows, a demo shop to run them
-  against, integration scripts, CI and container files, all runnable.
+  against, integration scripts and a CI workflow, all runnable.
 - [Example reports](gallery/README.md): two reports and a comparison of the
   demo shop, as files that open in any browser.
 
@@ -30,7 +30,6 @@
 - [The command-line runner](scheduled-scans-guide.md): running workflows
   unattended, baselines, exit codes, batches, secrets, scheduling. The same
   guide as a page to send someone: [unattended-scans.html](unattended-scans.html).
-- [In a container](container.md): the runner, the app and a browser in one image.
 - [In GitHub Actions](ci-action.md): a check on every pull request.
 
 ## The browser extension
@@ -59,6 +58,10 @@
 
 - [Configuration](configuration.md): environment variables and engine
   settings.
+
+## What comes next
+
+- [Roadmap](roadmap.md): what is planned and not built yet.
 
 ## Design notes
 

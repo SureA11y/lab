@@ -29,7 +29,6 @@ body:
         - The app
         - The command-line runner
         - The GitHub Action
-        - The container image
         - The HTTP API
         - The browser extension
         - Something else

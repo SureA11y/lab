@@ -23,8 +23,8 @@ see what a release fixed and what it broke.
 - **Formats you can build on.** Workflows, reports, comparisons and diffs are
   JSON with published schemas, so other tools can write the workflows and read
   the results: an issue tracker, a dashboard, a script.
-- **Ways to run it anywhere.** An HTTP API, a container image and a GitHub
-  Action.
+- **Ways to run it anywhere.** The app, a command line, an HTTP API and a
+  GitHub Action.
 
 ![The lab's compare tab: release 2 of the demo shop against release 1, accessibility improved, 9 failures down to 2](docs/assets/screens/app-compare.png)
 
@@ -91,8 +91,9 @@ node src/cli/run-workflow.js examples/specs/shopping-flow.spec.json
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Install, a first scan in the app, a first run from the command line |
 | [Use cases](docs/use-cases/README.md) | Some of the things the lab is good for, each step by step: auditing a flow, nightly regression runs, a pull-request check, comparing releases, many pages at once, standards, issue trackers, dashboards, running it as a service |
-| [Examples](examples/README.md) | Runnable workflows, a demo site, integration scripts, a CI workflow, a Compose file |
+| [Examples](examples/README.md) | Runnable workflows, a demo site, integration scripts, a CI workflow |
 | [All the documentation](docs/README.md) | Every guide and reference, by what you want to do |
+| [Roadmap](docs/roadmap.md) | What is planned and not built yet |
 
 ## What is in the repository
 

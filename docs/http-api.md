@@ -12,9 +12,7 @@ the run spec and report schemas as their request and response types.
 > **No login.** The server assumes whoever can reach it may use it: it opens
 > any http or https URL it is given. It listens on 127.0.0.1 unless `HOST`
 > says otherwise. Publish it only on the machine you work on, or behind
-> something that authenticates (a reverse proxy, a VPN). The container image
-> (`docs/container.md`) listens on all of its own interfaces, so publish its
-> port as `-p 127.0.0.1:3000:3000`.
+> something that authenticates (a reverse proxy, a VPN).
 >
 > **Browsers.** A call from a script or a tool works as below. A call from a
 > web page other than the lab's own is refused unless its origin is in

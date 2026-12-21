@@ -346,7 +346,7 @@ The first public release.
   arrangement. **Compare with the previous**, on a saved result and on a
   finished run in the queue, puts it beside the one before it. **From saved…**
   loads from it wherever a file is loaded. They are in `surea11y-saved` in your
-  home folder, or in `A11Y_SAVED_DIR`; in a container, mount `/lab/saved`
+  home folder, or in `A11Y_SAVED_DIR`
   ([how to](docs/app.md#saved-results-and-workflows)).
 - **Compare names a report by the name it was given**, when it has one, before
   its scenario's name or its address.
@@ -717,8 +717,7 @@ The first public release.
   published schema, without a browser.
 - **Published schemas** for workflows, configurations, batches, reports,
   comparisons, diffs and the HTTP API, in `schemas/`.
-- **A GitHub Action** (`action.yml`), **a container image** (`Dockerfile`),
-  and **the HTTP API** (`docs/http-api.md`, with an OpenAPI description).
+- **A GitHub Action** (`action.yml`) and **the HTTP API** (`docs/http-api.md`, with an OpenAPI description).
   A run that cannot work is refused before it starts, with every reason;
   past `A11Y_MAX_RUNS` running and `A11Y_MAX_WAITING` waiting, a run is
   refused with 429; every answer is JSON, compressed for a client that

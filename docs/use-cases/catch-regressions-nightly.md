@@ -59,9 +59,8 @@ A run that failed or covered less than asked is never promoted.
   ticket. The runner writes it and leaves where it goes to you.
 - File the new failures as issues and close the fixed ones
   ([track issues](track-issues.md)).
-- Run it in a container ([container guide](../container.md)) or in a
-  scheduled CI job ([CI guide](../ci-action.md)) instead of on a server of
-  your own.
+- Run it in a scheduled CI job ([CI guide](../ci-action.md)) instead of on a
+  server of your own.
 
 ## See also
 

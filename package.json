@@ -11,9 +11,7 @@
     "docs/",
     "examples/",
     "action.yml",
-    "ci/",
-    "docker/",
-    "Dockerfile"
+    "ci/"
   ],
   "scripts": {
     "build:report": "node src/js/build-report-assets.cjs.js",

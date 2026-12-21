@@ -35,8 +35,6 @@ So:
 - The server listens on `127.0.0.1` unless `HOST` says otherwise. Keep it
   there, or put it behind something that authenticates (a reverse proxy, a VPN,
   a gateway), on a network where the pages it can reach are ones it should.
-- The container image listens on all of its own interfaces, as it must to be
-  reached through a published port: publish it as `-p 127.0.0.1:3000:3000`.
 
 ## The chat
 

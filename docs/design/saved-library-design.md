@@ -270,9 +270,7 @@ Pictures are always copied, never linked to `reports/`, where they are swept.
 
 `A11Y_SAVED_DIR` sets it when the server starts. The default is
 `~/surea11y-saved`: visible, and outside the app's folder, so updating or
-removing the app does not take the library with it. In the container the
-default is under `/lab`, to be mounted as a volume, and `docs/container.md`
-has to say that without one the library goes with the container.
+removing the app does not take the library with it.
 
 The tab shows the folder in use. Another folder starts using that one and
 **moves nothing**.

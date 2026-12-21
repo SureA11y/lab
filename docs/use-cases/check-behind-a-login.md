@@ -34,7 +34,6 @@ always the one that runs it.
 | --- | --- |
 | Command line | Your shell, a scheduler's environment, a secrets manager's wrapper |
 | GitHub Actions | The step's `env`, from the repository's secrets ([CI guide](../ci-action.md)) |
-| Container | `docker run -e SHOP_PASSWORD …` |
 | The app, or its queue | The environment of the lab's server |
 
 In the app, such a field shows "From the environment: SHOP_PASSWORD"; typing

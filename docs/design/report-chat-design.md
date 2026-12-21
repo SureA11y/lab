@@ -280,7 +280,7 @@ The whole of it, with its limits and what is still open, is in
 - **On unless `A11Y_AGENT=0`.** Off, there is no button, and the only route says so.
 - **Only on loopback.** The server has no login, so whoever reaches it could use
   the plan of the account signed in. With `HOST` set to anything else, the agent
-  stays off and the log says why. The same goes for the container.
+  stays off and the log says why.
 - **Scanned pages are untrusted.** Their HTML can hold text written to instruct
   an agent. It is given as data, the tools cannot act on anything, and the
   app checks the plan.
