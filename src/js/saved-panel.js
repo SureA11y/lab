@@ -8,8 +8,9 @@
  * through the `on...` callbacks (saved-ui.js).
  */
 
-import {el, formatWhen, iconAction, icon} from './run-queue-panel.js';
+import {comparePreviousButton, el, formatWhen, iconAction, icon} from './run-queue-panel.js';
 import {resultGlyphEl} from './result-glyph.js';
+import {previousFinder, matchingRun} from './saved-previous.js';
 import {setBusy} from './busy.js';
 import {askToConfirm} from './confirm-dialog.js';
 import {askSavedDetails} from './saved-details-dialog.js';
@@ -102,6 +103,8 @@ const downloadUrl = (id, run = null) => `/saved/entries/${encodeURIComponent(id)
  * @param {(entry, run) => Promise} opts.onOpenRun
  * @param {(entries) => Promise} opts.onCompare
  * @param {(entry) => Promise} opts.onRerun  Asks and runs an entry's workflow again.
+ * @param {(entry, previous, run) => Promise} opts.onComparePrevious  A result against the one before it; `run`, one of a batch's.
+ * @param {() => void} opts.onChange  The entries changed.
  * @param {(entry, run) => Promise} opts.onSaveRun  Asks and saves a batch's run on its own.
  */
 export function createSavedPanel({
@@ -111,6 +114,8 @@ export function createSavedPanel({
     onCompare = async () => {},
     onSaveRun = async () => {},
     onRerun = async () => {},
+    onComparePrevious = async () => {},
+    onChange = () => {},
     maxCompare = 24,
     fetchImpl = (...args) => fetch(...args),
     searchDelayMs = 200,
@@ -160,6 +165,13 @@ export function createSavedPanel({
 
     const entries = () => state?.entries || [];
     const byId = (id) => entries().find((e) => e.id === id);
+
+    // The search for the result before another, made again when the list is.
+    let finder = {of: null, find: null};
+    function previousOf(result) {
+        if (finder.of !== state) finder = {of: state, find: previousFinder(entries())};
+        return finder.find(result);
+    }
     const projects = () => [...new Set(entries().map((e) => e.project).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
 
@@ -217,6 +229,7 @@ export function createSavedPanel({
         const s = entry.summary || {};
         const from = entry.origin ? byId(entry.origin) : null;
         const about = [aboutLine(entry), from ? `run again from “${from.name}”` : ''].filter(Boolean).join(' · ');
+        const previous = previousOf(entry);
         const open = expanded.has(entry.id);
         const when = whenOf(entry);
         return el(doc, 'tr', {
@@ -243,6 +256,12 @@ export function createSavedPanel({
                     'data-id': entry.id,
                     'data-focus-key': `runs:${entry.id}`,
                 }, [open ? 'Hide runs' : 'Show runs', el(doc, 'span', {className: 'visually-hidden', text: ` of ${entry.name}`})]) : null,
+                // A batch of several is compared run by run.
+                previous && (entry.kind === 'report' || entry.summary?.runs === 1) ? comparePreviousButton(doc, entry.name, previous, {
+                    'data-saved-action': 'compare-previous',
+                    'data-id': entry.id,
+                    'data-focus-key': `compare-previous:${entry.id}`,
+                }) : null,
             ]),
             el(doc, 'td', {className: 'saved-when'}, [
                 el(doc, 'time', {datetime: when, title: `Saved ${formatWhen(entry.savedAt, {full: true})}`, text: formatWhen(when)}),
@@ -256,7 +275,14 @@ export function createSavedPanel({
         ]);
     }
 
+    /** The batch before one of several runs, when it has this run too. */
+    function previousWith(entry, run) {
+        const previous = run.file && entry.summary?.runs > 1 ? previousOf(entry) : null;
+        return previous && matchingRun(run, runs.get(previous.id)?.items || []) ? previous : null;
+    }
+
     function runRow(entry, run) {
+        const previous = previousWith(entry, run);
         const named = {id: entry.id, name: run.name};
         const key = `${entry.id}:${run.id}`;
         const of = (name) => ({'data-run': run.id, 'data-focus-key': `${name}:${key}`});
@@ -267,6 +293,11 @@ export function createSavedPanel({
                 el(doc, 'span', {className: 'saved-name', text: run.name}),
                 run.url ? el(doc, 'span', {className: 'queue-note', text: run.url}) : null,
                 ended || run.error ? el(doc, 'span', {className: 'queue-note saved-run__problem', text: [ended, run.error].filter(Boolean).join(': ')}) : null,
+                previous ? comparePreviousButton(doc, run.name, previous, {
+                    'data-saved-action': 'compare-previous',
+                    'data-id': entry.id,
+                    ...of('compare-previous'),
+                }) : null,
             ]),
             el(doc, 'td', {className: 'saved-when', text: formatWhen(run.finishedAt || run.startedAt)}),
             countCell(doc, run.scans),
@@ -423,7 +454,10 @@ export function createSavedPanel({
                     setStatus('');
                 }
                 // Drawn again only when it changed: a redraw loses a click under way.
-                if (drawnFrom() !== before) render();
+                if (drawnFrom() !== before) {
+                    render();
+                    onChange();
+                }
             } catch (err) {
                 statusEl.dataset.unread = 'true';
                 setStatus(`Could not read what is saved: ${err?.message || err}`, 'error');
@@ -441,13 +475,19 @@ export function createSavedPanel({
     }
 
     async function loadRuns(id) {
+        const entry = byId(id);
+        const previous = entry?.summary?.runs > 1 ? previousOf(entry) : null;
+        await Promise.all([readRuns(id), previous && !runs.has(previous.id) ? readRuns(previous.id) : null]);
+        render();
+    }
+
+    async function readRuns(id) {
         try {
             const {runs: items} = await request(`/saved/entries/${encodeURIComponent(id)}/runs`);
             runs.set(id, {items, shown: RUNS_SHOWN});
         } catch (err) {
             runs.set(id, {items: [], shown: 0, error: String(err?.message || err)});
         }
-        render();
     }
 
     /* ---------- Actions ---------- */
@@ -635,6 +675,7 @@ export function createSavedPanel({
         else if (name === 'open-run' && run) track(button, () => onOpenRun(entry, run));
         else if (name === 'save-run' && run) track(button, () => onSaveRun(entry, run));
         else if (name === 'compare') track(button, () => onCompare([entry]));
+        else if (name === 'compare-previous') track(button, () => onComparePrevious(entry, previousOf(entry), run || null));
         else if (name === 'rerun') track(button, () => onRerun(entry));
         else if (name === 'details') editDetails(entry).catch((err) => setStatus(String(err?.message || err), 'error'));
         else if (name === 'delete') remove([entry]).catch((err) => setStatus(String(err?.message || err), 'error'));
@@ -683,6 +724,7 @@ export function createSavedPanel({
         setStatus,
         projects,
         entry: byId,
+        previousOf,
         setCompareBlocked(reason) {
             if ((reason || null) === compareBlocked) return;
             compareBlocked = reason || null;

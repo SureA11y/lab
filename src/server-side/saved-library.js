@@ -93,6 +93,8 @@ function isReviewed(review) {
     return holds(said);
 }
 
+const ranAtOf = (payload) => (typeof payload.timestamp === 'string' && Number.isFinite(Date.parse(payload.timestamp)) ? payload.timestamp : null);
+
 /** The addresses of a report's pages, each once. */
 function pagesOf(payload) {
     const pages = new Set();
@@ -287,7 +289,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             file,
             configFile,
             workflow: workflowName(payload),
-            ranAt: typeof payload.timestamp === 'string' && Number.isFinite(Date.parse(payload.timestamp)) ? payload.timestamp : null,
+            ranAt: ranAtOf(payload),
             summary: { ...reportSummary(payload), pages: pages.length },
             pages,
         };
@@ -447,9 +449,12 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         if (!withResults.length) throw savedError(409, 'That batch has no results to save.');
         return create('batch', details, async (folder) => {
             const pages = new Set();
+            let timestamp = null;
             for (const item of withResults) {
                 await copyResult(fromDir, item.file, folder, item.file);
-                for (const url of pagesOf(JSON.parse(await fs.promises.readFile(path.join(folder, item.file), 'utf8')))) pages.add(url);
+                const payload = JSON.parse(await fs.promises.readFile(path.join(folder, item.file), 'utf8'));
+                for (const url of pagesOf(payload)) pages.add(url);
+                timestamp = ranAtOf(payload);
             }
             const items = manifest.items.filter(Boolean).map((item) => {
                 const { versions, candidate, active, previous, runFolders, ownFolders, reruns, lastRerun, ...kept } = item;
@@ -481,7 +486,8 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 file: MANIFEST_NAME,
                 configFile,
                 workflow: workflowName({ scenarioName: manifest.name }),
-                ranAt: manifest.startedAt || null,
+                // One run is dated as its report is, saved on its own.
+                ranAt: (withResults.length === 1 && timestamp) || manifest.startedAt || null,
                 summary: {
                     runs: withResults.length,
                     withoutResult: items.length - withResults.length,
@@ -719,11 +725,13 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             try {
                 // Out of the list first, so an entry is never half there.
                 const temp = path.join(dir, `${TEMP_PREFIX}${crypto.randomUUID()}`);
-                await fs.promises.rename(found.dir, temp);
+                await inTurn(id, () => fs.promises.rename(found.dir, temp));
                 cache.delete(id);
                 deleted.push(id);
                 await fs.promises.rm(temp, { recursive: true, force: true });
             } catch (err) {
+                // Deleted from elsewhere meanwhile.
+                if (err && err.code === 'ENOENT') continue;
                 if (!deleted.includes(id)) failed.push({ id, name: found.meta.name, error: err.message });
             }
         }

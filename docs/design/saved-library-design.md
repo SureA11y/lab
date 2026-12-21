@@ -1,6 +1,6 @@
 # Saved Library — Design Notes
 
-> Status: **phases 1 and 2 built** (§14); the rest is proposed. Open points are in §13.
+> Status: **phases 1 to 3 built** (§14); the rest is proposed. Open points are in §13.
 > The user's guide is `docs/app.md`, "Saved results and workflows".
 >
 > A **saved** tab where reports, batches, workflows and comparisons are kept
@@ -172,6 +172,14 @@ new.
 The result is **a new result, never an overwrite**, and is not saved by
 itself. When saved, its project is prefilled from the origin and it keeps the
 origin's id.
+
+**Compare with the previous** puts a result beside the latest earlier one that
+shares its origin, whether that is a workflow or a result. The queue offers it
+too, before the new result is saved. A batch's runs share one origin and are
+different subjects, so they need the same workflow name; a batch of several is
+matched with one of several, and compared run by run. When the entry two
+results came from is deleted, they are still matched by its id and their name;
+a result further up the chain is no longer found.
 
 Re-run goes through the queue, a single report as a batch of one. That leaves
 whatever is in the editor alone and keeps the result on the server if the
@@ -349,8 +357,8 @@ reached through a VPN has Saved and no chat.
 ## 13. Open
 
 - **The command-line runner**: whether it saves into the library, and whether
-  its named baselines and saved results become one thing. To take up once
-  phase 3 is built, as comparing with a previous result is where they meet.
+  its named baselines and saved results become one thing. To take up now
+  that phase 3 is built, as comparing with a previous result is where they meet.
 - **Re-running a report whose scans were merged from several files**: it has
   no single configuration. Proposed: no Re-run, with the reason.
 

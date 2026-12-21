@@ -752,7 +752,17 @@ function durationCell(doc, item, duration, left = null) {
     ]);
 }
 
-function nameCell(doc, item, { rows = 1, versionsOpen = false } = {}) {
+/** A result's way to the saved one before it, by name; when that ran, on hover. */
+export function comparePreviousButton(doc, name, previous, attrs) {
+    return el(doc, 'button', {
+        ...attrs,
+        type: 'button',
+        className: 'link-button queue-versions-toggle compare-previous',
+        title: `The result before this one, ${formatWhen(previous.ranAt || previous.savedAt)}`,
+    }, ['Compare with the previous', el(doc, 'span', { className: 'visually-hidden', text: ` result of ${name}` }), `: ${previous.name}`]);
+}
+
+function nameCell(doc, item, { rows = 1, versionsOpen = false, previous = null } = {}) {
     const versions = (item.versions || []).length;
     return el(doc, 'th', {
         scope: 'row',
@@ -774,6 +784,11 @@ function nameCell(doc, item, { rows = 1, versionsOpen = false } = {}) {
             'data-item-id': item.id,
             'data-focus-key': `versions:${item.id}`,
         }, [`${versions + 1} versions`, el(doc, 'span', { className: 'visually-hidden', text: ` of ${item.name}` })]) : null,
+        previous && item.fileUrl ? comparePreviousButton(doc, item.name, previous, {
+            'data-queue-action': 'compare-previous',
+            'data-item-id': item.id,
+            'data-focus-key': `compare-previous:${item.id}`,
+        }) : null,
     ]);
 }
 
@@ -980,7 +995,7 @@ function itemRows(doc, session, item, opts = {}) {
     const versions = versionsOpen && (item.versions || []).length ? versionRows(doc, item) : [];
     return [
         el(doc, 'tr', { 'data-item-id': item.id, className: versions.length ? 'queue-line--group' : null }, [
-            nameCell(doc, item, { rows: 1 + versions.length, versionsOpen }),
+            nameCell(doc, item, { rows: 1 + versions.length, versionsOpen, previous: opts.previous }),
             statusCell(doc, item),
             ...countsCells(doc, item, { left: estimates ? estimates.get(item.id) : null }),
             actionsCell(doc, session, item, opts),
@@ -1025,7 +1040,7 @@ function itemsFooterRow(doc, session) {
     ]));
 }
 
-function sessionSection(doc, session, { expanded = true, queueBusy = false, health = null, compareBlocked = null, sendingToCompare = null, openVersions = new Set(), slots = null } = {}) {
+function sessionSection(doc, session, { expanded = true, queueBusy = false, health = null, compareBlocked = null, sendingToCompare = null, openVersions = new Set(), slots = null, previousOf = () => null } = {}) {
     const headingId = `queue-session-${session.id}`;
     const bodyId = `queue-session-body-${session.id}`;
     const title = sessionTitle(session);
@@ -1090,6 +1105,8 @@ function sessionSection(doc, session, { expanded = true, queueBusy = false, heal
         }, ['Delete', el(doc, 'span', { className: 'visually-hidden', text: ` ${describeBatch(session)}` })]) : null,
     ]);
 
+    const previous = running ? null : previousOf(session);
+
     // The time left of each run and of the batch: only a running batch has any.
     const estimate = estimateQueue(session.items || [], { counts: session.counts, running: session.state === 'running', slots });
 
@@ -1111,7 +1128,7 @@ function sessionSection(doc, session, { expanded = true, queueBusy = false, heal
         ])),
         el(doc, 'tbody', {}, [
             // Striped by run, not by table row: a run's lines share its stripe.
-            ...(session.items || []).flatMap((item, i) => itemRows(doc, session, item, { queueBusy, versionsOpen: openVersions.has(item.id), estimates: estimate.byItem })
+            ...(session.items || []).flatMap((item, i) => itemRows(doc, session, item, { queueBusy, previous, versionsOpen: openVersions.has(item.id), estimates: estimate.byItem })
                 .map((tr) => { if (i % 2) tr.classList.add('queue-row--even'); return tr; })),
             itemsFooterRow(doc, session),
         ]),
@@ -1150,7 +1167,7 @@ function sessionSection(doc, session, { expanded = true, queueBusy = false, heal
  * The sessions list for a GET /queue state. `isExpanded(session)` decides
  * which show their runs; by default all do.
  */
-export function renderQueueSessions(doc, state, { isExpanded = () => true, compareBlocked = null, sendingToCompare = null, openVersions = new Set() } = {}) {
+export function renderQueueSessions(doc, state, { isExpanded = () => true, compareBlocked = null, sendingToCompare = null, openVersions = new Set(), previousOf = () => null } = {}) {
     const sessions = Array.isArray(state?.sessions) ? state.sessions : [];
     if (!sessions.length) {
         // An empty queue says what fills it, with the way there.
@@ -1163,7 +1180,7 @@ export function renderQueueSessions(doc, state, { isExpanded = () => true, compa
     const queueBusy = sessions.some((s) => s.state === 'running');
     const frag = doc.createDocumentFragment();
     const health = { hold: state.hold || null, resources: state.resources || null, pace: state.pace || null };
-    for (const s of sessions) frag.append(sessionSection(doc, s, { expanded: isExpanded(s), queueBusy, health, compareBlocked, sendingToCompare, openVersions, slots: Number.isInteger(state.concurrency) ? state.concurrency : null }));
+    for (const s of sessions) frag.append(sessionSection(doc, s, { expanded: isExpanded(s), queueBusy, health, compareBlocked, sendingToCompare, openVersions, previousOf, slots: Number.isInteger(state.concurrency) ? state.concurrency : null }));
     return frag;
 }
 
@@ -1214,6 +1231,8 @@ export function describeChanges(prev, next) {
  * @param {(item, session) => void} opts.onLoadWorkflow
  * @param {(session) => void} opts.onSendToCompare
  * @param {(session, item) => void} [opts.onSave] Keeps a batch, or one of its runs, in the saved tab.
+ * @param {(session) => ?object} [opts.previousOf] The saved result before a batch's, or null.
+ * @param {(session, item) => void} [opts.onComparePrevious] Compares a run with that result.
  * @param {(item, session) => void} opts.onWatch  Shows a running run live, in a dialog.
  * @param {(isRunning: boolean) => void} opts.onRunningChange  A batch started or stopped running.
  * @param {() => void} [opts.onOpenBatch] The empty queue's button: shows the Batch section.
@@ -1239,6 +1258,8 @@ export function createRunQueuePanel({
     onLoadWorkflow = () => {},
     onSendToCompare = () => {},
     onSave = () => {},
+    previousOf = () => null,
+    onComparePrevious = () => {},
     onWatch = () => {},
     onRunningChange = () => {},
     onOpenBatch = () => {},
@@ -1321,6 +1342,7 @@ export function createRunQueuePanel({
             compareBlocked,
             sendingToCompare,
             openVersions,
+            previousOf,
         }));
         view.restore();
 
@@ -1347,7 +1369,8 @@ export function createRunQueuePanel({
         if (cancelAllButton) {
             cancelAllButton.setAttribute('aria-disabled', hasRunning() ? 'false' : 'true');
             // Nothing queued, nothing to cancel: the button waits out of sight.
-            cancelAllButton.hidden = !(Array.isArray(state?.sessions) && state.sessions.length);
+            const nothing = !(Array.isArray(state?.sessions) && state.sessions.length);
+            if (cancelAllButton.hidden !== nothing) cancelAllButton.hidden = nothing;
         }
 
         markBusy();
@@ -1743,6 +1766,9 @@ export function createRunQueuePanel({
         } else if (action === 'save-item') {
             const { session, item } = findItem(itemId);
             if (item) track(onSave(session, item));
+        } else if (action === 'compare-previous') {
+            const { session, item } = findItem(itemId);
+            if (item) track(onComparePrevious(session, item));
         } else if (action === 'cancel') {
             track(act(() => post(`/queue/items/${encodeURIComponent(itemId)}/cancel`), 'Cancel requested.'));
         } else if (action === 'run-next') {
@@ -1961,6 +1987,10 @@ export function createRunQueuePanel({
         setCompareBlocked(reason) {
             if ((reason || null) === compareBlocked) return;
             compareBlocked = reason || null;
+            if (state) render();
+        },
+        /** Draws it again, for what comes from elsewhere: the saved results. */
+        redraw() {
             if (state) render();
         },
         /** Polls at the visible rate while shown; slower while hidden and a batch runs. */

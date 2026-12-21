@@ -264,6 +264,9 @@ body.queue-mode-active #screenshots-container { display: none; }
 .queue-table .queue-versions-toggle { display: block; margin: 4px 0 0 -3px; font-size: var(--fs-xs); font-weight: 600; }
 .queue-table .queue-versions-toggle::after { content: ' ▾'; text-decoration: none; display: inline-block; margin-left: 2px; }
 .queue-table .queue-versions-toggle[aria-expanded="true"]::after { content: ' ▴'; }
+/* Goes to Compare rather than opening something below it. */
+.queue-table .compare-previous { text-align: left; }
+.queue-table .compare-previous::after { content: none; }
 .queue-status .queue-note { white-space: normal; }
 /* A running run that has logged nothing for minutes: worth a look, not an error. */
 .queue-stall { display: inline-flex; vertical-align: middle; margin-left: var(--space-1); color: var(--warn); }
@@ -395,8 +398,6 @@ body.queue-mode-active #screenshots-container { display: none; }
 
 /* Reorder (compare-reorder.js): a button opens a mode where the reports are
    dragged or moved, and the order applied once. */
-/* The general button rule sets display, which would show it while hidden. */
-#compare-reorder[hidden] { display: none; }
 .compare-reorder-bar { margin: 0; padding: var(--space-3); border: 1px solid var(--accent-border); border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .compare-reorder-intro { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--text-muted); max-width: 90ch; }
 .compare-reorder-intro b { color: var(--text-main); margin-right: 6px; }

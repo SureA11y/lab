@@ -256,11 +256,15 @@ function registerSavedRoutes(app, library, { queue, logError = console.error } =
             const added = new Promise((resolve) => {
                 const onEntry = (entry) => {
                     if (entry.name !== name) return;
+                    done();
+                };
+                const done = () => {
                     outer.off('entry', onEntry);
+                    res.off('close', done);
                     resolve();
                 };
                 outer.on('entry', onEntry);
-                res.once('close', resolve);
+                res.once('close', done);
             });
             outer.append(inner, { name });
             inner.finalize();

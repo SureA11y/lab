@@ -450,7 +450,7 @@ function sourceRows(d) {
     ];
     return sides.map(([identity, pages, label]) => ({
         label,
-        name: identity.scenarioName || identity.label,
+        name: identity.label,
         timestamp: identity.timestamp,
         scope: identity.scopeUrl,
         pages,

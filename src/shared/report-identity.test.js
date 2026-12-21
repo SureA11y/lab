@@ -24,6 +24,11 @@ describe('reportIdentity', () => {
         assert.equal(id.label, 'Checkout');
     });
 
+    test('label is the name someone gave the report, before its scenario', async () => {
+        const { reportIdentity } = await load();
+        assert.equal(reportIdentity({ reportName: 'Release 3.2', scenarioName: 'Checkout', url: 'https://x/' }).label, 'Release 3.2');
+    });
+
     test('label falls back scenario -> url -> timestamp -> Untitled', async () => {
         const { reportIdentity } = await load();
         assert.equal(reportIdentity({ url: 'https://x/' }).label, 'https://x/');

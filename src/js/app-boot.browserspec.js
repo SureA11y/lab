@@ -586,6 +586,20 @@ async function ringShown(page, selector) {
     return shown.length / points.length;
 }
 
+test('nothing marked hidden is shown, in any tab or in a report', async () => {
+    const { page, errors } = await openApp();
+    const shown = () => page.$$eval('[hidden]', (list) => list.filter((el) => el.getClientRects().length).map((el) => el.id || el.outerHTML.slice(0, 80)));
+    for (const mode of ['run', 'compare', 'queue', 'saved', 'open']) {
+        await page.click(`#mode-${mode}`);
+        assert.deepEqual(await shown(), [], mode);
+    }
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('.save-report-btn', { timeout: 30000 });
+    assert.deepEqual(await shown(), [], 'report');
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('a focused control shows its whole focus ring, over what is beside it', async () => {
     const { page, errors } = await openApp();
     await page.click('#mode-run');
@@ -600,9 +614,8 @@ test('a focused control shows its whole focus ring, over what is beside it', asy
     assert.ok(await ringShown(page, '#save-config-button') > 0.95, '#save-config-button');
     // A button with aria-disabled keeps focus: faded, but not its ring.
     await page.setViewport({ width: 1280, height: 900 });
-    await page.click('#mode-queue');
-    assert.equal(await page.$eval('#queue-cancel-all', (el) => el.getAttribute('aria-disabled')), 'true');
-    assert.ok(await ringShown(page, '#queue-cancel-all') > 0.95, '#queue-cancel-all');
+    await page.$eval('#keep-config-button', (el) => el.setAttribute('aria-disabled', 'true'));
+    assert.ok(await ringShown(page, '#keep-config-button') > 0.95, '#keep-config-button');
     assert.deepEqual(errors, []);
     await page.close();
 });

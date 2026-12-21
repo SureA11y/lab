@@ -1450,7 +1450,7 @@ function matrixCsv(d) {
 function sourceRows(d) {
     return d.columns.map((c) => ({
         label: c.undatedLabel || label(c),
-        name: c.identity.scenarioName || c.identity.label,
+        name: c.identity.label,
         timestamp: c.identity.timestamp,
         scope: c.identity.scopeUrl,
         pages: c.stats.pages,

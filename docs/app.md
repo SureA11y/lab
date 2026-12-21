@@ -576,6 +576,13 @@ lists them, each to open, download or save as a report.
 | **Edit details** | Its name, project and note |
 | **Delete** | Removes it from the disk, once confirmed. There is no bin |
 
+**Compare with the previous** is on a result that has an earlier one: the
+latest saved result of the same workflow, or the one it was run again from.
+It opens both in compare as runs over time. In the queue it is on a finished
+run whose workflow came from the saved tab, so a new version is compared before
+it is saved. A batch of several runs is compared run by run, each with the run
+of the same name (under **Show runs** in the saved tab).
+
 **From saved…** loads from here wherever a file is loaded: in **Load config**'s
 menu (a workflow, or the one a saved result ran, to open or to append), beside
 **Add report(s)** in open report, beside **Load reports** in compare (comparisons too, one at a time), and beside

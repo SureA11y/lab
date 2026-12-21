@@ -388,6 +388,26 @@ describe('finding and changing entries', () => {
         assert.equal((await call('/saved/delete', {})).status, 400);
     });
 
+    test('deleted while it is saved over, it is saved or gone, never an error of the server', async () => {
+        for (let i = 0; i < 5; i += 1) {
+            const { body: entry } = await call('/saved/workflows', { config: config(), name: 'W' });
+            const [over, deleted] = await Promise.all([
+                call(`/saved/entries/${entry.id}/workflow`, { config: config(), name: 'W', content: 1 }),
+                call('/saved/delete', { ids: [entry.id] }),
+            ]);
+            assert.ok([200, 404].includes(over.status), `${over.status}`);
+            assert.deepEqual(deleted.body.deleted, [entry.id]);
+        }
+        assert.deepEqual(fs.readdirSync(dir), []);
+    });
+
+    test('deleted twice at once, neither fails', async () => {
+        const { body: entry } = await upload(report());
+        const answers = await Promise.all([1, 2, 3].map(() => call('/saved/delete', { ids: [entry.id] })));
+        assert.deepEqual(answers.flatMap((a) => a.body.failed), []);
+        assert.deepEqual(answers.flatMap((a) => a.body.deleted), [entry.id]);
+    });
+
     test('files outside what an entry offers are refused', async () => {
         const { body } = await upload(report());
         for (const at of ['saved.json', '..%2F..%2Fx.json', 'images/..%2Fsaved.json', 'nope.json']) {
@@ -517,6 +537,19 @@ describe('downloading', () => {
         const { body } = await call('/saved/from-queue', { sessionId: SESSION, name: 'All' });
         const { body: zip } = await call(`/saved/entries/${body.id}/download?run=a`);
         assert.deepEqual(await namesIn(zip), ['Shoes.a11y-config.json', 'Shoes.json', 'images/aa.png']);
+    });
+
+    test('many at once hold no listener for each', async () => {
+        const ids = [];
+        for (let i = 0; i < 15; i += 1) ids.push((await upload(report())).body.id);
+        const warned = [];
+        const onWarning = (w) => warned.push(w.name);
+        process.on('warning', onWarning);
+        const { status } = await call('/saved/download.zip', { ids });
+        await new Promise((resolve) => setImmediate(resolve));
+        process.off('warning', onWarning);
+        assert.equal(status, 200);
+        assert.deepEqual(warned, []);
     });
 
     test('several are one zip of each one\'s own download, names kept apart', async () => {

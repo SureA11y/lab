@@ -343,10 +343,16 @@ The first public release.
   compares or deletes several at once. **Run again** queues the workflow a
   result ran, as it was or edited first, and what was opened from the tab can
   be saved over: a workflow whole, a report in its review, a comparison in its
-  arrangement. **From saved…**
+  arrangement. **Compare with the previous**, on a saved result and on a
+  finished run in the queue, puts it beside the one before it. **From saved…**
   loads from it wherever a file is loaded. They are in `surea11y-saved` in your
   home folder, or in `A11Y_SAVED_DIR`; in a container, mount `/lab/saved`
   ([how to](docs/app.md#saved-results-and-workflows)).
+- **Compare names a report by the name it was given**, when it has one, before
+  its scenario's name or its address.
+- **Fixed: buttons shown while there was nothing for them to do.** Cancel all
+  with an empty queue, and Remove all and the path prefixes with nothing to
+  compare, are hidden until there is something, as they were meant to be.
 - **Run next**, on a waiting run of a batch, starts it before the runs queued
   ahead of it.
 - **Passwords from the environment** (`{"$env": "NAME"}`), so workflows that

@@ -337,6 +337,26 @@ test('every icon button says what it does on hover', async () => {
     assert.deepEqual(titles('w'), ['Open', 'Download', 'Run', 'Edit details', 'Delete']);
 });
 
+test('a result with an earlier one of the same workflow offers to compare them', async () => {
+    const compared = [];
+    const runs = [{id: 'one', name: 'Shoes', file: 'Shoes.json'}, {id: 'two', name: 'Bags', file: null}];
+    const early = '2026-02-01T10:00:00Z';
+    await open(library([
+        report('new', {origin: 'old'}), report('old', {ranAt: early}),
+        batch('b2', {origin: 'b1'}), batch('b1', {ranAt: early}),
+    ], {runs}), {onComparePrevious: async (entry, previous, run) => compared.push([entry.id, previous.id, run?.name])});
+    assert.equal(act('compare-previous', 'old'), null);
+    assert.equal(act('compare-previous', 'new').textContent, 'Compare with the previous result of Report new: Report old');
+    act('compare-previous', 'new').click();
+    assert.equal(act('compare-previous', 'b2'), null, 'a batch of several is compared run by run');
+    act('runs', 'b2').click();
+    await settle();
+    assert.equal($$('[data-saved-action="compare-previous"][data-id="b2"]').length, 1, 'only the run both have');
+    act('compare-previous', 'b2').click();
+    await settle();
+    assert.deepEqual(compared, [['new', 'old', undefined], ['b2', 'b1', 'Shoes']]);
+});
+
 test('a comparison opens, and is neither run again nor sent to Compare', async () => {
     const opened = [];
     await open(library([comparison('c'), report('r')]), {onOpen: async (e) => opened.push(e.id)});

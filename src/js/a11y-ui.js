@@ -3119,7 +3119,8 @@ function storeActiveMode(mode) {
         runQueueUi.queuePanel?.setVisible(mode === 'queue');
         // So does the saved tab.
         document.body.classList.toggle('saved-mode-active', mode === 'saved');
-        savedUi.panel?.setVisible(mode === 'saved');
+        // The queue offers to compare with the saved result before a batch's.
+        savedUi.panel?.setVisible(mode === 'saved' || mode === 'queue');
         if (mode === 'queue' || mode === 'saved') {
             storeActiveMode(mode);
             return;

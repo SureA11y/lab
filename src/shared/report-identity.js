@@ -29,19 +29,21 @@
     // Normalize one report into the identity the comparison view needs.
     // - runId: explicit when stamped, else a synthetic key from timestamp+url so
     //   two distinct runs still compare unequal.
-    // - label: what the column header shows (scenario, else scope URL, else time).
+    // - label: what the column header shows (the name someone gave the report,
+    //   else its scenario, else scope URL, else time).
     // - timestamp: ISO string or null; drives ordering.
     function reportIdentity(report) {
         const r = report && typeof report === 'object' ? report : {};
 
         const timestamp = str(r.timestamp);
+        const reportName = str(r.reportName);
         const scenarioName = str(r.scenarioName);
         const scopeUrl = str(r.url);
 
         const explicitRunId = str(r.runId);
         const runId = explicitRunId || syntheticKey(timestamp, scopeUrl);
 
-        const label = scenarioName || scopeUrl || (timestamp ? `Run ${timestamp}` : 'Untitled run');
+        const label = reportName || scenarioName || scopeUrl || (timestamp ? `Run ${timestamp}` : 'Untitled run');
 
         // Distinct scan tags across the report. When several reports are exported
         // from one run filtered by tag (desktop / tablet / mobile), their metadata is
@@ -68,7 +70,7 @@
         // RGAA's criteria, another pack's), not by WCAG's criteria.
         const listedBy = reportListedBy(r);
 
-        return { runId, timestamp, scenarioName, scopeUrl, label, scanTags, optInRules, engines, rgaaTarget, listedBy };
+        return { runId, timestamp, ...(reportName ? { reportName } : {}), scenarioName, scopeUrl, label, scanTags, optInRules, engines, rgaaTarget, listedBy };
     }
 
     function reportListedBy(report) {

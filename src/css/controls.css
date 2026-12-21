@@ -143,6 +143,9 @@ body.is-running #config-section .inline-actions {
     border-top: 1px solid var(--border-subtle);
 }
 
+/* Whatever display a rule gives it, an element marked hidden is not shown. */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+
 #config-content[hidden] {
     display: none;
 }

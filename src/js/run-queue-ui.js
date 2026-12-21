@@ -31,6 +31,8 @@ export function createRunQueueUi(app) {
         onLoadWorkflow: loadQueuedWorkflow,
         onSendToCompare: sendQueueSessionToCompare,
         onSave: (session, item) => app.savedUi.saveFromQueue(session, item),
+        previousOf: (session) => app.savedUi?.previousOfBatch(session) || null,
+        onComparePrevious: (session, item) => app.savedUi.compareBatchWithPrevious(session, item),
         activity: getActivity(),
         getFormWorkflow: app.getWorkflowWithPasswords,
         onWatch: (item, session) => app.queueRunWatch.watchQueuedRun(item, session),
@@ -179,9 +181,10 @@ export function createRunQueueUi(app) {
     /**
      * Loads results the server keeps, `{ name, file, fileUrl }` in the order
      * given, into Compare as a comparison of their own. `asVersions` reads
-     * them as versions; `title` names it.
+     * them as versions, and `overTime` as runs over time, by their dates;
+     * `title` names it. An item's `label` is what its column is called.
      */
-    async function compareResults(results, task, {replaceWith, asVersions = false, title = '', describe, say = () => {}}) {
+    async function compareResults(results, task, {replaceWith, asVersions = false, overTime = false, title = '', describe, say = () => {}}) {
         const withFiles = results.filter((i) => i.fileUrl);
         if (!await app.compareTab.replaceLoadedComparison(task, replaceWith)) {
             const message = 'Not sent; the reports already in Compare stay.';
@@ -199,7 +202,9 @@ export function createRunQueueUi(app) {
             const adding = task.step(`Adding ${item.name}`);
             await afterPaint();
             try {
-                const result = app.compareTab.comparisonController.addReport(await fetchQueuedResult(item), item.file, {draw: false});
+                const json = await fetchQueuedResult(item);
+                if (item.label) json.reportName = item.label;
+                const result = app.compareTab.comparisonController.addReport(json, item.file, {draw: false});
                 if (!result.ok) {
                     failures.push(`${item.file} (${result.error})`);
                     adding.warn(result.error);
@@ -221,7 +226,9 @@ export function createRunQueueUi(app) {
         task.step('Drawing the comparison');
         await afterPaint();
 
-        if (keys.length > 1) {
+        if (overTime) {
+            app.compareTab.comparisonController.setContext('time');
+        } else if (keys.length > 1) {
             app.compareTab.comparisonController.arrange(keys);
             if (asVersions) app.compareTab.comparisonController.setContext('versions');
         } else {
@@ -247,6 +254,7 @@ export function createRunQueueUi(app) {
     return {
         fetchJson,
         fetchQueuedResult,
+        allQueuedItems,
         compareResults,
         openQueuedResult,
         get queueBusy() { return queueBusy; },

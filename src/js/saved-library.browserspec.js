@@ -311,3 +311,40 @@ test('a comparison is saved, opened, saved over, and as a new one with other rep
     kept = (await saved()).entries.filter((e) => e.kind === 'comparison');
     assert.deepEqual(kept.map((e) => e.summary.reports).sort(), [2, 3]);
 });
+
+test('a result run again is compared with the one before it, from the queue and once saved', async () => {
+    const columns = () => page.$$eval('#compare-reports .compare-report-meta', (list) => list.map((n) => n.textContent.replace(/ · .*/, '')));
+    const compared = async () => {
+        await says('#compare-status', 'and the result before it');
+        return columns();
+    };
+    const run = async () => {
+        await rows((await saved()).entries.length);
+        await page.click('.saved-row:last-of-type [data-saved-action="rerun"]');
+        await page.waitForSelector('.saved-rerun-dialog button');
+        await page.click('.saved-rerun-dialog button');
+        await says('#queue-status', '^Queued');
+        await page.waitForSelector('.queue-session:first-of-type [data-queue-action="save"]:not([aria-disabled])', { timeout: 60000 });
+    };
+    const save = async (name) => {
+        await page.click('.queue-session:first-of-type [data-queue-action="save"]');
+        await submitDetails(name);
+        await says('#queue-status', `^Saved “${name}”`);
+    };
+    await saveWorkflow('Checkout flow');
+    await run();
+    assert.equal(await page.$('.compare-previous'), null, 'nothing before the first');
+    await save('Release 3.1');
+    await run();
+    await page.waitForSelector('.queue-session:first-of-type .compare-previous');
+    await page.click('.queue-session:first-of-type .compare-previous');
+    assert.equal((await compared())[0], 'Release 3.1');
+    await page.click('#compare-clear');
+
+    await page.click('#mode-queue');
+    await save('Release 3.2');
+    await rows(3);
+    await page.click('.saved-row .compare-previous');
+    assert.deepEqual(await compared(), ['Release 3.1', 'Release 3.2']);
+    assert.equal(await page.$eval('[data-context="time"]', (b) => b.getAttribute('aria-pressed')), 'true');
+});

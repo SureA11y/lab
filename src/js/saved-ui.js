@@ -5,6 +5,7 @@
 import {comparableCount, createSavedPanel, whenOf} from './saved-panel.js';
 import {askSavedDetails} from './saved-details-dialog.js';
 import {pickSaved} from './saved-picker.js';
+import {matchingRun} from './saved-previous.js';
 import {askHowToRerun} from './saved-rerun-dialog.js';
 import {createImageStore, packPayloadImages, rebaseImageRefs, storedReportJson} from './report-package.js';
 import {writeComparisonZip, readManifest, buildManifest, reportFileNames, MANIFEST_FILE} from './comparison-bundle.js';
@@ -43,6 +44,14 @@ export function createSavedUi(app) {
         onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}),
         onCompare: compare,
         onRerun: rerun,
+        onComparePrevious: (entry, previous, run) => comparePrevious({
+            previous,
+            run,
+            name: entry.name,
+            say: say.saved,
+            read: async () => run ? savedRun(entry, run) : (await resultsOf(entry))[0],
+        }),
+        onChange: () => app.queuePanel?.redraw(),
         onSaveRun: (entry, run) => save({
             title: 'Save this run as a report',
             values: {name: run.name, project: entry.project},
@@ -422,6 +431,64 @@ export function createSavedUi(app) {
         });
     }
 
+    const savedRun = (entry, run) => ({name: run.name, url: run.url, file: run.file, fileUrl: fileUrl(entry, run.file)});
+
+    /** An entry's results, as compareResults takes them; one on its own goes by the entry's name. */
+    async function resultsOf(entry) {
+        if (entry.kind === 'report') return [{name: entry.name, label: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}];
+        const {runs} = await answerOf(await fetch(`/saved/entries/${encodeURIComponent(entry.id)}/runs`));
+        const able = runs.filter((r) => r.file).map((r) => savedRun(entry, r));
+        return able.length === 1 ? [{...able[0], label: entry.name}] : able;
+    }
+
+    /**
+     * A result against the saved one before it, as runs over time. `run`: the
+     * one of a batch of several, matched with the same one of `previous`.
+     */
+    async function comparePrevious({previous, run = null, name, read, say: tell}) {
+        if (!previous || !app.compareTab.comparisonController) return;
+        if (app.compareTab.refuseWhileCompareLoads((message) => tell(message, 'error'))) return;
+        await app.compareTab.runCompareLoad(`Compare “${run ? run.name : name}” with the previous`, async (task) => {
+            const reading = task.step('Finding both results');
+            const [after, all] = await Promise.all([read(), resultsOf(previous)]);
+            const before = run ? matchingRun(run, all) : all[0];
+            if (!before) {
+                const message = `“${previous.name}” has no result of “${run ? run.name : name}” to compare with.`;
+                tell(message, 'error');
+                task.fail(message);
+                return;
+            }
+            reading.done();
+            const labels = run && previous.name !== name ? {before: `${run.name}, ${previous.name}`, after: `${run.name}, ${name}`} : {};
+            await app.runQueueUi.compareResults([{...before, label: labels.before || before.label}, {...after, label: labels.after || after.label}], task, {
+                replaceWith: 'with these two results',
+                overTime: true,
+                describe: () => `“${run ? run.name : name}” and the result before it, from “${previous.name}”`,
+                say: tell,
+            });
+            if (previous.project) for (const {report} of app.compareTab.comparisonController.snapshot().reports) projectOf.set(report, previous.project);
+        });
+    }
+
+    /** A batch of the queue as an entry, to find the saved result before it. */
+    function previousOfBatch(session) {
+        if (!session.origin) return null;
+        return panel?.previousOf({
+            kind: 'batch', origin: session.origin.id, ranAt: session.startedAt, workflow: session.name || '', summary: {runs: session.counts?.total || 0},
+        }) || null;
+    }
+
+    function compareBatchWithPrevious(session, item) {
+        const several = session.counts?.total > 1;
+        return comparePrevious({
+            previous: previousOfBatch(session),
+            run: several ? item : null,
+            name: session.name || item.name,
+            say: say.queue,
+            read: async () => ({name: item.name, file: item.file, fileUrl: item.fileUrl}),
+        });
+    }
+
     /* ---------- From saved: what a loader takes from the disk ---------- */
 
     const request = async (url) => answerOf(await fetch(url));
@@ -553,6 +620,8 @@ export function createSavedUi(app) {
         saveReport,
         saveComparison,
         saveFromQueue,
+        previousOfBatch,
+        compareBatchWithPrevious,
         loadWorkflow,
         appendWorkflow,
         pickReviewedReport,

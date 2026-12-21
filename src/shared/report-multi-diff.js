@@ -88,7 +88,8 @@
     // is what separates several exports of one run.
     function variantLabels(identities) {
         const base = identities.map((identity) => (
-            identity.scenarioName
+            identity.reportName
+            || identity.scenarioName
             || (identity.scanTags.length ? tagList(identity.scanTags) : null)
             || dateLabel(identity.timestamp)
             || identity.label
