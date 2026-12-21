@@ -1460,6 +1460,18 @@ describe('changing a finished batch', () => {
         return rows(queue)[at];
     }
 
+    test('a batch keeps the saved entry it came from, through a restart and a row run again', async () => {
+        const runner = controlledRunner();
+        const queue = newQueue(runner.executeRun);
+        const origin = { id: 'entry-1', name: 'Checkout', project: 'Shop' };
+        const { sessionId } = queue.addItems([saved('A')], { origin: { ...origin, extra: 'x' } });
+        await settle(queue, runner.calls[0], { status: 'done', payload: payloadWith() });
+        await waitUntil(() => queue.getState().sessions[0].state !== 'running', 'the batch to finish');
+        await ranAgain(queue, runner, sessionId);
+        assert.deepEqual(files.readManifest(files.sessionDirFor(baseDir, sessionId)).origin, origin);
+        assert.deepEqual(newQueue(runner.executeRun).getState().sessions[0].origin, origin);
+    });
+
     test('a row run again shows its active result beside the run, and then waits for a choice, keeping the active one', async () => {
         const { runner, queue, sessionId, dir } = await finishedBatch();
         const [a] = rows(queue);

@@ -107,7 +107,7 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
 
     app.post('/queue/items', (req, res) => respond(res, () => queue.addItems(
         req.body && req.body.items,
-        { name: req.body && req.body.name, config: req.body && req.body.config },
+        { name: req.body && req.body.name, config: req.body && req.body.config, origin: req.body && req.body.origin },
     )));
 
     app.post('/queue/settings', (req, res) => respond(res, () => ({

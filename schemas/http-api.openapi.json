@@ -964,6 +964,21 @@
                   "name": {
                     "type": "string"
                   },
+                  "origin": {
+                    "type": "object",
+                    "description": "The saved entry it runs again.",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "project": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   "items": {
                     "type": "array",
                     "minItems": 1,
@@ -1413,6 +1428,15 @@
                           "revision": {
                             "type": "integer"
                           },
+                          "content": {
+                            "type": "integer"
+                          },
+                          "origin": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "savedAt": {
                             "type": "string",
                             "format": "date-time"
@@ -1502,6 +1526,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -1547,6 +1579,15 @@
                     },
                     "revision": {
                       "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "savedAt": {
                       "type": "string",
@@ -1675,6 +1716,15 @@
                     "revision": {
                       "type": "integer"
                     },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -1786,6 +1836,15 @@
                     },
                     "revision": {
                       "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "savedAt": {
                       "type": "string",
@@ -1973,6 +2032,15 @@
                     "revision": {
                       "type": "integer"
                     },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -2074,6 +2142,15 @@
                     "revision": {
                       "type": "integer"
                     },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "savedAt": {
                       "type": "string",
                       "format": "date-time"
@@ -2097,6 +2174,390 @@
           },
           "409": {
             "description": "It changed since that revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saved/entries/{id}/workflow": {
+      "post": {
+        "summary": "Save over a workflow, from the content count it was opened at",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "config",
+                  "name",
+                  "content"
+                ],
+                "properties": {
+                  "config": {
+                    "$ref": "app-config.v1.schema.json"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "project": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "content": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "report",
+                        "batch",
+                        "workflow"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ranAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was saved over since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saved/entries/{id}/review": {
+      "post": {
+        "summary": "Save over a report's conformance review, its scans left as they are",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "content"
+                ],
+                "properties": {
+                  "review": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "project": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "content": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "report",
+                        "batch",
+                        "workflow"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "project": {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "content": {
+                      "type": "integer"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ranAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "summary": {
+                      "type": "object"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was saved over since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saved/entries/{id}/masked-fields": {
+      "get": {
+        "summary": "The hidden values running an entry again needs typed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saved/entries/{id}/rerun": {
+      "post": {
+        "summary": "Queue an entry's workflow as a new batch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessionId": {
+                      "type": "string"
+                    },
+                    "runs": {
+                      "type": "integer"
+                    },
+                    "withoutWorkflow": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No workflow to run, or a hidden value missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another batch is running",
             "content": {
               "application/json": {
                 "schema": {

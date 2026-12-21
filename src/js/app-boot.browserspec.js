@@ -194,49 +194,6 @@ test('a report opens on the Open report tab, and two in Compare', async () => {
     await page.close();
 });
 
-test('a report and the configuration are saved, listed in the saved tab, opened and deleted', async () => {
-    const { page, errors } = await openApp();
-    const save = async (button, name) => {
-        await page.click(button);
-        await page.waitForSelector('.saved-details-dialog[open]');
-        await page.$eval('.saved-details-dialog input', (el, value) => { el.value = value; }, name);
-        await page.click('.saved-details-dialog button[type="submit"]');
-    };
-    const says = (id, pattern) => page.waitForFunction((sel, source) => new RegExp(source).test(document.querySelector(sel).textContent), { timeout: 30000 }, id, pattern);
-
-    await page.click('#mode-run');
-    await page.$eval('#url-input', (el, url) => { el.value = url; el.dispatchEvent(new Event('input', { bubbles: true })); }, siteUrl);
-    await save('#keep-config-button', 'Checkout flow');
-    await says('#statusRun', '^Saved “Checkout flow”');
-    await page.click('#mode-open');
-    await (await page.$('#resultsFiles')).uploadFile(reportFile);
-    await page.waitForSelector('.save-report-btn', { timeout: 30000 });
-    await save('.save-report-btn', 'Release 3.2');
-    await says('#statusReport', '^Saved “Release 3.2”');
-
-    await page.click('#mode-saved');
-    await page.waitForFunction(() => document.querySelectorAll('.saved-row').length === 2);
-    assert.deepEqual(await page.$$eval('.saved-row .saved-name', (list) => list.map((n) => n.textContent)), ['Release 3.2', 'Checkout flow']);
-    assert.equal(await page.$eval('#results-container', (el) => el.checkVisibility()), false, 'the report stays in its own tab');
-
-    await page.click('.saved-row--report [data-saved-action="open"]');
-    await says('#statusReport', '^Opened “Release 3.2”');
-    await page.click('#mode-saved');
-    await page.$eval('#url-input', (el) => { el.value = ''; });
-    await page.click('.saved-row--workflow [data-saved-action="open"]');
-    await says('#statusRun', '^Opened “Checkout flow”');
-    assert.equal(await page.$eval('#url-input', (el) => el.value), siteUrl);
-
-    await page.click('#mode-saved');
-    await page.click('[data-select-all]');
-    await page.click('[data-bulk="delete"]');
-    await page.waitForSelector('.confirm-dialog__actions button');
-    await page.click('.confirm-dialog__actions button');
-    await says('#saved-list', 'Nothing saved yet');
-    assert.deepEqual(errors, []);
-    await page.close();
-});
-
 test('all five tabs are in sight at a phone\'s width', async () => {
     const { page } = await openApp();
     await page.setViewport({ width: 390, height: 844 });

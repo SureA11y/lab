@@ -3347,6 +3347,7 @@ function storeActiveMode(mode) {
         };
         afterConfigLoaded = () => {
             lastRun = null;
+            savedUi.formReplaced();
             if (customStepActionsBuilder) {
                 try {
                     customStepsUi.setCustomStepsInUi(parseCustomStepsJson(customStepsInput?.value || ''), {selectFirst: true});

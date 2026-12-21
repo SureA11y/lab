@@ -297,7 +297,45 @@ describe('a selection', () => {
     });
 });
 
+describe('running again', () => {
+    test('is offered for what kept its configuration, and says why when it did not', async () => {
+        const ran = [];
+        await open(library([report('r', {configFile: 'r.a11y-config.json', origin: 'w'}), report('old'), workflow('w')]), {onRerun: async (e) => { ran.push(e.id); }});
+        assert.match($('[data-entry="r"] th').textContent, /run again from “Workflow w”/);
+        act('rerun', 'r').click();
+        $('[data-focus-key="rerun:old"]').click();
+        assert.match(status(), /kept no configuration/);
+        await settle();
+        assert.deepEqual(ran, ['r']);
+    });
+
+    test('asks first; while a batch runs, only editing it is possible', async () => {
+        const {askHowToRerun} = await import('./saved-rerun-dialog.js');
+        const buttons = () => $$('dialog button');
+        const now = askHowToRerun(document, {entry: batch('b')});
+        assert.match($('dialog').textContent, /Run “Batch b” again\?.*Its 3 runs go to the queue/s);
+        buttons()[0].click();
+        assert.equal(await now, 'run');
+        const held = askHowToRerun(document, {entry: report('r'), blocked: 'A batch is running.'});
+        buttons()[0].click();
+        assert.ok($('dialog'), 'it stays open');
+        buttons()[1].click();
+        assert.equal(await held, 'edit');
+    });
+});
+
 describe('details', () => {
+    test('of what came from an entry ask whether to save over it', async () => {
+        const submit = () => $('dialog form').dispatchEvent(new window.Event('submit', {cancelable: true}));
+        const over = dialogs.askSavedDetails(document, {title: 'Save', over: 'Checkout', values: {name: 'Checkout'}});
+        submit();
+        assert.equal((await over).over, true);
+        const fresh = dialogs.askSavedDetails(document, {title: 'Save', over: 'Checkout', values: {name: 'Checkout'}});
+        $('dialog input[value="new"]').checked = true;
+        submit();
+        assert.equal((await fresh).over, false);
+    });
+
     test('changed elsewhere meanwhile: the dialog stays with what was typed, and a second try saves', async () => {
         const url = '/saved/entries/r/details';
         const lib = library([report('r')], {answers: {[url]: (body, self) => {

@@ -18,8 +18,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { sessionStamp, fileStem, writeJsonAtomic, readManifest, runFoldersOfFile, MANIFEST_NAME, CONFIG_SUFFIX } = require('./queue-files');
 const { IMAGES_DIR, createBatchImages, packResultImages, imagePathsInFile } = require('./batch-package');
-const { summarizePayload, redactMaskedFields } = require('./run-queue');
+const { summarizePayload, redactMaskedFields, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
+const { resolveBatch } = require('../shared/batch-rows.js');
 
 const META_NAME = 'saved.json';
 const META_TYPE = 'a11y-saved-entry';
@@ -72,6 +73,19 @@ function detailsFrom(input = {}) {
     };
 }
 
+/** The entry a result was run again from, by id, or null. */
+function originId(value) {
+    return typeof value === 'string' && ENTRY_ID_RE.test(value) ? value : null;
+}
+
+/** Whether a person recorded anything in a report's conformance review. */
+function isReviewed(review) {
+    const holds = (v) => (typeof v === 'string' ? v.trim() !== '' : !!v && typeof v === 'object' && Object.values(v).some(holds));
+    if (!review || typeof review !== 'object') return false;
+    const { updatedAt, version, ...said } = review;
+    return holds(said);
+}
+
 /** The addresses of a report's pages, each once. */
 function pagesOf(payload) {
     const pages = new Set();
@@ -97,7 +111,7 @@ function workflowName(source) {
 
 function reportSummary(payload) {
     const { scans, findings } = summarizePayload(payload);
-    return { scans, findings, cancelled: payload.cancelled === true };
+    return { scans, findings, cancelled: payload.cancelled === true, reviewed: isReviewed(payload.conformanceReview) };
 }
 
 function isPlainFileName(name) {
@@ -132,6 +146,15 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
     if (!dir) throw new Error('createSavedLibrary: dir is required');
     // id -> { stamp, meta }: saved.json is read again only when it changes.
     const cache = new Map();
+
+    // One change to an entry at a time: each reads it, then writes it.
+    const changing = new Map();
+    function inTurn(id, work) {
+        const turn = (changing.get(id) || Promise.resolve()).then(work);
+        const settled = turn.catch(() => {}).then(() => { if (changing.get(id) === settled) changing.delete(id); });
+        changing.set(id, settled);
+        return turn;
+    }
 
     // A copy of the file, sharing its disk space where the file system can.
     const copy = (from, to) => fs.promises.copyFile(from, to, fs.constants.COPYFILE_FICLONE);
@@ -212,7 +235,9 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 version: META_VERSION,
                 kind,
                 ...details,
+                // `revision` counts every change, `content` those to what it holds.
                 revision: 1,
+                content: 1,
                 savedAt: new Date(savedAt).toISOString(),
                 ...about,
                 bytes: await folderBytes(temp),
@@ -283,27 +308,28 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
             const wanted = pictures.filter((p) => PICTURE_PATH_RE.test(p.path));
             if (wanted.length) await fs.promises.mkdir(path.join(folder, IMAGES_DIR));
             for (const picture of wanted) await picture.write(path.join(folder, picture.path));
-            return aboutReport(payload, file, writeConfig(folder, stem, payload.config));
+            return { ...aboutReport(payload, file, writeConfig(folder, stem, payload.config)), origin: originId(input.origin) };
         });
     }
 
     async function saveWorkflow(config, input) {
         const details = detailsFrom(input);
         if (!isConfig(config) || !config.state || typeof config.state !== 'object') throw savedError(400, 'That is not a workflow configuration.');
-        return create('workflow', details, async (folder) => {
-            const configFile = writeConfig(folder, fileStem(details.name), config);
-            const spec = config.runSpec || {};
-            const rows = config.batch && Array.isArray(config.batch.rows) ? config.batch.rows : [];
-            const url = typeof config.url === 'string' && config.url ? config.url : null;
-            return {
-                file: configFile,
-                configFile,
-                workflow: workflowName(spec) || (typeof config.state['scenario-name'] === 'string' ? config.state['scenario-name'].trim() : ''),
-                ranAt: null,
-                summary: { steps: countSteps(spec.actions), rows: rows.length, url },
-                pages: [...new Set([url, ...rows.map((r) => r && r.url)].filter((u) => typeof u === 'string' && u))],
-            };
-        });
+        return create('workflow', details, async (folder) => aboutWorkflow(config, writeConfig(folder, fileStem(details.name), config)));
+    }
+
+    function aboutWorkflow(config, configFile) {
+        const spec = config.runSpec || {};
+        const rows = config.batch && Array.isArray(config.batch.rows) ? config.batch.rows : [];
+        const url = typeof config.url === 'string' && config.url ? config.url : null;
+        return {
+            file: configFile,
+            configFile,
+            workflow: workflowName(spec) || (typeof config.state['scenario-name'] === 'string' ? config.state['scenario-name'].trim() : ''),
+            ranAt: null,
+            summary: { steps: countSteps(spec.actions), rows: rows.length, url },
+            pages: [...new Set([url, ...rows.map((r) => r && r.url)].filter((u) => typeof u === 'string' && u))],
+        };
     }
 
     /**
@@ -338,14 +364,21 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
     /** One run of a package folder (a queue batch, a saved one) as a report. */
     async function saveRun(fromDir, itemId, input) {
         const details = detailsFrom(input);
-        const item = resultOf(readManifest(fromDir), itemId);
+        const manifest = readManifest(fromDir);
+        const item = resultOf(manifest, itemId);
         return create('report', details, async (folder) => {
             const stem = fileStem(details.name);
             const file = `${stem}${REPORT_SUFFIX}`;
             await copyResult(fromDir, item.file, folder, file);
             const payload = JSON.parse(await fs.promises.readFile(path.join(folder, file), 'utf8'));
-            const configFile = writeConfig(folder, stem, isConfig(item.config) ? item.config : payload.config);
-            return aboutReport(payload, file, configFile);
+            payload.reportName = details.name;
+            await fs.promises.writeFile(path.join(folder, file), JSON.stringify(payload), 'utf8');
+            // Its row's variables are not in its configuration: they go as a
+            // batch of that one row, so the workflow runs again with them.
+            const hasVars = item.vars && Object.keys(item.vars).length;
+            const config = isConfig(item.config) && hasVars ? configForBatch({ name: item.name, items: [item] }) : item.config;
+            const configFile = writeConfig(folder, stem, isConfig(config) ? config : payload.config);
+            return { ...aboutReport(payload, file, configFile), origin: originId(manifest.origin && manifest.origin.id) };
         });
     }
 
@@ -366,8 +399,11 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 const { versions, candidate, active, previous, runFolders, ownFolders, reruns, lastRerun, ...kept } = item;
                 return kept;
             });
+            const origin = originId(manifest.origin && manifest.origin.id);
             const kept = { ...manifest, items };
             delete kept.configFile;
+            delete kept.origin;
+            if (origin) kept.origin = { id: origin };
 
             let config = null;
             if (isPlainFileName(manifest.configFile)) {
@@ -398,6 +434,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                     pages: pages.size,
                 },
                 pages: [...pages],
+                origin,
             };
         });
     }
@@ -424,27 +461,175 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
     }
 
     /** Changes an entry's name, project and note, from the revision last seen. */
-    async function setDetails(id, input = {}) {
-        const { meta, dir: folder } = await entry(id);
-        const details = detailsFrom(input);
-        if (Number(input.revision) !== meta.revision) {
-            throw savedError(409, 'It was changed from somewhere else meanwhile. The list now shows it as it is: make your change again.');
+    function setDetails(id, input = {}) {
+        return inTurn(id, async () => {
+            const { meta, dir: folder } = await entry(id);
+            const details = detailsFrom(input);
+            if (Number(input.revision) !== meta.revision) {
+                throw savedError(409, 'It was changed from somewhere else meanwhile. The list now shows it as it is: make your change again.');
+            }
+            // A report goes by its entry's name wherever it is opened.
+            if (meta.kind === 'report' && details.name !== meta.name) {
+                const payload = await reportIn(folder, meta);
+                payload.reportName = details.name;
+                writeReport(folder, meta, payload);
+            }
+            return change(id, folder, meta, details);
+        });
+    }
+
+    async function reportIn(folder, meta) {
+        try {
+            return JSON.parse(await fs.promises.readFile(path.join(folder, meta.file), 'utf8'));
+        } catch (err) {
+            throw savedError(500, `Its report cannot be read: ${err.message}`);
         }
-        const next = { ...meta, ...details, revision: meta.revision + 1 };
+    }
+
+    // Replaced whole, and as compact as it was saved: a report can be large.
+    function writeReport(folder, meta, payload) {
+        const temp = path.join(folder, `.${meta.file}.tmp`);
+        fs.writeFileSync(temp, JSON.stringify(payload), 'utf8');
+        fs.renameSync(temp, path.join(folder, meta.file));
+    }
+
+    async function change(id, folder, meta, about) {
+        const next = { ...meta, ...about, revision: meta.revision + 1 };
+        next.bytes = await folderBytes(folder) - (await fs.promises.stat(path.join(folder, META_NAME))).size;
         writeJsonAtomic(path.join(folder, META_NAME), next);
         cache.delete(id);
         return view(id, next);
     }
 
+    /**
+     * Saves over an entry's content, from the `content` count it was opened
+     * at: `write(meta, folder, details)` changes its file and gives what
+     * saved.json then says of it.
+     */
+    function saveOver(id, kind, input, write) {
+        return inTurn(id, async () => {
+            const { meta, dir: folder } = await entry(id);
+            if (meta.kind !== kind) throw savedError(400, `That entry is not a ${kind}.`);
+            const details = detailsFrom(input);
+            const content = meta.content || 1;
+            if (Number(input.content) !== content) throw savedError(409, 'It was saved from somewhere else since you opened it.');
+            const about = await write(meta, folder, details);
+            return change(id, folder, meta, { ...details, ...about, content: content + 1, savedAt: new Date(now()).toISOString() });
+        });
+    }
+
+    /** A workflow, changed in the editor. */
+    async function saveOverWorkflow(id, config, input = {}) {
+        if (!isConfig(config) || !config.state || typeof config.state !== 'object') throw savedError(400, 'That is not a workflow configuration.');
+        return saveOver(id, 'workflow', input, (meta, folder) => {
+            writeJsonAtomic(path.join(folder, meta.configFile), redactMaskedFields(config));
+            return aboutWorkflow(config, meta.configFile);
+        });
+    }
+
+    /**
+     * A report's review. Its scans stay as they were saved: the record of what
+     * was found is never written over.
+     */
+    async function saveOverReview(id, review, input = {}) {
+        if (review !== null && (typeof review !== 'object' || Array.isArray(review))) throw savedError(400, 'That is not a review.');
+        return saveOver(id, 'report', input, async (meta, folder, details) => {
+            const payload = await reportIn(folder, meta);
+            payload.reportName = details.name;
+            if (review) payload.conformanceReview = review;
+            else delete payload.conformanceReview;
+            writeReport(folder, meta, payload);
+            return { summary: { ...meta.summary, reviewed: isReviewed(review) } };
+        });
+    }
+
+    /**
+     * What runs an entry again: `{ name, runs, config, withoutWorkflow }`, each
+     * run as `{ spec, name, url, row, config }`. A batch's from its rows, a
+     * report's or a workflow's from its configuration and the batch in it.
+     */
+    async function runsAgain(id) {
+        const { meta, dir: folder } = await entry(id);
+        const read = async () => {
+            if (!meta.configFile) return null;
+            try {
+                const config = JSON.parse(await fs.promises.readFile(path.join(folder, meta.configFile), 'utf8'));
+                return isConfig(config) ? config : null;
+            } catch {
+                return null;
+            }
+        };
+        const config = await read();
+        const runOf = ({ name, url: given, vars, row = null }, from) => {
+            // An address typed without its scheme runs as the form runs it.
+            const url = given && !/^https?:/i.test(given) ? `http://${given}` : given;
+            const spec = { ...runSpecFrom(from.runSpec), ...(name ? { scenarioName: name } : {}), ...(url ? { url } : {}) };
+            delete spec.vars;
+            if (vars && Object.keys(vars).length) spec.vars = vars;
+            const { batch, ...own } = from;
+            return {
+                spec,
+                name: spec.scenarioName || null,
+                url: spec.url || null,
+                row,
+                config: {
+                    ...own,
+                    url: spec.url || null,
+                    state: { ...own.state, ...(spec.url ? { 'url-input': spec.url } : {}), ...(name ? { 'scenario-name': name } : {}) },
+                    runSpec: { ...own.runSpec, url: spec.url, scenarioName: spec.scenarioName, ...(spec.vars ? { vars: spec.vars } : {}) },
+                },
+            };
+        };
+        const kept = (runs, withoutWorkflow = 0) => {
+            const able = runs.filter((r) => Array.isArray(r.spec.actions) && r.spec.actions.length);
+            if (!able.length) throw savedError(400, 'It kept no workflow to run again.');
+            return { name: meta.name, origin: { id, name: meta.name, project: meta.project }, config, runs: able, withoutWorkflow: withoutWorkflow + runs.length - able.length };
+        };
+
+        if (meta.kind === 'batch') {
+            const manifest = readManifest(folder);
+            if (!manifest) throw savedError(500, 'The runs of that batch cannot be read.');
+            const items = manifest.items.filter(Boolean);
+            const able = items.filter((i) => isConfig(i.config) && !i.imported);
+            return kept(able.map((i) => runOf(i, i.config)), items.length - able.length);
+        }
+        if (!config) throw savedError(400, 'It kept no workflow to run again.');
+        const rows = config.batch && config.batch.enabled !== false && Array.isArray(config.batch.rows) ? config.batch.rows : [];
+        if (!rows.length) return kept([runOf({ url: config.url }, config)]);
+        const batch = resolveBatch({ rows, namePattern: config.batch.namePattern || '', workflowUrl: config.url || '', workflow: config.runSpec });
+        if (!batch.ok) throw savedError(400, `Its batch cannot run: ${batch.errors.slice(0, 3).join(' ')} Open it to put it right.`);
+        return kept(batch.runs.map((r) => runOf(r, config)));
+    }
+
+    /** The hidden values running it again needs, as the queue asks for them. */
+    async function hiddenValuesOf(id) {
+        return { fields: maskedFieldsIn((await runsAgain(id)).runs) };
+    }
+
+    /** Its runs as the queue takes them, with the hidden values typed again. */
+    async function queueItemsOf(id, values = null) {
+        const again = await runsAgain(id);
+        const typed = values && typeof values === 'object' ? values : {};
+        const items = again.runs.map(({ spec, row, config }) => {
+            const run = fillMaskedValues(spec, typed);
+            if (!run) throw savedError(400, 'Type every hidden value to run this again.');
+            return { run, row, config };
+        });
+        return { items, name: again.name, config: again.config, origin: again.origin, withoutWorkflow: again.withoutWorkflow };
+    }
+
     /** Puts several entries in one project ('' for none). */
     async function setProject(ids, project) {
         const value = text(project, MAX_PROJECT, 'project').replace(/\s+/g, ' ');
-        const found = await Promise.all(ids.map((id) => entry(id).catch(() => null)));
         const changed = [];
-        for (const e of found.filter(Boolean)) {
-            writeJsonAtomic(path.join(e.dir, META_NAME), { ...e.meta, project: value, revision: e.meta.revision + 1 });
-            cache.delete(e.id);
-            changed.push(e.id);
+        for (const id of ids) {
+            await inTurn(id, async () => {
+                const e = await entry(id).catch(() => null);
+                if (!e) return;
+                writeJsonAtomic(path.join(e.dir, META_NAME), { ...e.meta, project: value, revision: e.meta.revision + 1 });
+                cache.delete(id);
+                changed.push(id);
+            });
         }
         return { changed, missing: ids.length - changed.length };
     }
@@ -514,7 +699,7 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
         }
     }
 
-    return { dir, list, search, entry, saveReport, saveWorkflow, saveRun, saveBatch, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
+    return { dir, list, search, entry, saveReport, saveWorkflow, saveRun, saveBatch, saveOverWorkflow, saveOverReview, hiddenValuesOf, queueItemsOf, runsOf, setDetails, setProject, remove, packageOf, fileOf, sweep };
 }
 
 module.exports = { createSavedLibrary, savedDirFrom, savedError, META_NAME, REPORT_SUFFIX, MAX_NAME, MAX_PROJECT, MAX_NOTE };

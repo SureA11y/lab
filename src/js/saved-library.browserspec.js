@@ -1,0 +1,221 @@
+'use strict';
+
+// Real-Chrome test of the saved tab with its server: saving, opening, saving
+// over, running again and loading from it, as a person would.
+//
+// Not named *.test.js, so `npm test` does not need Chrome; run with
+//   npm run test:dom
+
+const { test, before, after, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const puppeteer = require('puppeteer');
+
+const { executeWorkflowRun } = require('../server-side/workflow-run');
+const { closeBrowser } = require('../server-side/a11y-runner');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const PAGE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fixture</title></head>'
+    + '<body><main><h1>Fixture</h1><img src="/none.png"><a href="#"></a></main></body></html>';
+const QUEUE = `saved-library-spec-${process.pid}`;
+
+let temp;
+let site;
+let siteUrl;
+let server;
+let base;
+let browser;
+let reportFile;
+let page;
+let errors;
+
+before(async () => {
+    temp = fs.mkdtempSync(path.join(os.tmpdir(), 'saved-library-'));
+    site = http.createServer((_req, res) => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); });
+    await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
+    siteUrl = `http://127.0.0.1:${site.address().port}/`;
+    const { payload } = await executeWorkflowRun({ url: siteUrl, actions: [{ type: 'a11yScan', label: 'Fixture', screenshotView: false }] });
+    reportFile = path.join(temp, 'fixture.a11y-report.json');
+    fs.writeFileSync(reportFile, JSON.stringify(payload));
+
+    const port = await new Promise((resolve) => {
+        const probe = net.createServer().listen(0, '127.0.0.1', () => {
+            const free = probe.address().port;
+            probe.close(() => resolve(free));
+        });
+    });
+    server = spawn(process.execPath, ['server.js'], {
+        cwd: ROOT,
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', A11Y_QUEUE_DIR: QUEUE, A11Y_SAVED_DIR: path.join(temp, 'saved') },
+        stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    base = `http://127.0.0.1:${port}`;
+    await new Promise((resolve, reject) => {
+        server.stdout.on('data', (chunk) => { if (String(chunk).includes('listening on')) resolve(); });
+        server.on('exit', (code) => reject(new Error(`the server exited (${code})`)));
+    });
+    browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+});
+
+after(async () => {
+    await browser?.close();
+    await closeBrowser();
+    if (server && server.exitCode === null) {
+        server.removeAllListeners('exit');
+        const exited = new Promise((resolve) => server.once('exit', resolve));
+        server.kill();
+        await exited;
+    }
+    fs.rmSync(path.join(ROOT, 'reports', QUEUE), { recursive: true, force: true });
+    fs.rmSync(temp, { recursive: true, force: true });
+    await new Promise((resolve) => site.close(resolve));
+});
+
+beforeEach(async () => {
+    fs.rmSync(path.join(temp, 'saved'), { recursive: true, force: true });
+    const context = await browser.createBrowserContext();
+    page = await context.newPage();
+    await page.setViewport({ width: 1280, height: 900 });
+    errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle0' });
+});
+
+afterEach(async () => {
+    const seen = errors;
+    await page.browserContext().close();
+    assert.deepEqual(seen, []);
+});
+
+const says = (id, pattern, timeout = 30000) => page.waitForFunction(
+    (sel, source) => new RegExp(source).test(document.querySelector(sel).textContent), { timeout }, id, pattern);
+const DIALOG = '.saved-details-dialog[open]';
+
+async function submitDetails(name = null) {
+    await page.waitForSelector(DIALOG);
+    if (name !== null) await page.$eval(`${DIALOG} input[type="text"]`, (el, value) => { el.value = value; }, name);
+    await page.click(`${DIALOG} button[type="submit"]`);
+}
+
+async function saveWorkflow(name) {
+    await page.click('#mode-run');
+    await page.$eval('#url-input', (el, url) => { el.value = url; el.dispatchEvent(new Event('input', { bubbles: true })); }, siteUrl);
+    await page.click('#keep-config-button');
+    await submitDetails(name);
+    await says('#statusRun', `^Saved “${name}”`);
+}
+
+async function saveReport(name) {
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('.save-report-btn', { timeout: 30000 });
+    await page.click('.save-report-btn');
+    await submitDetails(name);
+    await says('#statusReport', `^Saved “${name}”`);
+}
+
+async function rows(count) {
+    await page.click('#mode-saved');
+    await page.waitForFunction((n) => document.querySelectorAll('.saved-row').length === n, {}, count);
+    return page.$$eval('.saved-row .saved-name', (list) => list.map((n) => n.textContent));
+}
+
+const saved = async () => (await fetch(`${base}/saved`)).json();
+
+test('a report and a workflow are saved, listed, opened and deleted', async () => {
+    await saveWorkflow('Checkout flow');
+    await saveReport('Release 3.2');
+    assert.deepEqual(await rows(2), ['Release 3.2', 'Checkout flow']);
+    assert.equal(await page.$eval('#results-container', (el) => el.checkVisibility()), false, 'the report stays in its own tab');
+
+    await page.click('.saved-row--report [data-saved-action="open"]');
+    await says('#statusReport', '^Opened “Release 3.2”');
+    await page.click('#mode-saved');
+    await page.$eval('#url-input', (el) => { el.value = ''; });
+    await page.click('.saved-row--workflow [data-saved-action="open"]');
+    await says('#statusRun', '^Opened “Checkout flow”');
+    assert.equal(await page.$eval('#url-input', (el) => el.value), siteUrl);
+
+    await page.click('#mode-saved');
+    await page.click('[data-select-all]');
+    await page.click('[data-bulk="delete"]');
+    await page.waitForSelector('.confirm-dialog__actions button');
+    await page.click('.confirm-dialog__actions button');
+    await says('#saved-list', 'Nothing saved yet');
+});
+
+test('an opened workflow is saved over, or as a new one', async () => {
+    await saveWorkflow('Checkout flow');
+    await rows(1);
+    await page.click('[data-saved-action="open"]');
+    await says('#statusRun', '^Opened “Checkout flow”');
+    assert.equal(await page.$eval('#config-origin', (el) => el.textContent), 'From “Checkout flow”, in the saved tab.');
+    await page.$eval('#url-input', (el, url) => { el.value = `${url}next`; }, siteUrl);
+    await page.click('#keep-config-button');
+    await submitDetails();
+    await says('#statusRun', '^Saved over “Checkout flow”');
+    const { entries } = await saved();
+    assert.deepEqual(entries.map((e) => [e.name, e.summary.url]), [['Checkout flow', `${siteUrl}next`]]);
+
+    await page.click('#keep-config-button');
+    await page.waitForSelector(DIALOG);
+    await page.click(`${DIALOG} input[value="new"]`);
+    await submitDetails('Checkout, short');
+    await says('#config-origin', 'From “Checkout, short”');
+    assert.equal((await saved()).entries.length, 2);
+});
+
+test('a report is saved over in its review; with other scans, only as a new entry', async () => {
+    await saveReport('Release 3.2');
+    await rows(1);
+    await page.click('[data-saved-action="open"]');
+    await says('#statusReport', '^Opened “Release 3.2”');
+    await page.waitForSelector('.save-report-btn');
+    await page.waitForFunction(() => !document.querySelector('#activity [data-state="running"]'));
+    await page.click('.save-report-btn');
+    await submitDetails('Release 3.2, reviewed');
+    await says('#statusReport', '^Saved over “Release 3.2, reviewed”');
+    const { entries } = await saved();
+    assert.deepEqual(entries.map((e) => [e.name, e.content]), [['Release 3.2, reviewed', 2]]);
+
+    // Saved from elsewhere meanwhile: refused, then offered as a new one.
+    await fetch(`${base}/saved/entries/${entries[0].id}/review`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Mine', content: 2 }),
+    });
+    await page.click('.save-report-btn');
+    await submitDetails();
+    await page.waitForSelector(`${DIALOG} .saved-dialog-warning`);
+    assert.equal(await page.$(`${DIALOG} input[type="radio"]`), null);
+    await submitDetails('My copy');
+    await says('#statusReport', '^Saved “My copy”');
+    assert.equal((await saved()).entries.length, 2);
+});
+
+test('a workflow runs from the saved tab, and its saved result says where it came from', async () => {
+    await saveWorkflow('Checkout flow');
+    await rows(1);
+    await page.click('[data-saved-action="rerun"]');
+    await page.waitForSelector('.confirm-dialog__actions button');
+    await page.click('.confirm-dialog__actions button');
+    await says('#queue-status', '^Queued “Checkout flow”: 1 run');
+    assert.equal(await page.$eval('#mode-queue', (el) => el.getAttribute('aria-selected')), 'true');
+    await page.waitForSelector('#queue-sessions [data-queue-action="save"]', { timeout: 60000 });
+    await page.click('#queue-sessions [data-queue-action="save"]');
+    await submitDetails('Release 3.3');
+    await says('#queue-status', '^Saved “Release 3.3”');
+    const { entries } = await saved();
+    assert.equal(entries[0].origin, entries[1].id);
+    await rows(2);
+    assert.match(await page.$eval('.saved-row--batch', (el) => el.textContent), /run again from “Checkout flow”/);
+
+    await page.click('.saved-row--batch [data-saved-action="rerun"]');
+    await page.waitForSelector('.confirm-dialog__actions button');
+    await page.click('.confirm-dialog__actions button:nth-child(2)');
+    await says('#statusRun', '^Loaded the workflow of “Release 3.3”');
+    assert.match(await page.$eval('#config-origin', (el) => el.textContent), /From “Release 3.3”/);
+});

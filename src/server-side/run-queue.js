@@ -301,6 +301,31 @@ function summarizePayload(payload) {
 }
 
 /** A batch's scenario name, or null; batches saved before it had none. */
+/** The saved entry a batch runs again, { id, name, project }, or null (saved-library.js). */
+function originFrom(value) {
+    if (!isPlainObject(value) || typeof value.id !== 'string' || !value.id || value.id.length > 200) return null;
+    const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    return { id: value.id, name: text(value.name, 200), project: text(value.project, 100) };
+}
+
+/**
+ * The hidden values these runs need typed, `{ spec, name, url }` each: one
+ * field per value however many runs share it.
+ */
+function maskedFieldsIn(runs) {
+    const byKey = new Map();
+    for (const { spec, name, url } of runs) {
+        for (const slot of findMaskedSlots(spec)) {
+            const key = maskedSlotKey(slot);
+            const seen = byKey.get(key) || byKey.set(key, { key, ...describeMaskedSlot(spec, slot), rows: 0, runs: [] }).get(key);
+            seen.rows += 1;
+            // The runs it is for, by name and page: the first few.
+            if (seen.runs.length < MASKED_RUNS_SHOWN) seen.runs.push({ name: name || null, url: url || null });
+        }
+    }
+    return [...byKey.values()];
+}
+
 function batchName(value) {
     return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
@@ -504,6 +529,7 @@ function createRunQueue({
                 // The batch's configuration, as "Save configuration" writes
                 // one, beside the results (§6).
                 configFile: session.configFile || null,
+                ...(session.origin ? { origin: session.origin } : {}),
                 items: session.items.map(manifestItem),
             });
         } catch (err) {
@@ -625,12 +651,13 @@ function createRunQueue({
         }
     }
 
-    function openSession({ name = null, config = null } = {}) {
+    function openSession({ name = null, config = null, origin = null } = {}) {
         if (session) return;
         const id = files.createSessionDir(baseDir, now());
         session = {
             id,
             name,
+            origin,
             dir: path.join(baseDir, id),
             startedAt: iso(),
             finishedAt: null,
@@ -1119,7 +1146,7 @@ function createRunQueue({
         };
     }
 
-    function addItems(rawItems, { name = null, config = null } = {}) {
+    function addItems(rawItems, { name = null, config = null, origin = null } = {}) {
         const prepared = prepareItems(rawItems);
 
         // One batch at a time: rows added to a running batch would share its
@@ -1128,7 +1155,7 @@ function createRunQueue({
             throw queueError(409, 'A batch is already running. Wait for it to finish, or cancel it, before running another.');
         }
         if (!concurrencyChosen) concurrency = automaticConcurrency(prepared.length, maxConcurrency);
-        openSession({ name: batchName(name), config });
+        openSession({ name: batchName(name), config, origin: originFrom(origin) });
 
         const ids = prepared.map((p) => {
             const item = newItem(p, session.items.length + 1);
@@ -1254,22 +1281,11 @@ function createRunQueue({
      */
     function getMaskedFields(id, { itemId = null } = {}) {
         const { manifest } = readSessionManifest(id);
-        const byKey = new Map();
         // One row to run again, or the interrupted rows to resume.
         const rows = itemId
             ? manifest.items.filter((m) => m.id === itemId && m.needsValues && m.config && m.config.runSpec)
             : manifest.items.filter(waitsForValues);
-        for (const m of rows) {
-            const spec = runSpecFrom(m.config.runSpec);
-            for (const slot of findMaskedSlots(spec)) {
-                const key = maskedSlotKey(slot);
-                const seen = byKey.get(key) || byKey.set(key, { key, ...describeMaskedSlot(spec, slot), rows: 0, runs: [] }).get(key);
-                seen.rows += 1;
-                // The runs it is for, by name and page: the first few.
-                if (seen.runs.length < MASKED_RUNS_SHOWN) seen.runs.push({ name: m.name || null, url: m.url || null });
-            }
-        }
-        return { fields: [...byKey.values()] };
+        return { fields: maskedFieldsIn(rows.map((m) => ({ spec: runSpecFrom(m.config.runSpec), name: m.name, url: m.url }))) };
     }
 
     /**
@@ -1361,6 +1377,7 @@ function createRunQueue({
         session = {
             id,
             name: batchName(manifest.name),
+            origin: originFrom(manifest.origin),
             dir,
             startedAt: manifest.startedAt,
             finishedAt: null,
@@ -1794,6 +1811,7 @@ function createRunQueue({
         return {
             id: s.id,
             name: batchName(s.name),
+            origin: originFrom(s.origin),
             startedAt: s.startedAt,
             finishedAt: s.finishedAt,
             state: live ? 'running' : (interrupted ? 'interrupted' : 'finished'),
@@ -1978,4 +1996,7 @@ module.exports = {
     summarizePayload,
     findMaskedSlots,
     describeMaskedSlot,
+    maskedFieldsIn,
+    fillMaskedValues,
+    runSpecFrom,
 };

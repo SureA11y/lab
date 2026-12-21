@@ -6,6 +6,8 @@
  * while the dialog stays open: one that fails says why there, with what was
  * typed kept. Resolves with what onSubmit gave, or null when dismissed.
  * `fields` leaves some out: ['project'] to move several entries at once.
+ * `over`, the name of the entry this came from, asks whether to save over it:
+ * `details.over` says which.
  */
 export function askSavedDetails(doc, {
     title,
@@ -15,6 +17,7 @@ export function askSavedDetails(doc, {
     projects = [],
     fields = ['name', 'project', 'note'],
     submitLabel = 'Save',
+    over = '',
     onSubmit = async (details) => details,
 } = {}) {
     return new Promise((resolve) => {
@@ -30,6 +33,21 @@ export function askSavedDetails(doc, {
         const form = make('form', { method: 'dialog', className: 'src-dialog-body report-name-form', noValidate: true });
         if (intro) form.append(make('p', { className: 'src-dialog-meta', textContent: intro }));
         if (warning) form.append(make('p', { className: 'saved-dialog-warning', textContent: warning }));
+
+        let overChoice = null;
+        if (over) {
+            const option = (value, label, checked) => {
+                const input = make('input', { type: 'radio', name: `${uid}-over`, value, checked });
+                return { input, label: make('label', { className: 'saved-dialog-choice__option' }, [input, make('span', { textContent: label })]) };
+            };
+            const existing = option('over', `Save over “${over}”`, true);
+            const fresh = option('new', 'Save as a new entry', false);
+            overChoice = existing.input;
+            form.append(make('fieldset', { className: 'saved-dialog-choice' }, [
+                make('legend', { className: 'visually-hidden', textContent: 'Where to save it' }),
+                existing.label, fresh.label,
+            ]));
+        }
 
         const inputs = {};
         const addField = (key, label, hint, control) => {
@@ -95,6 +113,7 @@ export function askSavedDetails(doc, {
             error.hidden = true;
             inputs.name?.removeAttribute('aria-invalid');
             const details = Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value.trim()]));
+            if (overChoice) details.over = overChoice.checked;
             if (inputs.name && !details.name) {
                 showError('Give it a name.', inputs.name);
                 return;
@@ -126,8 +145,8 @@ export function askSavedDetails(doc, {
         doc.body.append(dialog);
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
-        const first = inputs[fields[0]];
+        const first = overChoice || inputs[fields[0]];
         first.focus();
-        if (typeof first.select === 'function') first.select();
+        if (first !== overChoice && typeof first.select === 'function') first.select();
     });
 }

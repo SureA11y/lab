@@ -4,6 +4,7 @@
 
 import {createSavedPanel, KIND_LABELS, whenOf} from './saved-panel.js';
 import {askSavedDetails} from './saved-details-dialog.js';
+import {askHowToRerun} from './saved-rerun-dialog.js';
 import {createImageStore, packPayloadImages, storedReportJson} from './report-package.js';
 import {MAX_REPORTS as MAX_COMPARE_REPORTS} from './report-comparison-controller.js';
 import {validateReportOrThrow} from './report-data.js';
@@ -16,6 +17,15 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const fileUrl = (entry, file) => `/saved/entries/${encodeURIComponent(entry.id)}/files/${encodeURIComponent(file)}`;
 
 /**
+ * What of a report on screen only a new entry can keep: which scans it has and
+ * what they are called. Its review and its name can be saved over.
+ */
+function contentMark(payload) {
+    return JSON.stringify([payload.url, payload.timestamp, payload.scanGrouping || null,
+        (payload.scans || []).map((s) => [s?.id, s?.label, s?.scanTags || null, s?.includedInReport !== false])]);
+}
+
+/**
  * app: accessors for what the rest of the app shares with this part
  * ($, afterConfigLoaded, buildExportPayload, cfgIO, compareTab, focusReportArea, getActiveBucket, queuePanel, resultsState, runQueueUi, setReportPayload, setStatusReport, setStatusRun, tabsmode, whenResultsComplete).
  */
@@ -25,9 +35,10 @@ export function createSavedUi(app) {
         root,
         onOpen: (entry) => (entry.kind === 'workflow'
             ? openWorkflow(entry)
-            : openResult({name: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}, {project: entry.project})),
-        onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}, {project: entry.project}),
+            : openResult({name: entry.name, file: entry.file, fileUrl: fileUrl(entry, entry.file)}, {entry})),
+        onOpenRun: (entry, run) => openResult({name: run.name, file: run.file, fileUrl: fileUrl(entry, run.file)}),
         onCompare: compare,
+        onRerun: rerun,
         onSaveRun: (entry, run) => save({
             title: 'Save this run as a report',
             values: {name: run.name, project: entry.project},
@@ -44,11 +55,23 @@ export function createSavedUi(app) {
         report: (message, tone) => app.setStatusReport(message, tone),
     };
 
+    // The saved entry the workflow in the editor came from, until another
+    // replaces it: { id, kind, name, project, content }.
+    let formOrigin = null;
+    const originEl = app.$('#config-origin');
+
+    function setFormOrigin(entry) {
+        formOrigin = entry ? {id: entry.id, kind: entry.kind, name: entry.name, project: entry.project, content: entry.content || 1} : null;
+        if (!originEl) return;
+        originEl.textContent = formOrigin ? `From “${formOrigin.name}”, in the saved tab.` : '';
+        originEl.hidden = !formOrigin;
+    }
+
     app.$('#keep-config-button')?.addEventListener('click', saveConfiguration);
 
     async function answerOf(res) {
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || `the server answered ${res.status}`);
+        if (!res.ok) throw Object.assign(new Error(data.error || `the server answered ${res.status}`), {status: res.status});
         return data;
     }
 
@@ -64,24 +87,25 @@ export function createSavedUi(app) {
     /**
      * Asks an entry's details and saves it with `send(details, task)`, shown
      * in the activity panel as it goes. One that fails asks again with what
-     * was typed, saying why.
+     * was typed, saying why. `over`, `{ name, send }`, offers to save over the
+     * entry it came from. Resolves with `{ entry, over }`, or null.
      */
-    async function save({title, intro = '', values, say: tell, send}) {
+    async function save({title, intro = '', values, say: tell, send, over = null}) {
         // The projects to suggest; without them the field is still there.
         await panel?.refresh();
         let warning = '';
         for (;;) {
-            const details = await askSavedDetails(document, {title, intro, warning, values, projects: panel?.projects() || []});
+            const details = await askSavedDetails(document, {title, intro, warning, values, over: over?.name || '', projects: panel?.projects() || []});
             if (!details) return null;
             const task = getActivity().start(`Save “${details.name}”`, {quiet: true, cancellable: true});
             tell(`Saving “${details.name}”…`, STATUS.BUSY);
             try {
-                const entry = await send(details, task);
-                const said = `Saved “${entry.name}”. It is in the saved tab.`;
+                const entry = await (details.over ? over.send : send)(details, task);
+                const said = details.over ? `Saved over “${entry.name}”.` : `Saved “${entry.name}”. It is in the saved tab.`;
                 tell(said, STATUS.OK);
                 task.done(said);
                 await panel?.refresh();
-                return entry;
+                return {entry, over: !!details.over};
             } catch (err) {
                 if (task.signal?.aborted) {
                     tell('Not saved: cancelled.');
@@ -92,6 +116,11 @@ export function createSavedUi(app) {
                 task.fail(message);
                 values = details;
                 warning = message;
+                // Changed or deleted elsewhere since it was opened.
+                if (details.over && (err.status === 409 || err.status === 404)) {
+                    over = null;
+                    warning = `${message} Save it as a new entry.`;
+                }
             }
         }
     }
@@ -111,11 +140,25 @@ export function createSavedUi(app) {
         const payload = bucket?.payload;
         if (!payload) return;
         const tell = app.resultsState.activeMode === 'report' ? say.report : say.run;
-        const name = [payload.reportName, payload.scenarioName, payload.url].find((n) => typeof n === 'string' && n.trim()) || '';
-        await runBusy(button, () => save({
+        const from = bucket.meta?.saved;
+        // Read again: its name or project may have changed in the tab.
+        if (from) await panel?.refresh();
+        const known = from ? panel?.entry(from.id) : null;
+        const lost = leftOut(payload);
+        const changed = !!known && contentMark(payload) !== from.mark;
+        const canSaveOver = !!known && !changed && !lost;
+        const renamed = !known || payload.reportName !== from.reportName;
+        const name = renamed ? [payload.reportName, payload.scenarioName, payload.url].find((n) => typeof n === 'string' && n.trim()) || '' : known.name;
+        const saved = await runBusy(button, () => save({
             title: 'Save this report',
-            intro: leftOut(payload),
-            values: {name: name.trim().slice(0, 200), project: bucket.meta?.savedProject || ''},
+            intro: [lost, changed ? 'Its scans or its details were changed, so it is saved as a new entry.' : ''].filter(Boolean).join(' '),
+            values: {name: name.trim().slice(0, 200), project: known?.project || bucket.meta?.savedFrom?.project || '', note: known?.note || ''},
+            over: canSaveOver ? {
+                name: known.name,
+                send: ({name: called, project, note}, task) => post(`/saved/entries/${encodeURIComponent(from.id)}/review`, {
+                    name: called, project, note, content: from.content, review: payload.conformanceReview || null,
+                }, task.signal),
+            } : null,
             say: tell,
             async send(details, task) {
                 task.step('Packing the report');
@@ -132,7 +175,7 @@ export function createSavedUi(app) {
                 task.step('Sending it');
                 const body = await zip.generateAsync({type: 'blob', compression: 'DEFLATE', compressionOptions: {level: 6}});
                 task.throwIfCancelled();
-                return answerOf(await fetch(`/saved/reports?${new URLSearchParams(details)}`, {
+                return answerOf(await fetch(`/saved/reports?${new URLSearchParams({name: details.name, project: details.project, note: details.note, origin: known?.origin || bucket.meta?.savedFrom?.id || ''})}`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/zip'},
                     body,
@@ -140,19 +183,37 @@ export function createSavedUi(app) {
                 }));
             },
         }));
+        // What is on screen is that entry now, unless some of it was left out.
+        if (saved && !lost && bucket.payload === payload) rememberEntry(bucket, saved.entry);
+    }
+
+    function rememberEntry(bucket, entry) {
+        bucket.meta = {...bucket.meta, saved: {
+            id: entry.id, content: entry.content || 1, reportName: bucket.payload.reportName, mark: contentMark(bucket.payload),
+        }};
     }
 
     async function saveConfiguration() {
         const config = app.cfgIO?.buildConfigFile();
         if (!config) return;
-        const name = String(config.state?.['scenario-name'] || config.url || '').trim();
-        await save({
+        const from = formOrigin;
+        if (from) await panel?.refresh();
+        const known = from ? panel?.entry(from.id) : null;
+        const over = known && known.kind === 'workflow' ? known : null;
+        const name = over ? over.name : String(config.state?.['scenario-name'] || config.url || '').trim();
+        const saved = await save({
             title: 'Save this configuration',
             intro: 'The workflow, its custom steps and its batch, to load again. Passwords are never saved.',
-            values: {name: name.slice(0, 200)},
+            values: {name: name.slice(0, 200), project: known?.project || '', note: over?.note || ''},
             say: say.run,
+            over: over ? {
+                name: over.name,
+                send: (details, task) => post(`/saved/entries/${encodeURIComponent(over.id)}/workflow`, {...details, config, content: from.content}, task.signal),
+            } : null,
             send: (details, task) => post('/saved/workflows', {...details, config}, task.signal),
         });
+        // Unless another workflow was opened meanwhile.
+        if (saved && formOrigin === from) setFormOrigin(saved.entry);
     }
 
     /** A finished batch, or with `item` one of its runs as a report. */
@@ -160,7 +221,7 @@ export function createSavedUi(app) {
         await save({
             title: item ? 'Save this run as a report' : 'Save this batch',
             intro: item ? '' : 'Every run with its result. Where a run has several versions, the active one.',
-            values: {name: String((item ? item.name : session.name) || 'Batch').slice(0, 200)},
+            values: {name: String((item ? item.name : session.name) || 'Batch').slice(0, 200), project: session.origin?.project || ''},
             say: say.queue,
             send: (details, task) => {
                 task.step('Copying its results');
@@ -169,7 +230,8 @@ export function createSavedUi(app) {
         });
     }
 
-    async function openResult(result, {project = ''} = {}) {
+    /** Opens a result in open report; with `entry`, as that entry, to save over later. */
+    async function openResult(result, {entry = null} = {}) {
         const task = getActivity().start(`Open “${result.name}”`, {quiet: true});
         try {
             task.step('Reading the report');
@@ -180,12 +242,14 @@ export function createSavedUi(app) {
             payload.reportName = result.name;
             task.step('Drawing the report');
             await afterPaint();
-            app.setReportPayload(payload, {fileName: result.file, savedProject: project});
+            app.setReportPayload(payload, {fileName: result.file});
             app.tabsmode?.setActive('report');
             const message = `Opened “${result.name}” from the saved tab.`;
             app.setStatusReport(message, STATUS.OK);
             app.focusReportArea();
             await app.whenResultsComplete();
+            const bucket = app.resultsState.report;
+            if (entry && bucket.payload?.reportName === result.name) rememberEntry(bucket, entry);
             task.done(message);
         } catch (err) {
             const message = `Could not open “${result.name}”: ${String(err?.message || err)}`;
@@ -194,6 +258,7 @@ export function createSavedUi(app) {
         }
     }
 
+    /** An entry's workflow in the editor: a workflow's own, or the one a result ran. */
     async function openWorkflow(entry) {
         if (document.body.classList.contains('is-running')) {
             say.saved('A run is going on in the run workflow tab. Open this workflow once it ends.', 'error');
@@ -206,13 +271,16 @@ export function createSavedUi(app) {
             if (problem) throw new Error(problem);
             app.afterConfigLoaded();
             const notes = app.cfgIO.takeLoadNotes();
+            setFormOrigin(entry);
             const hidden = JSON.stringify(config).includes('Masked":true');
             app.tabsmode?.setActive('run');
             app.setStatusRun([
-                `Opened “${entry.name}” from the saved tab.`,
+                entry.kind === 'workflow' ? `Opened “${entry.name}” from the saved tab.`
+                    : `Loaded the workflow of “${entry.name}”. Change what you need, then press Run.`,
                 ...notes,
                 hidden ? 'Type its hidden values again, such as passwords: they are never saved.' : '',
             ].filter(Boolean).join(' '), notes.length ? STATUS.WARNING : STATUS.OK);
+            app.$('#mode-run')?.focus();
         } catch (err) {
             say.saved(`Could not open “${entry.name}”: ${String(err?.message || err)}`, 'error');
         }
@@ -252,5 +320,43 @@ export function createSavedUi(app) {
         });
     }
 
-    return {panel, saveReport, saveFromQueue};
+    /** Runs an entry's workflow in the queue, or opens it to edit first. */
+    async function rerun(entry) {
+        const how = await askHowToRerun(document, {
+            entry,
+            blocked: app.runQueueUi.queueBusy ? 'A batch is running in the queue. Wait for it to finish, or edit the workflow meanwhile.' : null,
+        });
+        if (how === 'edit') await openWorkflow(entry);
+        if (how !== 'run') return;
+        const url = `/saved/entries/${encodeURIComponent(entry.id)}`;
+        const task = getActivity().start(`Run “${entry.name}”`, {quiet: true});
+        try {
+            const typed = await app.queuePanel.gatherValues(`${url}/masked-fields`, task, {action: 'Run'});
+            if (!typed) {
+                task.done('Not run: its passwords were not typed.');
+                return;
+            }
+            task.step('Adding it to the queue');
+            const {runs, withoutWorkflow} = await post(`${url}/rerun`, typed);
+            await app.queuePanel.refresh();
+            app.tabsmode?.setActive('queue');
+            app.$('#mode-queue')?.focus();
+            const message = `Queued “${entry.name}”: ${plural(runs, 'run')}.${withoutWorkflow ? ` ${plural(withoutWorkflow, 'run')} left out: no workflow was kept.` : ''}`;
+            say.queue(message, 'ok');
+            task.done(message);
+        } catch (err) {
+            const message = `Could not run “${entry.name}”: ${String(err?.message || err)}`;
+            say.saved(message, 'error');
+            task.fail(message);
+        }
+    }
+
+    return {
+        panel,
+        saveReport,
+        saveFromQueue,
+        get formOrigin() { return formOrigin && {id: formOrigin.id, name: formOrigin.name, project: formOrigin.project}; },
+        /** Another workflow is in the editor: it came from no entry. */
+        formReplaced: () => setFormOrigin(null),
+    };
 }

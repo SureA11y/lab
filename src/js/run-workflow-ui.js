@@ -13,7 +13,7 @@ import {getRunNotifier} from './run-notify.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * (actionsBuilder, appendLog, batchUi, cancelButton, cfgIO, clearLogsPanel, clearResults, clearScreenshots, colorSchemeSelect, currentRunId, customStepActionsBuilder, customStepsInput, customStepsUi, dryRunButton, dryRunReportEl, formatElapsedHuman, getPlannedLiveStreamMode, expectedScansInput, highContrastSelect, httpsFirstSelect, languageOtherError, languageOtherField, languageOtherInput, languageSelect, lastWorkflowResponse, liveStreamDialog, liveUi, loadAndRun, resultsState, retryUntrustedButton, revealCustomStepError, runResultText, runSettings, runStartedAtMs, scanButton, scansDialog, scenarioInput, screenshotsDialog, setConfigExpanded, setRunPayload, setStatusRun, setUiState, summaryEl, syncRunResultsNote, untrustedCertsSelect, urlInput, useLiveStream, validateRunInputs, viewportSelect).
+ * (actionsBuilder, appendLog, batchUi, cancelButton, cfgIO, clearLogsPanel, clearResults, clearScreenshots, colorSchemeSelect, currentRunId, customStepActionsBuilder, customStepsInput, customStepsUi, dryRunButton, dryRunReportEl, formatElapsedHuman, getPlannedLiveStreamMode, expectedScansInput, highContrastSelect, httpsFirstSelect, languageOtherError, languageOtherField, languageOtherInput, languageSelect, lastWorkflowResponse, liveStreamDialog, liveUi, loadAndRun, resultsState, retryUntrustedButton, revealCustomStepError, runResultText, runSettings, runStartedAtMs, savedUi, scanButton, scansDialog, scenarioInput, screenshotsDialog, setConfigExpanded, setRunPayload, setStatusRun, setUiState, summaryEl, syncRunResultsNote, untrustedCertsSelect, urlInput, useLiveStream, validateRunInputs, viewportSelect).
  */
 export function createRunWorkflowUi(app) {
     /** The languages Set language lists, as the Language field's choices. */
@@ -188,7 +188,7 @@ export function createRunWorkflowUi(app) {
     async function handleTerminalResult(final, url) {
         if (final.status === 'done' && final.payload) {
             app.liveUi.rememberRun?.(final.payload);
-            app.setRunPayload(final.payload, {url, status: 'done'});
+            app.setRunPayload(final.payload, {url, status: 'done', savedFrom: app.savedUi?.formOrigin || null});
             return;
         }
 
@@ -200,7 +200,7 @@ export function createRunWorkflowUi(app) {
         if (final.status === 'cancelled') {
             app.setUiState('error', 'Run cancelled.');
             app.summaryEl.textContent = 'The workflow was cancelled by the user.';
-            app.setRunPayload(final.payload, {url, status: 'cancelled'});
+            app.setRunPayload(final.payload, {url, status: 'cancelled', savedFrom: app.savedUi?.formOrigin || null});
             return;
         }
 

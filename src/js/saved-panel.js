@@ -17,6 +17,7 @@ import {askSavedDetails} from './saved-details-dialog.js';
 export const KIND_LABELS = {report: 'Report', batch: 'Batch', workflow: 'Workflow'};
 const KIND_ICONS = {report: 'open', batch: 'batch', workflow: 'workflow'};
 const RUNS_SHOWN = 100;
+const NO_WORKFLOW = 'It kept no configuration, so there is no workflow to run again.';
 const DAY_MS = 24 * 3600000;
 
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -96,6 +97,7 @@ const downloadUrl = (id, run = null) => `/saved/entries/${encodeURIComponent(id)
  * @param {(entry) => Promise} opts.onOpen  Opens a report or a workflow in its tab.
  * @param {(entry, run) => Promise} opts.onOpenRun
  * @param {(entries) => Promise} opts.onCompare
+ * @param {(entry) => Promise} opts.onRerun  Asks and runs an entry's workflow again.
  * @param {(entry, run) => Promise} opts.onSaveRun  Asks and saves a batch's run on its own.
  */
 export function createSavedPanel({
@@ -104,6 +106,7 @@ export function createSavedPanel({
     onOpenRun = async () => {},
     onCompare = async () => {},
     onSaveRun = async () => {},
+    onRerun = async () => {},
     maxCompare = 24,
     fetchImpl = (...args) => fetch(...args),
     searchDelayMs = 200,
@@ -195,6 +198,11 @@ export function createSavedPanel({
                 'data-blocked-reason': why,
                 'data-focus-key': `compare:${entry.id}`,
             }),
+            action(entry.kind === 'workflow' ? 'Run' : 'Run again', 'rerun', entry, entry.configFile ? 'rerun' : 'blocked', entry.configFile ? {} : {
+                'aria-disabled': 'true',
+                'data-blocked-reason': NO_WORKFLOW,
+                'data-focus-key': `rerun:${entry.id}`,
+            }),
             action('Edit details', 'edit', entry, 'details'),
             action('Delete', 'delete', entry, 'delete'),
         ]));
@@ -202,7 +210,8 @@ export function createSavedPanel({
 
     function entryRow(entry) {
         const s = entry.summary || {};
-        const about = aboutLine(entry);
+        const from = entry.origin ? byId(entry.origin) : null;
+        const about = [aboutLine(entry), from ? `run again from “${from.name}”` : ''].filter(Boolean).join(' · ');
         const open = expanded.has(entry.id);
         const when = whenOf(entry);
         return el(doc, 'tr', {
@@ -621,6 +630,7 @@ export function createSavedPanel({
         else if (name === 'open-run' && run) track(button, () => onOpenRun(entry, run));
         else if (name === 'save-run' && run) track(button, () => onSaveRun(entry, run));
         else if (name === 'compare') track(button, () => onCompare([entry]));
+        else if (name === 'rerun') track(button, () => onRerun(entry));
         else if (name === 'details') editDetails(entry).catch((err) => setStatus(String(err?.message || err), 'error'));
         else if (name === 'delete') remove([entry]).catch((err) => setStatus(String(err?.message || err), 'error'));
     });
@@ -667,6 +677,7 @@ export function createSavedPanel({
         refresh: reread,
         setStatus,
         projects,
+        entry: byId,
         setCompareBlocked(reason) {
             if ((reason || null) === compareBlocked) return;
             compareBlocked = reason || null;

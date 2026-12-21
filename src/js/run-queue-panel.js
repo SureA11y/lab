@@ -1974,14 +1974,16 @@ export function createRunQueuePanel({
         /**
          * Queues `[{ run, config }]` under the batch's `name` and shows the
          * result. `config` is the batch's own, Batch section and all, which
-         * the server keeps beside its results.
+         * the server keeps beside its results; `origin` the saved entry it
+         * runs again.
          */
-        async add(items, { name = '', config = null } = {}) {
-            const r = await post('/queue/items', config ? { items, name, config } : { items, name });
+        async add(items, { name = '', config = null, origin = null } = {}) {
+            const r = await post('/queue/items', { items, name, ...(config ? { config } : {}), ...(origin ? { origin } : {}) });
             await refresh();
             return r;
         },
         getState: () => state,
+        gatherValues,
         setStatus,
         /** Focuses a control by its data-focus-key, or its row if it is gone (after a dialog closes). */
         focusControl(focusKey) {

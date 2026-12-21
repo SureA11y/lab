@@ -21,6 +21,7 @@ let reportsRoot;
 let server;
 let origin;
 let sessionState;
+let queued;
 
 const config = (extra = {}) => ({
     version: 1,
@@ -60,6 +61,7 @@ before(async () => {
         queue: {
             sessionDir: (id) => (files.isSessionId(id) && files.readManifest(path.join(batches, id)) ? path.join(batches, id) : null),
             getState: () => ({ sessions: [{ id: SESSION, state: sessionState }] }),
+            addItems: (items, about) => { queued = { items, ...about }; return { sessionId: 'new' }; },
         },
         logError: () => {},
     });
@@ -76,6 +78,7 @@ beforeEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.rmSync(reportsRoot, { recursive: true, force: true });
     sessionState = 'finished';
+    queued = null;
 });
 
 async function call(url, body) {
@@ -165,7 +168,7 @@ describe('saving a report', () => {
         assert.equal(body.project, 'Shop');
         assert.equal(body.note, 'Before the redesign');
         assert.equal(body.ranAt, '2026-12-01T10:00:00.000Z');
-        assert.deepEqual(body.summary, { scans: 2, findings: { fail: 5, cantTell: 1, pass: 13 }, cancelled: false, pages: 2 });
+        assert.deepEqual(body.summary, { scans: 2, findings: { fail: 5, cantTell: 1, pass: 13 }, cancelled: false, reviewed: false, pages: 2 });
         assert.equal(body.pages, undefined);
         assert.ok(body.bytes > 0);
         assert.deepEqual(fs.readdirSync(path.join(dir, body.id)).sort(), ['Checkout-3.2.a11y-config.json', 'Checkout-3.2.a11y-report.json', 'images', 'saved.json']);
@@ -320,6 +323,112 @@ describe('finding and changing entries', () => {
         for (const at of ['saved.json', '..%2F..%2Fx.json', 'images/..%2Fsaved.json', 'nope.json']) {
             assert.equal((await call(`/saved/entries/${body.id}/files/${at}`)).status, 404, at);
         }
+    });
+});
+
+describe('saving over an entry', () => {
+    const stored = (id, file) => JSON.parse(fs.readFileSync(path.join(dir, id, file), 'utf8'));
+
+    test('a workflow takes the new one, without its hidden values', async () => {
+        const { body } = await call('/saved/workflows', { config: config(), name: 'Checkout' });
+        const changed = config({ url: 'https://next.example/' });
+        const { status, body: next } = await call(`/saved/entries/${body.id}/workflow`, { config: changed, name: 'Checkout 2', content: 1 });
+        assert.equal(status, 200);
+        assert.deepEqual([next.name, next.summary.url, next.content, next.revision], ['Checkout 2', 'https://next.example/', 2, 2]);
+        assert.equal(stored(body.id, next.configFile).url, 'https://next.example/');
+        assert.doesNotMatch(JSON.stringify(stored(body.id, next.configFile)), /hunter2/);
+    });
+
+    test('a report takes its review and name, its scans left as they were', async () => {
+        const { body } = await upload(report());
+        assert.equal(body.summary.reviewed, false);
+        const review = { product: {}, criteria: { '1.1.1': { conformance: 'supports', remarks: 'Checked' } }, clauses: {} };
+        const { body: next } = await call(`/saved/entries/${body.id}/review`, { review, scans: [], name: 'Reviewed', project: 'Shop', content: 1 });
+        assert.equal(next.summary.reviewed, true);
+        const kept = stored(body.id, body.file);
+        assert.deepEqual(kept.conformanceReview, review);
+        assert.equal(kept.reportName, 'Reviewed');
+        assert.deepEqual(kept.scans, report().scans);
+    });
+
+    test('is refused when it was saved from elsewhere, not when only its details changed', async () => {
+        const { body } = await upload(report());
+        const at = `/saved/entries/${body.id}`;
+        await call(`${at}/details`, { name: 'Renamed', revision: 1 });
+        assert.equal((await call(`${at}/review`, { review: null, name: 'A', content: 1 })).status, 200);
+        assert.equal((await call(`${at}/review`, { review: null, name: 'B', content: 1 })).status, 409);
+        assert.equal((await call(`${at}/workflow`, { config: config(), name: 'C', content: 2 })).status, 400);
+    });
+
+    test('two at once: one is saved, the other refused', async () => {
+        const { body } = await upload(report());
+        const save = (name) => call(`/saved/entries/${body.id}/review`, { review: null, name, content: 1 });
+        assert.deepEqual((await Promise.all([save('A'), save('B')])).map((r) => r.status).sort(), [200, 409]);
+    });
+
+    test('a renamed report goes by its new name when opened', async () => {
+        const { body } = await upload(report());
+        await call(`/saved/entries/${body.id}/details`, { name: 'March audit', revision: 1 });
+        assert.equal(stored(body.id, body.file).reportName, 'March audit');
+    });
+});
+
+describe('running again', () => {
+    const values = async (id) => {
+        const { body } = await call(`/saved/entries/${id}/masked-fields`);
+        return Object.fromEntries(body.fields.map((f) => [f.key, 'typed']));
+    };
+
+    test('asks for the hidden values, then queues a new batch that says where it came from', async () => {
+        const { body } = await upload(report({ config: config() }));
+        assert.equal((await call(`/saved/entries/${body.id}/rerun`, {})).status, 400);
+        assert.equal(queued, null);
+        const typed = await values(body.id);
+        assert.equal(Object.keys(typed).length, 1);
+        const { body: done } = await call(`/saved/entries/${body.id}/rerun`, { values: typed });
+        assert.deepEqual(done, { sessionId: 'new', runs: 1, withoutWorkflow: 0 });
+        assert.deepEqual(queued.origin, { id: body.id, name: 'Checkout 3.2', project: 'Shop' });
+        assert.equal(queued.items[0].run.actions[0].value, 'typed');
+        assert.equal(queued.items[0].run.url, 'https://shop.example/');
+        assert.doesNotMatch(JSON.stringify([queued.config, queued.items[0].config]), /typed/);
+    });
+
+    test('a batch runs every row it kept, the one that failed too', async () => {
+        writeBatch();
+        const { body } = await call('/saved/from-queue', { sessionId: SESSION, name: 'All' });
+        const typed = await values(body.id);
+        assert.equal(Object.keys(typed).length, 1, 'one value the rows share is typed once');
+        await call(`/saved/entries/${body.id}/rerun`, { values: typed });
+        assert.deepEqual(queued.items.map((i) => [i.run.scenarioName, i.run.url, i.row]), [['Shoes', 'https://shop.example/shoes', 1], ['Bags', 'https://shop.example/bags', 2]]);
+    });
+
+    test('a workflow runs its batch section, or once when that is off', async () => {
+        const batch = { enabled: true, namePattern: 'Product {var:p}', rows: [{ url: 'https://shop.example/a', vars: { p: 'A' } }, { vars: { p: 'B' } }] };
+        const { body: on } = await call('/saved/workflows', { config: config({ batch }), name: 'On' });
+        await call(`/saved/entries/${on.id}/rerun`, { values: await values(on.id) });
+        assert.deepEqual(queued.items.map((i) => [i.run.scenarioName, i.run.url, i.run.vars]), [['Product A', 'https://shop.example/a', { p: 'A' }], ['Product B', 'https://shop.example/', { p: 'B' }]]);
+        const { body: off } = await call('/saved/workflows', { config: config({ batch: { ...batch, enabled: false } }), name: 'Off' });
+        await call(`/saved/entries/${off.id}/rerun`, { values: await values(off.id) });
+        assert.equal(queued.items.length, 1);
+    });
+
+    test('a run saved from a batch keeps its row\'s variables', async () => {
+        const folder = writeBatch();
+        const manifest = files.readManifest(folder);
+        manifest.items[0].vars = { product: 'Shoes' };
+        manifest.origin = { id: 'an-earlier-one', name: 'x', project: 'y' };
+        files.writeManifest(folder, manifest);
+        const { body } = await call('/saved/from-queue', { sessionId: SESSION, itemId: 'a', name: 'Shoes' });
+        assert.equal(body.origin, 'an-earlier-one');
+        await call(`/saved/entries/${body.id}/rerun`, { values: await values(body.id) });
+        assert.deepEqual(queued.items[0].run.vars, { product: 'Shoes' });
+    });
+
+    test('a report that kept no configuration says so', async () => {
+        const { body } = await upload(report());
+        const { status, body: said } = await call(`/saved/entries/${body.id}/rerun`, {});
+        assert.equal(status, 400);
+        assert.match(said.error, /kept no workflow/);
     });
 });
 

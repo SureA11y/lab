@@ -8,7 +8,7 @@ import {STATUS} from './ui-constants.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * ($, actionsBuilder, cfgIO, currentRunId, customStepActionsBuilder, getCustomStepsForConfigState, prepareRunRequest, runQueueUi, scanButton, scenarioInput, setStatusRun, tabsmode, urlInput).
+ * ($, actionsBuilder, cfgIO, currentRunId, customStepActionsBuilder, getCustomStepsForConfigState, prepareRunRequest, runQueueUi, savedUi, scanButton, scenarioInput, setStatusRun, tabsmode, urlInput).
  */
 export function createBatchUi(app) {
     /** The form's URL and workflow as they stand, for checking batch rows against. */
@@ -60,7 +60,7 @@ export function createBatchUi(app) {
         });
 
         try {
-            await app.runQueueUi.queuePanel.add(items, {name: app.scenarioInput ? app.scenarioInput.value.trim() : '', config: batchConfig});
+            await app.runQueueUi.queuePanel.add(items, {name: app.scenarioInput ? app.scenarioInput.value.trim() : '', config: batchConfig, origin: app.savedUi?.formOrigin});
             app.setStatusRun(`Queued a batch of ${items.length} run${items.length === 1 ? '' : 's'}.`, STATUS.OK);
             return true;
         } catch (err) {

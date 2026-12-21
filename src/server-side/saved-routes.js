@@ -94,11 +94,11 @@ function registerSavedRoutes(app, library, { queue, logError = console.error } =
     app.post('/saved/reports', answer(async (req) => {
         const type = String(req.headers['content-type'] || '').split(';')[0].trim();
         if (type !== 'application/zip') throw savedError(415, 'Send the report as application/zip.');
-        const { name, project, note } = req.query;
+        const { name, project, note, origin } = req.query;
         const file = path.join(os.tmpdir(), `surea11y-saved-${crypto.randomUUID()}.zip`);
         try {
             await pipeline(req, limited(MAX_UPLOAD_BYTES, 'That report is too large to save.'), fs.createWriteStream(file, { mode: 0o600 }));
-            return await library.saveReport(await reportInZip(file), { name, project, note });
+            return await library.saveReport(await reportInZip(file), { name, project, note, origin });
         } finally {
             await fs.promises.rm(file, { force: true });
         }
@@ -126,6 +126,18 @@ function registerSavedRoutes(app, library, { queue, logError = console.error } =
     }));
 
     app.post('/saved/entries/:id/details', answer((req) => library.setDetails(req.params.id, body(req))));
+
+    // Over what the entry holds, from the `content` count it was opened at.
+    app.post('/saved/entries/:id/workflow', answer((req) => library.saveOverWorkflow(req.params.id, body(req).config, body(req))));
+    app.post('/saved/entries/:id/review', answer((req) => library.saveOverReview(req.params.id, body(req).review ?? null, body(req))));
+
+    // Run again: a new batch in the queue, which keeps where it came from.
+    app.get('/saved/entries/:id/masked-fields', answer((req) => library.hiddenValuesOf(req.params.id)));
+    app.post('/saved/entries/:id/rerun', answer(async (req) => {
+        const { items, name, config, origin, withoutWorkflow } = await library.queueItemsOf(req.params.id, body(req).values);
+        const { sessionId } = queue.addItems(items, { name, config, origin });
+        return { sessionId, runs: items.length, withoutWorkflow };
+    }));
 
     app.post('/saved/project', answer((req) => library.setProject(idsFrom(body(req).ids), body(req).project)));
 

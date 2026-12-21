@@ -59,6 +59,8 @@ const savedEntry = {
         kind: { enum: ['report', 'batch', 'workflow'] },
         ...savedDetails,
         revision: { type: 'integer' },
+        content: { type: 'integer' },
+        origin: { type: ['string', 'null'] },
         savedAt: { type: 'string', format: 'date-time' },
         ranAt: { type: ['string', 'null'] },
         summary: { type: 'object' },
@@ -165,6 +167,7 @@ function httpApiSchema() {
                             required: ['items'],
                             properties: {
                                 name: { type: 'string' },
+                                origin: { type: 'object', description: 'The saved entry it runs again.', properties: { id: { type: 'string' }, name: { type: 'string' }, project: { type: 'string' } } },
                                 items: {
                                     type: 'array',
                                     minItems: 1,
@@ -190,7 +193,7 @@ function httpApiSchema() {
             '/saved/reports': {
                 post: {
                     summary: 'Save a report: a zip with one *.a11y-report.json at its top and its pictures in images/',
-                    parameters: ['name', 'project', 'note'].map((name) => ({ name, in: 'query', required: name === 'name', schema: { type: 'string' } })),
+                    parameters: ['name', 'project', 'note', 'origin'].map((name) => ({ name, in: 'query', required: name === 'name', schema: { type: 'string' } })),
                     requestBody: { required: true, content: { 'application/zip': { schema: { type: 'string', format: 'binary' } } } },
                     responses: { ...ok('Saved', savedEntry), 400: { description: 'Not a report\'s zip, or no name', content: json(error) }, 413: { description: 'Too large', content: json(error) } },
                 },
@@ -200,6 +203,10 @@ function httpApiSchema() {
             '/saved/entries/{id}/runs': { get: { summary: 'A saved batch\'s runs', parameters: [pathParam('id')], responses: { ...ok('Its runs'), 404: { description: 'No such entry', content: json(error) } } } },
             '/saved/entries/{id}/runs/{runId}/save': { post: { summary: 'Save one run of a saved batch as a report', parameters: [pathParam('id'), pathParam('runId')], requestBody: { required: true, content: json({ type: 'object', required: ['name'], properties: savedDetails }) }, responses: ok('Saved', savedEntry) } },
             '/saved/entries/{id}/details': { post: { summary: 'Change an entry\'s name, project and note', parameters: [pathParam('id')], requestBody: { required: true, content: json({ type: 'object', required: ['name', 'revision'], properties: { ...savedDetails, revision: { type: 'integer' } } }) }, responses: { ...ok('Changed', savedEntry), 409: { description: 'It changed since that revision', content: json(error) } } } },
+            '/saved/entries/{id}/workflow': { post: { summary: 'Save over a workflow, from the content count it was opened at', parameters: [pathParam('id')], requestBody: { required: true, content: json({ type: 'object', required: ['config', 'name', 'content'], properties: { config: { $ref: 'app-config.v1.schema.json' }, ...savedDetails, content: { type: 'integer' } } }) }, responses: { ...ok('Saved', savedEntry), 409: { description: 'It was saved over since', content: json(error) } } } },
+            '/saved/entries/{id}/review': { post: { summary: 'Save over a report\'s conformance review, its scans left as they are', parameters: [pathParam('id')], requestBody: { required: true, content: json({ type: 'object', required: ['name', 'content'], properties: { review: { type: ['object', 'null'] }, ...savedDetails, content: { type: 'integer' } } }) }, responses: { ...ok('Saved', savedEntry), 409: { description: 'It was saved over since', content: json(error) } } } },
+            '/saved/entries/{id}/masked-fields': { get: { summary: 'The hidden values running an entry again needs typed', parameters: [pathParam('id')], responses: ok('The fields') } },
+            '/saved/entries/{id}/rerun': { post: { summary: 'Queue an entry\'s workflow as a new batch', parameters: [pathParam('id')], requestBody: { content: json({ type: 'object', properties: { values: { type: 'object', additionalProperties: { type: 'string' } } } }) }, responses: { ...ok('Queued', { type: 'object', properties: { sessionId: { type: 'string' }, runs: { type: 'integer' }, withoutWorkflow: { type: 'integer' } } }), 400: { description: 'No workflow to run, or a hidden value missing', content: json(error) }, 409: { description: 'Another batch is running', content: json(error) } } } },
             '/saved/project': { post: { summary: 'Set the project of several entries', requestBody: { required: true, content: json({ type: 'object', required: ['ids'], properties: { ids: stringList, project: { type: 'string' } } }) }, responses: ok('Which changed') } },
             '/saved/delete': { post: { summary: 'Delete entries for good', requestBody: { required: true, content: json({ type: 'object', required: ['ids'], properties: { ids: stringList } }) }, responses: ok('Which were deleted, and which could not be', { type: 'object', properties: { deleted: stringList, failed: { type: 'array', items: { type: 'object' } } } }) } },
             '/saved/entries/{id}/download': { get: { summary: 'An entry as a zip the app opens, or a workflow\'s configuration; with ?run= one run of a batch', parameters: [pathParam('id'), { name: 'run', in: 'query', required: false, schema: { type: 'string' } }], responses: { 200: { description: 'The file', content: { 'application/zip': {}, 'application/json': {} } }, 404: { description: 'No such entry', content: json(error) } } } },

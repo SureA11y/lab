@@ -548,9 +548,15 @@ library: what you save there stays until you delete it.
   **each of its runs**, as a report of its own.
 - **the configuration**, beside Export config, as a workflow to open again.
 
-It asks for a name and, if you want, a project and a note. Saving again makes
-another entry. Passwords are never saved: they are typed again after opening a
+It asks for a name and, if you want, a project and a note. Passwords are never saved: they are typed again after opening a
 workflow.
+
+What was opened from the tab, or saved a moment ago, is saved again with
+**Save over** or **Save as a new entry**. Over a workflow goes the whole
+configuration; over a report, its review, name, project and note only: with
+other scans, tags or names of its scans, it is a new entry, so a saved result
+stays the record of what was found. When the entry was saved from elsewhere
+meanwhile, only a new one can be made.
 
 The tab lists everything in one table: what it is, when it ran, its scans,
 failures and can't tell, and its size. **Search** looks in names, projects,
@@ -563,6 +569,7 @@ lists them, each to open, download or save as a report.
 | **Open** | A report in open report, a workflow in run workflow. What you change there is not saved until you press Save |
 | **Download** | The entry as a zip that the app opens, or a workflow's configuration |
 | **Send to Compare** | The report, or all the runs of the batch, in place of what Compare has, once confirmed; up to 24 |
+| **Run again** | The workflow it ran, in the queue: **Run now**, as it was saved, or **Edit it first** in run workflow, to point it to the next version for instance. Its passwords are asked for. The result is a new one, in the queue; saved, it says what it was run again from. A report with no configuration cannot be run again |
 | **Edit details** | Its name, project and note |
 | **Delete** | Removes it from the disk, once confirmed. There is no bin |
 
