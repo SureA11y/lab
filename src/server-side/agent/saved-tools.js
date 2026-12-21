@@ -121,6 +121,19 @@ async function openSaved(library, scope) {
         return forAgent(buildComparisonDigest(result, { context }));
     }
 
+    /** Where each element of a comparison is: the last of its reports that has it, by its id. */
+    async function placesOf(reports) {
+        const places = new Map();
+        for (const { ref } of reports) for (const f of (await digestOf(ref)).digest.findings) places.set(f.id, ref);
+        return places;
+    }
+
+    /** The link of each element of a comparison that `text` names. */
+    function linksOf(places, text) {
+        const ids = [...new Set(text.match(/\bocc_[\w-]+/g))].filter((id) => places?.has(id));
+        return ids.length ? ['', 'Link to each element you name:', ...ids.map((id) => `- ${id}: [words](#saved:${places.get(id)}/${id})`)] : [];
+    }
+
     /** What the finding tools read for a reference: { digest, link }. */
     async function digestOf(ref) {
         const known = made.get(ref) || digests.get(ref);
@@ -190,9 +203,10 @@ async function openSaved(library, scope) {
             const properties = { ...ofComparison.input.properties, ...ofReport.input.properties };
             if (properties.by) properties.by = { ...properties.by, enum: [...new Set([...ofReport.input.properties.by.enum, ...ofComparison.input.properties.by.enum])] };
             const tool = withEntry(name, { ...ofReport, input: object(properties) }, ofReport.input.required || [], async (ref, rest) => {
-                const { entry, name: called, digest, link } = await digestOf(ref);
+                const { entry, name: called, digest, link, places } = await digestOf(ref);
                 if (entry) read(entry, 'Reading', called);
-                return `${link}\n\n${await reportTools(digest, none).find((t) => t.name === name).run(rest)}`;
+                const found = await reportTools(digest, none).find((t) => t.name === name).run(rest);
+                return [link, '', found, ...linksOf(places, found)].join('\n');
             });
             if (properties.by) tool.input.properties.by = properties.by;
             return tool;
@@ -256,8 +270,9 @@ async function openSaved(library, scope) {
                     for (const { entry, name } of reports) read(entry, 'Comparing', name);
                     const digest = compare(reports, { context: as });
                     const id = `comparison-${made.size + 1}`;
-                    const link = `It has no link: link the results compared, ${reports.map((r) => `[words](#saved:${r.ref})`).join(', ')}.`;
-                    made.set(id, { digest, link });
+                    if (as === 'time') reports.sort((a, b) => (Date.parse(a.payload.timestamp) || 0) - (Date.parse(b.payload.timestamp) || 0));
+                    const link = `It has no link of its own. Link the results compared, ${reports.map((r) => `[words](#saved:${r.ref})`).join(', ')}, and each element you name as the finding tools say.`;
+                    made.set(id, { digest, link, places: await placesOf(reports) });
                     return [`This comparison is "${id}" for the finding tools, in this answer only.`, link, '', outlineOf(digest)].join('\n');
                 },
             },

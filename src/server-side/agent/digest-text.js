@@ -64,11 +64,11 @@ function comparisonOutline(digest) {
         ...columns.map((c, i) => `${i + 1}. ${oneLine(c.label)}, ${c.date || 'no date'}: ${count(c.scans, 'page')} scanned, ${count(c.failures, 'failure')} on ${count(c.elements, 'element')}, score ${c.score ?? 'none'}`),
         '', `What the app says of it: ${oneLine(digest.headline)}. ${oneLine(digest.lead, 600)}`, ...digest.narrative.map((s) => `- ${oneLine(s, 600)}`),
         ...(digest.cautions.length ? ['', 'Cautions:', ...digest.cautions.map((s) => `- ${oneLine(s, 400)}`)] : []),
-        '', `Failing elements, by what became of them: ${changesIn(findings) || 'none'}`,
-        '', 'Failing elements by page, one number per report:',
+        '', `Failures, by what became of them: ${changesIn(findings) || 'none'}`,
+        '', 'Failures by page, one number per report:',
         ...pages.slice(0, MAX_PAGES).map((p) => `- ${p.page}: ${numbers(p.counts)}`), ...more(pages.length, MAX_PAGES, 'pages'),
-        '', 'Rules, with the failures in each report and what became of the elements listed:',
-        ...rules.slice(0, MAX_RULES).map((r) => `- ${r.id} (${r.severity}): ${oneLine(r.title)}. ${numbers(r.counts)}. ${changesIn(ofRule.get(r.id) || []) || 'no element listed'}. ${r.standards.join(', ')}`),
+        '', 'Rules, with the failures in each report and what became of the ones listed:',
+        ...rules.slice(0, MAX_RULES).map((r) => `- ${r.id} (${r.severity}): ${oneLine(r.title)}. ${numbers(r.counts)}. ${changesIn(ofRule.get(r.id) || []) || 'none listed'}. ${r.standards.join(', ')}`),
         ...more(rules.length, MAX_RULES, 'rules'),
     ].join('\n');
 }

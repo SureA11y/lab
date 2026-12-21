@@ -648,7 +648,10 @@ test('entries selected in the Saved tab are asked about, and its links go to the
     await page.waitForFunction((entry) => document.activeElement.closest('[data-entry]')?.dataset.entry === entry, {}, id);
     await link('its finding');
     await page.waitForFunction(() => document.querySelector('#mode-open').getAttribute('aria-selected') === 'true' && document.querySelector('.finding-open'), { timeout: 15000 });
-    await page.waitForFunction(() => document.activeElement.closest('.scan-results-wrapper'), { timeout: 15000 });
+    await page.waitForFunction(() => {
+        const { top, bottom } = document.activeElement.getBoundingClientRect();
+        return document.activeElement.closest('.scan-results-wrapper') && top > 0 && bottom < innerHeight;
+    }, { timeout: 15000 });
 
     // Another report there is not replaced without asking.
     await (await page.$('#resultsFiles')).uploadFile(path.join(folder, 'later.a11y-report.json'));

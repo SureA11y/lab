@@ -145,8 +145,9 @@ function registerChatRoutes(app, { wanted = false, host = '127.0.0.1', agents: g
         try {
             const { agent, model, effort } = agents.current();
             const saved = scope ? await openSaved(savedLibrary, scope) : null;
+            const savedOff = !scope && !!savedLibrary && (await savedLibrary.list()).entries.length > 0;
             const reply = await answer({
-                agent, digest, messages, saved, model, effort, library: library(), signal: stop.signal,
+                agent, digest, messages, saved, savedOff, model, effort, library: library(), signal: stop.signal,
                 onText: (text) => send({ type: 'text', text }),
                 onUse: (words) => send({ type: 'use', words }),
                 getPicture: pictureFrom(send, stop.signal),

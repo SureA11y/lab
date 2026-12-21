@@ -346,8 +346,10 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
     docked.addEventListener('change', coverPage);
 
     function showPanel(on) {
+        const same = panel.hidden === !on && document.documentElement.classList.contains('has-chat') === on;
         panel.hidden = !on;
         coverPage();
+        if (same) return;
         // Opening or closing moves the page's scrolling to or from the body, and the
         // page's width with it: keep what was in the middle of the view where it was.
         const from = pageScroller();

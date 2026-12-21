@@ -106,7 +106,10 @@ test('two results are compared as the app compares them, oldest first', async ()
     const text = await run('compare_saved', { entries: [ids.june, ids.may] });
     assert.match(text, /1\. Baseline: May.*\n2\. Latest: June/);
     assert.match(text, /by what became of them: 1 new, 1 still failing, 1 fixed/);
-    assert.match(await run('list_findings', { entry: 'comparison-1', change: 'fixed' }), /occ_logo \| fixed/);
+    const fixed = await run('list_findings', { entry: 'comparison-1', change: 'fixed' });
+    assert.match(fixed, /occ_logo \| fixed/);
+    assert.ok(fixed.includes(`(#saved:${ids.may}/occ_logo)`), 'one that is gone links to the last result that had it');
+    assert.ok((await run('list_findings', { entry: 'comparison-1', text: 'bag' })).includes(`(#saved:${ids.june}/occ_bag)`));
     assert.match(await run('count_findings', { entry: 'comparison-1', by: 'change' }), /in 3 groups by change/);
     await assert.rejects(run('compare_saved', { entries: [ids.may, ids.may] }), /different/);
     await assert.rejects(run('compare_saved', { entries: [ids.may, ids.flow] }), /is a workflow/);
@@ -146,6 +149,10 @@ test('the agent is told of what is saved only when it may look there', async () 
     const subject = { version: 1, kind: 'saved' };
     assert.match(instructionsFor(none, subject, true), /in the Saved tab, with no report open/);
     assert.doesNotMatch(instructionsFor(none, { version: 1, kind: 'workflow' }), /compare_saved/);
+    const report = { version: 1, scans: [], findings: [], texts: [], rules: [] };
+    assert.match(instructionsFor(none, report, 'off'), /has not let you look in them/);
+    assert.doesNotMatch(instructionsFor(none, report, 'off'), /compare_saved/);
+    assert.doesNotMatch(instructionsFor(none, report), /Look in saved/);
     assert.match(promptFor(subject, messages, saved.text())[0], /^<saved>[\s\S]*"June"/);
     assert.doesNotMatch(promptFor(subject, messages)[0], /<saved>/);
 });
