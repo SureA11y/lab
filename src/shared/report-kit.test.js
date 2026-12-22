@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { GUIDE_FOLDER } = require('./report-guide');
-const { SOURCES, buildComparisonKit, buildHowToRead, buildReportKit, criteriaOf } = require('./report-kit');
+const { SOURCES, buildBatchKit, buildComparisonKit, buildHowToRead, buildReportKit, criteriaOf } = require('./report-kit');
 const { diffReports } = require('./report-diff');
 const { diffReportSeries } = require('./report-multi-diff');
 const { comparisonSchema } = require('./report-schemas');
@@ -162,4 +162,17 @@ test('the guide for a single file names none of the zip\'s files', () => {
     const single = buildHowToRead({ payload: WCAG, title: 'Shop', sources });
     assert.doesNotMatch(single, /AGENTS\.md|agent\/|a11y-report\.json/);
     assert.match(single, /The report's zip\nholds the same report/);
+});
+
+test('a batch kit says where its pictures are', () => {
+    const skillOf = (pictures) => buildBatchKit({ title: 'Shop', runs: [], sources, pictures })['agent/SKILL.md'];
+    const agentsOf = (pictures) => buildBatchKit({ title: 'Shop', runs: [], sources, pictures })['AGENTS.md'];
+    assert.match(skillOf('shared'), /\| `\.\.\/images\/` \|/);
+    assert.match(skillOf('perRun'), /\| `\.\.\/<run>\/images\/` \| Each run's pictures/);
+    assert.doesNotMatch(skillOf('perRun'), /`\.\.\/images\/`/);
+    assert.match(agentsOf('perRun'), /each run's folder holds its pictures in `images\/`/);
+    assert.doesNotMatch(skillOf('none') + agentsOf('none'), /images\//);
+    const json = (pictures) => buildBatchKit({ title: 'Shop', runs: [], sources, pictures })['agent/reading-the-json.md'];
+    assert.match(json('perRun'), /a path from its run's folder \(`images\/…`, so `<run>\/images\/…` from the top of the batch\)/);
+    assert.match(json('shared'), /a path from the top of this folder \(`images\/…`\)/);
 });

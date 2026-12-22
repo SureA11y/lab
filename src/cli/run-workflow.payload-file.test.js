@@ -141,6 +141,7 @@ test('a batch folder carries how to read the batch, each run in it', async () =>
         assert.match(batch, /## Run 2: Cart\n/);
         const run = JSON.parse(fs.readFileSync(path.join(out, 'batch.json'), 'utf8')).items[0].file;
         assert.ok(fs.existsSync(path.join(out, path.dirname(run), 'HOW-TO-READ.html')), 'each run has its own');
+        assert.doesNotMatch(fs.readFileSync(path.join(out, 'agent/SKILL.md'), 'utf8'), /`\.\.\/images\/`/, 'a batch folder has no images/ of its own');
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

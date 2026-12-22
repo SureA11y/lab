@@ -40,13 +40,14 @@ function writeRunGuide(outDir, payload, title) {
 
 const BATCH_FILES = [
     ['batch.json', 'The runs: each one\'s name, address, status and the folder of its result.'],
-    ['<run>/', 'Each run\'s folder, named in the table above: its result as payload.json, its summary.md, and its own HOW-TO-READ.html.'],
+    ['<run>/', 'Each run\'s folder, named in the table above: its result as payload.json, its summary.md, its pictures in images/ where it has any, and its own HOW-TO-READ.html.'],
     ['HOW-TO-READ.html', 'This page.'],
 ];
 
 /** Writes a batch's guide and kit into `batchDir`, beside batch.json; returns how many files. */
 async function writeBatchGuide(batchDir, manifest) {
-    const files = await batchKitFiles(batchDir, manifest, { files: BATCH_FILES });
+    const perRun = (manifest.items || []).some((item) => item.file && fs.existsSync(path.join(batchDir, path.dirname(item.file), 'images')));
+    const files = await batchKitFiles(batchDir, manifest, { files: BATCH_FILES, pictures: perRun ? 'perRun' : 'none' });
     for (const { name, text } of files) {
         fs.mkdirSync(path.dirname(path.join(batchDir, name)), { recursive: true });
         fs.writeFileSync(path.join(batchDir, name), text, 'utf8');

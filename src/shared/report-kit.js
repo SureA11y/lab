@@ -168,6 +168,7 @@
             filesInWords: inWords || `\`${reportHtml}\` to read, \`${reportJson}\` as data, and \`images/\``,
             dataFiles: `\`../${reportJson}\` is the whole report as JSON`,
             inWords: 'report.md',
+            picturePath: TOP_PICTURES,
             reportVersion: String(payload.reportVersion ?? ''),
             criteriaList: criteriaList(list),
             criteriaSections: criteriaSections(list),
@@ -276,6 +277,7 @@
             filesInWords: `${comparisonHtml ? `\`${comparisonHtml}\` to read, ` : ''}\`comparison.json\` and \`reports/\` as data, and \`images/\``,
             dataFiles: 'Each file in `../reports/` is one of the compared reports as JSON',
             inWords: 'comparison.md',
+            picturePath: TOP_PICTURES,
             reportVersion: versions.join(' or ') || 'unknown',
             comparisonRules: read('comparison-rules.md').trim(),
         };
@@ -322,6 +324,12 @@
     }
 
     /** The sections of how-to-read.md that hold for any report, for a batch's guide. */
+    const TOP_PICTURES = 'a path from the top of this folder (`images/…`)';
+    const PICTURES = {
+        shared: [', and `images/` holds their pictures', '\n| `../images/` | Pictures of the pages and of the elements found, shared by the results. |'],
+        perRun: [', and each run\'s folder holds its pictures in `images/`', '\n| `../<run>/images/` | Each run\'s pictures of its pages and of the elements found. |'],
+        none: ['', ''],
+    };
     const REPORT_SECTIONS = ['How to read it', 'What it does not say', 'What fails here, in plain words', 'What to do next', 'Words'];
     const sectionsOf = (text, titles) => text.split(/^(?=## )/m).filter((part) => titles.some((t) => part.startsWith(`## ${t}\n`))).join('').trim();
 
@@ -329,9 +337,10 @@
      * A batch's kit, by path in its zip, as buildReportKit's: `runs` are
      * [{ name, url, status, file, summary, why }], `summary` as runSummary
      * gives it, or null with `why` there is none; `files` what else the zip
-     * holds, as prepare takes them.
+     * holds, as prepare takes them; `pictures` where the results' pictures are:
+     * 'shared' in one images/, 'perRun' in each run's folder, or 'none'.
      */
-    function buildBatchKit({ title = '', date = '', runs = [], sources, files = [] }) {
+    function buildBatchKit({ title = '', date = '', runs = [], sources, files = [], pictures = 'shared' }) {
         const read = (name) => {
             if (typeof sources[name] !== 'string') throw new Error(`The report guide has no ${name}`);
             return guide.forReader(sources[name], 'kit', 'zip');
@@ -354,6 +363,9 @@
             criteriaSections: criteriaSections(list),
             dataFiles: 'Each run\'s result, named by `items[].file` in `../batch.json`, is a report as JSON',
             inWords: 'batch.md',
+            picturesInWords: PICTURES[pictures][0],
+            picturesRow: PICTURES[pictures][1],
+            picturePath: pictures === 'perRun' ? 'a path from its run\'s folder (`images/…`, so `<run>/images/…` from the top of the batch)' : TOP_PICTURES,
             reportVersion: unique(done.map((run) => run.summary.reportVersion)).join(' or ') || 'unknown',
         };
         fields.rules = fill(read('rules.md').trim(), fields, 'rules.md');

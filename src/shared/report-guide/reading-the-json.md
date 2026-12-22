@@ -32,7 +32,7 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].skipped` | True when the scan did not run: it has no findings. |
 | `scans[].profile` | What it was checked against, as `{ id, label }`: WCAG 2.2 AA is `wcag22-aa`, EN 301 549 `en301549-v4.1.1`. Null when the report does not say. |
 | `scans[].wcag` | The WCAG version and level that came to. |
-| `scans[].screenshots[].dataUrl` | A picture of the page: a path in this folder (`images/…`). |
+| `scans[].screenshots[].dataUrl` | A picture of the page: {{picturePath}}. |
 | `scans[].canonical.findings[]` | What one rule concluded on the scan. |
 | `scans[].canonical.findings[].ruleId` | The rule. |
 | `scans[].canonical.findings[].title` | The rule's name. |
@@ -60,7 +60,7 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].occurrences[].howToCheck` | On a can't-tell result: how to check it by hand. `steps` to follow, then `passWhen` and `failWhen`. |
 | `scans[].canonical.findings[].occurrences[].uncertainty` | On a can't-tell result: why the scan could not decide (`code`) and what a person has to judge (`needed`). |
 | `scans[].canonical.findings[].occurrences[].lean.toward` | On a can't-tell result: `fail` or `pass`, the way the evidence points. `lean.why` says why. |
-| `scans[].canonical.findings[].occurrences[].elementScreenshot.url` | A picture of the element: a path in this folder (`images/…`). `box` is where it was on the page (`x`, `y`, `width`, `height`, CSS pixels); `skipped` says why there is no picture. |
+| `scans[].canonical.findings[].occurrences[].elementScreenshot.url` | A picture of the element: {{picturePath}}. `box` is where it was on the page (`x`, `y`, `width`, `height`, CSS pixels); `skipped` says why there is no picture. |
 | `scans[].canonical.findings[].occurrences[].elementStateScreenshots[]` | Pictures of the element in a state a rule put the page in (text spacing): `state`, then as `elementScreenshot`. |
 | `scans[].canonical.rulesCatalog` | The index in `ruleCatalogs` of the rules the scan ran. |
 | `ruleCatalogs[]` | The rules each scan ran, kept once: id, title, description, criteria. |

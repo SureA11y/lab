@@ -164,6 +164,8 @@ describe('queue routes', () => {
         assert.match(skill, /^---\nname: read-accessibility-batch\n/);
         assert.match(skill, /in batch\.md, or in the JSON/);
         assert.doesNotMatch(skill, /report\.md|\{\{/);
+        assert.match(skill, /\| `\.\.\/images\/` \| Pictures of the pages and of the elements found, shared by the results\. \|/);
+        assert.match(await all.file('AGENTS.md').async('string'), /a report as JSON, and `images\/` holds their\s+pictures\./);
         assert.match(await all.file('agent/batch.md').async('string'), /## Run 1: Home\n\nStatus: completed\n[\s\S]*## Run 2: Cart\n/);
 
         const [home] = session.items;

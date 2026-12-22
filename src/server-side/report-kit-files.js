@@ -53,7 +53,7 @@ const TOO_LARGE = 'Its result is too large to read here: open it in surea11y sca
  * read on its own and only its summary kept, since a batch's results
  * together can be larger than memory holds.
  */
-async function batchKitFiles(dir, manifest, { configFile = null, files: held = null } = {}) {
+async function batchKitFiles(dir, manifest, { configFile = null, files: held = null, pictures = null } = {}) {
     const runs = [];
     for (const item of manifest.items || []) {
         const run = { name: item.name, url: item.url, status: item.status, file: item.file || null, summary: null, why: null };
@@ -77,7 +77,7 @@ async function batchKitFiles(dir, manifest, { configFile = null, files: held = n
         ...(has('metrics.jsonl') ? [['metrics.jsonl', 'How long each run took and what it used, for whoever looks after the scanner.']] : []),
         ['HOW-TO-READ.html', 'This page.'],
     ];
-    return asFiles(buildBatchKit({ title: manifest.name || '', date: manifest.startedAt, runs, sources: guideSources(), files }), 'How to read this batch');
+    return asFiles(buildBatchKit({ title: manifest.name || '', date: manifest.startedAt, runs, sources: guideSources(), files, pictures: pictures || (has('images') ? 'shared' : 'none') }), 'How to read this batch');
 }
 
 // As the Compare section frames each kind (report-comparison-controller.js).

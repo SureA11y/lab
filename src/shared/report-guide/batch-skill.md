@@ -18,8 +18,7 @@ description: Read the accessibility results of the batch in this folder and act 
 | `next-steps.md` | A plan, tickets, fixing it in the code, checks by hand, checking a fix, and passing it to other tools. |
 | `reading-the-json.md` | Where everything is in a result's JSON, and how to count. |
 | `report.schema.json` | The JSON Schema of each result. |
-| `../batch.json` | The runs: `items[]`, each with its `name`, `url`, `status` and result `file`. |
-| `../images/` | Pictures of the pages and of the elements found, shared by the results. |
+| `../batch.json` | The runs: `items[]`, each with its `name`, `url`, `status` and result `file`. |{{picturesRow}}
 | `../HOW-TO-READ.html` | The guide for people. |
 
 ## Rules

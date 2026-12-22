@@ -28,7 +28,7 @@ and done when, then:
   elements of several severities;
 - each element: page, selector (`target`), what is wrong, and its
   `occurrenceId`, so the next report can show it fixed;
-- the picture of an element (`images/…`) where it helps.
+- the picture of an element where it helps, as {{picturePath}}.
 
 As data, for a tool that files tickets: one object per ticket with those
 fields, and `occurrenceIds` as a list.
