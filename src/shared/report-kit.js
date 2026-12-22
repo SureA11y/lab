@@ -24,7 +24,8 @@
 
     /** The report-guide/ files the kit is written from. */
     const SOURCES = ['how-to-read.md', 'agents.md', 'skill.md', 'rules.md', 'criteria.md', 'explain-results.md', 'prioritise-fixes.md', 'next-steps.md', 'reading-the-json.md',
-        'compare-how-to-read.md', 'compare-agents.md', 'compare-skill.md', 'comparison-rules.md'];
+        'compare-how-to-read.md', 'compare-agents.md', 'compare-skill.md', 'comparison-rules.md',
+        'batch-how-to-read.md', 'batch-agents.md', 'batch-skill.md'];
 
     // report.md stays readable in one go by an agent: past these, findings
     // are given a line each, then left to the JSON.
@@ -284,5 +285,82 @@
         };
     }
 
-    return { SOURCES, buildComparisonKit, buildHowToRead, buildReportKit, criteriaOf };
+    /** What a batch's kit keeps of one run's result, so that a batch's results are read one at a time. */
+    function runSummary(payload, { title = '' } = {}) {
+        const digest = reportDigest.buildReportDigest(payload.scans || [], { title, url: payload.url, date: payload.timestamp });
+        return { outline: digestText.outlineOf(digest), rules: digest.rules, totals: digest.totals, profiles: profilesOf(payload), reportVersion: payload.reportVersion ?? null };
+    }
+
+    const RUN_STATUS = { done: 'completed', failed: 'completed, with failures that fail the run', error: 'did not complete', cancelled: 'cancelled', interrupted: 'interrupted', waiting: 'not run', running: 'still running' };
+    const statusOf = (run) => RUN_STATUS[run.status] || String(run.status || 'unknown');
+    const cell = (text) => String(text ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+
+    // batch.md stays readable in one go: past this, a run gets its line, not its outline.
+    const MAX_BATCH_CHARS = 300_000;
+
+    function batchMd(runs, title) {
+        let size = 0;
+        const parts = [`# The batch in words\n\nBatch: ${title}\nRuns: ${runs.length}`];
+        runs.forEach((run, i) => {
+            const head = [`## Run ${i + 1}: ${run.name || 'unnamed'}`, '', `Status: ${statusOf(run)}`, `Address: ${run.url || 'not recorded'}`, `File: ${run.file ? `../${run.file}` : 'none'}`];
+            let body = run.summary ? run.summary.outline : run.why || 'No result.';
+            if (run.summary && size + body.length > MAX_BATCH_CHARS) body = 'Its outline is left out here, for length: read its file.';
+            size += body.length;
+            parts.push([...head, '', body].join('\n'));
+        });
+        return `${parts.join('\n\n')}\n`;
+    }
+
+    /** The sections of how-to-read.md that hold for any report, for a batch's guide. */
+    const REPORT_SECTIONS = ['How to read it', 'What it does not say', 'What fails here, in plain words', 'What to do next', 'Words'];
+    const sectionsOf = (text, titles) => text.split(/^(?=## )/m).filter((part) => titles.some((t) => part.startsWith(`## ${t}\n`))).join('').trim();
+
+    /**
+     * A batch's kit, by path in its zip, as buildReportKit's: `runs` are
+     * [{ name, url, status, file, summary, why }], `summary` as runSummary
+     * gives it, or null with `why` there is none; `files` what else the zip
+     * holds, as prepare takes them.
+     */
+    function buildBatchKit({ title = '', date = '', runs = [], sources, files = [] }) {
+        const read = (name) => {
+            if (typeof sources[name] !== 'string') throw new Error(`The report guide has no ${name}`);
+            return guide.forReader(sources[name], 'kit', 'zip');
+        };
+        const done = runs.filter((run) => run.summary);
+        const total = (key) => done.reduce((n, run) => n + (run.summary.totals[key] || 0), 0);
+        const unique = (values) => [...new Set(values.filter((v) => v !== null && v !== undefined && v !== ''))];
+        const list = criteriaOf({ rules: done.flatMap((run) => run.summary.rules) });
+        const missing = runs.length - done.length;
+        const fields = {
+            title: title || 'Accessibility batch',
+            date: String(date || '').slice(0, 10) || 'a date it does not record',
+            runCount: count(runs.length, 'run'),
+            inShort: `${done.length} of ${count(runs.length, 'run')} ${done.length === 1 ? 'has' : 'have'} a result, with ${count(total('scans'), 'scan')} in all: ${count(total('failures'), 'failure')}, and ${count(total('cantTell'), 'result')} that a person has to decide.${missing ? ` ${count(missing, 'run')} did not complete, and found nothing only because ${missing === 1 ? 'it' : 'they'} did not run.` : ''}`,
+            checkedAgainst: unique(done.flatMap((run) => run.summary.profiles)).join(', ') || 'a standard they do not name',
+            runsTable: ['| Run | Address | Status | Scans | Failures | Can\'t tell | File |', '|---|---|---|---|---|---|---|',
+                ...runs.map((run) => `| ${cell(run.name || 'unnamed')} | ${cell(run.url)} | ${cell(statusOf(run))} | ${run.summary ? run.summary.totals.scans : ''} | ${run.summary ? run.summary.totals.failures : ''} | ${run.summary ? run.summary.totals.cantTell : ''} | ${run.file ? `\`${cell(run.file)}\`` : ''} |`)].join('\n'),
+            filesTable: tableOf([...files, ['AGENTS.md`, `agent/', 'Everything an agent needs to read the batch for you (see [Using it with other tools](#using-it-with-other-tools)).']]),
+            criteriaList: criteriaList(list),
+            criteriaSections: criteriaSections(list),
+            dataFiles: 'Each run\'s result, named by `items[].file` in `../batch.json`, is a report as JSON',
+            inWords: 'batch.md',
+            reportVersion: unique(done.map((run) => run.summary.reportVersion)).join(' or ') || 'unknown',
+            rules: read('rules.md').trim(),
+        };
+        const page = (name) => fill(read(name), fields, name);
+        return {
+            'HOW-TO-READ.md': fill(read('batch-how-to-read.md'), { ...fields, reportSections: fill(sectionsOf(read('how-to-read.md'), REPORT_SECTIONS), fields, 'how-to-read.md') }, 'batch-how-to-read.md'),
+            'AGENTS.md': page('batch-agents.md'),
+            'agent/SKILL.md': page('batch-skill.md'),
+            'agent/batch.md': batchMd(runs, fields.title),
+            'agent/criteria.md': page('criteria.md'),
+            'agent/explain-results.md': `${withoutHeader(read('explain-results.md'))}\n`,
+            'agent/prioritise-fixes.md': `${withoutHeader(read('prioritise-fixes.md'))}\n`,
+            'agent/next-steps.md': page('next-steps.md'),
+            'agent/reading-the-json.md': page('reading-the-json.md'),
+            'agent/report.schema.json': `${JSON.stringify(schemas.reportSchema(), null, 2)}\n`,
+        };
+    }
+
+    return { SOURCES, buildBatchKit, buildComparisonKit, buildHowToRead, buildReportKit, criteriaOf, runSummary };
 }));

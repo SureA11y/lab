@@ -197,6 +197,8 @@ function isReportCandidate(entry) {
     if (entry.name.split('/').some((part) => part === '__MACOSX' || part.startsWith('.'))) return false;
     // A configuration beside the reports (a report package, a batch) is not one.
     if (/\.a11y-config\.json$/i.test(entry.name)) return false;
+    // Nor is the agent kit beside them: its JSON Schemas.
+    if (entry.name.split('/').slice(0, -1).includes('agent')) return false;
     return /\.json$/i.test(entry.name);
 }
 

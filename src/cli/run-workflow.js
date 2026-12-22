@@ -36,7 +36,7 @@ const { checkSpec } = require('./check-spec');
 const { resolveSecretRefs, describeMissing } = require('../shared/secret-refs.js');
 const { buildDryRunReport } = require('./dry-run-report');
 const { buildComparisonHtml } = require('./comparison-html');
-const { writeRunGuide } = require('./run-guide');
+const { writeRunGuide, writeBatchGuide } = require('./run-guide');
 const { saveRunResult, saveBatchResult } = require('./save-result');
 
 const EXIT_OK = EXIT.OK;
@@ -524,6 +524,12 @@ async function runBatchFile(raw, options) {
     }
 
     printBatchSummary(manifest, batchDir);
+    try {
+        await writeBatchGuide(batchDir, manifest);
+        console.log(`Guide      ${path.join(batchDir, 'HOW-TO-READ.html')}, and AGENTS.md and agent/ for an agent`);
+    } catch (e) {
+        console.error(`Warning: could not write how to read the batch: ${e.message}`);
+    }
 
     if (options.save) {
         await keepInLibrary(() => saveBatchResult(batchDir, manifest, batch.runs, options),

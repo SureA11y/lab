@@ -82,7 +82,11 @@ report section, Compare, or a package's own HTML.
 
 - **Queue → Download all**: the batch's folder, which the lab keeps as a
   package (`src/server-side/batch-package.js`): each run's result, its
-  `images/` shared by all of them, `batch.json` and `metrics.jsonl`. **A run's
+  `images/` shared by all of them, `batch.json` and `metrics.jsonl`, and how
+  to read the batch: the runs in a table, the criteria they fail together,
+  and the report guide's sections for reading each result, read one result
+  at a time (`batchKitFiles`). Compare leaves the kit's `agent/` folder out
+  when it loads such a zip. **A run's
   Download** is its own package: its result and only the pictures it names,
   and how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`), unless its
   result is too large to read whole.

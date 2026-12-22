@@ -16,7 +16,7 @@ const { imagePathsInFile } = require('./batch-package');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
 const { redactMaskedFields } = require('./run-queue');
 const files = require('./queue-files');
-const { reportKitForFile } = require('./report-kit-files');
+const { reportKitForFile, batchKitFiles } = require('./report-kit-files');
 
 const DEFAULT_QUEUE_SUBDIR = 'batches';
 
@@ -181,7 +181,7 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
     // POST like the other actions: the server's CORS answer allows GET and POST.
     app.post('/queue/sessions/:sessionId/delete', (req, res) => respond(res, () => queue.deleteSession(req.params.sessionId)));
 
-    app.get('/queue/sessions/:sessionId/download.zip', (req, res) => {
+    app.get('/queue/sessions/:sessionId/download.zip', async (req, res) => {
         const id = req.params.sessionId;
         const dir = queue.sessionDir(id);
         if (!dir) return res.status(404).json({ error: 'No such session' });
@@ -192,6 +192,14 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
         if (manifest && !manifest.configFile) {
             const config = configForBatch(manifest);
             if (config) extra.push({ name: `${files.fileStem(manifest.name || 'batch')}${files.CONFIG_SUFFIX}`, text: JSON.stringify(config, null, 2) });
+        }
+        if (manifest) {
+            const configFile = manifest.configFile || extra.find((file) => file.name.endsWith(files.CONFIG_SUFFIX))?.name || null;
+            try {
+                extra.push(...await batchKitFiles(dir, manifest, { configFile }));
+            } catch (err) {
+                logError('[queue-zip] no guide for the batch', err && err.message ? err.message : err);
+            }
         }
         streamDirectoryZip(res, dir, zipNameFor(id, manifest && manifest.name), { logError, extra });
     });

@@ -708,7 +708,8 @@ a11y-runs/
     batches/
       2026-08-17T10-00-00-000Z/
         batch.json             <- every run: its status, counts and exit code
-        01-Shoes/payload.json
+        HOW-TO-READ.html       <- how to read the batch; AGENTS.md and agent/ beside it
+        01-Shoes/payload.json  <- each run's folder, with its own HOW-TO-READ.html
         02-Bags/payload.json
 ```
 

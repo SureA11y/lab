@@ -115,3 +115,33 @@ test('a run folder carries how to read it, naming the files the run wrote', asyn
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('a batch folder carries how to read the batch, each run in it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'payload-batch-guide-'));
+    const spec = path.join(dir, 'batch.json');
+    fs.writeFileSync(spec, JSON.stringify({
+        type: 'a11y-batch-spec', specVersion: 1, name: 'Shop',
+        spec: { type: 'a11y-run-spec', specVersion: 1, url: 'https://example.com/', actions: [{ type: 'a11yScan', label: 'Home' }] },
+        rows: [{ name: 'Home' }, { name: 'Cart', url: 'https://example.com/cart' }],
+    }));
+    const { log, error } = console;
+    console.log = () => {};
+    console.error = () => {};
+    try {
+        await main([spec, '--out', path.join(dir, 'out')]);
+    } finally {
+        console.log = log;
+        console.error = error;
+    }
+    try {
+        const out = path.join(dir, 'out');
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/batch.md']) assert.ok(fs.existsSync(path.join(out, file)), file);
+        const batch = fs.readFileSync(path.join(out, 'agent/batch.md'), 'utf8');
+        assert.match(batch, /## Run 1: Home\n\nStatus: completed\n[\s\S]*File: \.\.\/[^\n]+\/payload\.json\n/);
+        assert.match(batch, /## Run 2: Cart\n/);
+        const run = JSON.parse(fs.readFileSync(path.join(out, 'batch.json'), 'utf8')).items[0].file;
+        assert.ok(fs.existsSync(path.join(out, path.dirname(run), 'HOW-TO-READ.html')), 'each run has its own');
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

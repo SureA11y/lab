@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { reportKitFiles } = require('../server-side/report-kit-files');
+const { reportKitFiles, batchKitFiles } = require('../server-side/report-kit-files');
 
 const RUN_FILES = [
     ['payload.json', 'The report as data, for programs and for opening it in surea11y scanner, which shows it as a report.'],
@@ -38,4 +38,20 @@ function writeRunGuide(outDir, payload, title) {
     return files.length;
 }
 
-module.exports = { writeRunGuide, RUN_FILES };
+const BATCH_FILES = [
+    ['batch.json', 'The runs: each one\'s name, address, status and the folder of its result.'],
+    ['<run>/', 'Each run\'s folder, named in the table above: its result as payload.json, its summary.md, and its own HOW-TO-READ.html.'],
+    ['HOW-TO-READ.html', 'This page.'],
+];
+
+/** Writes a batch's guide and kit into `batchDir`, beside batch.json; returns how many files. */
+async function writeBatchGuide(batchDir, manifest) {
+    const files = await batchKitFiles(batchDir, manifest, { files: BATCH_FILES });
+    for (const { name, text } of files) {
+        fs.mkdirSync(path.dirname(path.join(batchDir, name)), { recursive: true });
+        fs.writeFileSync(path.join(batchDir, name), text, 'utf8');
+    }
+    return files.length;
+}
+
+module.exports = { writeRunGuide, writeBatchGuide, RUN_FILES };
