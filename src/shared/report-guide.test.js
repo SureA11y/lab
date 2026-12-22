@@ -31,7 +31,7 @@ test('every file of the guide leaves no marks for either reader', () => {
     for (const file of FILES) {
         const raw = fs.readFileSync(`${GUIDE_FOLDER}/${file}`, 'utf8');
         for (const who of MARKS) assert.equal((raw.match(new RegExp(`<${who}>`, 'g')) || []).length, (raw.match(new RegExp(`</${who}>`, 'g')) || []).length, `${file}: <${who}>`);
-        for (const reader of READERS) for (const where of PLACES) assert.doesNotMatch(readGuide(file, reader, where), /<\/?(chat|kit|zip|single)>/, `${file} for ${reader} in ${where}`);
+        for (const reader of READERS) for (const where of [...PLACES, ['zip', 'ordered'], ['zip', 'variants']]) assert.doesNotMatch(readGuide(file, reader, where), /<\/?(chat|kit|zip|single|ordered|variants)>/, `${file} for ${reader} in ${where}`);
     }
 });
 

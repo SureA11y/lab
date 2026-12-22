@@ -114,8 +114,9 @@ export function readManifest(json) {
  *
  * `onReport(index, name)` is awaited before each report is packed and
  * `onCompress(percent)` called as the zip is written, for the activity panel.
+ * `more` adds files by their path, such as the guide and agent kit.
  */
-export async function writeComparisonZip(JSZip, { html = null, baseName, snapshot, type = 'blob', fetchImpl, onReport = null, onCompress = null }) {
+export async function writeComparisonZip(JSZip, { html = null, baseName, snapshot, type = 'blob', fetchImpl, onReport = null, onCompress = null, more = {} }) {
     const zip = new JSZip();
     const files = reportFileNames(snapshot.reports.map((e) => e.name));
     const store = createImageStore(zip);
@@ -128,6 +129,7 @@ export async function writeComparisonZip(JSZip, { html = null, baseName, snapsho
         const { payload } = await packPayloadImages(copy, store, fetchImpl ? { fetchImpl } : {});
         zip.file(files[i], storedReportJson(payload, html ? 2 : undefined));
     }
+    for (const [name, text] of Object.entries(more)) zip.file(name, text);
 
     return zip.generateAsync({ type, compression: 'DEFLATE', compressionOptions: { level: 6 } },
         onCompress ? (metadata) => onCompress(metadata.percent) : undefined);

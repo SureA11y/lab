@@ -573,16 +573,28 @@ async function downloadComparisonAsSingleHtml(task) {
 
 // The same HTML, with the JSON of each compared report and comparison.json,
 // which lets the Compare section load the zip back as this comparison.
-async function downloadComparisonWithReports(getSnapshot, task) {
+async function downloadComparisonWithReports(getSnapshot, task, getComparison = null) {
     await startStep(task, 'Building the comparison');
     const html = await buildComparison();
     const baseName = comparisonFileBaseName();
     const snapshot = getSnapshot();
+    const shown = getComparison ? getComparison() : null;
+    let more = {};
+    if (shown) {
+        await startStep(task, 'Adding how to read it');
+        const kit = globalThis.A11Y_REPORT_KIT.buildComparisonKit({
+            result: shown.result, context: shown.context, reports: snapshot.reports.map((e) => e.report),
+            title: snapshot.document?.title || '', sources: await loadGuideSources(), comparisonHtml: `${baseName}.html`,
+        });
+        more = Object.fromEntries(Object.entries(kit).map(([name, text]) => (name === 'HOW-TO-READ.md'
+            ? ['HOW-TO-READ.html', guidePageHtml(text, { title: 'How to read this comparison' })] : [name, text])));
+    }
     let compressed = null;
     const blob = await writeComparisonZip(getJsZipConstructor(), {
         html,
         baseName,
         snapshot,
+        more,
         onReport: (i, name) => startStep(task, `Adding report ${i + 1} of ${snapshot.reports.length}: ${name}`),
         onCompress: (percent) => {
             if (!compressed) compressed = compressProgress(task ? task.step('Compressing') : null);
@@ -604,7 +616,7 @@ async function downloadComparisonWithReports(getSnapshot, task) {
  * Returns the control and setEnabled(), since there is nothing to download
  * until two reports are loaded.
  */
-export function createDownloadComparisonBtn({ onError, getSnapshot } = {}) {
+export function createDownloadComparisonBtn({ onError, getSnapshot, getComparison = null } = {}) {
     const report = (error) => { if (typeof onError === 'function') onError(error); };
     let current = null;
     const failure = 'The comparison could not be downloaded.';
@@ -632,7 +644,7 @@ export function createDownloadComparisonBtn({ onError, getSnapshot } = {}) {
                 id: 'zip',
                 label: 'Download with the reports (zip)',
                 description: 'The comparison and the JSON of each report, to load again in Compare',
-                onSelect: asTask('Download comparison with the reports', (task) => downloadComparisonWithReports(getSnapshot, task))
+                onSelect: asTask('Download comparison with the reports', (task) => downloadComparisonWithReports(getSnapshot, task, getComparison))
             }
         ]
     });

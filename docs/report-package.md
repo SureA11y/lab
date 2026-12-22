@@ -71,7 +71,10 @@ report section, Compare, or a package's own HTML.
   above.
 - **Compare → Download with the reports (zip)**: the comparison's HTML,
   `comparison.json`, and each report under `reports/` as a package's JSON,
-  their pictures in one shared `images/` folder (`writeComparisonZip`). A
+  their pictures in one shared `images/` folder (`writeComparisonZip`), and
+  how to read the comparison: `HOW-TO-READ.html`, `AGENTS.md` and `agent/`,
+  with `comparison.md` (the comparison in words) and the schemas of both
+  JSON files (`buildComparisonKit`). A
   report Compare loaded from a package shows its pictures from `blob:`
   links that only live in the page; saved as they were, it would load back
   broken, so they are packed again. The open report section loads such a zip's

@@ -6,7 +6,10 @@ const fs = require('fs');
 const path = require('path');
 
 const { GUIDE_FOLDER } = require('./report-guide');
-const { SOURCES, buildReportKit, criteriaOf } = require('./report-kit');
+const { SOURCES, buildComparisonKit, buildHowToRead, buildReportKit, criteriaOf } = require('./report-kit');
+const { diffReports } = require('./report-diff');
+const { diffReportSeries } = require('./report-multi-diff');
+const { comparisonSchema } = require('./report-schemas');
 const { buildReportDigest } = require('./report-digest');
 const { reportSchema } = require('./report-schemas');
 const { libraryTools, procedureTool, reportTools } = require('../server-side/agent/report-tools');
@@ -123,4 +126,38 @@ test('the outcomes and severities the JSON guide lists are the schema\'s', () =>
     const text = sources['reading-the-json.md'];
     for (const outcome of f.properties.outcome.enum) assert.match(text, new RegExp(`\`${outcome}\``), outcome);
     for (const severity of f.properties.severity.anyOf[0].enum) assert.match(text, new RegExp(`\`${severity}\``), severity);
+});
+
+const dayReport = (day, pages) => ({
+    reportVersion: 4, url: 'https://shop.example/', runId: `run-${day}`, timestamp: `2026-01-0${day}T10:00:00.000Z`, scenarioName: 'Shop',
+    scans: Object.entries(pages).map(([page, findings]) => ({ id: page, url: `https://shop.example${page}`, canonical: { findings } })),
+});
+const failing = (ruleId, targets) => ({ ruleId, title: ruleId, outcome: 'fail', severity: 'serious', occurrences: targets.map((t) => ({ target: [t], html: `<i id="${t}">`, failureSummary: `${t} fails` })) });
+
+test('a comparison\'s kit says what became of each element, in the words of its kind of comparison', () => {
+    const reports = [dayReport(1, { '/': [failing('name', ['a', 'b'])] }), dayReport(2, { '/': [failing('name', ['b', 'c'])] })];
+    const files = buildComparisonKit({ result: diffReports(...reports), context: 'time', reports, title: 'Shop over time', sources, comparisonHtml: 'Shop.html' });
+    assert.deepEqual(Object.keys(files).sort(), ['AGENTS.md', 'HOW-TO-READ.md', 'agent/SKILL.md', 'agent/comparison.md', 'agent/comparison.schema.json', 'agent/explain-results.md',
+        'agent/next-steps.md', 'agent/prioritise-fixes.md', 'agent/reading-the-json.md', 'agent/report.schema.json']);
+    for (const [name, text] of Object.entries(files)) assert.doesNotMatch(text, /\{\{\w+\}\}|<\/?(chat|kit|zip|single)>/, name);
+    const guide = files['HOW-TO-READ.md'];
+    assert.match(guide, /^\*\*Shop over time\*\*: 2 accessibility reports compared, one site scanned over time, oldest first\./m);
+    assert.match(guide, /- \*\*New\*\*: .+ Here: 1\./);
+    assert.match(guide, /- \*\*Fixed\*\*: .+ Here: 1\./);
+    assert.match(guide, /- \*\*Still failing\*\*: .+ Here: 1\./);
+    assert.doesNotMatch(guide, /In all/);
+    assert.match(files['agent/SKILL.md'], /The comparison counts a rule as new/);
+    assert.match(files['agent/reading-the-json.md'], /Each file in `\.\.\/reports\/` is one of the compared reports as JSON, in format\s+version 4\./);
+    assert.match(files['agent/comparison.md'], /^# The comparison in words\n\nComparison: /);
+    assert.deepEqual(JSON.parse(files['agent/comparison.schema.json']), comparisonSchema());
+
+    const variants = buildComparisonKit({ result: diffReportSeries(reports), context: 'variants', reports, sources, comparisonHtml: 'Shop.html' });
+    assert.match(variants['HOW-TO-READ.md'], /- \*\*In all\*\*: .+ Here: 1\.\n- \*\*In some\*\*: .+\n- \*\*In one\*\*: .+ Here: 2\./);
+    assert.doesNotMatch(variants['HOW-TO-READ.md'], /\*\*Fixed\*\*/);
+});
+
+test('the guide for a single file names none of the zip\'s files', () => {
+    const single = buildHowToRead({ payload: WCAG, title: 'Shop', sources });
+    assert.doesNotMatch(single, /AGENTS\.md|agent\/|a11y-report\.json/);
+    assert.match(single, /The report's zip\nholds the same report/);
 });

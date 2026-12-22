@@ -194,6 +194,50 @@ test('a report opens on the Open report section, and two in Compare', async () =
     await page.close();
 });
 
+test('a comparison downloaded with its reports carries how to read it, for people and for agents', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-compare');
+    await (await page.$('#compare-input')).uploadFile(reportFile, reportFile);
+    const menu = await page.waitForFunction(() => [...document.querySelectorAll('button[aria-label="Other download formats"]')].find((b) => b.offsetParent && !b.disabled && b.getAttribute('aria-disabled') !== 'true'), { timeout: 30000 });
+    await menu.click();
+    const item = await page.waitForFunction(() => [...document.querySelectorAll('[role="menuitem"], button')].find((b) => /^Download with the reports \(zip\)/.test(b.textContent.trim()) && b.getClientRects().length));
+    await item.click();
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
+    for (const file of ['comparison.json', 'HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/comparison.md', 'agent/comparison.schema.json', 'agent/report.schema.json']) {
+        assert.ok(files.includes(file), file);
+    }
+    assert.match(await zip.file('agent/SKILL.md').async('string'), /^---\nname: read-accessibility-comparison\n/);
+    assert.match(await zip.file('agent/comparison.md').async('string'), /^# The comparison in words\n\nComparison: /);
+
+    const doc = await browser.newPage();
+    await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });
+    const found = await doc.evaluate(() => ({
+        title: document.title,
+        h1: [...document.querySelectorAll('h1')].map((h) => h.textContent),
+        changes: [...document.querySelectorAll('li strong')].map((s) => s.textContent),
+        marks: /\{\{|<\/?(chat|kit|zip|single|ordered|variants)>/.test(document.body.innerHTML),
+    }));
+    assert.equal(found.title, 'How to read this comparison');
+    assert.deepEqual(found.h1, ['How to read this comparison']);
+    assert.ok(['New', 'Still failing', 'Fixed'].every((c) => found.changes.includes(c)), found.changes.join(', '));
+    assert.equal(found.marks, false);
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
+    await page.close();
+});
+
 test('all five links are in sight at a phone\'s width', async () => {
     const { page } = await openApp();
     await page.setViewport({ width: 390, height: 844 });
@@ -823,7 +867,7 @@ test('Download report carries how to read it, for people and for agents', async 
     assert.equal(data.runId, JSON.parse(fs.readFileSync(reportFile, 'utf8')).runId);
     const { checkAgainstSchema } = require('../shared/json-schema-check');
     assert.deepEqual(checkAgainstSchema(JSON.parse(await zip.file('agent/report.schema.json').async('string')), data), []);
-    assert.match(await zip.file('agent/reading-the-json.md').async('string'), /in format version\n4\./);
+    assert.match(await zip.file('agent/reading-the-json.md').async('string'), /in format\s+version 4\./);
 
     const doc = await browser.newPage();
     await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });

@@ -15,9 +15,9 @@ needs nothing.
 | A change to | Can make untrue |
 |---|---|
 | `src/shared/report-schemas.js`, `src/shared/report-format.js`, `src/js/report-fields.js` (what a report's JSON holds) | `reading-the-json.md`; the files and the JSON in `how-to-read.md`; `next-steps.md` |
-| `src/shared/report-identity.js`, `src/shared/report-diff.js`, `src/shared/comparison-digest.js` (occurrence ids, what "fixed" and "new" mean) | "Checking a fix" in `how-to-read.md`; "The same problem in another report" in `reading-the-json.md`; `next-steps.md`; `comparison-rules.md` |
+| `src/shared/report-identity.js`, `src/shared/report-diff.js`, `src/shared/comparison-digest.js` (occurrence ids, what "fixed" and "new" mean) | "Checking a fix" in `how-to-read.md`; "The same problem in another report" in `reading-the-json.md`; `next-steps.md`; `comparison-rules.md`; `compare-how-to-read.md` and the change words in `report-kit.js` |
 | `src/js/report-view.js`, `src/js/a11y-ui.rendering.js`, `src/shared/overview-view.js`, `src/shared/occurrence-view.js` (what the report shows and calls things: Fail, Review, View details, severities, scores) | "How to read it" and "Words" in `how-to-read.md`; `explain-results.md` |
-| `src/js/export.js`, `src/js/report-package.js` (what a download holds) | the files in `how-to-read.md`, `agents.md` and `skill.md`; `docs/report-package.md` |
+| `src/js/export.js`, `src/js/report-package.js`, `src/js/comparison-bundle.js` (what a download holds) | the files in `how-to-read.md`, `agents.md`, `skill.md` and their `compare-*.md` counterparts; `docs/report-package.md` |
 | `src/shared/report-digest.js`, `src/shared/digest-text.js`, `src/shared/report-kit.js` (the report in words) | `rules.md`; `skill.md`; the outline's spread in `prioritise-fixes.md` |
 | `src/server-side/agent/report-tools.js`, `src/server-side/agent/chat.js` (the chat's tools and panel) | the `<chat>` parts of `rules.md`, `explain-results.md` and `prioritise-fixes.md` |
 | `src/shared/plain-language.js`, `src/shared/wcag-criteria.js`, `src/shared/shared-profiles.js` (criteria, standards, profiles) | the standards in `how-to-read.md`; `criteria.md`; "Several standards at once" in `reading-the-json.md` |

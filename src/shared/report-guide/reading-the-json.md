@@ -1,12 +1,12 @@
 # The report's data
 
-`../{{reportJson}}` is the whole report as JSON, in format version
-{{reportVersion}}. `report.schema.json`, beside this file, is its JSON Schema
+{{dataFiles}}, in format
+version {{reportVersion}}. `report.schema.json`, beside this file, is its JSON Schema
 (draft 2020-12): strict on what is listed here, open on the rest (metrics,
 diagnostics, engine detail), so a field it does not list may be there, and
 one it lists means what it says.
 
-For most questions, `report.md` is enough and quicker: it is this data in
+For most questions, `{{inWords}}` is enough and quicker: it is this data in
 words. Come here to count, to list everything, or to hand the data to a
 program.
 

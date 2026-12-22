@@ -1,6 +1,6 @@
 # Report Guide: Design Notes
 
-> Status: **proposed**. Steps 1 to 4 of §10 are built.
+> Status: **proposed**. Steps 1 to 5 of §10 are built.
 >
 > Every download carries what its reader needs to understand it and act on
 > it, knowing nothing of accessibility or of the lab: a guide for people,
@@ -70,7 +70,8 @@ paragraph.
 
 The report zip comes first (§10). The others follow, each with the parts that
 differ: a comparison has changes (new, fixed, still failing) and kinds
-(over time, versions, variants); a batch has rows and runs; a CLI run has
+(over time, versions, variants), whose guide and kit come from `compare-*.md`,
+the same shared parts, and marks for ordered reports and variants; a batch has rows and runs; a CLI run has
 `summary.md`, `diff.json` and the CI formats.
 
 ## 4. The guide for people
