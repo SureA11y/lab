@@ -272,55 +272,60 @@
                 description: 'Pictures of the page as scanned: dataUrl is a path in the report\'s package (images/…) or the picture itself, publicUrl an address the lab serves.',
             };
             schema.$defs.canonical.properties.rulesCatalog = { ...count, description: 'The index in ruleCatalogs of the rule catalogue this scan ran with.' };
-            const box = open({ x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } }, ['x', 'y', 'width', 'height']);
+            // Described for readers, not enforced: a report is checked against this when it is opened.
+            const number = { type: ['number', 'null'] };
+            const box = open({ x: number, y: number, width: number, height: number });
             const picture = {
                 type: ['object', 'null'],
                 properties: {
                     url: textOrNull,
                     box: { anyOf: [box, { type: 'null' }], description: 'Where the element was on the page, in CSS pixels.' },
-                    cropped: { type: 'boolean', description: 'The picture shows only part of the element.' },
-                    skipped: { ...text, description: 'Why there is no picture ("max-reached", "time-limit", "rule-limit", …), in place of url.' },
-                    max: count,
+                    cropped: { type: ['boolean', 'null'], description: 'The picture shows only part of the element.' },
+                    skipped: { ...textOrNull, description: 'Why there is no picture ("max-reached", "time-limit", "rule-limit", …), in place of url.' },
+                    max: number,
                 },
             };
             Object.assign(schema.$defs.canonical.properties, {
                 page: {
-                    ...open({
+                    type: ['object', 'null'],
+                    properties: {
                         url: textOrNull,
                         title: textOrNull,
                         timestamp: textOrNull,
                         language: {
-                            ...open({ requested: textOrNull, declared: textOrNull }),
-                            description: 'The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none.',
+                            type: ['object', 'null'],
+                            properties: { requested: textOrNull, declared: textOrNull },
+                            description: 'The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none. Absent from scans saved before it was recorded on every scan.',
                         },
-                    }),
+                    },
                     description: 'The page as scanned: its address, its title, when it was scanned (ISO 8601), and its language.',
                 },
                 runOptions: {
-                    type: 'object',
+                    type: ['object', 'null'],
                     properties: {
                         locale: {
-                            ...open({ requested: textOrNull, resolved: textOrNull, reason: textOrNull }),
-                            description: 'The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do.',
+                            anyOf: [{ type: 'object', properties: { requested: textOrNull, resolved: textOrNull, reason: textOrNull } }, textOrNull],
+                            description: 'The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do; or that language alone, as text.',
                         },
                     },
                     description: 'How the engine was asked to scan. The app keeps only locale of it.',
                 },
                 engines: {
-                    type: 'array',
-                    items: open({ id: text, name: textOrNull, version: textOrNull }, ['id']),
+                    type: ['array', 'null'],
+                    items: open({ id: textOrNull, name: textOrNull, version: textOrNull }),
                     description: 'The engines that checked the scan, each with its version.',
                 },
                 diagnostics: {
-                    type: 'object',
+                    type: ['object', 'null'],
                     properties: {
                         environment: {
-                            ...open({
-                                viewport: open({ width: { type: 'number' }, height: { type: 'number' } }),
-                                devicePixelRatio: { type: 'number' },
-                                colorScheme: { ...text, description: '"light" or "dark", as the page was asked to show.' },
-                                forcedColors: { ...text, description: '"active" in a forced-colors (high contrast) mode, else "none".' },
-                            }),
+                            type: ['object', 'null'],
+                            properties: {
+                                viewport: { type: ['object', 'null'], properties: { width: number, height: number } },
+                                devicePixelRatio: number,
+                                colorScheme: { ...textOrNull, description: '"light" or "dark", as the page was asked to show.' },
+                                forcedColors: { ...textOrNull, description: '"active" in a forced-colors (high contrast) mode, else "none".' },
+                            },
                             description: 'What the page was scanned in: its viewport in CSS pixels, the device pixel ratio, the color scheme and forced colors.',
                         },
                     },
@@ -342,14 +347,14 @@
                     description: 'A picture of the element: url is its path in the report\'s package (images/…) or an address the lab serves.',
                 },
                 elementStateScreenshots: {
-                    anyOf: [{ type: 'array', items: { ...picture, type: 'object', required: ['state'], properties: { ...picture.properties, state: { ...text, minLength: 1 } } } }, { type: 'null' }],
+                    anyOf: [{ type: 'array', items: { ...picture, properties: { ...picture.properties, state: textOrNull } } }, { type: 'null' }],
                     description: 'Pictures of the element in a state a rule put the page in and took it out of before it was painted (surea11y\'s text spacing): each with its state, shaped as elementScreenshot.',
                 },
                 occurrenceOutcome: {
-                    anyOf: [{ enum: OUTCOMES }, { type: 'null' }],
-                    description: 'What the check concluded on this element. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
+                    ...textOrNull,
+                    description: 'What the check concluded on this element: fail, cantTell or pass. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
                 },
-                outcome: { enum: OUTCOMES, description: 'The same as occurrenceOutcome, where an engine writes it.' },
+                outcome: { ...textOrNull, description: 'The same as occurrenceOutcome, where an engine writes it.' },
                 atomicCheckId: {
                     ...textOrNull,
                     description: 'The check, within the finding\'s rule, that concluded on the element: a rule can run several (wcag-1.4.3-contrast-minimum: contrast-minimum, and contrast-computable where contrast could not be worked out). The rule and this together say which kind of failure it is.',

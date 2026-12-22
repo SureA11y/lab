@@ -61,6 +61,25 @@ describe('report.v2.schema.json', () => {
         assert.deepEqual(checkAgainstSchema(reportSchema(), finished('run_a', '2026-10-01T09:00:00.000Z', ['.a', '.b'])), []);
     });
 
+    test('the fields described for readers refuse no report: nulls, text and missing parts all pass', () => {
+        const payload = finished('run_a', '2026-10-01T09:00:00.000Z', ['.a']);
+        const canonical = payload.scans[0].canonical;
+        Object.assign(canonical, {
+            page: { url: null, title: null, timestamp: null, language: null },
+            runOptions: { locale: 'fr' },
+            engines: [{ name: 'other' }],
+            diagnostics: { environment: { viewport: null, devicePixelRatio: null, colorScheme: null } },
+        });
+        Object.assign(canonical.findings[0].occurrences[0], {
+            occurrenceOutcome: 'inapplicable', outcome: null, atomicCheckId: null,
+            elementScreenshot: { skipped: 'max-reached', box: null },
+            elementStateScreenshots: [{ url: 'images/a.png' }],
+        });
+        assert.deepEqual(checkAgainstSchema(reportSchema(), payload), []);
+        Object.assign(canonical, { page: null, runOptions: null, engines: null, diagnostics: null });
+        assert.deepEqual(checkAgainstSchema(reportSchema(), payload), []);
+    });
+
     test('an older report passes once read as the current format, and not before', () => {
         const old = {
             url: PAGE,

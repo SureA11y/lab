@@ -471,8 +471,10 @@
           "description": "The index in ruleCatalogs of the rule catalogue this scan ran with."
         },
         "page": {
-          "type": "object",
-          "required": [],
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "url": {
               "type": [
@@ -493,8 +495,10 @@
               ]
             },
             "language": {
-              "type": "object",
-              "required": [],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "requested": {
                   "type": [
@@ -509,52 +513,68 @@
                   ]
                 }
               },
-              "description": "The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none."
+              "description": "The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none. Absent from scans saved before it was recorded on every scan."
             }
           },
           "description": "The page as scanned: its address, its title, when it was scanned (ISO 8601), and its language."
         },
         "runOptions": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "locale": {
-              "type": "object",
-              "required": [],
-              "properties": {
-                "requested": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "requested": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "resolved": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
                 },
-                "resolved": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "reason": {
+                {
                   "type": [
                     "string",
                     "null"
                   ]
                 }
-              },
-              "description": "The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do."
+              ],
+              "description": "The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do; or that language alone, as text."
             }
           },
           "description": "How the engine was asked to scan. The app keeps only locale of it."
         },
         "engines": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "object",
-            "required": [
-              "id"
-            ],
+            "required": [],
             "properties": {
               "id": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "name": {
                 "type": [
@@ -573,33 +593,55 @@
           "description": "The engines that checked the scan, each with its version."
         },
         "diagnostics": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "properties": {
             "environment": {
-              "type": "object",
-              "required": [],
+              "type": [
+                "object",
+                "null"
+              ],
               "properties": {
                 "viewport": {
-                  "type": "object",
-                  "required": [],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "width": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "height": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   }
                 },
                 "devicePixelRatio": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 },
                 "colorScheme": {
-                  "type": "string",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "\"light\" or \"dark\", as the page was asked to show."
                 },
                 "forcedColors": {
-                  "type": "string",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "description": "\"active\" in a forced-colors (high contrast) mode, else \"none\"."
                 }
               },
@@ -830,24 +872,31 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "required": [
-                    "x",
-                    "y",
-                    "width",
-                    "height"
-                  ],
+                  "required": [],
                   "properties": {
                     "x": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "y": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "width": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "height": {
-                      "type": "number"
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   }
                 },
@@ -858,16 +907,24 @@
               "description": "Where the element was on the page, in CSS pixels."
             },
             "cropped": {
-              "type": "boolean",
+              "type": [
+                "boolean",
+                "null"
+              ],
               "description": "The picture shows only part of the element."
             },
             "skipped": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "description": "Why there is no picture (\"max-reached\", \"time-limit\", \"rule-limit\", …), in place of url."
             },
             "max": {
-              "type": "integer",
-              "minimum": 0
+              "type": [
+                "number",
+                "null"
+              ]
             }
           },
           "description": "A picture of the element: url is its path in the report's package (images/…) or an address the lab serves."
@@ -877,7 +934,10 @@
             {
               "type": "array",
               "items": {
-                "type": "object",
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "properties": {
                   "url": {
                     "type": [
@@ -889,24 +949,31 @@
                     "anyOf": [
                       {
                         "type": "object",
-                        "required": [
-                          "x",
-                          "y",
-                          "width",
-                          "height"
-                        ],
+                        "required": [],
                         "properties": {
                           "x": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "y": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "width": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "height": {
-                            "type": "number"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         }
                       },
@@ -917,25 +984,32 @@
                     "description": "Where the element was on the page, in CSS pixels."
                   },
                   "cropped": {
-                    "type": "boolean",
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
                     "description": "The picture shows only part of the element."
                   },
                   "skipped": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "description": "Why there is no picture (\"max-reached\", \"time-limit\", \"rule-limit\", …), in place of url."
                   },
                   "max": {
-                    "type": "integer",
-                    "minimum": 0
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   },
                   "state": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
-                },
-                "required": [
-                  "state"
-                ]
+                }
               }
             },
             {
@@ -945,27 +1019,16 @@
           "description": "Pictures of the element in a state a rule put the page in and took it out of before it was painted (surea11y's text spacing): each with its state, shaped as elementScreenshot."
         },
         "occurrenceOutcome": {
-          "anyOf": [
-            {
-              "enum": [
-                "fail",
-                "cantTell",
-                "pass",
-                "notApplicable"
-              ]
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "What the check concluded on this element. A finding's outcome is the worst of its elements', so an element can be less than its finding: count it by its own."
+          "description": "What the check concluded on this element: fail, cantTell or pass. A finding's outcome is the worst of its elements', so an element can be less than its finding: count it by its own."
         },
         "outcome": {
-          "enum": [
-            "fail",
-            "cantTell",
-            "pass",
-            "notApplicable"
+          "type": [
+            "string",
+            "null"
           ],
           "description": "The same as occurrenceOutcome, where an engine writes it."
         },
