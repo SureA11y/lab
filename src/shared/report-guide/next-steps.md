@@ -39,9 +39,11 @@ Can't-tell results (shown as Review) are questions, not failures.
 
 1. Count them by rule and by selector: they are often a few kinds of question
    asked many times.
-2. For each kind, say what to look at and how to decide, from the finding's
-   text and its criterion's Understanding page. Where the evidence leans one
-   way, say which, and that a person still decides.
+2. For each kind, say what to look at and how to decide. Each element's
+   `howToCheck` gives the steps, and when it passes or fails; its
+   `uncertainty` says what a person has to judge. Where those are absent, use
+   the finding's text and its criterion's Understanding page. Where the
+   evidence leans one way, say which, and that a person still decides.
 3. Whoever ran the scan can download a checklist of what to check by hand,
    criterion by criterion, with the steps for each.
 

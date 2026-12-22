@@ -856,6 +856,60 @@
           },
           "description": "On a can't-tell occurrence: which way the evidence points (\"fail\" or \"pass\"), why, and what could make it wrong. A person still decides."
         },
+        "uncertainty": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "needed": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "On a can't-tell occurrence: why the check could not decide, as a stable code, and what a person has to judge."
+        },
+        "howToCheck": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "steps": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "passWhen": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "failWhen": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "On a can't-tell occurrence: the steps to check it by hand, then when it passes and when it fails. In the findings' language (runOptions.locale)."
+        },
         "elementScreenshot": {
           "type": [
             "object",

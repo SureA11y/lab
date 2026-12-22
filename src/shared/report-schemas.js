@@ -342,6 +342,16 @@
                     properties: { toward: textOrNull, why: textOrNull, caution: textOrNull },
                     description: 'On a can\'t-tell occurrence: which way the evidence points ("fail" or "pass"), why, and what could make it wrong. A person still decides.',
                 },
+                uncertainty: {
+                    type: ['object', 'null'],
+                    properties: { code: textOrNull, needed: textOrNull },
+                    description: 'On a can\'t-tell occurrence: why the check could not decide, as a stable code, and what a person has to judge.',
+                },
+                howToCheck: {
+                    type: ['object', 'null'],
+                    properties: { steps: { type: ['array', 'null'], items: textOrNull }, passWhen: textOrNull, failWhen: textOrNull },
+                    description: 'On a can\'t-tell occurrence: the steps to check it by hand, then when it passes and when it fails. In the findings\' language (runOptions.locale).',
+                },
                 elementScreenshot: {
                     ...picture,
                     description: 'A picture of the element: url is its path in the report\'s package (images/…) or an address the lab serves.',

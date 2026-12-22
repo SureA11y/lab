@@ -57,6 +57,8 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].occurrences[].summary` | What is wrong, where there is no failureSummary. |
 | `scans[].canonical.findings[].occurrences[].hint` | How to fix it. |
 | `scans[].canonical.findings[].occurrences[].severity` | Its own severity, where the rule grades each element; otherwise the finding's applies. |
+| `scans[].canonical.findings[].occurrences[].howToCheck` | On a can't-tell result: how to check it by hand. `steps` to follow, then `passWhen` and `failWhen`. |
+| `scans[].canonical.findings[].occurrences[].uncertainty` | On a can't-tell result: why the scan could not decide (`code`) and what a person has to judge (`needed`). |
 | `scans[].canonical.findings[].occurrences[].lean.toward` | On a can't-tell result: `fail` or `pass`, the way the evidence points. `lean.why` says why. |
 | `scans[].canonical.findings[].occurrences[].elementScreenshot.url` | A picture of the element: a path in this folder (`images/…`). `box` is where it was on the page (`x`, `y`, `width`, `height`, CSS pixels); `skipped` says why there is no picture. |
 | `scans[].canonical.findings[].occurrences[].elementStateScreenshots[]` | Pictures of the element in a state a rule put the page in (text spacing): `state`, then as `elementScreenshot`. |
