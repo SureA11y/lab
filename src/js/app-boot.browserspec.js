@@ -131,6 +131,19 @@ test('a workflow runs and ends with its summary', async () => {
     assert.match(await statusOf(page, '#run-clock'), /^Took \d+s · 1 scan$/);
     assert.equal(await page.$eval('#run-log', (el) => el.open), true);
     assert.equal(await page.$eval('#log-panel', (el) => el.hasAttribute('data-scroll-shadow')), true);
+
+    await page.click('button[aria-label="Clear results"]');
+    const confirm = await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.trim() === 'Clear results'));
+    await confirm.click();
+    await page.waitForFunction(() => /cleared/.test(document.querySelector('#statusRun').textContent));
+    const left = await page.evaluate(() => ({
+        steps: document.querySelector('#run-timeline-list').children.length,
+        stepsShown: !document.querySelector('#run-timeline').hidden,
+        log: [...document.querySelector('#log-panel').children].map((e) => e.textContent.replace(/^\[[\d:]+\]\s*/, '').trim()),
+        logCount: document.querySelector('#run-log-count').textContent,
+        clock: document.querySelector('#run-clock').hidden,
+    }));
+    assert.deepEqual(left, { steps: 0, stepsShown: false, log: ['Run results cleared.'], logCount: '1 line', clock: true }, 'the run\'s steps and log go with its results');
     assert.deepEqual(errors, []);
     await page.close();
 });

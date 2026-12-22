@@ -1815,6 +1815,8 @@ function storeActiveMode(mode) {
     function clearLogsPanel() {
         if (!logsPanelEl) return;
         logsPanelEl.innerHTML = '';
+        const logCount = document.getElementById('run-log-count');
+        if (logCount) logCount.textContent = '';
         logsFollow?.reset();
         // A new run, a new timeline.
         app.runTimeline?.reset();

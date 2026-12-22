@@ -964,6 +964,7 @@ export function createReportView(app) {
                 app.clearRenderedResultsUi();
 
                 if (app.resultsState.activeMode === 'run') {
+                    app.clearLogsPanel();
                     app.liveUi.resetLivePanels();
                     app.clearLiveStreamDialog();
                     app.setStatusRun('Run results cleared.', STATUS.OK);
