@@ -355,6 +355,16 @@
                     description: 'What the check concluded on this element: fail, cantTell or pass. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
                 },
                 outcome: { ...textOrNull, description: 'The same as occurrenceOutcome, where an engine writes it.' },
+                verdicts: {
+                    type: ['object', 'null'],
+                    additionalProperties: textOrNull,
+                    description: 'A scan of several profiles: what each one makes of this element, by profile id. Present where they differ on it.',
+                },
+                sourceAtomicRules: {
+                    type: ['array', 'null'],
+                    items: textOrNull,
+                    description: 'The checks that flagged the element. The first is atomicCheckId where that is absent.',
+                },
                 reasonCode: {
                     ...textOrNull,
                     description: 'Why the check concluded what it did on this element, as the engine\'s own stable code. Finer than atomicCheckId: one check can conclude for several reasons. Absent from reports made before it was kept.',

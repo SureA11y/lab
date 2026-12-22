@@ -1032,6 +1032,32 @@
           ],
           "description": "The same as occurrenceOutcome, where an engine writes it."
         },
+        "verdicts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "A scan of several profiles: what each one makes of this element, by profile id. Present where they differ on it."
+        },
+        "sourceAtomicRules": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "The checks that flagged the element. The first is atomicCheckId where that is absent."
+        },
         "reasonCode": {
           "type": [
             "string",

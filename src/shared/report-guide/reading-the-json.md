@@ -47,6 +47,8 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].occurrences[].occurrenceId` | Its id (`occ_` and 14 hex digits), the same in every report (see below). |
 | `scans[].canonical.findings[].occurrences[].occurrenceOutcome` | What the check concluded on this element: `fail`, `cantTell` or `pass`. It can be less than its finding's `outcome`, which is the worst of its elements'. `outcome`, where present, is the same. |
 | `scans[].canonical.findings[].occurrences[].atomicCheckId` | The check, within the rule, that concluded on the element: `wcag-1.4.3-contrast-minimum` runs `contrast-minimum`, and `contrast-computable` where contrast could not be worked out. |
+| `scans[].canonical.findings[].occurrences[].verdicts` | A scan of several profiles: what each makes of this element, by profile id, where they differ on it. |
+| `scans[].canonical.findings[].occurrences[].sourceAtomicRules` | The checks that flagged the element; the first stands for `atomicCheckId` where that is absent. |
 | `scans[].canonical.findings[].occurrences[].reasonCode` | Why the check concluded what it did on this element, as the engine's stable code. Finer than `atomicCheckId`; absent from older reports. |
 | `scans[].canonical.findings[].occurrences[].pageUrl` | The page it is on. |
 | `scans[].canonical.findings[].occurrences[].target` | Its selector, as a list: one item, or more for an element in a frame or a shadow tree. |
