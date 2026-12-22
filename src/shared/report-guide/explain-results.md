@@ -33,7 +33,9 @@ accessibility, and offer another version.
   It is not a failure, and it is not a pass. Many of them often means a few
   kinds of question repeated, not a lot of work.
 - **Severity** is how badly the failure stops someone where it is. It is not
-  how hard it is to fix, or how many people it reaches.
+  how hard it is to fix, or how many people it reaches. Each element has its
+  own; a rule's is usually its worst element's, so give the mix when it is
+  not one severity for all.
 - A **score** or a total compares this report with another of the same site
   and scope. Between sites, or after the scope changed, it says little.
 

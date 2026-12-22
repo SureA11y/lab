@@ -95,10 +95,31 @@
         return start.length >= 20 ? start : '';
     }
 
+    /** By outcome and rule, its elements' severities, when they are not all one: ", its elements: 1 critical, 24 serious". */
+    function severityMixes(findings) {
+        const order = ['critical', 'serious', 'moderate', 'minor'];
+        const rank = (s) => (order.includes(s) ? order.indexOf(s) : order.length);
+        const byRule = new Map();
+        for (const f of findings) {
+            const key = `${f.outcome}\n${f.rule}`;
+            if (!byRule.has(key)) byRule.set(key, new Map());
+            const counts = byRule.get(key);
+            counts.set(f.severity, (counts.get(f.severity) || 0) + 1);
+        }
+        const mixes = new Map();
+        for (const [key, counts] of byRule) {
+            if (counts.size < 2) continue;
+            const parts = [...counts].sort((a, b) => rank(a[0]) - rank(b[0])).map(([severity, n]) => `${n} ${severity}`);
+            mixes.set(key, `, its elements: ${parts.join(', ')}`);
+        }
+        return mixes;
+    }
+
     function outlineOf(digest) {
         if (isComparison(digest)) return comparisonOutline(digest);
         const { totals, scans, rules } = digest;
-        const ruleLine = (r) => `- ${r.id} (${r.severity}): ${oneLine(r.title)}. ${r.count} in ${count(r.scans, 'scan')}${r.spread ? `, ${SPREAD[r.spread] || r.spread}` : ''}. ${r.standards.join(', ')}`;
+        const mixes = severityMixes(digest.findings);
+        const ruleLine = (r) => `- ${r.id} (${r.severity}${mixes.get(`${r.outcome}\n${r.id}`) || ''}): ${oneLine(r.title)}. ${r.count} in ${count(r.scans, 'scan')}${r.spread ? `, ${SPREAD[r.spread] || r.spread}` : ''}. ${r.standards.join(', ')}`;
         const rulesOf = (outcome, title) => {
             const rows = rules.filter((r) => r.outcome === outcome);
             return rows.length ? ['', `${title}:`, ...rows.slice(0, MAX_RULES).map(ruleLine), ...more(rows.length, MAX_RULES, 'rules')] : [];

@@ -32,7 +32,7 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].ruleId` | The rule. |
 | `scans[].canonical.findings[].title` | The rule's name. |
 | `scans[].canonical.findings[].outcome` | `fail`, `cantTell` (shown as Review), `pass` or `notApplicable`. |
-| `scans[].canonical.findings[].severity` | `critical`, `serious`, `moderate` or `minor` (`info` or `unknown` for a few). |
+| `scans[].canonical.findings[].severity` | `critical`, `serious`, `moderate` or `minor` (`info` or `unknown` for a few); usually the highest of its occurrences' own. |
 | `scans[].canonical.findings[].wcag.sc` | The WCAG criteria the rule tests, such as `["1.1.1"]`. |
 | `scans[].canonical.findings[].en301549[]` | The EN 301 549 clauses it tests: `{ clause, title, wcagSc }`. A web clause 9.x.y.z is WCAG x.y.z. |
 | `scans[].canonical.findings[].standards.normativeMappings[]` | The requirements of other standards it tests (an installed standard such as RGAA): `{ standard, requirement }`. |

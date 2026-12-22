@@ -24,7 +24,8 @@ One ticket per fix, not per failure. Each has the plan item's title, why, fix
 and done when, then:
 
 - the criterion (number and name) and its Understanding page;
-- the severity, as the report gives it;
+- the severity, as the report gives it for each element, since one fix can cover
+  elements of several severities;
 - each element: page, selector (`target`), what is wrong, and its
   `occurrenceId`, so the next report can show it fixed;
 - the picture of an element (`images/…`) where it helps.

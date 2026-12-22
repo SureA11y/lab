@@ -62,7 +62,9 @@ Non-text Content, for that one. A result names both.
 
 **Severity** says how badly a failure stops someone where it is: critical,
 serious, moderate or minor. It is not how hard it is to fix, or how many
-people it reaches.
+people it reaches. Each element has its own, and a result usually shows the
+highest of its elements': "critical" on a result of 25 elements can mean one
+critical element and 24 serious ones.
 
 **Occurrences.** **View details** on a result lists the elements it is about,
 grouped by page: each with its HTML, a picture, what is wrong with it, how to
