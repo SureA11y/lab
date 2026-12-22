@@ -1032,6 +1032,13 @@
           ],
           "description": "The same as occurrenceOutcome, where an engine writes it."
         },
+        "reasonCode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the check concluded what it did on this element, as the engine's own stable code. Finer than atomicCheckId: one check can conclude for several reasons. Absent from reports made before it was kept."
+        },
         "atomicCheckId": {
           "type": [
             "string",

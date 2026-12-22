@@ -164,6 +164,30 @@ describe('a11y-labs-engine: mixed occurrence tiers', () => {
     });
 });
 
+describe('a11y-labs-engine: an occurrence\'s reason code', () => {
+    test('is kept on the occurrence, apart from the details shown with it', async () => {
+        const fakePage = {
+            url: async () => 'https://example.test/',
+            title: async () => 'Example',
+            evaluate: async () => ({
+                url: 'https://example.test/', title: 'Example', timestamp: null, rulesResults: [],
+                checksResults: [{
+                    ruleId: 'aria-hidden-focus', outcome: 'fail', severity: 'serious', confidence: 'high',
+                    occurrences: [
+                        { selector: '#a', html: '<p id="a">', summary: 'low', occurrenceOutcome: 'fail', data: { details: { reasonCode: 'focusable_in_hidden', ratio: 3.1 } } },
+                        { selector: '#b', html: '<p id="b">', summary: 'none', occurrenceOutcome: 'fail', data: { details: { reasonCode: '  ' } } },
+                    ],
+                }],
+            }),
+        };
+        const { canonical } = await runOnPage(fakePage, { runOnly: { includeRuleIds: ['aria-hidden-focus'] }, engineOptions: {} });
+        const [a, b] = canonical.findings.find((f) => f.ruleId === 'aria-hidden-focus').occurrences;
+        assert.equal(a.reasonCode, 'focusable_in_hidden');
+        assert.deepEqual(a.details, { ratio: 3.1 });
+        assert.equal('reasonCode' in b, false);
+    });
+});
+
 describe('a11y-labs-engine: occurrence hint and uncertainty', () => {
     async function runWith(occurrences) {
         const fakePage = {

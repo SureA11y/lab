@@ -1411,6 +1411,9 @@ async function runOnPage(
                 const lean = occurrenceOutcome === 'cantTell' ? normalizeLean(occ && occ.lean) : null;
                 const howToCheck = occurrenceOutcome === 'cantTell' ? normalizeHowToCheck(occ && occ.howToCheck) : null;
                 const details = normalizeOccurrenceDetails(occ && occ.data && occ.data.details);
+                // Core's own code for why the check concluded what it did: stable, unlike the rest of details.
+                const reasonCode = occ && occ.data && occ.data.details && typeof occ.data.details.reasonCode === 'string' && occ.data.details.reasonCode.trim()
+                    ? occ.data.details.reasonCode.trim() : null;
                 const ownSeverity = occurrenceSeverityOf(occ);
                 // The shadow hosts leading to an element in a shadow tree,
                 // outermost first: its selector only holds inside its own root.
@@ -1437,6 +1440,7 @@ async function runOnPage(
                     ...(lean ? { lean } : {}),
                     ...(howToCheck ? { howToCheck } : {}),
                     ...(details ? { details } : {}),
+                    ...(reasonCode ? { reasonCode } : {}),
                     ...(ownSeverity || {}),
                     ...(shadowHostSelectors ? { shadowHostSelectors } : {}),
                     // An element in one of the page's iframes: the frame's

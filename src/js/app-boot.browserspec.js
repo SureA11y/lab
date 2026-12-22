@@ -882,6 +882,8 @@ test('Download report carries how to read it, for people and for agents', async 
     const kept = data.scans.find((s) => s.canonical);
     assert.deepEqual(kept.canonical.runOptions, { locale: ran.canonical.runOptions.locale }, 'the findings\' language, and no other run option');
     assert.equal(kept.canonical.page.language.requested, null);
+    const elements = data.scans.flatMap((s) => s.canonical?.findings || []).flatMap((f) => f.occurrences || []);
+    assert.ok(elements.some((o) => typeof o.reasonCode === 'string' && o.reasonCode), `each element's reason code is kept: ${elements.length} elements`);
     assert.ok('declared' in kept.canonical.page.language);
     const { checkAgainstSchema } = require('../shared/json-schema-check');
     assert.deepEqual(checkAgainstSchema(JSON.parse(await zip.file('agent/report.schema.json').async('string')), data), []);

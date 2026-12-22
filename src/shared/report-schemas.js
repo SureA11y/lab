@@ -355,6 +355,10 @@
                     description: 'What the check concluded on this element: fail, cantTell or pass. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
                 },
                 outcome: { ...textOrNull, description: 'The same as occurrenceOutcome, where an engine writes it.' },
+                reasonCode: {
+                    ...textOrNull,
+                    description: 'Why the check concluded what it did on this element, as the engine\'s own stable code. Finer than atomicCheckId: one check can conclude for several reasons. Absent from reports made before it was kept.',
+                },
                 atomicCheckId: {
                     ...textOrNull,
                     description: 'The check, within the finding\'s rule, that concluded on the element: a rule can run several (wcag-1.4.3-contrast-minimum: contrast-minimum, and contrast-computable where contrast could not be worked out). The rule and this together say which kind of failure it is.',
