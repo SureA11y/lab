@@ -6,7 +6,7 @@
  * each time; nothing of it is kept here.
  */
 
-const { isComparison, reportText } = require('./digest-text');
+const { isComparison, reportText } = require('../../shared/digest-text');
 const { forChat } = require('./library');
 const { libraryTools, procedureTool, reportTools } = require('./report-tools');
 const { KNOWLEDGE, workflowText } = require('./workflow-text');

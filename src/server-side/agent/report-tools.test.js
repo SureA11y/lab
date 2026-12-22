@@ -6,7 +6,7 @@ const { buildComparisonDigest } = require('../../shared/comparison-digest');
 const { diffReports } = require('../../shared/report-diff');
 const { buildReportDigest } = require('../../shared/report-digest');
 const { carried, instructionsFor } = require('./chat');
-const { checkDigest, compactHtml, outlineOf, reportText } = require('./digest-text');
+const { checkDigest, compactHtml, outlineOf, reportText } = require('../../shared/digest-text');
 const { reportTools } = require('./report-tools');
 const { callTool } = require('./tool-server');
 

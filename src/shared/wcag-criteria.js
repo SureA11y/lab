@@ -145,9 +145,24 @@
         return WCAG_CRITERIA.find((c) => c.sc === key) || null;
     }
 
+    const UNDERSTANDING = 'https://www.w3.org/WAI/WCAG22/Understanding/';
+    // Removed from WCAG 2.2: its page is 2.1's.
+    const UNDERSTANDING_FIXED = { '4.1.1': 'https://www.w3.org/WAI/WCAG21/Understanding/parsing.html' };
+
+    const slugOf = (title) => String(title).toLowerCase().replace(/[(),]/g, '').trim().replace(/\s+/g, '-');
+
+    /** The W3C's Understanding page of a criterion, its title in the W3C's form, or null for what is not one. */
+    function understandingUrl(sc) {
+        const criterion = criterionBySc(sc);
+        if (!criterion) return null;
+        return UNDERSTANDING_FIXED[criterion.sc] || `${UNDERSTANDING}${slugOf(criterion.title)}.html`;
+    }
+
     return {
         WCAG_CRITERIA,
         criteriaForScope,
-        criterionBySc
+        criterionBySc,
+        slugOf,
+        understandingUrl
     };
 });

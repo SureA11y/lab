@@ -11,7 +11,7 @@ const { hostnameOf } = require('../request-guard');
 const { createAgents } = require('./agents');
 const { answer, carried } = require('./chat');
 const { LAB_FOLDER, extraFolder, readLibraries } = require('./library');
-const { checkDigest } = require('./digest-text');
+const { checkDigest } = require('../../shared/digest-text');
 const { checkScope, openSaved } = require('./saved-tools');
 const { checkWorkflow } = require('./workflow-text');
 

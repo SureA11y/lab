@@ -1,6 +1,6 @@
 # Report Guide: Design Notes
 
-> Status: **proposed**. Step 1 of §10 is built.
+> Status: **proposed**. Steps 1 and 2 of §10 are built.
 >
 > Every download carries what its reader needs to understand it and act on
 > it, knowing nothing of accessibility or of the lab: a guide for people,
@@ -173,10 +173,9 @@ match, for tools that read reports without a download in hand.
 
 ## 7. What has to move
 
-- `digest-text.js` is Node only, and needs `wcag-links.js`, which needs the
-  server's procedures. The report zip is built in the browser. It moves to
-  `src/shared/` with the procedures left out; Understanding pages' addresses
-  depend only on the criterion.
+- `digest-text.js` is in `src/shared/`, for the browser as for the server.
+  The Understanding pages' addresses come from the criteria list
+  (`wcag-criteria.js`), so the outline needs nothing from the server.
 - The procedures for checks by hand come from the server's core. The kit
   carries them only where the download already has them (the manual
   checklist); otherwise it links the Understanding page.
