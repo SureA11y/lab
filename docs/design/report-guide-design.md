@@ -189,8 +189,11 @@ What the tests cannot hold the text to is read before a change that could
 make it untrue: [Keeping the report guide true](../report-guide-review.md).
 
 The fixed parts of the kit (`SKILL.md`, `reading-the-json.md`,
-`next-steps.md`) are also built on their own, with the report version they
-match, for tools that read reports without a download in hand.
+`next-steps.md`) are to be built on their own, with the report version they
+match, for tools that read reports without a download in hand. Not built
+yet: every download carries its own kit, and no tool reads reports without
+one. When one does, a version number in the kit and a script that writes
+its fixed files to a folder will do, with no package of their own.
 
 ## 7. What has to move
 
