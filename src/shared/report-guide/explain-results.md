@@ -56,8 +56,8 @@ Say this whenever the reader may take the results as a verdict:
   'button'", not "4.1.2 Name, Role, Value fails".
 - A criterion number goes after the plain words, for whoever needs to look it
   up. For whoever wants the reasons, examples and techniques, link the W3C's
-  Understanding page of the criterion: read_finding and read_procedure give
-  its address. You cannot open it, so do not quote what it says.
+  Understanding page of the criterion: <chat>read_finding and read_procedure give
+  its address</chat><kit>the report gives its address</kit>. You cannot open it, so do not quote what it says.
 - Keep the report's severities and counts. Your opinion (an order, a guess at
   a cause) is said to be yours.
 

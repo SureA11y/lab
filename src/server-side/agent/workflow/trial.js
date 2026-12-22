@@ -11,14 +11,14 @@
 const { eachStepOf } = require('../../../shared/workflow-edits');
 const { createAgents } = require('../agents');
 const { answer } = require('../chat');
-const { LAB_FOLDER, readLibrary } = require('../library');
+const { readLabLibrary } = require('../library');
 const { checkProposal } = require('../workflow-tools');
 const { REQUESTS, workflowOf } = require('./trial-requests');
 
 async function tryOne(request, { agent, model, effort }) {
     const digest = workflowOf(request);
     const started = Date.now();
-    const reply = await answer({ agent, model, effort, digest, library: readLibrary(LAB_FOLDER), messages: [{ role: 'user', text: request.ask }] });
+    const reply = await answer({ agent, model, effort, digest, library: readLabLibrary(), messages: [{ role: 'user', text: request.ask }] });
     if (!reply.ok) return { wrong: [reply.problem], reply };
     const next = reply.proposal ? checkProposal(digest, reply.proposal.edits).next : { actions: digest.actions, customSteps: digest.customSteps };
     const kinds = {};

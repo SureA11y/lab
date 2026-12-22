@@ -1,6 +1,6 @@
 # Report Guide: Design Notes
 
-> Status: **proposed**.
+> Status: **proposed**. Step 1 of §10 is built.
 >
 > Every download carries what its reader needs to understand it and act on
 > it, knowing nothing of accessibility or of the lab: a guide for people,

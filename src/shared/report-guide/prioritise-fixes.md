@@ -11,7 +11,7 @@ chats: report, comparison
 A report counts failures, but a team does fixes. Before ranking anything, find
 what is one fix:
 
-- **The same element on many pages.** Count by element (count_findings): the
+- **The same element on many pages.** Count by element<chat> (count_findings)</chat>: the
   same selector in most scans is a shared component or a template. Fixing it
   once clears every scan it is in.
 - **The same problem in many elements.** Count by problem: one wrong pattern
@@ -49,7 +49,7 @@ page), say why in one line.
 They are not failures. When there are many, the useful step is often a short
 manual check of the kinds that repeat most: count them by rule and by element,
 and put "check these by hand" in the plan as an item of its own, with the
-criterion's steps (read_procedure). Never count them as failures to fix.
+criterion's steps<chat> (read_procedure)</chat><kit> (the manual review checklist, where there is one)</kit>. Never count them as failures to fix.
 
 ## In a comparison
 
@@ -68,7 +68,7 @@ One item is one fix, whatever number of failures it clears, and few items are
 better than many. Its title is an action ("Give the icon buttons a name"), its
 "why" is for this site, and "done when" can be checked by someone who did not
 write it. Its "fix" can end with the Understanding page of its
-criterion, as read_finding gives it, for whoever does the work. What the plan does not take on goes in leftOut, with the reason.
+criterion, as <chat>read_finding</chat><kit>the report</kit> gives it, for whoever does the work. What the plan does not take on goes in <chat>leftOut</chat><kit>a list of its own</kit>, with the reason.
 
 Give no hours, dates or owners: you know neither the code nor the team. Say
 what would change the order if the reader knows it (which pages matter most,

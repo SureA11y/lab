@@ -140,8 +140,8 @@ proposal can hold an address or a step nobody asked for. Read its steps before
 applying them, and again before a run.
 
 `instructions.md`, skills and documents are trusted. Anyone who can change the
-lab's `src/server-side/agent/lab-library/`, or write in a folder shared with
-`A11Y_AGENT_DIR`, can direct the agent.
+lab's `src/server-side/agent/lab-library/` or `src/shared/report-guide/`, or
+write in a folder shared with `A11Y_AGENT_DIR`, can direct the agent.
 
 ### When changing the chat
 

@@ -2,8 +2,9 @@
 
 /**
  * The chat's instructions, skills and reference documents: the lab's own, in
- * lab-library/ beside this file, and those of a folder A11Y_AGENT_DIR names,
- * read again for every message.
+ * lab-library/ beside this file and, for reading reports, in the shared
+ * report guide (shared/report-guide/), and those of a folder A11Y_AGENT_DIR
+ * names, read again for every message.
  *
  *   instructions.md            given with every message
  *   skills/<name>/SKILL.md     name, description and chats at its head; read when it fits
@@ -13,6 +14,8 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+
+const { GUIDE_FOLDER, readGuide } = require('../../shared/report-guide');
 
 const TEXT_FILE = /\.(md|markdown|txt)$/i;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -101,7 +104,8 @@ function passagesOf(name, text) {
     return out;
 }
 
-function readLibrary(folder) {
+/** `more`: skills read from elsewhere, each with its text as `body` and no files. */
+function readLibrary(folder, more = []) {
     const skillsFolder = path.join(folder, 'skills');
     const referencesFolder = path.join(folder, 'references');
     const skills = [];
@@ -119,6 +123,8 @@ function readLibrary(folder) {
             files: filesUnder(path.join(skillsFolder, id)).filter((f) => f !== 'SKILL.md' && TEXT_FILE.test(f)),
         });
     }
+    skills.push(...more);
+    skills.sort((a, b) => a.id.localeCompare(b.id));
     const references = filesUnder(referencesFolder).filter((f) => TEXT_FILE.test(f));
 
     /** A skill's text, or one of the files listed with it. */
@@ -174,10 +180,23 @@ function combine(base, top) {
     };
 }
 
+/** The report guide's files that are skills (a name at their head), as the chat reads them. */
+function guideSkills() {
+    return fs.readdirSync(GUIDE_FOLDER).filter((file) => file.endsWith('.md')).sort().flatMap((file) => {
+        const { header, body } = readHeader(readGuide(file, 'chat'));
+        if (!header.name) return [];
+        return [{ id: header.name, description: header.description || '', body, files: [],
+            chats: (header.chats || '').toLowerCase().split(/[\s,]+/).filter((chat) => CHATS.includes(chat)) }];
+    });
+}
+
+/** The lab's own library: its folder and the report guide's skills. */
+const readLabLibrary = () => readLibrary(LAB_FOLDER, guideSkills());
+
 /** The lab's library, and the folder A11Y_AGENT_DIR names on top of it. */
 function readLibraries(env = process.env) {
     const extra = extraFolder(env);
-    const lab = readLibrary(LAB_FOLDER);
+    const lab = readLabLibrary();
     return extra ? combine(lab, readLibrary(extra)) : lab;
 }
 
@@ -193,4 +212,4 @@ function forChat(library, chat) {
     };
 }
 
-module.exports = { LAB_FOLDER, combine, extraFolder, forChat, readHeader, readLibraries, readLibrary, userFolder };
+module.exports = { LAB_FOLDER, combine, extraFolder, forChat, readHeader, readLabLibrary, readLibraries, readLibrary, userFolder };

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { ACTION_DEFINITIONS } = require('../../workflow/action-definitions');
 const { checkWorkflowSteps } = require('../step-check');
 const { carried, instructionsFor, promptFor } = require('./chat');
-const { LAB_FOLDER, combine, readLibrary } = require('./library');
+const { LAB_FOLDER, combine, readLabLibrary, readLibrary } = require('./library');
 const { callTool } = require('./tool-server');
 const { KNOWLEDGE, catalogueOf, checkWorkflow, workflowText } = require('./workflow-text');
 const { workflowTools } = require('./workflow-tools');
@@ -83,7 +83,7 @@ describe('what the agent is told', () => {
     });
 
     test('the lab\'s workflow skills for a workflow, and its report skills for a report', () => {
-        const lab = readLibrary(LAB_FOLDER);
+        const lab = readLabLibrary();
         assert.ok(carried(workflow(), lab).skills.length >= 5);
         assert.ok(carried(workflow(), none).always.some((part) => part.what === 'steps'));
         const forReport = carried(null, lab).skills.map((s) => s.id);

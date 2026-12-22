@@ -199,7 +199,10 @@ src/server-side/agent/lab-library/
     policy.md                  searched when a question needs it
 ```
 
-The lab has no `instructions.md` and no documents yet. Its skills:
+The lab has no `instructions.md` and no documents yet. Its skills for
+reports are in `src/shared/report-guide/` instead, the guide a report's
+download carries, so the chat and the download say the same
+([design](design/report-guide-design.md)). Its skills:
 
 | Skill | Chats | For |
 | --- | --- | --- |
