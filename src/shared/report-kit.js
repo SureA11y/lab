@@ -246,9 +246,18 @@
      * A comparison's kit, by path in its zip, as buildReportKit's: `result`
      * is the comparison as the app shows it (diffReports, diffReportSeries),
      * `context` what the reports are, `reports` their JSON, `comparisonHtml`
-     * the comparison's own file in the zip.
+     * the comparison's own file in the zip, if it has one; `files`, what the
+     * zip holds besides the kit, as prepare takes them.
      */
-    function buildComparisonKit({ result, context = 'time', reports = [], title = '', sources, comparisonHtml }) {
+    const comparisonFiles = (comparisonHtml) => [
+        ...(comparisonHtml ? [[comparisonHtml, 'The comparison, to read in any browser.']] : []),
+        ['HOW-TO-READ.html', 'This page.'],
+        ['comparison.json', 'How the reports go together: their order and what they are.'],
+        ['reports/', 'Each report as data, for programs and for opening the comparison again in surea11y scanner.'],
+        ['images/', 'The pictures the reports show.'],
+    ];
+
+    function buildComparisonKit({ result, context = 'time', reports = [], title = '', sources, comparisonHtml = '', files = null }) {
         const read = (name) => {
             if (typeof sources[name] !== 'string') throw new Error(`The report guide has no ${name}`);
             return guide.forReader(sources[name], 'kit', ['zip', context === 'variants' ? 'variants' : 'ordered']);
@@ -263,7 +272,8 @@
             headline: String(digest.lead || '').trim(),
             columns: digest.columns.map((c, i) => `${i + 1}. **${c.label}**, ${c.date ? String(c.date).slice(0, 10) : 'no date'}: ${count(c.scans, 'scan')}, ${count(c.failures, 'failure')} on ${count(c.elements, 'element')}.`).join('\n'),
             changeWords: changeWords(digest),
-            comparisonHtml,
+            filesTable: tableOf([...(files || comparisonFiles(comparisonHtml)), ['AGENTS.md`, `agent/', 'Everything an agent needs to read the comparison for you.']]),
+            filesInWords: `${comparisonHtml ? `\`${comparisonHtml}\` to read, ` : ''}\`comparison.json\` and \`reports/\` as data, and \`images/\``,
             dataFiles: 'Each file in `../reports/` is one of the compared reports as JSON',
             inWords: 'comparison.md',
             reportVersion: versions.join(' or ') || 'unknown',

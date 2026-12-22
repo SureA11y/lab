@@ -1,8 +1,7 @@
 # An accessibility comparison
 
 This folder compares {{reportCount}} accessibility reports, made by surea11y
-scanner: `{{comparisonHtml}}` to read, `comparison.json` and `reports/` as
-data, and `images/`.
+scanner: {{filesInWords}}.
 
 Before you answer anything about it, read `agent/SKILL.md` and follow it. It
 says what the comparison means, what it cannot say, and which file to read for

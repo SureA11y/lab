@@ -9,7 +9,11 @@
 const fs = require('fs');
 const path = require('path');
 const { GUIDE_FOLDER } = require('../shared/report-guide');
-const { SOURCES, buildBatchKit, buildReportKit, runSummary } = require('../shared/report-kit');
+const { SOURCES, buildBatchKit, buildComparisonKit, buildReportKit, runSummary } = require('../shared/report-kit');
+const { diffReports } = require('../shared/report-diff');
+const { diffReportSeries } = require('../shared/report-multi-diff');
+const { upgradeReport } = require('../shared/report-format');
+const { plainFor } = require('../shared/plain-language');
 const { guidePageHtml } = require('../shared/report-guide-page.js');
 const { createTextDocument } = require('./text-dom');
 
@@ -76,4 +80,31 @@ async function batchKitFiles(dir, manifest, { configFile = null, files: held = n
     return asFiles(buildBatchKit({ title: manifest.name || '', date: manifest.startedAt, runs, sources: guideSources(), files }), 'How to read this batch');
 }
 
-module.exports = { guideSources, asFiles, reportKitFiles, reportKitForFile, batchKitFiles };
+// As the Compare section frames each kind (report-comparison-controller.js).
+const COMPARISON_MODES = { time: { mode: 'evolution', unit: 'run' }, versions: { mode: 'evolution', unit: 'version' }, variants: { mode: 'ab', unit: 'run' } };
+
+/**
+ * A saved comparison's kit, from its folder and comparison.json: the
+ * comparison worked out as the Compare section does when it opens it.
+ */
+function comparisonKitFiles(dir, manifest, { files = null } = {}) {
+    const { mode, unit } = COMPARISON_MODES[manifest.context] || COMPARISON_MODES.time;
+    const order = manifest.order === 'time' || manifest.order === 'given' ? manifest.order : (mode === 'ab' ? 'given' : 'time');
+    const context = mode === 'ab' ? 'variants' : (order === 'time' ? 'time' : 'versions');
+    const reports = manifest.reports.map((r) => {
+        const report = JSON.parse(fs.readFileSync(path.join(dir, r.file), 'utf8'));
+        upgradeReport(report);
+        return report;
+    });
+    const options = { order, document: manifest.document || {}, profilesOff: manifest.profilesOff || [], pathPrefixes: manifest.pathPrefixes || [] };
+    const result = reports.length === 2
+        ? diffReports(reports[0], reports[1], { ...options, mode })
+        : diffReportSeries(reports, {
+            ...options, mode: mode === 'ab' ? 'matrix' : 'trend', unit,
+            ruleLabel: (row) => plainFor(row.ruleId, row.wcag).name.toLowerCase(),
+            fallbackLabels: manifest.reports.map((r) => r.name || path.basename(r.file)),
+        });
+    return asFiles(buildComparisonKit({ result, context, reports, title: (manifest.document && manifest.document.title) || '', sources: guideSources(), files }), 'How to read this comparison');
+}
+
+module.exports = { guideSources, asFiles, reportKitFiles, reportKitForFile, batchKitFiles, comparisonKitFiles };

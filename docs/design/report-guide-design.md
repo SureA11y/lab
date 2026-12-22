@@ -61,6 +61,7 @@ Not goals:
 | Compare: with the reports (zip) | `HOW-TO-READ.html`, for a comparison | `agent/`, for a comparison | browser, `writeComparisonZip` |
 | Queue: a run's download | `HOW-TO-READ.html` | `agent/` | server, `report-kit-files.js` |
 | Queue: download all | `HOW-TO-READ.html`, for a batch | `agent/`, for a batch | server, `report-kit-files.js` |
+| Saved: a report, a batch, a run, a comparison | as from where it came | as from where it came | server, `saved-library.js` |
 | CLI run folder, Action artifact | `HOW-TO-READ.html` | `agent/` | Node, `run-guide.js` |
 
 The report in a zip links to `HOW-TO-READ.html` under its title. The

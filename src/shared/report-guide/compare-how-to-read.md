@@ -20,14 +20,7 @@ The reports<ordered>, in order</ordered>:
 
 The files:
 
-| File | What it is |
-|---|---|
-| `{{comparisonHtml}}` | The comparison, to read in any browser. |
-| `HOW-TO-READ.html` | This page. |
-| `comparison.json` | How the reports go together: their order and what they are. |
-| `reports/` | Each report as data, for programs and for opening the comparison again in surea11y scanner. |
-| `images/` | The pictures the reports show. |
-| `AGENTS.md`, `agent/` | Everything an agent needs to read the comparison for you. |
+{{filesTable}}
 
 ## How to read it
 
