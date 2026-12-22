@@ -520,6 +520,9 @@ export function keepOnlyKeys(obj, allowedKeys) {
 
 export function prepareDataForReport(data) {
     const requiredProperties = [
+        // What the report is and in which format (report.v4.schema.json requires both).
+        'reportVersion',
+        'runId',
         'scans',
         'screenshots',
         'scenarioName',

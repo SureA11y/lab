@@ -817,6 +817,13 @@ test('Download report carries how to read it, for people and for agents', async 
     assert.doesNotMatch(report, /\{\{HOW_TO_READ|id="how-to-read"/);
     const json = files.find((f) => f.endsWith('.a11y-report.json'));
     assert.match(await zip.file('AGENTS.md').async('string'), new RegExp(`\`${json.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` as data`));
+    // The data the kit describes is as its schema says.
+    const data = JSON.parse(await zip.file(json).async('string'));
+    assert.equal(data.reportVersion, 4);
+    assert.equal(data.runId, JSON.parse(fs.readFileSync(reportFile, 'utf8')).runId);
+    const { checkAgainstSchema } = require('../shared/json-schema-check');
+    assert.deepEqual(checkAgainstSchema(JSON.parse(await zip.file('agent/report.schema.json').async('string')), data), []);
+    assert.match(await zip.file('agent/reading-the-json.md').async('string'), /in format version\n4\./);
 
     const doc = await browser.newPage();
     await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });
