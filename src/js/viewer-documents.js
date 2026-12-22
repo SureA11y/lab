@@ -25,14 +25,17 @@ function inline(html, { css, js }) {
 
 /**
  * A report (src/report/report-template.html): `meta` and `results` and
- * `screenshots` are HTML as the app draws them.
+ * `screenshots` are HTML as the app draws them; `howToRead` the way to its
+ * guide under the title (`link`) and, in a single file, the guide (`section`).
  */
-export function reportDocumentHtml({ template, css, js, title, meta, results, screenshots }) {
+export function reportDocumentHtml({ template, css, js, title, meta, results, screenshots, howToRead = {} }) {
     const html = template
         .replaceAll('{{REPORT_TITLE}}', () => escapeAttribute(title))
         .replace('{{REPORT_META}}', () => meta)
+        .replace('{{HOW_TO_READ_LINK}}', () => howToRead.link || '')
         .replace('{{RESULTS}}', () => results)
-        .replace('{{SCREENSHOTS}}', () => screenshots);
+        .replace('{{SCREENSHOTS}}', () => screenshots)
+        .replace('{{HOW_TO_READ}}', () => howToRead.section || '');
     return inline(html, { css, js });
 }
 

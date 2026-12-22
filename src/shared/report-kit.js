@@ -125,15 +125,11 @@
         return [...new Set(labels)];
     }
 
-    /**
-     * The kit's files, by path in the package: { 'HOW-TO-READ.md': text, … }.
-     * `sources` holds report-guide/'s files by name, as written;
-     * `reportHtml` and `reportJson` are the report's own files in the package.
-     */
-    function buildReportKit({ payload, title = '', sources, reportHtml, reportJson }) {
+    /** What the guide's files are read and filled with, for a report in `where`, a zip or a single file. */
+    function prepare({ payload, title = '', sources, reportHtml = '', reportJson = '', where = 'zip' }) {
         const read = (name) => {
             if (typeof sources[name] !== 'string') throw new Error(`The report guide has no ${name}`);
-            return guide.forReader(sources[name], 'kit');
+            return guide.forReader(sources[name], 'kit', where);
         };
         const digest = reportDigest.buildReportDigest(payload.scans || [], { title, url: payload.url, date: payload.timestamp });
         const list = criteriaOf(digest);
@@ -152,7 +148,19 @@
             criteriaSections: criteriaSections(list),
             rules: read('rules.md').trim(),
         };
-        const page = (name) => fill(read(name), fields, name);
+        return { read, digest, page: (name) => fill(read(name), fields, name) };
+    }
+
+    /** The guide for people, as Markdown, for a single file: it carries no kit. */
+    const buildHowToRead = (options) => prepare({ ...options, where: 'single' }).page('how-to-read.md');
+
+    /**
+     * The kit's files, by path in the package: { 'HOW-TO-READ.md': text, … }.
+     * `sources` holds report-guide/'s files by name, as written;
+     * `reportHtml` and `reportJson` are the report's own files in the package.
+     */
+    function buildReportKit(options) {
+        const { read, digest, page } = prepare({ ...options, where: 'zip' });
         return {
             'HOW-TO-READ.md': page('how-to-read.md'),
             'AGENTS.md': page('agents.md'),
@@ -167,5 +175,5 @@
         };
     }
 
-    return { SOURCES, buildReportKit, criteriaOf };
+    return { SOURCES, buildHowToRead, buildReportKit, criteriaOf };
 }));

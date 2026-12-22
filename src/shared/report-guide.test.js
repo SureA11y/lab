@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 
-const { GUIDE_FOLDER, READERS, forReader, readGuide } = require('./report-guide');
+const { GUIDE_FOLDER, MARKS, PLACES, READERS, forReader, readGuide } = require('./report-guide');
 const { libraryTools, procedureTool, reportTools } = require('../server-side/agent/report-tools');
 const { readLabLibrary } = require('../server-side/agent/library');
 
@@ -19,11 +19,19 @@ test('each reader keeps its own text, inline or on lines of its own, and not the
     assert.throws(() => forReader(text, 'app'), /No reader "app"/);
 });
 
+test('the kit keeps what is for where it is read, a zip or a single file, marks inside marks too', () => {
+    const text = '<kit>Open <zip>`agent/`</zip><single>the zip</single>.</kit>';
+    assert.equal(forReader(text, 'kit'), 'Open `agent/`.');
+    assert.equal(forReader(text, 'kit', 'single'), 'Open the zip.');
+    assert.equal(forReader(text, 'chat', 'single'), '');
+    assert.throws(() => forReader(text, 'kit', 'folder'), /No place "folder"/);
+});
+
 test('every file of the guide leaves no marks for either reader', () => {
     for (const file of FILES) {
         const raw = fs.readFileSync(`${GUIDE_FOLDER}/${file}`, 'utf8');
-        for (const who of READERS) assert.equal((raw.match(new RegExp(`<${who}>`, 'g')) || []).length, (raw.match(new RegExp(`</${who}>`, 'g')) || []).length, `${file}: <${who}>`);
-        for (const reader of READERS) assert.doesNotMatch(readGuide(file, reader), /<\/?(chat|kit)>/, `${file} for ${reader}`);
+        for (const who of MARKS) assert.equal((raw.match(new RegExp(`<${who}>`, 'g')) || []).length, (raw.match(new RegExp(`</${who}>`, 'g')) || []).length, `${file}: <${who}>`);
+        for (const reader of READERS) for (const where of PLACES) assert.doesNotMatch(readGuide(file, reader, where), /<\/?(chat|kit|zip|single)>/, `${file} for ${reader} in ${where}`);
     }
 });
 

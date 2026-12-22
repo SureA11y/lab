@@ -20,6 +20,7 @@ Each scan was checked against a standard, here {{checkedAgainst}}. WCAG (the
 Web Content Accessibility Guidelines) is the standard most laws and policies
 point to; EN 301 549 is the European one, which includes WCAG.
 
+<zip>
 The files:
 
 | File | What it is |
@@ -29,6 +30,12 @@ The files:
 | `{{reportJson}}` | The report as data, for programs and for opening it again in surea11y scanner. |
 | `images/` | The pictures the report shows: pages, and the elements it found problems on. |
 | `AGENTS.md`, `agent/` | Everything an agent needs to read the report for you (see [Using it with other tools](#using-it-with-other-tools)). |
+</zip>
+<single>
+This page is the report as one file, its pictures inside it. The report's zip
+holds the same report with its data, its pictures as files, and what an agent
+needs to read it for you (see [Using it with other tools](#using-it-with-other-tools)).
+</single>
 
 ## How to read it
 
@@ -46,7 +53,7 @@ Non-text Content, for that one. A result names both.
 
 - **Fail**: the rule found elements that do not meet the criterion. These are
   problems to fix.
-- **Review** (counted as *can't tell*): the rule found something it cannot
+- **Review** (*Needs review* in the summary, counted as *can't tell*): the rule found something it cannot
   decide alone, such as whether a text alternative fits its image. A person
   has to look. It is not a failure and not a pass. Where the evidence points
   one way, the report says which way it *leans*.
@@ -127,6 +134,7 @@ class) reads as one problem fixed and another new.
 
 ## Using it with other tools
 
+<zip>
 - **Agents.** Give an agent the whole folder and point it to `AGENTS.md`: it
   explains the report, writes a plan of fixes or tickets, and lists what a
   person has to check, following the same rules as this page.
@@ -134,6 +142,13 @@ class) reads as one problem fixed and another new.
   `agent/report.schema.json`, and `agent/reading-the-json.md` says where
   everything is. A dashboard, a script or a tool that files tickets can read
   it without surea11y scanner.
+</zip>
+<single>
+- **Agents and programs** need the report's zip, from whoever sent this page:
+  it holds the report as data, with its JSON Schema, and a folder an agent
+  reads to explain the report, write a plan of fixes or tickets, and list what
+  a person has to check, following the same rules as this page.
+</single>
 - **More from whoever ran the scan**: the conformance report, a checklist of
   what to check by hand, and the formats CI tools read (SARIF, JUnit, EARL).
 

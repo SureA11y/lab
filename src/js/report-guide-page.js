@@ -1,8 +1,9 @@
 'use strict';
 
-// HOW-TO-READ.html: the report kit's guide for people as a page of its own,
-// beside the report in its package. Its Markdown is the lab's own text, drawn
-// as the chat draws answers, with links kept and each heading an anchor.
+// The report kit's guide for people: HOW-TO-READ.html, a page of its own
+// beside the report in its package, or a section of a single-file report.
+// Its Markdown is the lab's own text, drawn as the chat draws answers, with
+// links kept and each heading an anchor.
 
 import {renderMarkdown} from './chat-markdown.js';
 
@@ -24,6 +25,42 @@ a { color: LinkText; text-underline-offset: .15em; }
 
 const slugOf = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 
+/** `markdown` drawn into `doc`, its headings `prefix`ed anchors and its links to them following. */
+function guideContent(doc, markdown, {topLevel, prefix = ''}) {
+    const linkFor = (address, label) => {
+        if (!/^(https?:\/\/|#|[\w.-]+(\/[\w.-]*)*$)/.test(address)) return null;
+        const a = doc.createElement('a');
+        a.href = address.startsWith('#') ? `#${prefix}${address.slice(1)}` : address;
+        a.append(...label);
+        return a;
+    };
+    const holder = doc.createElement('div');
+    holder.append(renderMarkdown(markdown, {doc, linkFor, topLevel}));
+    const used = new Set();
+    for (const heading of holder.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        let id = `${prefix}${slugOf(heading.textContent) || 'section'}`;
+        while (used.has(id)) id += '-';
+        used.add(id);
+        heading.id = id;
+    }
+    return [...holder.childNodes];
+}
+
+/**
+ * The guide as a section of a single-file report, its headings a level down
+ * and its anchors its own.
+ */
+export function guideSectionHtml(markdown) {
+    const doc = document.implementation.createHTMLDocument('');
+    const section = doc.createElement('section');
+    section.className = 'report-guide';
+    section.append(...guideContent(doc, markdown.replace(/^(#{1,5}) /gm, '#$1 '), {topLevel: 2, prefix: 'how-to-read-'}));
+    const title = section.querySelector('h2');
+    section.id = 'how-to-read';
+    if (title) section.setAttribute('aria-labelledby', title.id);
+    return section.outerHTML;
+}
+
 /** The page, as HTML text, for `markdown`. */
 export function guidePageHtml(markdown, {title = 'How to read this report'} = {}) {
     const doc = document.implementation.createHTMLDocument(title);
@@ -38,22 +75,8 @@ export function guidePageHtml(markdown, {title = 'How to read this report'} = {}
     doc.head.prepend(meta);
     doc.head.append(viewport, style);
 
-    const linkFor = (address, label) => {
-        if (!/^(https?:\/\/|#|[\w.-]+(\/[\w.-]*)*$)/.test(address)) return null;
-        const a = doc.createElement('a');
-        a.href = address;
-        a.append(...label);
-        return a;
-    };
     const main = doc.createElement('main');
-    main.append(renderMarkdown(markdown, {doc, linkFor, topLevel: 1}));
-    const used = new Set();
-    for (const heading of main.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        let id = slugOf(heading.textContent) || 'section';
-        while (used.has(id)) id += '-';
-        used.add(id);
-        heading.id = id;
-    }
+    main.append(...guideContent(doc, markdown, {topLevel: 1}));
     doc.body.append(main);
     return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}\n`;
 }

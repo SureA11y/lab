@@ -9,7 +9,7 @@ import {createImageStore, decodeBase64DataUrl, packPayloadImages, storedReportJs
 import {comparisonDescription, comparisonDocumentHtml, reportDocumentHtml} from './viewer-documents.js';
 import {loadProcedures, loadStandards, reportLocale, withoutGuideRefs} from './procedures.js';
 import {buildManualChecklistHTML} from './manual-checklist.js';
-import {guidePageHtml} from './report-guide-page.js';
+import {guidePageHtml, guideSectionHtml} from './report-guide-page.js';
 
 async function loadTemplate() {
     const res = await fetch('./report/report-template.html');
@@ -302,7 +302,16 @@ function getReportTitleFromUi() {
         : 'Automatic accessibility report';
 }
 
-async function buildReport({ includeFilteredOut = false, task = null } = {}) {
+const howToReadLink = (href) => `<p class="report-how-to-read"><a href="${href}">How to read this report</a>, for anyone new to it or to accessibility.</p>`;
+
+/** The guide as a section of a single-file report, and the way to it, or nothing when there is no report data to write it from. */
+async function singleFileHowToRead(payload, title) {
+    if (!payload) return {};
+    const markdown = globalThis.A11Y_REPORT_KIT.buildHowToRead({ payload, title, sources: await loadGuideSources() });
+    return { link: howToReadLink('#how-to-read'), section: guideSectionHtml(markdown) };
+}
+
+async function buildReport({ includeFilteredOut = false, task = null, howToRead = {} } = {}) {
     const template = await loadTemplate();
     const css = await loadAsset('./report/report.min.css');
     const js = await loadAsset('./report/report.min.js');
@@ -330,7 +339,7 @@ async function buildReport({ includeFilteredOut = false, task = null } = {}) {
     const reportMeta = getReportMetaFromUi();
     const reportTitle = getReportTitleFromUi();
 
-    return reportDocumentHtml({template, css, js, title: reportTitle, meta: reportMeta, results, screenshots});
+    return reportDocumentHtml({template, css, js, title: reportTitle, meta: reportMeta, results, screenshots, howToRead});
 }
 
 /**
@@ -880,10 +889,9 @@ async function downloadReport({ includeFilteredOut = false, getReportPayload = n
         (reportName || 'accessibility-report') + nameSuffix
     );
 
-    const html = await buildReport({ includeFilteredOut, task });
-
     // The same scans as the HTML, as JSON: a copy, as packing changes it.
     const payload = getReportPayload ? getReportPayload({ includeFilteredOut }) : null;
+    const html = await buildReport({ includeFilteredOut, task, howToRead: payload ? { link: howToReadLink('HOW-TO-READ.html') } : {} });
     const zipBlob = await createReportZip(
         html,
         `${fileName}.html`,
@@ -911,8 +919,10 @@ export function largeSingleFileQuestion(bytes) {
  * The report as one HTML file. One over 50 MB asks first, in the activity
  * panel: download it anyway, get the zip instead (`getZip`), or cancel.
  */
-async function downloadReportAsSingleHtml({ includeFilteredOut = false, task = null, getZip = null } = {}) {
-    const html = await buildReport({ includeFilteredOut, task });
+async function downloadReportAsSingleHtml({ includeFilteredOut = false, task = null, getZip = null, getReportPayload = null } = {}) {
+    const payload = getReportPayload ? getReportPayload({ includeFilteredOut }) : null;
+    const howToRead = await singleFileHowToRead(payload, getReportNameFromUi() || '');
+    const html = await buildReport({ includeFilteredOut, task, howToRead });
 
     const blob = new Blob(
         [html],
@@ -1002,6 +1012,7 @@ export function createDownloadReportSplitButton({onBeforeAction, extraItems = []
                 guard: onBeforeAction ? () => onBeforeAction('html') : undefined,
                 onSelect: asTask('Download report as a single file', (task) => downloadReportAsSingleHtml({
                     task,
+                    getReportPayload,
                     getZip: asTask('Download report', zip(false)),
                 }))
             },

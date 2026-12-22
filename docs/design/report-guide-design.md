@@ -1,6 +1,6 @@
 # Report Guide: Design Notes
 
-> Status: **proposed**. Steps 1 to 3 of §10 are built.
+> Status: **proposed**. Steps 1 to 4 of §10 are built.
 >
 > Every download carries what its reader needs to understand it and act on
 > it, knowing nothing of accessibility or of the lab: a guide for people,
@@ -55,12 +55,18 @@ Not goals:
 | Download | Guide for people | Agent kit | Built |
 |---|---|---|---|
 | Report (zip), all scans (zip) | `HOW-TO-READ.html` | `agent/` (§5) | browser, `export.js` |
-| Single file | a section in the report | none (one file) | browser |
-| Conformance report (HTML, Word) | a section "About this draft" | none | browser |
-| Manual review checklist | a section "How to use it" | none | browser |
+| Single file | a section in the report, and a link to it under its title | none (one file) | browser |
+| Conformance report (HTML, Word) | its own Terms, and its note on automated drafts | none | browser |
+| Manual review checklist | its own opening paragraph | none | browser |
 | Compare: with the reports (zip) | `HOW-TO-READ.html`, for a comparison | `agent/`, for a comparison | browser, `writeComparisonZip` |
 | Queue: download all, a run's download | `HOW-TO-READ.html`, for a batch | `agent/`, for a batch | server, `batch-package.js` |
 | CLI run folder, Action artifact | `HOW-TO-READ.md` | `agent/` | Node, `run-workflow.js` |
+
+The report in a zip links to `HOW-TO-READ.html` under its title. The
+conformance report keeps the VPAT's layout, as a document signed and sent to
+customers: it already says what its terms mean and what an automated draft
+is, and adds no guide. The checklist says how to use it in its first
+paragraph.
 
 The report zip comes first (§10). The others follow, each with the parts that
 differ: a comparison has changes (new, fixed, still failing) and kinds
@@ -216,7 +222,8 @@ code, so a language is a folder of the same files. The report's own texts
 2. `digest-text.js` in `src/shared/`.
 3. Report zip and all scans zip: `HOW-TO-READ.html`, `AGENTS.md`, `agent/`.
    The parity test of §6.
-4. Single file, conformance report and manual checklist: their sections.
+4. Single file: the guide as its last section. The conformance report and
+   the checklist keep what they say of themselves.
 5. Comparison zip.
 6. Batch zips and CLI run folders, built in Node from the same source.
 

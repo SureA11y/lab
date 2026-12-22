@@ -812,6 +812,9 @@ test('Download report carries how to read it, for people and for agents', async 
     for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/criteria.md', 'agent/reading-the-json.md', 'agent/report.schema.json']) {
         assert.ok(files.includes(file), file);
     }
+    const report = await zip.file(files.find((f) => f.endsWith('.html') && !f.includes('/') && f !== 'HOW-TO-READ.html')).async('string');
+    assert.match(report, /<a href="HOW-TO-READ\.html">How to read this report<\/a>/);
+    assert.doesNotMatch(report, /\{\{HOW_TO_READ|id="how-to-read"/);
     const json = files.find((f) => f.endsWith('.a11y-report.json'));
     assert.match(await zip.file('AGENTS.md').async('string'), new RegExp(`\`${json.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` as data`));
 
@@ -829,6 +832,61 @@ test('Download report carries how to read it, for people and for agents', async 
     assert.ok(found.inPage.length >= 2 && found.inPage.every(([, there]) => there), JSON.stringify(found.inPage));
     assert.ok(found.tables >= 4);
     assert.equal(found.marks, false);
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
+    await page.close();
+});
+
+test('a report downloaded as a single file carries how to read it as its last section', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('#results .results-tools .results-actions', { timeout: 30000 });
+    const item = await page.evaluateHandle(() => [...document.querySelectorAll('button')].find((b) => /^Download as a single file/.test(b.textContent.trim())));
+    await item.evaluate((b) => b.click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let html = null;
+    for (let i = 0; i < 160 && !html; i++) {
+        const name = fs.readdirSync(downloads).find((f) => f.endsWith('.html'));
+        if (name) html = fs.readFileSync(path.join(downloads, name), 'utf8');
+        else await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(html, 'downloaded');
+
+    const doc = await browser.newPage();
+    const docErrors = [];
+    doc.on('pageerror', (e) => docErrors.push(e.message));
+    await doc.setContent(html, { waitUntil: 'load' });
+    const found = await doc.evaluate(() => {
+        const section = document.getElementById('how-to-read');
+        return {
+            link: document.querySelector('header .report-how-to-read a')?.getAttribute('href'),
+            last: section === document.querySelector('main.page').lastElementChild,
+            title: document.getElementById(section?.getAttribute('aria-labelledby'))?.outerHTML,
+            h1s: document.querySelectorAll('h1').length,
+            inPage: [...section.querySelectorAll('a[href^="#"]')].map((a) => [a.getAttribute('href'), !!document.getElementById(a.getAttribute('href').slice(1))]),
+            files: /AGENTS\.md|agent\/report/.test(section.textContent),
+            zip: /The report's zip\s+holds the same report/.test(section.textContent),
+            inToc: [...document.querySelectorAll('.report-toc a')].some((a) => a.getAttribute('href') === '#how-to-read-how-to-read-this-report'),
+            marks: /\{\{|<\/?(chat|kit|zip|single)>/.test(section.innerHTML) || /\{\{HOW_TO_READ/.test(document.body.innerHTML),
+        };
+    });
+    assert.equal(found.link, '#how-to-read');
+    assert.ok(found.last, 'the last section of the report');
+    assert.match(found.title, /^<h2 id="how-to-read-how-to-read-this-report">How to read this report<\/h2>$/);
+    assert.equal(found.h1s, 1);
+    assert.ok(found.inPage.length >= 2 && found.inPage.every(([, there]) => there), JSON.stringify(found.inPage));
+    assert.equal(found.files, false, 'names no file a single file lacks');
+    assert.ok(found.zip, 'says the zip has the rest');
+    assert.ok(found.inToc, 'in the contents');
+    assert.equal(found.marks, false);
+    assert.deepEqual(docErrors, []);
     await doc.close();
 
     assert.deepEqual(errors, []);
