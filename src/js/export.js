@@ -9,6 +9,7 @@ import {createImageStore, decodeBase64DataUrl, packPayloadImages, storedReportJs
 import {comparisonDescription, comparisonDocumentHtml, reportDocumentHtml} from './viewer-documents.js';
 import {loadProcedures, loadStandards, reportLocale, withoutGuideRefs} from './procedures.js';
 import {buildManualChecklistHTML} from './manual-checklist.js';
+import {guidePageHtml} from './report-guide-page.js';
 
 async function loadTemplate() {
     const res = await fetch('./report/report-template.html');
@@ -737,13 +738,35 @@ function serializeHtmlDocument(documentNode) {
     return `${doctype}${documentNode.documentElement.outerHTML}`;
 }
 
+let guideSources = null;
+
+/** report-guide/'s files, as the app serves them, read once. */
+async function loadGuideSources() {
+    guideSources ??= Promise.all(globalThis.A11Y_REPORT_KIT.SOURCES.map(async (name) => {
+        const response = await fetch(new URL(`shared/report-guide/${name}`, document.baseURI));
+        if (!response.ok) throw new Error(`The report guide's ${name} could not be read (${response.status})`);
+        return [name, await response.text()];
+    })).then(Object.fromEntries, (error) => { guideSources = null; throw error; });
+    return guideSources;
+}
+
+/** The guide and the agent kit (report-kit.js) into `zip`, for the report it holds. */
+async function addReportKit(zip, { payload, title, reportHtml, reportJson }) {
+    const files = globalThis.A11Y_REPORT_KIT.buildReportKit({ payload, title, sources: await loadGuideSources(), reportHtml, reportJson });
+    for (const [name, text] of Object.entries(files)) {
+        if (name === 'HOW-TO-READ.md') zip.file('HOW-TO-READ.html', guidePageHtml(text));
+        else zip.file(name, text);
+    }
+}
+
 /**
  * The report as a package (report-package.js): the HTML, its stylesheet, the
  * images/ folder and, given `reportJson` ({ payload, fileName }), the report
  * as JSON naming the same pictures by their path, so the zip loads back into
- * the app (Open report, Compare) with them.
+ * the app (Open report, Compare) with them, and the guide and agent kit that
+ * explain it.
  */
-async function createReportZip(html, reportFileName, { reportJson = null, task = null } = {}) {
+async function createReportZip(html, reportFileName, { reportJson = null, title = '', task = null } = {}) {
     const JSZipConstructor = getJsZipConstructor();
     const zip = new JSZipConstructor();
     const store = createImageStore(zip);
@@ -834,6 +857,9 @@ async function createReportZip(html, reportFileName, { reportJson = null, task =
         if (payload.config && payload.config.type === 'a11y-ui-src-config') {
             zip.file(reportJson.fileName.replace(/\.a11y-report\.json$/, '') + '.a11y-config.json', JSON.stringify(payload.config, null, 2));
         }
+        const guide = await startStep(task, 'Adding how to read it');
+        await addReportKit(zip, { payload, title, reportHtml: reportFileName, reportJson: reportJson.fileName });
+        guide?.done('HOW-TO-READ.html and agent/');
     }
 
     const onCompress = compressProgress(await startStep(task, 'Compressing'));
@@ -861,7 +887,7 @@ async function downloadReport({ includeFilteredOut = false, getReportPayload = n
     const zipBlob = await createReportZip(
         html,
         `${fileName}.html`,
-        { reportJson: payload ? { payload, fileName: `${fileName}.a11y-report.json` } : null, task }
+        { reportJson: payload ? { payload, fileName: `${fileName}.a11y-report.json` } : null, title: reportName || '', task }
     );
 
     task?.throwIfCancelled();

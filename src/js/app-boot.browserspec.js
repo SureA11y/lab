@@ -789,6 +789,53 @@ test('a downloaded HTML report leaves out the review of scan groups and a merged
     await page.close();
 });
 
+test('Download report carries how to read it, for people and for agents', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('#results .results-tools .results-actions', { timeout: 30000 });
+    const button = await page.evaluateHandle(() => [...document.querySelectorAll('#results button')].find((b) => b.textContent.trim() === 'Download report'));
+    await button.evaluate((b) => b.click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
+    for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/criteria.md', 'agent/reading-the-json.md', 'agent/report.schema.json']) {
+        assert.ok(files.includes(file), file);
+    }
+    const json = files.find((f) => f.endsWith('.a11y-report.json'));
+    assert.match(await zip.file('AGENTS.md').async('string'), new RegExp(`\`${json.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` as data`));
+
+    const doc = await browser.newPage();
+    await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });
+    const found = await doc.evaluate(() => ({
+        lang: document.documentElement.lang,
+        h1: [...document.querySelectorAll('h1')].map((h) => h.textContent),
+        inPage: [...document.querySelectorAll('a[href^="#"]')].map((a) => [a.getAttribute('href'), !!document.getElementById(a.getAttribute('href').slice(1))]),
+        tables: document.querySelectorAll('table th').length,
+        marks: /\{\{|<\/?(chat|kit)>/.test(document.body.innerHTML),
+    }));
+    assert.equal(found.lang, 'en');
+    assert.deepEqual(found.h1, ['How to read this report']);
+    assert.ok(found.inPage.length >= 2 && found.inPage.every(([, there]) => there), JSON.stringify(found.inPage));
+    assert.ok(found.tables >= 4);
+    assert.equal(found.marks, false);
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
+    await page.close();
+});
+
 test('Run settings closes with Done, which says the settings are kept as they change', async () => {
     const { page, errors } = await openApp();
     // On the run workflow section with its Configuration panel open: the app

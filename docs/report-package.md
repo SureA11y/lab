@@ -11,7 +11,7 @@ In the run workflow and open report sections, the report's download button:
 
 | Option | What you get |
 |---|---|
-| **Download report** (zip) | The whole report: `<name>.html`, `styles/report.css`, `images/`, `<name>.a11y-report.json` and `<name>.a11y-config.json`. Open the HTML in any browser; load the zip in the app (open report, compare). |
+| **Download report** (zip) | The whole report: `<name>.html`, `styles/report.css`, `images/`, `<name>.a11y-report.json` and `<name>.a11y-config.json`, with how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`). Open the HTML in any browser; load the zip in the app (open report, compare). |
 | Download all scans (zip) | The same, with the scans the tag and profile filters hide. |
 | Download as a single file | One `.html` with its styles and pictures inline. Above 50 MB it asks first, as a browser is slow to open a file that large, and offers the zip instead. |
 | Conformance report | An Accessibility Conformance Report in the layout of the VPAT 2.5 (WCAG and EU edition), as one `.html`: a table per WCAG level and the EN 301 549 chapters, drafted from the report. The draft never says "Supports": a failure is "Does Not Support", nothing to apply to is "Not Applicable", and the rest "Not Evaluated" until a person decides ([design](design/conformance-report-design.md)). |
@@ -33,8 +33,18 @@ Checkout.zip
 │   ├── 3f2a…e1.jpg             a page screenshot
 │   └── 9c04…7b.png             an element picture
 ├── Checkout.a11y-report.json   the report, to load in the app
-└── Checkout.a11y-config.json   the configuration it ran
+├── Checkout.a11y-config.json   the configuration it ran
+├── HOW-TO-READ.html            how to read it, for someone new to accessibility
+├── AGENTS.md                   where an agent starts
+└── agent/                      what an agent or a tool needs to read it
 ```
+
+`HOW-TO-READ.html`, `AGENTS.md` and `agent/` are written for the report they
+go with, from the lab's report guide (`src/shared/report-guide/`,
+`report-kit.js`): what the report means and does not say, what to do next,
+the report in words (`agent/report.md`), its criteria in plain words, where
+everything is in its JSON, and the JSON's schema
+([design](design/report-guide-design.md)).
 
 Each picture is stored once, named by its content (the first 20 hex digits
 of its SHA-256) and its type, so a picture the report shows a hundred times,

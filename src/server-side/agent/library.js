@@ -180,11 +180,11 @@ function combine(base, top) {
     };
 }
 
-/** The report guide's files that are skills (a name at their head), as the chat reads them. */
+/** The report guide's files that are skills for the chat (a name and chats at their head), as the chat reads them. */
 function guideSkills() {
     return fs.readdirSync(GUIDE_FOLDER).filter((file) => file.endsWith('.md')).sort().flatMap((file) => {
         const { header, body } = readHeader(readGuide(file, 'chat'));
-        if (!header.name) return [];
+        if (!header.name || !header.chats) return [];
         return [{ id: header.name, description: header.description || '', body, files: [],
             chats: (header.chats || '').toLowerCase().split(/[\s,]+/).filter((chat) => CHATS.includes(chat)) }];
     });

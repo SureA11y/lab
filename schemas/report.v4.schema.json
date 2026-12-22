@@ -415,6 +415,34 @@
         },
         "metrics": {
           "type": "object"
+        },
+        "screenshots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dataUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "publicUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "Pictures of the page as scanned: dataUrl is a path in the report's package (images/…) or the picture itself, publicUrl an address the lab serves."
         }
       },
       "description": "One scan: a page, or a part of it, as it stood at one step of the run. A skipped scan has no canonical results."
@@ -599,6 +627,69 @@
             "type": "array"
           },
           "description": "On a merged scan's occurrence, by context: the element's target in a context where the page gave it other ids (a framework numbering the ids it makes as it goes), and so another selector. The occurrence's own target is its first context's."
+        },
+        "failureSummary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What is wrong with the element, in words."
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What is wrong, where there is no failureSummary: an occurrence leaves it out when it says the same."
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How to fix it, for this element."
+        },
+        "lean": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "toward": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "why": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "caution": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "On a can't-tell occurrence: which way the evidence points (\"fail\" or \"pass\"), why, and what could make it wrong. A person still decides."
+        },
+        "elementScreenshot": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "A picture of the element: url is its path in the report's package (images/…) or an address the lab serves."
         },
         "shadowHostSelectors": {
           "type": "array",

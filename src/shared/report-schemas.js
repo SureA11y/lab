@@ -266,9 +266,27 @@
                 items: { type: 'array', items: { type: 'object' } },
                 description: 'The rule catalogues the scans ran with, each once: a scan names its own by index (canonical.rulesCatalog).',
             };
+            schema.$defs.scan.properties.screenshots = {
+                type: 'array',
+                items: open({ label: textOrNull, dataUrl: textOrNull, publicUrl: textOrNull }),
+                description: 'Pictures of the page as scanned: dataUrl is a path in the report\'s package (images/…) or the picture itself, publicUrl an address the lab serves.',
+            };
             schema.$defs.canonical.properties.rulesCatalog = { ...count, description: 'The index in ruleCatalogs of the rule catalogue this scan ran with.' };
             schema.$defs.finding.properties.unlisted = { ...count, description: 'Elements the rule found and counted, past those it lists in occurrences (surea11y\'s contrast rules list 50).' };
             Object.assign(schema.$defs.occurrence.properties, {
+                failureSummary: { ...textOrNull, description: 'What is wrong with the element, in words.' },
+                summary: { ...textOrNull, description: 'What is wrong, where there is no failureSummary: an occurrence leaves it out when it says the same.' },
+                hint: { ...textOrNull, description: 'How to fix it, for this element.' },
+                lean: {
+                    type: ['object', 'null'],
+                    properties: { toward: textOrNull, why: textOrNull, caution: textOrNull },
+                    description: 'On a can\'t-tell occurrence: which way the evidence points ("fail" or "pass"), why, and what could make it wrong. A person still decides.',
+                },
+                elementScreenshot: {
+                    type: ['object', 'null'],
+                    properties: { url: textOrNull },
+                    description: 'A picture of the element: url is its path in the report\'s package (images/…) or an address the lab serves.',
+                },
                 shadowHostSelectors: { type: 'array', items: text, description: 'For an element in a shadow tree: the selectors of the hosts that lead to it from the document, outermost first; its target holds only inside the last one\'s shadow root.' },
                 frameUrl: { ...text, description: 'For an element in one of the page\'s iframes: the iframe\'s address.' },
                 frameSelectors: { type: 'array', items: text, description: 'For an element in an iframe: the selectors of the iframe elements that lead to it from the page, outermost first.' },

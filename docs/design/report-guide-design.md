@@ -1,6 +1,6 @@
 # Report Guide: Design Notes
 
-> Status: **proposed**. Steps 1 and 2 of §10 are built.
+> Status: **proposed**. Steps 1 to 3 of §10 are built.
 >
 > Every download carries what its reader needs to understand it and act on
 > it, knowing nothing of accessibility or of the lab: a guide for people,
@@ -69,7 +69,8 @@ differ: a comparison has changes (new, fixed, still failing) and kinds
 
 ## 4. The guide for people
 
-`HOW-TO-READ.html`, one page, beside the report, styled as the report is. It
+`HOW-TO-READ.html`, one page beside the report, in a plain style of its own
+that follows the reader's light or dark scheme. It
 opens with three sentences for whoever reads nothing else: what was checked,
 what the report cannot tell, where to start.
 
@@ -109,7 +110,10 @@ Checkout.zip
 │   ├── SKILL.md               the rules, and what to read for what
 │   ├── report.md              the report in words (§5.2)
 │   ├── reading-the-json.md    where each thing is (§5.3)
+│   ├── report.schema.json     the JSON's schema
 │   ├── criteria.md            the criteria in this report, in plain words
+│   ├── explain-results.md     the chat's skill, as the kit reads it
+│   ├── prioritise-fixes.md    the chat's skill, as the kit reads it
 │   └── next-steps.md          a plan, tickets, a check by hand, a re-check
 ├── Checkout.a11y-report.json
 └── …
@@ -131,6 +135,10 @@ findings, written in full where they fit. It spares an agent the JSON for
 most questions, which matters most for agents with no code to run. Each
 finding keeps its `occurrenceId`, so an answer can name it and a tool find it
 in the JSON.
+
+It stays readable in one go: the failures are given whole up to 200,000
+characters, else a line each up to that; the can't-tell results a line each up
+to 100,000. What does not fit is counted, and left to the JSON.
 
 ### 5.3 reading-the-json.md
 
@@ -166,6 +174,9 @@ filled from the report. The guide, the kit and the chat are built from it:
 
 The guide and the kit are written when the download is, for that report, so
 they always match its version and its contents.
+
+What the tests cannot hold the text to is read before a change that could
+make it untrue: [Keeping the report guide true](../report-guide-review.md).
 
 The fixed parts of the kit (`SKILL.md`, `reading-the-json.md`,
 `next-steps.md`) are also built on their own, with the report version they
@@ -211,10 +222,7 @@ code, so a language is a folder of the same files. The report's own texts
 
 ## 11. Open questions
 
-- Whether `HOW-TO-READ` is HTML (styled like the report) or Markdown (readable
-  anywhere, and by agents as it is). HTML is proposed for the zips and
-  Markdown for CLI folders.
-- How much of the report goes into `report.md` on a large run before it
-  points to the JSON instead.
+- Whether a CLI folder's guide is Markdown, as proposed, or HTML as in the
+  zips, which needs the Markdown drawn without a browser.
 - Whether the in-app chat should offer "Download the kit" on its own, for a
   report already sent without it.

@@ -1,0 +1,59 @@
+'use strict';
+
+// HOW-TO-READ.html: the report kit's guide for people as a page of its own,
+// beside the report in its package. Its Markdown is the lab's own text, drawn
+// as the chat draws answers, with links kept and each heading an anchor.
+
+import {renderMarkdown} from './chat-markdown.js';
+
+const STYLE = `
+:root { color-scheme: light dark; --line: #c8ccd2; --muted: #f2f4f6; }
+@media (prefers-color-scheme: dark) { :root { --line: #4a4f57; --muted: #23262b; } }
+body { font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; }
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; }
+h2 { margin-top: 2.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+h3 { margin-top: 1.5rem; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--muted); }
+code { font-size: .92em; background: var(--muted); padding: .05em .3em; border-radius: 3px; }
+a { color: LinkText; text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+`;
+
+const slugOf = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+
+/** The page, as HTML text, for `markdown`. */
+export function guidePageHtml(markdown, {title = 'How to read this report'} = {}) {
+    const doc = document.implementation.createHTMLDocument(title);
+    doc.documentElement.lang = 'en';
+    const meta = doc.createElement('meta');
+    meta.setAttribute('charset', 'utf-8');
+    const viewport = doc.createElement('meta');
+    viewport.name = 'viewport';
+    viewport.content = 'width=device-width, initial-scale=1';
+    const style = doc.createElement('style');
+    style.textContent = STYLE;
+    doc.head.prepend(meta);
+    doc.head.append(viewport, style);
+
+    const linkFor = (address, label) => {
+        if (!/^(https?:\/\/|#|[\w.-]+(\/[\w.-]*)*$)/.test(address)) return null;
+        const a = doc.createElement('a');
+        a.href = address;
+        a.append(...label);
+        return a;
+    };
+    const main = doc.createElement('main');
+    main.append(renderMarkdown(markdown, {doc, linkFor, topLevel: 1}));
+    const used = new Set();
+    for (const heading of main.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        let id = slugOf(heading.textContent) || 'section';
+        while (used.has(id)) id += '-';
+        used.add(id);
+        heading.id = id;
+    }
+    doc.body.append(main);
+    return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}\n`;
+}

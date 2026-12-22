@@ -14,11 +14,11 @@
 
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) {
-        module.exports = factory(require('./issue-dispersion.js'), require('./report-scan.js'));
+        module.exports = factory(require('./issue-dispersion.js'), require('./report-scan.js'), require('./wcag-criteria.js'));
     } else {
-        root.A11Y_REPORT_DIGEST = factory(root.A11Y_ISSUE_DISPERSION, root.A11Y_REPORT_SCAN);
+        root.A11Y_REPORT_DIGEST = factory(root.A11Y_ISSUE_DISPERSION, root.A11Y_REPORT_SCAN, root.A11Y_WCAG_CRITERIA);
     }
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (dispersion, reportScan) {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (dispersion, reportScan, criteria) {
 
     const MAX_HTML = 1500;
     const SEVERITIES = ['critical', 'serious', 'moderate', 'minor'];
@@ -34,10 +34,18 @@
         return list(occ.target).length ? occ.target.flat().join(' ') : text(occ.target);
     }
 
+    // A finding as the app keeps it has its WCAG criteria in `wcag` and its
+    // EN 301 549 clauses in `en301549`, and only other standards' mappings.
     function standardsOf(finding) {
-        const out = list(finding.standards?.normativeMappings)
-            .map((m) => `${m.standard} ${m.requirement}${m.level ? ` (${m.level})` : ''}`);
-        return [...new Set(out)];
+        const mappings = list(finding.standards?.normativeMappings);
+        const has = (standard) => mappings.some((m) => m?.standard === standard);
+        const wcag = has('WCAG') ? [] : list(finding.wcag?.sc).map((sc) => text(sc?.ref ?? sc)).filter(Boolean).map((sc) => {
+            const level = criteria.criterionBySc(sc)?.level;
+            return `WCAG ${sc}${level ? ` (${level})` : ''}`;
+        });
+        const en = has('EN 301 549') ? [] : list(finding.en301549).map((e) => text(e?.clause)).filter(Boolean).map((clause) => `EN 301 549 ${clause}`);
+        const out = mappings.map((m) => `${m.standard} ${m.requirement}${m.level ? ` (${m.level})` : ''}`);
+        return [...new Set([...wcag, ...en, ...out])];
     }
 
     function profilesOf(scan) {
