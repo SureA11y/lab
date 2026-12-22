@@ -36,6 +36,7 @@ const { checkSpec } = require('./check-spec');
 const { resolveSecretRefs, describeMissing } = require('../shared/secret-refs.js');
 const { buildDryRunReport } = require('./dry-run-report');
 const { buildComparisonHtml } = require('./comparison-html');
+const { writeRunGuide } = require('./run-guide');
 const { saveRunResult, saveBatchResult } = require('./save-result');
 
 const EXIT_OK = EXIT.OK;
@@ -132,7 +133,9 @@ Writes payload.json, run.log.jsonl, summary.md, and when compared diff.json
 and comparison.html, the comparison as the app's Compare section downloads it.
 With --format, one file per scan and format in exports/: <nn>-<scan>.sarif,
 <nn>-<scan>.junit.xml and <nn>-<scan>.earl.jsonld; with acr, one
-conformance-report.html and conformance-report.docx for the run.
+conformance-report.html and conformance-report.docx for the run. And how to
+read the run, for someone new to it: HOW-TO-READ.html, and AGENTS.md and
+agent/ for an agent to read it with.
 
 Exit codes:
   0  run finished, nothing new
@@ -916,6 +919,13 @@ async function runOne(finalSpec, options, { outDir, baselinePayload = null, base
         buildSummaryMarkdown({ payload, status, health, comparison, baselineLabel, outDir, steps, likely, failing }),
         'utf8'
     );
+
+    try {
+        const written = writeRunGuide(outDir, payload, finalSpec.scenarioName || '');
+        console.log(`Guide      ${written} files for whoever reads the run: HOW-TO-READ.html, and AGENTS.md and agent/ for their agent`);
+    } catch (e) {
+        console.error(`Warning: could not write how to read the run: ${e.message}`);
+    }
 
     if (options.promote) {
         const promoted = promoteBaseline(options.promote, {

@@ -161,9 +161,16 @@ describe('queue routes', () => {
         const own = await api('GET', home.zipUrl);
         assert.match(own.headers.get('content-disposition'), /"Home\.zip"/);
         const zip = await JSZip.loadAsync(own.body);
-        const entries = Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort();
+        const entries = Object.keys(zip.files).filter((n) => !zip.files[n].dir && !/^(HOW-TO-READ\.html|AGENTS\.md|agent\/)/.test(n)).sort();
         const named = JSON.parse(await zip.file('Home.json').async('string')).scans[0].screenshots[0].dataUrl;
         assert.deepEqual(entries, ['Home.json', named], 'its result and its one picture, not Cart\'s');
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/report.schema.json']) assert.ok(zip.file(file), file);
+        const guide = await zip.file('HOW-TO-READ.html').async('string');
+        assert.match(guide, /<title>How to read this report<\/title>/);
+        assert.match(guide, /<td><code>Home\.json<\/code><\/td>/);
+        assert.match(guide, /<td><code>images\/<\/code><\/td>/);
+        assert.doesNotMatch(guide, /\{\{|Home\.html/);
+        assert.match(await zip.file('AGENTS.md').async('string'), /`Home\.json` as data, and `images\/`\./);
         assert.equal((await api('GET', `/queue/sessions/${session.id}/items/nope/download.zip`)).status, 404);
     });
 

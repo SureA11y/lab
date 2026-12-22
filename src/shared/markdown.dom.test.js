@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 
 let html;
 before(async () => {
-    const { renderMarkdown } = await import('./chat-markdown.js');
+    const { renderMarkdown } = require('./markdown.js');
     const doc = new JSDOM('').window.document;
     html = (text, options = {}) => {
         const box = doc.createElement('div');

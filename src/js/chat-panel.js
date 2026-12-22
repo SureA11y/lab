@@ -8,7 +8,6 @@
 
 import {createEl as el, pageScroller} from './a11y-ui.utils.js';
 import {callJson} from './chat-calls.js';
-import {renderMarkdown} from './chat-markdown.js';
 import {openChatSettings} from './chat-settings.js';
 import {openPlan, planIsOpen, pickPlanFile, refreshPlan} from './plan-view.js';
 import {proposalCard, proposalNote} from './chat-workflow.js';
@@ -202,7 +201,7 @@ export async function setupChatPanel({header, getViews, isOffered = () => true, 
     function drawAnswer(turn) {
         const box = turn.node;
         box.replaceChildren(el('h3', {className: 'chat-answer__agent', textContent: turn.agent}));
-        if (turn.text) box.append(renderMarkdown(turn.text, {linkFor: linkFor(turn), topLevel: 4}));
+        if (turn.text) box.append(globalThis.A11Y_MARKDOWN.renderMarkdown(turn.text, {linkFor: linkFor(turn), topLevel: 4}));
         if (turn.state === 'running') box.append(el('p', {className: 'chat-note chat-note--busy', textContent: `${turn.use || 'Thinking'}…`}));
         if (turn.state === 'failed') box.append(el('p', {className: 'chat-note chat-note--problem', textContent: turn.problem}));
         if (turn.state === 'stopped') box.append(el('p', {className: 'chat-note', textContent: 'Stopped.'}));

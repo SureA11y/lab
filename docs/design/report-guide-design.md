@@ -59,8 +59,9 @@ Not goals:
 | Conformance report (HTML, Word) | its own Terms, and its note on automated drafts | none | browser |
 | Manual review checklist | its own opening paragraph | none | browser |
 | Compare: with the reports (zip) | `HOW-TO-READ.html`, for a comparison | `agent/`, for a comparison | browser, `writeComparisonZip` |
-| Queue: download all, a run's download | `HOW-TO-READ.html`, for a batch | `agent/`, for a batch | server, `batch-package.js` |
-| CLI run folder, Action artifact | `HOW-TO-READ.md` | `agent/` | Node, `run-workflow.js` |
+| Queue: a run's download | `HOW-TO-READ.html` | `agent/` | server, `report-kit-files.js` |
+| Queue: download all | `HOW-TO-READ.html`, for a batch | `agent/`, for a batch | server, `report-kit-files.js` |
+| CLI run folder, Action artifact | `HOW-TO-READ.html` | `agent/` | Node, `run-guide.js` |
 
 The report in a zip links to `HOW-TO-READ.html` under its title. The
 conformance report keeps the VPAT's layout, as a document signed and sent to
@@ -77,7 +78,9 @@ the same shared parts, and marks for ordered reports and variants; a batch has r
 ## 4. The guide for people
 
 `HOW-TO-READ.html`, one page beside the report, in a plain style of its own
-that follows the reader's light or dark scheme. It
+that follows the reader's light or dark scheme. The browser and Node draw it
+with the same renderer (`src/shared/markdown.js`, `src/shared/report-guide-page.js`): Node draws into a document of
+text (`src/server-side/text-dom.js`), tested against jsdom. It
 opens with three sentences for whoever reads nothing else: what was checked,
 what the report cannot tell, where to start.
 
@@ -230,7 +233,5 @@ code, so a language is a folder of the same files. The report's own texts
 
 ## 11. Open questions
 
-- Whether a CLI folder's guide is Markdown, as proposed, or HTML as in the
-  zips, which needs the Markdown drawn without a browser.
 - Whether the in-app chat should offer "Download the kit" on its own, for a
   report already sent without it.

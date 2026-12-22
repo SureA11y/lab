@@ -23,13 +23,7 @@ point to; EN 301 549 is the European one, which includes WCAG.
 <zip>
 The files:
 
-| File | What it is |
-|---|---|
-| `{{reportHtml}}` | The report, to read in any browser. |
-| `HOW-TO-READ.html` | This page. |
-| `{{reportJson}}` | The report as data, for programs and for opening it again in surea11y scanner. |
-| `images/` | The pictures the report shows: pages, and the elements it found problems on. |
-| `AGENTS.md`, `agent/` | Everything an agent needs to read the report for you (see [Using it with other tools](#using-it-with-other-tools)). |
+{{filesTable}}
 </zip>
 <single>
 This page is the report as one file, its pictures inside it. The report's zip

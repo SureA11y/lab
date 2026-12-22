@@ -99,3 +99,19 @@ test('payload.json is the payload as compact JSON, written without one JSON.stri
     assert.equal(written, JSON.stringify(PAYLOAD));
     assert.match(out.join('\n'), /Payload {5}.*payload\.json \(\d+ KB\)/);
 });
+
+test('a run folder carries how to read it, naming the files the run wrote', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'payload-guide-'));
+    try {
+        await runCli(dir);
+        const out = path.join(dir, 'out');
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/report.schema.json']) assert.ok(fs.existsSync(path.join(out, file)), file);
+        const guide = fs.readFileSync(path.join(out, 'HOW-TO-READ.html'), 'utf8');
+        assert.match(guide, /<td><code>payload\.json<\/code><\/td>/);
+        assert.match(guide, /<td><code>summary\.md<\/code><\/td>/);
+        assert.doesNotMatch(guide, /<td><code>(diff\.json|comparison\.html|exports\/)<\/code><\/td>|\{\{/);
+        assert.match(fs.readFileSync(path.join(out, 'AGENTS.md'), 'utf8'), /`payload\.json` as data and `summary\.md` in short\./);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

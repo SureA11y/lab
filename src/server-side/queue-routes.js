@@ -16,6 +16,7 @@ const { imagePathsInFile } = require('./batch-package');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
 const { redactMaskedFields } = require('./run-queue');
 const files = require('./queue-files');
+const { reportKitForFile } = require('./report-kit-files');
 
 const DEFAULT_QUEUE_SUBDIR = 'batches';
 
@@ -218,6 +219,16 @@ function registerQueueRoutes(app, queue, { reportsRoot, baseDir, logError = cons
         const extra = isConfig(item.config)
             ? [{ name: `${files.fileStem(item.name)}${files.CONFIG_SUFFIX}`, text: JSON.stringify(redactMaskedFields(item.config), null, 2) }]
             : [];
+        const held = [
+            [wanted, 'The report as data, for programs and for opening it in surea11y scanner, which shows it as a report.'],
+            ...(present.length ? [['images/', 'The pictures the report shows: pages, and the elements it found problems on.']] : []),
+            ...extra.map((file) => [file.name, 'The workflow that made the report, to run it again.']),
+            ['HOW-TO-READ.html', 'This page.'],
+        ];
+        extra.push(...reportKitForFile(path.join(dir, wanted), {
+            title: item.name || '', reportJson: wanted, files: held,
+            inWords: `\`${wanted}\` as data${present.length ? ', and `images/`' : ''}`,
+        }));
         streamFilesZip(res, dir, [wanted, ...present], `${files.fileStem(item.name)}.zip`, { logError, extra });
     });
 }

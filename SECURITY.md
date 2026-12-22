@@ -159,7 +159,7 @@ Keep these true, or change this page with them:
 - A secret from an address is never put back in another site's, and a password
   never in a step that a proposal wrote (`applyProposal` in
   `src/shared/workflow-edits.js`).
-- Answers are never drawn through `innerHTML` (`src/js/chat-markdown.js`).
+- Answers are never drawn through `innerHTML` (`src/shared/markdown.js`).
 
 ### Still open
 

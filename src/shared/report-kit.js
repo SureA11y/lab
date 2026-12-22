@@ -130,7 +130,23 @@
     }
 
     /** What the guide's files are read and filled with, for a report in `where`, a zip or a single file. */
-    function prepare({ payload, title = '', sources, reportHtml = '', reportJson = '', where = 'zip' }) {
+    const tableOf = (files) => ['| File | What it is |', '|---|---|', ...files.map(([name, what]) => `| \`${name}\` | ${what} |`)].join('\n');
+    const KIT_FILE = ['AGENTS.md`, `agent/', 'Everything an agent needs to read the report for you (see [Using it with other tools](#using-it-with-other-tools)).'];
+
+    /** What an app zip holds: its report to read, this guide, its data and pictures, and the kit. */
+    const appZipFiles = (reportHtml, reportJson) => [
+        [reportHtml, 'The report, to read in any browser.'],
+        ['HOW-TO-READ.html', 'This page.'],
+        [reportJson, 'The report as data, for programs and for opening it again in surea11y scanner.'],
+        ['images/', 'The pictures the report shows: pages, and the elements it found problems on.'],
+    ];
+
+    /**
+     * `files`, what the package holds besides the kit, as [name, what it is]
+     * for people; `inWords`, the same for an agent, in a phrase. Both default
+     * to an app zip's.
+     */
+    function prepare({ payload, title = '', sources, reportHtml = '', reportJson = '', where = 'zip', files = null, inWords = null }) {
         const read = (name) => {
             if (typeof sources[name] !== 'string') throw new Error(`The report guide has no ${name}`);
             return guide.forReader(sources[name], 'kit', where);
@@ -147,6 +163,8 @@
             failures: count(digest.totals.failures, 'failure'),
             cantTell: count(digest.totals.cantTell, 'result'),
             reportHtml, reportJson,
+            filesTable: tableOf([...(files || appZipFiles(reportHtml, reportJson)), KIT_FILE]),
+            filesInWords: inWords || `\`${reportHtml}\` to read, \`${reportJson}\` as data, and \`images/\``,
             dataFiles: `\`../${reportJson}\` is the whole report as JSON`,
             inWords: 'report.md',
             reportVersion: String(payload.reportVersion ?? ''),
@@ -163,7 +181,8 @@
     /**
      * The kit's files, by path in the package: { 'HOW-TO-READ.md': text, … }.
      * `sources` holds report-guide/'s files by name, as written;
-     * `reportHtml` and `reportJson` are the report's own files in the package.
+     * `reportHtml` and `reportJson` are the report's own files in the package,
+     * and `files` and `inWords` what else it holds, as prepare takes them.
      */
     function buildReportKit(options) {
         const { read, digest, page } = prepare({ ...options, where: 'zip' });

@@ -21,7 +21,7 @@ decide.
 | `reading-the-json.md` | Where everything is in the JSON, and how to count. |
 | `report.schema.json` | The JSON Schema of `../{{reportJson}}`. |
 | `../{{reportJson}}` | The whole report as data. |
-| `../images/` | Pictures of the pages and of the elements found. |
+| `../images/` | Pictures of the pages and of the elements found, where the report has them. |
 | `../HOW-TO-READ.html` | The guide for people, to send to someone who reads the report themselves. |
 
 ## Rules

@@ -9,7 +9,6 @@ import {createImageStore, decodeBase64DataUrl, packPayloadImages, storedReportJs
 import {comparisonDescription, comparisonDocumentHtml, reportDocumentHtml} from './viewer-documents.js';
 import {loadProcedures, loadStandards, reportLocale, withoutGuideRefs} from './procedures.js';
 import {buildManualChecklistHTML} from './manual-checklist.js';
-import {guidePageHtml, guideSectionHtml} from './report-guide-page.js';
 
 async function loadTemplate() {
     const res = await fetch('./report/report-template.html');
@@ -308,7 +307,7 @@ const howToReadLink = (href) => `<p class="report-how-to-read"><a href="${href}"
 async function singleFileHowToRead(payload, title) {
     if (!payload) return {};
     const markdown = globalThis.A11Y_REPORT_KIT.buildHowToRead({ payload, title, sources: await loadGuideSources() });
-    return { link: howToReadLink('#how-to-read'), section: guideSectionHtml(markdown) };
+    return { link: howToReadLink('#how-to-read'), section: globalThis.A11Y_REPORT_GUIDE_PAGE.guideSectionHtml(markdown) };
 }
 
 async function buildReport({ includeFilteredOut = false, task = null, howToRead = {} } = {}) {
@@ -587,7 +586,7 @@ async function downloadComparisonWithReports(getSnapshot, task, getComparison = 
             title: snapshot.document?.title || '', sources: await loadGuideSources(), comparisonHtml: `${baseName}.html`,
         });
         more = Object.fromEntries(Object.entries(kit).map(([name, text]) => (name === 'HOW-TO-READ.md'
-            ? ['HOW-TO-READ.html', guidePageHtml(text, { title: 'How to read this comparison' })] : [name, text])));
+            ? ['HOW-TO-READ.html', globalThis.A11Y_REPORT_GUIDE_PAGE.guidePageHtml(text, { title: 'How to read this comparison' })] : [name, text])));
     }
     let compressed = null;
     const blob = await writeComparisonZip(getJsZipConstructor(), {
@@ -775,7 +774,7 @@ async function loadGuideSources() {
 async function addReportKit(zip, { payload, title, reportHtml, reportJson }) {
     const files = globalThis.A11Y_REPORT_KIT.buildReportKit({ payload, title, sources: await loadGuideSources(), reportHtml, reportJson });
     for (const [name, text] of Object.entries(files)) {
-        if (name === 'HOW-TO-READ.md') zip.file('HOW-TO-READ.html', guidePageHtml(text));
+        if (name === 'HOW-TO-READ.md') zip.file('HOW-TO-READ.html', globalThis.A11Y_REPORT_GUIDE_PAGE.guidePageHtml(text));
         else zip.file(name, text);
     }
 }

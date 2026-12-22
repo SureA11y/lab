@@ -45,6 +45,8 @@ Four files land in a folder:
 | `comparison.html` | The same comparison as a page, as the app's Compare section downloads it | People |
 | `payload.json` | The complete result, the same file the app produces; its pictures are in `images/` beside it | The app, later comparisons |
 | `run.log.jsonl` | A line-by-line record of what the workflow did | Whoever is debugging |
+| `HOW-TO-READ.html` | How to read the run, for someone new to accessibility or to the report | People |
+| `AGENTS.md`, `agent/` | The same for an agent: the report in words, the rules it follows, and how to read the JSON | Agents |
 
 `diff.json` and `payload.json` are described by `schemas/diff.v1.schema.json`
 and `schemas/report.v4.schema.json`, for whatever reads them. Every failing
@@ -516,6 +518,8 @@ a11y-runs/                        <- --store, default is a11y-runs
         images/                   <- its pictures, which it names by path
         summary.md                <- the run in prose
         run.log.jsonl             <- one JSON object per log line
+        HOW-TO-READ.html          <- how to read the run, for people
+        AGENTS.md, agent/         <- the same, for an agent
         diff.json                 <- only when compared
         comparison.html           <- only when compared: the comparison to read
         exports/                  <- only with --format
