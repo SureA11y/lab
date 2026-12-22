@@ -272,6 +272,43 @@
                 description: 'Pictures of the page as scanned: dataUrl is a path in the report\'s package (images/…) or the picture itself, publicUrl an address the lab serves.',
             };
             schema.$defs.canonical.properties.rulesCatalog = { ...count, description: 'The index in ruleCatalogs of the rule catalogue this scan ran with.' };
+            const box = open({ x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' } }, ['x', 'y', 'width', 'height']);
+            const picture = {
+                type: ['object', 'null'],
+                properties: {
+                    url: textOrNull,
+                    box: { anyOf: [box, { type: 'null' }], description: 'Where the element was on the page, in CSS pixels.' },
+                    cropped: { type: 'boolean', description: 'The picture shows only part of the element.' },
+                    skipped: { ...text, description: 'Why there is no picture ("max-reached", "time-limit", "rule-limit", …), in place of url.' },
+                    max: count,
+                },
+            };
+            Object.assign(schema.$defs.canonical.properties, {
+                page: {
+                    ...open({ url: textOrNull, title: textOrNull, timestamp: textOrNull }),
+                    description: 'The page as scanned: its address, its title, and when it was scanned (ISO 8601).',
+                },
+                engines: {
+                    type: 'array',
+                    items: open({ id: text, name: textOrNull, version: textOrNull }, ['id']),
+                    description: 'The engines that checked the scan, each with its version.',
+                },
+                diagnostics: {
+                    type: 'object',
+                    properties: {
+                        environment: {
+                            ...open({
+                                viewport: open({ width: { type: 'number' }, height: { type: 'number' } }),
+                                devicePixelRatio: { type: 'number' },
+                                colorScheme: { ...text, description: '"light" or "dark", as the page was asked to show.' },
+                                forcedColors: { ...text, description: '"active" in a forced-colors (high contrast) mode, else "none".' },
+                            }),
+                            description: 'What the page was scanned in: its viewport in CSS pixels, the device pixel ratio, the color scheme and forced colors.',
+                        },
+                    },
+                    description: 'How the scan ran. Open: it grows with the lab.',
+                },
+            });
             schema.$defs.finding.properties.unlisted = { ...count, description: 'Elements the rule found and counted, past those it lists in occurrences (surea11y\'s contrast rules list 50).' };
             Object.assign(schema.$defs.occurrence.properties, {
                 failureSummary: { ...textOrNull, description: 'What is wrong with the element, in words.' },
@@ -283,9 +320,21 @@
                     description: 'On a can\'t-tell occurrence: which way the evidence points ("fail" or "pass"), why, and what could make it wrong. A person still decides.',
                 },
                 elementScreenshot: {
-                    type: ['object', 'null'],
-                    properties: { url: textOrNull },
+                    ...picture,
                     description: 'A picture of the element: url is its path in the report\'s package (images/…) or an address the lab serves.',
+                },
+                elementStateScreenshots: {
+                    anyOf: [{ type: 'array', items: { ...picture, type: 'object', required: ['state'], properties: { ...picture.properties, state: { ...text, minLength: 1 } } } }, { type: 'null' }],
+                    description: 'Pictures of the element in a state a rule put the page in and took it out of before it was painted (surea11y\'s text spacing): each with its state, shaped as elementScreenshot.',
+                },
+                occurrenceOutcome: {
+                    anyOf: [{ enum: OUTCOMES }, { type: 'null' }],
+                    description: 'What the check concluded on this element. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
+                },
+                outcome: { enum: OUTCOMES, description: 'The same as occurrenceOutcome, where an engine writes it.' },
+                atomicCheckId: {
+                    ...textOrNull,
+                    description: 'The check, within the finding\'s rule, that concluded on the element: a rule can run several (wcag-1.4.3-contrast-minimum: contrast-minimum, and contrast-computable where contrast could not be worked out). The rule and this together say which kind of failure it is.',
                 },
                 shadowHostSelectors: { type: 'array', items: text, description: 'For an element in a shadow tree: the selectors of the hosts that lead to it from the document, outermost first; its target holds only inside the last one\'s shadow root.' },
                 frameUrl: { ...text, description: 'For an element in one of the page\'s iframes: the iframe\'s address.' },

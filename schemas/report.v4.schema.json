@@ -469,6 +469,94 @@
           "type": "integer",
           "minimum": 0,
           "description": "The index in ruleCatalogs of the rule catalogue this scan ran with."
+        },
+        "page": {
+          "type": "object",
+          "required": [],
+          "properties": {
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "timestamp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "description": "The page as scanned: its address, its title, and when it was scanned (ISO 8601)."
+        },
+        "engines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "description": "The engines that checked the scan, each with its version."
+        },
+        "diagnostics": {
+          "type": "object",
+          "properties": {
+            "environment": {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "viewport": {
+                  "type": "object",
+                  "required": [],
+                  "properties": {
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "devicePixelRatio": {
+                  "type": "number"
+                },
+                "colorScheme": {
+                  "type": "string",
+                  "description": "\"light\" or \"dark\", as the page was asked to show."
+                },
+                "forcedColors": {
+                  "type": "string",
+                  "description": "\"active\" in a forced-colors (high contrast) mode, else \"none\"."
+                }
+              },
+              "description": "What the page was scanned in: its viewport in CSS pixels, the device pixel ratio, the color scheme and forced colors."
+            }
+          },
+          "description": "How the scan ran. Open: it grows with the lab."
         }
       }
     },
@@ -687,9 +775,156 @@
                 "string",
                 "null"
               ]
+            },
+            "box": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Where the element was on the page, in CSS pixels."
+            },
+            "cropped": {
+              "type": "boolean",
+              "description": "The picture shows only part of the element."
+            },
+            "skipped": {
+              "type": "string",
+              "description": "Why there is no picture (\"max-reached\", \"time-limit\", \"rule-limit\", …), in place of url."
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "description": "A picture of the element: url is its path in the report's package (images/…) or an address the lab serves."
+        },
+        "elementStateScreenshots": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "box": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "x",
+                          "y",
+                          "width",
+                          "height"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where the element was on the page, in CSS pixels."
+                  },
+                  "cropped": {
+                    "type": "boolean",
+                    "description": "The picture shows only part of the element."
+                  },
+                  "skipped": {
+                    "type": "string",
+                    "description": "Why there is no picture (\"max-reached\", \"time-limit\", \"rule-limit\", …), in place of url."
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pictures of the element in a state a rule put the page in and took it out of before it was painted (surea11y's text spacing): each with its state, shaped as elementScreenshot."
+        },
+        "occurrenceOutcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "fail",
+                "cantTell",
+                "pass",
+                "notApplicable"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the check concluded on this element. A finding's outcome is the worst of its elements', so an element can be less than its finding: count it by its own."
+        },
+        "outcome": {
+          "enum": [
+            "fail",
+            "cantTell",
+            "pass",
+            "notApplicable"
+          ],
+          "description": "The same as occurrenceOutcome, where an engine writes it."
+        },
+        "atomicCheckId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The check, within the finding's rule, that concluded on the element: a rule can run several (wcag-1.4.3-contrast-minimum: contrast-minimum, and contrast-computable where contrast could not be worked out). The rule and this together say which kind of failure it is."
         },
         "shadowHostSelectors": {
           "type": "array",

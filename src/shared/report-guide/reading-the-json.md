@@ -24,6 +24,9 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].id` | The scan's id. |
 | `scans[].label` | The scan's name, as the report shows it. |
 | `scans[].url` | The page's address. |
+| `scans[].canonical.page` | The page as scanned: `url`, `title`, and `timestamp`, when it was scanned. |
+| `scans[].canonical.diagnostics.environment` | What it was scanned in: `viewport` (`width`, `height`), `devicePixelRatio`, `colorScheme`, `forcedColors`. |
+| `scans[].canonical.engines[]` | The engines that checked it: `{ id, name, version }`. |
 | `scans[].skipped` | True when the scan did not run: it has no findings. |
 | `scans[].profile` | What it was checked against, as `{ id, label }`: WCAG 2.2 AA is `wcag22-aa`, EN 301 549 `en301549-v4.1.1`. Null when the report does not say. |
 | `scans[].wcag` | The WCAG version and level that came to. |
@@ -40,6 +43,8 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].unlisted` | Elements the rule counted past those it lists. |
 | `scans[].canonical.findings[].occurrences[]` | One element the rule concluded on. |
 | `scans[].canonical.findings[].occurrences[].occurrenceId` | Its id (`occ_` and 14 hex digits), the same in every report (see below). |
+| `scans[].canonical.findings[].occurrences[].occurrenceOutcome` | What the check concluded on this element: `fail`, `cantTell` or `pass`. It can be less than its finding's `outcome`, which is the worst of its elements'. `outcome`, where present, is the same. |
+| `scans[].canonical.findings[].occurrences[].atomicCheckId` | The check, within the rule, that concluded on the element: `wcag-1.4.3-contrast-minimum` runs `contrast-minimum`, and `contrast-computable` where contrast could not be worked out. |
 | `scans[].canonical.findings[].occurrences[].pageUrl` | The page it is on. |
 | `scans[].canonical.findings[].occurrences[].target` | Its selector, as a list: one item, or more for an element in a frame or a shadow tree. |
 | `scans[].canonical.findings[].occurrences[].html` | Its HTML. |
@@ -48,7 +53,8 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].occurrences[].hint` | How to fix it. |
 | `scans[].canonical.findings[].occurrences[].severity` | Its own severity, where the rule grades each element; otherwise the finding's applies. |
 | `scans[].canonical.findings[].occurrences[].lean.toward` | On a can't-tell result: `fail` or `pass`, the way the evidence points. `lean.why` says why. |
-| `scans[].canonical.findings[].occurrences[].elementScreenshot.url` | A picture of the element: a path in this folder (`images/…`). |
+| `scans[].canonical.findings[].occurrences[].elementScreenshot.url` | A picture of the element: a path in this folder (`images/…`). `box` is where it was on the page (`x`, `y`, `width`, `height`, CSS pixels); `skipped` says why there is no picture. |
+| `scans[].canonical.findings[].occurrences[].elementStateScreenshots[]` | Pictures of the element in a state a rule put the page in (text spacing): `state`, then as `elementScreenshot`. |
 | `scans[].canonical.rulesCatalog` | The index in `ruleCatalogs` of the rules the scan ran. |
 | `ruleCatalogs[]` | The rules each scan ran, kept once: id, title, description, criteria. |
 
@@ -57,10 +63,15 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 The report keeps each finding once, in its scan. Totals across scans are not
 saved: count them.
 
-- **Failures**: the occurrences of the findings whose `outcome` is `fail`,
-  over every scan. One element failing one rule is one failure.
+- **Failures**: the occurrences whose own outcome is `fail`, over every scan:
+  `occurrenceOutcome`, else `outcome`, else their finding's `outcome`. One
+  element failing one rule is one failure. A failing finding can list
+  elements that only need review: go by each element's own.
 - **Can't tell**: the same, with `cantTell`.
 - **Elements**: distinct `occurrenceId`s. **Pages**: distinct `pageUrl`s.
+- **Kinds of failure**: group by `ruleId` and `atomicCheckId`. A rule alone
+  can mix kinds, such as text that fails contrast and text whose contrast
+  could not be worked out.
 - **What is one fix**: count failures by rule and selector (`target`). The
   same selector failing in most scans is a shared component or a template:
   one fix.
