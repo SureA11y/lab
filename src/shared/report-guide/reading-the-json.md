@@ -25,6 +25,8 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].label` | The scan's name, as the report shows it. |
 | `scans[].url` | The page's address. |
 | `scans[].canonical.page` | The page as scanned: `url`, `title`, and `timestamp`, when it was scanned. |
+| `scans[].canonical.page.language` | `declared`, the language the page says it is in (its html `lang`, null when it has none), and `requested`, the one the run set the browser to, or null. |
+| `scans[].canonical.runOptions.locale.resolved` | The language the findings' text is written in. When a report is for readers of another language, say that this text is not in theirs. |
 | `scans[].canonical.diagnostics.environment` | What it was scanned in: `viewport` (`width`, `height`), `devicePixelRatio`, `colorScheme`, `forcedColors`. |
 | `scans[].canonical.engines[]` | The engines that checked it: `{ id, name, version }`. |
 | `scans[].skipped` | True when the scan did not run: it has no findings. |

@@ -285,8 +285,26 @@
             };
             Object.assign(schema.$defs.canonical.properties, {
                 page: {
-                    ...open({ url: textOrNull, title: textOrNull, timestamp: textOrNull }),
-                    description: 'The page as scanned: its address, its title, and when it was scanned (ISO 8601).',
+                    ...open({
+                        url: textOrNull,
+                        title: textOrNull,
+                        timestamp: textOrNull,
+                        language: {
+                            ...open({ requested: textOrNull, declared: textOrNull }),
+                            description: 'The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none.',
+                        },
+                    }),
+                    description: 'The page as scanned: its address, its title, when it was scanned (ISO 8601), and its language.',
+                },
+                runOptions: {
+                    type: 'object',
+                    properties: {
+                        locale: {
+                            ...open({ requested: textOrNull, resolved: textOrNull, reason: textOrNull }),
+                            description: 'The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do.',
+                        },
+                    },
+                    description: 'How the engine was asked to scan. The app keeps only locale of it.',
                 },
                 engines: {
                     type: 'array',

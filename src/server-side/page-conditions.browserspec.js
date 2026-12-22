@@ -221,7 +221,7 @@ describe('page conditions persist until changed', () => {
         assert.deepEqual(german_scan.canonical.page.language, { requested: 'de-DE', declared: 'en' });
         assert.ok(german_scan.canonical.notices.some((n) => n.code === 'language-mismatch'));
         const plain = scan('by-default');
-        assert.equal(plain.canonical.page.language, undefined);
+        assert.deepEqual(plain.canonical.page.language, { requested: null, declared: 'en' }, 'the page\'s own language, whatever the run set');
         assert.ok(!(plain.canonical.notices || []).some((n) => n.code === 'language-mismatch'));
     });
 

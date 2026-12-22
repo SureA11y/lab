@@ -878,6 +878,11 @@ test('Download report carries how to read it, for people and for agents', async 
     const data = JSON.parse(await zip.file(json).async('string'));
     assert.equal(data.reportVersion, 4);
     assert.equal(data.runId, JSON.parse(fs.readFileSync(reportFile, 'utf8')).runId);
+    const ran = JSON.parse(fs.readFileSync(reportFile, 'utf8')).scans.find((s) => s.canonical);
+    const kept = data.scans.find((s) => s.canonical);
+    assert.deepEqual(kept.canonical.runOptions, { locale: ran.canonical.runOptions.locale }, 'the findings\' language, and no other run option');
+    assert.equal(kept.canonical.page.language.requested, null);
+    assert.ok('declared' in kept.canonical.page.language);
     const { checkAgainstSchema } = require('../shared/json-schema-check');
     assert.deepEqual(checkAgainstSchema(JSON.parse(await zip.file('agent/report.schema.json').async('string')), data), []);
     assert.match(await zip.file('agent/reading-the-json.md').async('string'), /in format\s+version 4\./);

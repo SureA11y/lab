@@ -563,6 +563,9 @@ export function prepareDataForReport(data) {
 
             if (scan?.canonical && typeof scan.canonical === 'object') {
                 const updatedCanonical = keepOnlyKeys(scan.canonical, CANONICAL_FIELDS);
+                // Of the run options, only the language the findings are written in.
+                const locale = scan.canonical.runOptions?.locale;
+                if (locale) updatedCanonical.runOptions = {locale};
 
                 if (Array.isArray(scan.canonical.findings)) {
                     updatedCanonical.findings = scan.canonical.findings.map((finding) =>
