@@ -33,6 +33,48 @@ and done when, then:
 As data, for a tool that files tickets: one object per ticket with those
 fields, and `occurrenceIds` as a list.
 
+## Fixing it in the code
+
+When you can change the site's code:
+
+1. **Find where the element comes from.** The report shows the page as the
+   browser built it; the fix goes where it is written. Search the code for
+   what the element's HTML holds that is unlikely to change: its id,
+   classes, visible text, `name` or `href`. {{inWords}} shortens the HTML;
+   the JSON's `html` is fuller. Where the same selector fails on
+   many pages, it is a shared component or template: fix it there, once.
+2. **Make the change its "how to fix it" describes** (`hint` in the JSON),
+   and only that, updating anything the change makes untrue, such as a
+   comment. Where it has none, work from what is wrong and the criterion's
+   Understanding page. Keep what people see and hear the
+   same, unless changing it is the fix. If the code says a fault is there on
+   purpose, ask before you change it.
+3. **Do not make the scan pass by hiding the problem.** Each of these can
+   clear a finding and leave the page worse for the people it is about:
+   - hiding something people use, or that carries information, from
+     assistive technology (`aria-hidden="true"`, `role="presentation"`,
+     `role="none"`);
+   - giving an image that carries information `alt=""`;
+   - giving a control an `aria-label` that leaves out its visible text:
+     people who use speech say what they see, so the name must contain it;
+   - removing a role, an attribute or an element only because a rule
+     flagged it, without giving what it was for another way;
+   - adding a script or an overlay that changes the page after it loads.
+4. **Where the fix needs knowledge you do not have, propose one and mark it
+   for a person**: the words of a text alternative or of a link, from what
+   the image or the page shows (its picture, where the report has one); a colour that fits
+   the brand and reaches the ratio; the order of the page. Say so in your
+   answer or the ticket, not in the code. Do not settle these alone: the next
+   scan may ask a person to confirm a new text alternative.
+5. **Leave can't-tell results** until a person has decided them (below).
+   Where one leans toward fail, you may propose its fix, for a person to
+   approve.
+6. **A fix is done** when a new scan shows its elements fixed, or to review
+   and then confirmed by a person ("Checking a fix"), and, where the
+   criterion needs a person (a keyboard, a screen reader, zoom), a person has
+   checked it. Unless you have been given a way to run the scan, ask whoever
+   ran it to run the same workflow again, and say what to check by hand.
+
 ## Checks by a person
 
 Can't-tell results (shown as Review) are questions, not failures.
@@ -50,8 +92,9 @@ Can't-tell results (shown as Review) are questions, not failures.
 ## Checking a fix
 
 Compare this report with a later one of the same workflow, by
-`occurrenceId` (`reading-the-json.md` says how): fixed, still failing, new,
-and unknown where the later report did not scan the page. A fixed element
+`occurrenceId` (`reading-the-json.md` says how): fixed; to review, where a
+person now has to decide, as after a new text alternative; still failing;
+came back; new; and unknown where the later report did not scan the page. A fixed element
 next to a new one that looks the same may be one element whose selector
 changed.
 

@@ -14,7 +14,7 @@ description: Read the comparison of accessibility reports in this folder and act
 | `comparison.md` | The comparison in words: the reports, the cautions, each rule, and every failing element with what became of it. Start here. |
 | `explain-results.md` | Putting the results to a given reader. |
 | `prioritise-fixes.md` | What goes first, and what is one fix. |
-| `next-steps.md` | A plan, tickets, checks by hand, checking a fix, and passing it to other tools. |
+| `next-steps.md` | A plan, tickets, fixing it in the code, checks by hand, checking a fix, and passing it to other tools. |
 | `reading-the-json.md` | Where everything is in each report's JSON, and how to count. |
 | `report.schema.json`, `comparison.schema.json` | The JSON Schemas of each report and of `../comparison.json`. |
 | `../comparison.json` | The reports' order, and what they are. |

@@ -160,7 +160,10 @@ describe('queue routes', () => {
         assert.match(batchGuide, /<td>Home<\/td><td>[^<]*<\/td><td>completed<\/td>/);
         assert.match(batchGuide, /<h2 id="what-to-do-next">/);
         assert.doesNotMatch(batchGuide, /\{\{/);
-        assert.match(await all.file('agent/SKILL.md').async('string'), /^---\nname: read-accessibility-batch\n/);
+        const skill = await all.file('agent/SKILL.md').async('string');
+        assert.match(skill, /^---\nname: read-accessibility-batch\n/);
+        assert.match(skill, /in batch\.md, or in the JSON/);
+        assert.doesNotMatch(skill, /report\.md|\{\{/);
         assert.match(await all.file('agent/batch.md').async('string'), /## Run 1: Home\n\nStatus: completed\n[\s\S]*## Run 2: Cart\n/);
 
         const [home] = session.items;

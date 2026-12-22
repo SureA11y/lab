@@ -147,6 +147,8 @@ test('a comparison\'s kit says what became of each element, in the words of its 
     assert.match(guide, /- \*\*Still failing\*\*: .+ Here: 1\./);
     assert.doesNotMatch(guide, /In all/);
     assert.match(files['agent/SKILL.md'], /The comparison counts a rule as new/);
+    assert.match(files['agent/SKILL.md'], /the report in words \(comparison\.md\)/);
+    assert.doesNotMatch(files['agent/SKILL.md'], /report\.md|\{\{/);
     assert.match(files['agent/reading-the-json.md'], /Each file in `\.\.\/reports\/` is one of the compared reports as JSON, in format\s+version 4\./);
     assert.match(files['agent/comparison.md'], /^# The comparison in words\n\nComparison: /);
     assert.deepEqual(JSON.parse(files['agent/comparison.schema.json']), comparisonSchema());

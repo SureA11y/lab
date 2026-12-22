@@ -171,8 +171,8 @@
             reportVersion: String(payload.reportVersion ?? ''),
             criteriaList: criteriaList(list),
             criteriaSections: criteriaSections(list),
-            rules: read('rules.md').trim(),
         };
+        fields.rules = fill(read('rules.md').trim(), fields, 'rules.md');
         return { read, digest, page: (name) => fill(read(name), fields, name) };
     }
 
@@ -277,9 +277,9 @@
             dataFiles: 'Each file in `../reports/` is one of the compared reports as JSON',
             inWords: 'comparison.md',
             reportVersion: versions.join(' or ') || 'unknown',
-            rules: read('rules.md').trim(),
             comparisonRules: read('comparison-rules.md').trim(),
         };
+        fields.rules = fill(read('rules.md').trim(), fields, 'rules.md');
         const page = (name) => fill(read(name), fields, name);
         return {
             'HOW-TO-READ.md': page('compare-how-to-read.md'),
@@ -355,8 +355,8 @@
             dataFiles: 'Each run\'s result, named by `items[].file` in `../batch.json`, is a report as JSON',
             inWords: 'batch.md',
             reportVersion: unique(done.map((run) => run.summary.reportVersion)).join(' or ') || 'unknown',
-            rules: read('rules.md').trim(),
         };
+        fields.rules = fill(read('rules.md').trim(), fields, 'rules.md');
         const page = (name) => fill(read(name), fields, name);
         return {
             'HOW-TO-READ.md': fill(read('batch-how-to-read.md'), { ...fields, reportSections: fill(sectionsOf(read('how-to-read.md'), REPORT_SECTIONS), fields, 'how-to-read.md') }, 'batch-how-to-read.md'),

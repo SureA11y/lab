@@ -17,7 +17,7 @@ decide.
 | `criteria.md` | Each criterion that fails or needs a person here, in plain words, with who it affects and its W3C Understanding page. |
 | `explain-results.md` | Putting the results to a given reader: a manager, a developer, a designer, a content author, someone new to accessibility. |
 | `prioritise-fixes.md` | What goes first, and what is one fix. |
-| `next-steps.md` | A plan, tickets, checks by hand, checking a fix, and passing the report to other tools. |
+| `next-steps.md` | A plan, tickets, fixing it in the code, checks by hand, checking a fix, and passing the report to other tools. |
 | `reading-the-json.md` | Where everything is in the JSON, and how to count. |
 | `report.schema.json` | The JSON Schema of `../{{reportJson}}`. |
 | `../{{reportJson}}` | The whole report as data. |
