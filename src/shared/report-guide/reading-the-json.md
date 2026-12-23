@@ -29,6 +29,7 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.runOptions.locale` | The language the findings' text is written in: its `resolved`, or the value itself when it is text. When a report is for readers of another language, say that this text is not in theirs. |
 | `scans[].canonical.diagnostics.environment` | What it was scanned in: `viewport` (`width`, `height`), `devicePixelRatio`, `colorScheme`, `forcedColors`. |
 | `scans[].canonical.engines[]` | The engines that checked it: `{ id, name, version }`. |
+| `scans[].contexts[]` | On a merged scan: the contexts it was made from (light and dark, desktop and mobile), each with its `name`, its `url`, whether it was `skipped`, and sometimes its own `scan`, whose findings are not to be counted again. |
 | `scans[].skipped` | True when the scan did not run: it has no findings. |
 | `scans[].profile` | What it was checked against, as `{ id, label }`: WCAG 2.2 AA is `wcag22-aa`, EN 301 549 `en301549-v4.1.1`. Null when the report does not say. |
 | `scans[].wcag` | The WCAG version and level that came to. |
@@ -67,8 +68,10 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 
 ## Counting
 
-The report keeps each finding once, in its scan. Totals across scans are not
-saved: count them.
+Count each scan's findings from `scans[].canonical.findings` only. A merged
+scan may also keep the scans it was made from, in `scans[].contexts[].scan`:
+their findings are the merged scan's again, so leave them out. Totals across
+scans are not saved: count them.
 
 - **Failures**: the occurrences whose own outcome is `fail`, over every scan:
   `occurrenceOutcome`, else `outcome`, else their finding's `outcome`. One

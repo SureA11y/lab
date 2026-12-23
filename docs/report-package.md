@@ -103,8 +103,11 @@ dashboard, a script, a tool that files tickets) can read it without reading
 the lab. It is strict on what such a reader relies on and open on the rest
 (metrics, diagnostics, engine detail), which grows with the lab.
 
-- `reportVersion` is `3`. A report without one is version 1, saved before.
+- `reportVersion` is `4`. A report without one is version 1, saved before.
 - Each finding is written once, in its scan (`scans[].canonical.findings`).
+  A merged scan may also keep the scan of each of its contexts, in
+  `scans[].contexts[].scan`, so the app can unmerge it: their findings are the
+  merged scan's again, so do not count them.
   The findings by outcome across scans, one rule merged across them, are not
   saved: whoever needs them builds them from the scans, as the app and the
   CLI's summary do. Version 2 also saved them, as `findings` (and the app's
@@ -126,7 +129,7 @@ the lab. It is strict on what such a reader relies on and open on the rest
   what each profile makes of it (`{ "wcag22-aa": "cantTell", "wai-aria-1.2":
   "fail" }`), its `outcome` being the worst, and `checkOutcome`, the rule's
   own. A scan of one profile has none of these.
-- Each occurrence has an `occurrenceId` (`occ_` and 14 hex digits): the same
+- Each occurrence in `scans[].canonical.findings` has an `occurrenceId` (`occ_` and 14 hex digits): the same
   issue on the same element of the same page has the same id in every
   report, whatever the site's origin, so a staging run and a live one name it
   alike. It is a hash of the rule, the page's path and query (with a hash

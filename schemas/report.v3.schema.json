@@ -272,7 +272,7 @@
           "items": {
             "type": "object"
           },
-          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8)."
+          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8). Its findings are the merged scan's again, and their occurrences have no occurrenceId."
         },
         "context": {
           "type": [

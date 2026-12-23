@@ -62,7 +62,7 @@
             $id: `urn:surea11y-lab:report:v${v4 ? 4 : 3}`,
             title: 'surea11y-lab report',
             description: v4
-                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
+                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only (a merged scan may also keep its contexts\' own scans, in contexts): the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
                 : 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. Reports with no reportVersion are version 1, and version 2 also kept those findings by outcome (findings): the app still opens both, reading them as this version. ' + GENERATED,
             type: 'object',
             required: ['reportVersion', 'url', 'runId', 'timestamp', 'scans'],
@@ -168,7 +168,8 @@
                             description: 'A merged scan\'s contexts, in the order they ran (docs/design/merged-scan-design.md): each its '
                                 + '`name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep '
                                 + 'them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are '
-                                + 'the merged scan\'s (docs/design/scan-grouping-design.md §8).',
+                                + 'the merged scan\'s (docs/design/scan-grouping-design.md §8). Its findings are the merged scan\'s again, '
+                                + 'and their occurrences have no occurrenceId.',
                         },
                         context: textOrNull,
                         exclude: {

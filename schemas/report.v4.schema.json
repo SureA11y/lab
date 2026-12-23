@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:surea11y-lab:report:v4",
   "title": "surea11y-lab report",
-  "description": "A run's results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan's catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. Generated from src/shared/report-schemas.js by `npm run build:action-docs`; do not edit the file in schemas/ by hand.",
+  "description": "A run's results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only (a merged scan may also keep its contexts' own scans, in contexts): the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan's catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. Generated from src/shared/report-schemas.js by `npm run build:action-docs`; do not edit the file in schemas/ by hand.",
   "type": "object",
   "required": [
     "reportVersion",
@@ -282,7 +282,7 @@
           "items": {
             "type": "object"
           },
-          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8)."
+          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8). Its findings are the merged scan's again, and their occurrences have no occurrenceId."
         },
         "context": {
           "type": [
