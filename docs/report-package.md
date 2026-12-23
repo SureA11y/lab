@@ -12,7 +12,7 @@ In the run workflow and open report sections, the report's download button:
 | Option | What you get |
 |---|---|
 | **Download report** (zip) | The whole report: `<name>.html`, `styles/report.css`, `images/`, `<name>.a11y-report.json` and `<name>.a11y-config.json`, with how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`). Open the HTML in any browser; load the zip in the app (open report, compare). |
-| Download all scans (zip) | The same, with the scans the tag and profile filters hide. |
+| Download all scans (zip) | The same, with the scans the tag, context and profile filters hide. A merged scan still holds only the contexts picked in the context filter, and each scan the profiles shown. |
 | Download as a single file | One `.html` with its styles and pictures inline, and how to read it as its last section. Above 50 MB it asks first, as a browser is slow to open a file that large, and offers the zip instead. |
 | Conformance report | An Accessibility Conformance Report in the layout of the VPAT 2.5 (WCAG and EU edition), as one `.html`: a table per WCAG level and the EN 301 549 chapters, drafted from the report. The draft never says "Supports": a failure is "Does Not Support", nothing to apply to is "Not Applicable", and the rest "Not Evaluated" until a person decides ([design](design/conformance-report-design.md)). |
 | Conformance report (Word) | The same report as a `.docx`, for teams that edit and sign it in Word: headings for its parts, a caption before every table, header rows that repeat on every page. |
@@ -105,9 +105,13 @@ the lab. It is strict on what such a reader relies on and open on the rest
 
 - `reportVersion` is `4`. A report without one is version 1, saved before.
 - Each finding is written once, in its scan (`scans[].canonical.findings`).
-  A merged scan may also keep the scan of each of its contexts, in
-  `scans[].contexts[].scan`, so the app can unmerge it: their findings are the
-  merged scan's again, so do not count them.
+  A merged scan says in `scans[].contexts[]` what each rule came to in each of
+  its contexts (`outcomes`) and their scores (`metrics`), so the app can show
+  one alone or unmerge it. From a Merged scan step told to keep them, it has
+  each context's whole scan instead (`scans[].contexts[].scan`): their findings
+  are the merged scan's again, so do not count them. A context marked `filteredOut`
+  was not picked in the context filter when the report was downloaded: the scan
+  has only its name, address and tags.
   The findings by outcome across scans, one rule merged across them, are not
   saved: whoever needs them builds them from the scans, as the app and the
   CLI's summary do. Version 2 also saved them, as `findings` (and the app's

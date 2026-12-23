@@ -1942,9 +1942,9 @@ const ACTION_DEFINITIONS = {
             keepContexts: {
                 type: "boolean",
                 required: false,
-                default: true,
+                default: false,
                 alias: "Keep each context's own scan",
-                description: "Save each context's own scan inside the merged scan, so the report can show the merged scan as its contexts, or take a context out of it, after the run. It makes the report bigger: about 30% more for each context of the scans merged. Turn it off for very large runs that will not be unmerged."
+                description: "Save each context's whole scan inside the merged scan too. It is not needed to show one context, to unmerge the scan or to take a context out of it after the run, which the report does without. It keeps what only the whole scan has: each context's own HTML of an element, and the elements that passed in it. It makes the report about twice as big or more."
             }
         },
         fieldOrder: {

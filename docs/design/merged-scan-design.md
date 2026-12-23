@@ -124,9 +124,10 @@ and tested on its own):
 - **Screenshots**: each context's screenshots, in context order, each labelled
   with its context and keeping its own viewport ratio, shown where a scan's
   screenshot is shown today.
-- **Contexts list**: the scan keeps `contexts: [{ name, url, scanTags,
-  skipped, outcomeCounts }]`, in the order they ran, for the report to list and for a
-  later view that wants to tell them apart.
+- **Contexts list**: the scan keeps `contexts`, in the order they ran: each
+  one's name, URL, tags, whether it was skipped, its counts, and what it takes
+  to show it alone ([scan-grouping-design.md](scan-grouping-design.md) §8).
+  Contexts of one name are numbered, and the scan's notes say so.
 - **Raw engine output** (core's result, used by the CLI exports and the
   baseline) is merged the same way (`mergeCoreResults`): each rule, and each
   composite rollup, by id, taking the worst outcome a context gave it, with

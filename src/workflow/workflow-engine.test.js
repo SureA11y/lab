@@ -2021,11 +2021,11 @@ describe('page-driving actions (mocked Puppeteer page)', () => {
             assert.deepEqual(seen[0].mergedScan.scanTags, ['checkout', 'shop']);
         });
 
-        test('it keeps its contexts\' scans unless told not to', async () => {
+        test('it keeps its contexts\' scans only when told to', async () => {
             const { ctx, seen } = scanSpy();
             await run(ctx, [
-                { type: 'mergedScan', label: 'Kept', actions: [{ type: 'a11yScan', label: 'A' }] },
-                { type: 'mergedScan', label: 'Not kept', keepContexts: false, actions: [{ type: 'a11yScan', label: 'B' }] },
+                { type: 'mergedScan', label: 'Kept', keepContexts: true, actions: [{ type: 'a11yScan', label: 'A' }] },
+                { type: 'mergedScan', label: 'Not kept', actions: [{ type: 'a11yScan', label: 'B' }] },
             ]);
             assert.deepEqual(seen.map((s) => s.mergedScan.keepContexts), [true, false]);
         });

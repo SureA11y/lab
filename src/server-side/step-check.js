@@ -14,7 +14,7 @@ const runSpec = require('../shared/run-spec.js');
 const { buildRunSpecSchema, buildAppConfigSchema, buildBatchSpecSchema, checkSpecActions } = require('../shared/run-spec-schema.js');
 const { checkAgainstSchema } = require('../shared/json-schema-check.js');
 const { checkScanSteps } = require('./scan-step-check');
-const { checkReferences } = require('./reference-check');
+const { checkReferences, checkContextNames } = require('./reference-check');
 const { describeEngine } = require('./a11y-engine');
 const { selectorSyntaxProblem } = require('../shared/selector-syntax.js');
 
@@ -245,7 +245,7 @@ function checkWorkflowSteps({ actions, customSteps, vars, wording = 'paths' } = 
     doc.customSteps.forEach((c, i) => errors.push(...stepFieldProblems(c && c.actions, `$.customSteps[${i}].actions`)));
     const references = checkReferences({ ...doc, vars });
     errors.push(...references.errors);
-    const warnings = [...steps.warnings.filter((w) => !OWNED_BY_SCAN_CHECK.test(w)), ...references.warnings];
+    const warnings = [...steps.warnings.filter((w) => !OWNED_BY_SCAN_CHECK.test(w)), ...references.warnings, ...checkContextNames(doc)];
     if (wording === 'steps') {
         const context = { actions: doc.actions, customSteps: doc.customSteps };
         errors.splice(0, errors.length, ...errors.map((e) => inStepWords(e, context)));

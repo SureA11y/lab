@@ -10,6 +10,7 @@ import {scanToAllScansCardProps} from './all-scans-data.js';
 import {enginesHTML} from './engine-brand.js';
 import {openConformanceReview} from './conformance-review.js';
 import {collectScanTags, isTagFilterActive, makeTagFilter} from './scan-tag-filter.js';
+import {collectScanContexts} from './scan-context-filter.js';
 import {collectScanProfiles, isProfileFilterActive, makeProfileFilter} from './scan-profile-filter.js';
 import {canCompareReport} from './report-comparison-controller.js';
 import {pickReportNamePrefill} from './report-name.js';
@@ -28,7 +29,7 @@ import {STATUS} from './ui-constants.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * ($, SCANS_FIRST_BATCH, SCANS_PER_BATCH, activeProfileFilter, activeProfileSelection, activeTagFilter, activeTagSelection, applyScanPresentationMode, applyScanSort, clearActiveBucketState, clearLiveStreamDialog, clearRenderedResultsUi, clearResults, clearScreenshots, compareTab, drawScansInBatches, focusRuntimeArea, getActiveBucket, groupingUi, isScanIncludedInReport, lastPromptedScenarioByMode, lastScanPresentationValue, lastSummaryReportValue, lastWorkflowResponse, liveUi, pendingScanDraw, recomputeDerivedReportData, reportDataContainer, reportEditMode, reportMetaEditors, results, resultsCompleteWaiters, resultsContainer, resultsFileBtn, resultsState, runSummary, runSummaryUi, scanMatchesActiveFilters, scanProfileFilterEl, scanTagFilterEl, scansDialog, scenarioInput, screenshotsContainer, screenshotsDialog, screenshotsUi, setStatusReport, setStatusRun, setUiState, summaryEl, urlInput).
+ * ($, SCANS_FIRST_BATCH, SCANS_PER_BATCH, activeContexts, activeProfileFilter, activeProfileSelection, activeTagFilter, activeTagSelection, applyScanPresentationMode, applyScanSort, clearActiveBucketState, clearLiveStreamDialog, clearRenderedResultsUi, clearResults, clearScreenshots, compareTab, drawScansInBatches, focusRuntimeArea, getActiveBucket, groupingUi, isScanIncludedInReport, lastPromptedScenarioByMode, lastScanPresentationValue, lastSummaryReportValue, lastWorkflowResponse, liveUi, pendingScanDraw, recomputeDerivedReportData, reportDataContainer, reportEditMode, reportMetaEditors, results, resultsCompleteWaiters, resultsContainer, resultsFileBtn, resultsState, runSummary, runSummaryUi, scanMatchesActiveFilters, scanProfileFilterEl, scanTagFilterEl, scansDialog, scenarioInput, screenshotsContainer, screenshotsDialog, screenshotsUi, setStatusReport, setStatusRun, setUiState, summaryEl, urlInput).
  */
 export function createReportView(app) {
     // Asked once, as the app starts, so a report's Download menu knows
@@ -244,7 +245,7 @@ export function createReportView(app) {
         // Covers the tag and profile chips, the Any/All mode buttons, and a
         // bar's Clear, which goes away: focus goes to that bar's first chip.
         const active = document.activeElement;
-        const bars = [app.scanTagFilterEl, app.scanProfileFilterEl].filter(Boolean);
+        const bars = [app.scanTagFilterEl, app.scanContextFilterEl, app.scanProfileFilterEl].filter(Boolean);
         const bar = active && bars.find((b) => b.contains(active));
         let focusKey = null;
         if (bar && active.classList) {
@@ -283,17 +284,18 @@ export function createReportView(app) {
         }
     }
 
-    // The tag and profile filter bars over the results, and the count of the
+    // The tag, context and profile filter bars over the results, and the count of the
     // scans they show, on the last bar shown.
     function renderScanFilters(data) {
         const scans = Array.isArray(data?.scans) ? data.scans : [];
         renderScanTagFilter(scans);
+        renderScanContextFilter();
         renderScanProfileFilter(scans);
 
-        const last = [app.scanProfileFilterEl, app.scanTagFilterEl].find((el) => el && !el.hidden);
+        const last = [app.scanProfileFilterEl, app.scanContextFilterEl, app.scanTagFilterEl].find((el) => el && !el.hidden);
         if (!last) return;
         const total = scans.length;
-        const filtering = isTagFilterActive(app.activeTagFilter) || isProfileFilterActive(app.activeProfileFilter);
+        const filtering = isTagFilterActive(app.activeTagFilter) || isProfileFilterActive(app.activeProfileFilter) || app.activeContexts.size > 0;
         const shown = scans.filter(app.scanMatchesActiveFilters).length;
         const count = document.createElement('span');
         count.className = 'scan-tag-filter__count';
@@ -311,6 +313,50 @@ export function createReportView(app) {
         clear.textContent = 'Clear';
         clear.addEventListener('click', onClear);
         return clear;
+    }
+
+    // The context filter: a chip for each context of the run's merged scans.
+    // None pressed, every context shows; pressed, only what is in those does,
+    // on screen and in every export that follows the filters.
+    function renderScanContextFilter() {
+        const el = app.scanContextFilterEl;
+        if (!el) return;
+        const names = collectScanContexts(app.getActiveBucket()?.payload?.scans);
+        const picked = names.filter((name) => app.activeContexts.has(name));
+        if (picked.length !== app.activeContexts.size) app.activeContexts = new Set(picked);
+        el.hidden = !names.length;
+        el.replaceChildren();
+        if (!names.length) return;
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'scan-tag-filter__label';
+        labelEl.id = 'scan-context-filter-label';
+        labelEl.textContent = 'Show only context:';
+        el.appendChild(labelEl);
+
+        const pick = (next, focusName) => {
+            app.activeContexts = new Set(next);
+            onContextFilterChanged(focusName);
+        };
+        names.forEach((name) => {
+            const on = app.activeContexts.has(name);
+            const btn = buildTagFilterChip({ label: name, kind: 'context', pressed: on });
+            btn.dataset.contextName = name;
+            btn.addEventListener('click', () => pick(on ? picked.filter((n) => n !== name) : [...picked, name], name));
+            el.appendChild(btn);
+        });
+        if (picked.length) el.appendChild(buildFilterClearButton(() => pick([], names[0])));
+    }
+
+    // Each merged scan changes with the contexts shown: the report is drawn
+    // again, and focus goes back to the chip pressed.
+    function onContextFilterChanged(focusName) {
+        const payload = app.getActiveBucket()?.payload;
+        if (!payload) return;
+        app.recomputeDerivedReportData(payload);
+        app.renderActiveBucket();
+        [...(app.scanContextFilterEl?.querySelectorAll('.scan-tag-filter__chip') || [])]
+            .find((chip) => chip.dataset.contextName === focusName)?.focus();
     }
 
     // The Profiles selector: one switch per profile the report's scans were
@@ -580,7 +626,7 @@ export function createReportView(app) {
     }
 
     function buildExportPayload(data, options = {}) {
-        const {includedOnly = false, ignoreTagFilter = false} = options;
+        const {includedOnly = false, ignoreTagFilter = false, everyContext = false} = options;
 
         const source = data && typeof data === 'object' ? data : {};
 
@@ -594,10 +640,12 @@ export function createReportView(app) {
             ? (scan) => !!scan && scan.includedInReport !== false
             : (scan) => app.isScanIncludedInReport(scan);
         // Each scan as the Profiles selector shows it: a profile turned off
-        // is left out of every export, whatever its format.
+        // is left out of every export, whatever its format, and so are the
+        // contexts not picked, but from what is saved to keep (everyContext).
         const view = typeof app.viewScan === 'function' ? app.viewScan : (scan) => scan;
         const picked = Array.isArray(source.scans)
-            ? {...source, scans: (includedOnly ? source.scans.filter(keep) : source.scans).map(view)}
+            ? {...source, scans: (includedOnly ? source.scans.filter(keep) : source.scans)
+                .map((scan) => view(everyContext ? scan : app.runSummaryUi.inContexts(scan)))}
             : source;
         const cloned = cloneJsonData(picked);
 

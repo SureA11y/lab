@@ -2047,7 +2047,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
                     key: ctx._mergedScan.key,
                     label: ctx._mergedScan.label || null,
                     scanTags: ctx._mergedScan.scanTags || null,
-                    keepContexts: ctx._mergedScan.keepContexts !== false,
+                    keepContexts: ctx._mergedScan.keepContexts === true,
                 }
                 : null,
             scanId: s.scanId || null,

@@ -499,6 +499,134 @@
         };
     }
 
+    // One context, from the merged scan ---------------------------------------
+    //
+    // A merged scan's failures and can't-tells say which contexts they are in.
+    // With what each rule came to in a context (contextOutcomes), that is enough
+    // to show the context apart, or to fold the scan again without it, and a
+    // small part of the size of the context's own scan.
+
+    const FOLDED_LISTS = ['findings', 'bestPractices'];
+    const ruleIdOf = (f) => `${f.engineId || (f.provenance && f.provenance.engineId) || ''}|${f.ruleId || f.id}`;
+
+    /**
+     * What each rule came to in a context: { findings, bestPractices, summary }.
+     * The first two are { [outcome]: { ["engine|rule"]: null, or what each of
+     * its checks came to, { [check id]: outcome, or [outcome, 'notSelected'] } } };
+     * `summary` is the context's own outcome counts; `page` and `environment`
+     * what was scanned and in what (its window's size, its colour scheme).
+     */
+    function contextOutcomes(canonical) {
+        const out = {};
+        for (const list of FOLDED_LISTS) {
+            const found = {};
+            for (const f of Array.isArray(canonical && canonical[list]) ? canonical[list] : []) {
+                if (!f || typeof f !== 'object') continue;
+                const checks = contributorsOf(f);
+                (found[f.outcome] ||= {})[ruleIdOf(f)] = checks
+                    ? Object.fromEntries(checks.filter((c) => c && c.testId).map((c) => [c.testId, c.notSelected ? [c.outcome, 'notSelected'] : c.outcome]))
+                    : null;
+            }
+            if (Object.keys(found).length) out[list] = found;
+        }
+        // The elements a rule counted and did not list.
+        const unlisted = (Array.isArray(canonical && canonical.findings) ? canonical.findings : [])
+            .filter((f) => f && Number(f.unlisted) > 0).map((f) => [`${f.outcome}|${ruleIdOf(f)}`, f.unlisted]);
+        if (unlisted.length) out.unlisted = Object.fromEntries(unlisted);
+        const { outcomes, bestPractices } = (canonical && canonical.summary) || {};
+        if (outcomes) out.summary = { outcomes, ...(bestPractices ? { bestPractices } : {}) };
+        const environment = canonical && canonical.diagnostics && canonical.diagnostics.environment;
+        if (canonical && canonical.page) out.page = canonical.page;
+        if (environment) out.environment = environment;
+        return out;
+    }
+
+    function contextFindings(merged, outcomes, name, unlisted = {}) {
+        const list = (Array.isArray(merged) ? merged : []).filter((f) => f && typeof f === 'object');
+        const byRule = new Map();
+        for (const f of list) byRule.set(ruleIdOf(f), [...(byRule.get(ruleIdOf(f)) || []), f]);
+
+        const built = [];
+        for (const [rule, same] of byRule) {
+            for (const outcome of CORE_OUTCOME_RANK) {
+                const own = same.find((f) => f.outcome === outcome);
+                const inContext = outcomes[outcome] || {};
+                if (!Object.prototype.hasOwnProperty.call(inContext, rule)) continue;
+                const from = own || same[0];
+                let finding = { ...from, outcome, occurrences: [] };
+                delete finding.unlisted;
+                if (unlisted[`${outcome}|${rule}`]) finding.unlisted = unlisted[`${outcome}|${rule}`];
+                if (!own) {
+                    if (typeof from.uid === 'string') finding.uid = from.uid.replace(`:${from.outcome}:`, `:${outcome}:`);
+                    if (from.checkOutcome) finding.checkOutcome = outcome;
+                    if (from.verdicts) finding.verdicts = Object.fromEntries(Object.keys(from.verdicts).map((id) => [id, outcome]));
+                }
+                const checks = inContext[rule];
+                if (checks) {
+                    const known = new Map(same.flatMap((f) => contributorsOf(f) || []).filter((c) => c && c.testId).map((c) => [c.testId, c]));
+                    finding = withContributors(finding, Object.entries(checks).map(([testId, given]) => {
+                        const { notSelected: _was, ...check } = known.get(testId) || { testId };
+                        return Array.isArray(given) ? { ...check, outcome: given[0], notSelected: true } : { ...check, outcome: given };
+                    }));
+                    const { rollup } = finding.evidence;
+                    if (Array.isArray(rollup.checksIds)) rollup.checksIds = Object.keys(checks);
+                }
+                built.push({ rule, finding, checks });
+            }
+        }
+
+        for (const f of list) {
+            for (const occ of Array.isArray(f.occurrences) ? f.occurrences : []) {
+                if (!occ || !Array.isArray(occ.contexts) || !occ.contexts.includes(name)) continue;
+                const { contexts: _contexts, contextsTotal: _total, contextTargets, ...own } = occ;
+                const target = contextTargets && contextTargets[name];
+                if (target) {
+                    own.target = target;
+                    delete own.occurrenceId;
+                }
+                const outcome = occ.occurrenceOutcome || occ.outcome || f.outcome;
+                // The finding its check is in, else the one of its outcome: the
+                // merge moves it to the check's worst outcome in any context.
+                const places = built.filter((b) => b.rule === ruleIdOf(f) && LISTED_OUTCOMES.has(b.finding.outcome));
+                const place = places.find((b) => b.checks && b.finding.outcome === outcome && occ.atomicCheckId in b.checks)
+                    || places.find((b) => b.finding.outcome === outcome)
+                    || places.find((b) => b.checks && occ.atomicCheckId in b.checks)
+                    || places[0];
+                if (place) place.finding.occurrences.push(own);
+            }
+        }
+        return built.map((b) => b.finding);
+    }
+
+    /**
+     * The canonical of the context `name`, from the merged scan's and its
+     * `outcomes` (contextOutcomes): its failures and can't-tells with their
+     * elements, the other rules without theirs, which the merged scan does not
+     * tell apart by context.
+     */
+    function contextCanonical(merged, name, outcomes) {
+        const isIn = (item) => !item || !Array.isArray(item.contexts) || item.contexts.includes(name);
+        const plain = (item) => {
+            const { contexts, ...own } = item;
+            const lead = Array.isArray(contexts) ? `${contexts.join(', ')}: ` : '';
+            return lead && typeof own.message === 'string' && own.message.startsWith(lead) ? { ...own, message: own.message.slice(lead.length) } : own;
+        };
+        const listOf = (field) => (Array.isArray(merged[field]) ? merged[field] : []).filter((x) => x && isIn(x)).map(plain);
+        const findings = contextFindings(merged.findings, outcomes.findings || {}, name, outcomes.unlisted);
+        const bestPractices = contextFindings(merged.bestPractices, outcomes.bestPractices || {}, name);
+        return {
+            ...merged,
+            ...(outcomes.page ? { page: outcomes.page } : {}),
+            ...(outcomes.environment ? { diagnostics: { ...(merged.diagnostics || {}), environment: outcomes.environment } } : {}),
+            findings,
+            bestPractices,
+            // What it says of the merge itself is not the context's.
+            notices: listOf('notices').filter((n) => !String(n.code || '').startsWith('merged-contexts-')),
+            margins: listOf('margins'),
+            summary: outcomes.summary || { outcomes: outcomeCounts(findings), bestPractices: outcomeCounts(bestPractices) },
+        };
+    }
+
     // surea11y's raw result ---------------------------------------------------
     //
     // The CLI's SARIF, JUnit and EARL exports and its baseline read surea11y's own
@@ -762,6 +890,8 @@
         coreRank,
         mergeFindingLists,
         mergeCanonicals,
+        contextOutcomes,
+        contextCanonical,
         mergeCoreResults,
         scoringView,
         sharedScanProfiles,

@@ -36,6 +36,9 @@
     const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || `${one}s`)}`;
     const isIncluded = (scan) => !!scan && scan.includedInReport !== false;
 
+    // As scan-group-merge.js isContextKept: a context that can be shown apart.
+    const isContextKept = (c) => !!(c && (c.scan || c.outcomes));
+
     const REST = 'rest';
     const RUN = 'run:';
 
@@ -242,9 +245,9 @@
                 key: `${RUN}${s.id}`,
                 id: s.id,
                 name: s.label || s.id,
-                kept: s.contexts.some((c) => c && c.scan),
+                kept: s.contexts.some(isContextKept),
                 unmerged: entry.merge === false,
-                contexts: s.contexts.map((c, i) => ({ name: (c && c.name) || `Context ${i + 1}`, index: i, kept: !!(c && c.scan), out: out.has(String(i)) })),
+                contexts: s.contexts.map((c, i) => ({ name: (c && c.name) || `Context ${i + 1}`, index: i, kept: isContextKept(c), out: out.has(String(i)) })),
             };
         });
 
@@ -609,7 +612,7 @@
         if (node.run) {
             const stay = node.contexts.filter((x) => x.kept && !x.out).length;
             const merge = !node.kept
-                ? '<p class="sr-note">This report did not keep its contexts\' own scans (the run did not keep them, or the lab that saved it did not yet), so it can only be shown merged.</p>'
+                ? '<p class="sr-note">This report did not keep what each context came to (it was saved by an older lab, or by one told not to keep them), so it can only be shown merged.</p>'
                 : mergeBoxHTML({
                     key: node.key,
                     state: node.unmerged

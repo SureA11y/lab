@@ -62,7 +62,7 @@
             $id: `urn:surea11y-lab:report:v${v4 ? 4 : 3}`,
             title: 'surea11y-lab report',
             description: v4
-                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only (a merged scan may also keep its contexts\' own scans, in contexts): the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
+                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only (a merged scan also says, in contexts, what each rule came to in each of its contexts, or keeps their own scans): the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
                 : 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. Reports with no reportVersion are version 1, and version 2 also kept those findings by outcome (findings): the app still opens both, reading them as this version. ' + GENERATED,
             type: 'object',
             required: ['reportVersion', 'url', 'runId', 'timestamp', 'scans'],
@@ -166,10 +166,13 @@
                             type: 'array',
                             items: { type: 'object' },
                             description: 'A merged scan\'s contexts, in the order they ran (docs/design/merged-scan-design.md): each its '
-                                + '`name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep '
-                                + 'them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are '
-                                + 'the merged scan\'s (docs/design/scan-grouping-design.md §8). Its findings are the merged scan\'s again, '
-                                + 'and their occurrences have no occurrenceId.',
+                                + '`name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts. One that ran also has `outcomes`, '
+                                + 'what each rule came to in it, its page and its environment, `metrics`, its own scores and coverage, and `settings`, what it ran with where '
+                                + 'that is not the merged scan\'s. From runs told to keep it, it has instead its own `scan` as a scan of the '
+                                + 'report is, without an id, pictures or rule catalogue, which are the merged scan\'s '
+                                + '(docs/design/scan-grouping-design.md §8): its findings are the merged scan\'s again, and their occurrences '
+                                + 'have no occurrenceId. `filteredOut` marks a context that the report was narrowed to leave out when it was '
+                                + 'downloaded: it has only its name, address and tags.',
                         },
                         context: textOrNull,
                         exclude: {
@@ -251,6 +254,12 @@
                             items: open({ checkId: text, failureSummary: text }, ['checkId']),
                             description: 'On a rollup\'s occurrence, when more than one of its checks flagged the element: what each check said, the first being the occurrence\'s own fields. The element is one occurrence whatever the number of checks.',
                         },
+                        contexts: {
+                            type: 'array',
+                            items: text,
+                            description: 'On a merged scan: the names of the contexts the element fails or needs review in, of `contextsTotal`.',
+                        },
+                        contextsTotal: { type: 'number', description: 'How many contexts the merged scan was made from.' },
                         contextTargets: {
                             type: 'object',
                             additionalProperties: { type: 'array' },

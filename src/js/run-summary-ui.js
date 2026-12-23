@@ -7,10 +7,11 @@ import {failureFreeScansNote, isFailureFreeScan} from './scan-failures.js';
 import {optInRulesLabel} from './report-fields.js';
 import {scanCardThumbnail} from './all-scans-data.js';
 import {overviewHtml} from './report-overview.js';
+import {scanMatchesContexts} from './scan-context-filter.js';
 
 /**
  * app: accessors for what the rest of the app shares with this part
- * (buildScanTagChipsHtml, buildSummaryControlsHtml, isScanIncludedInReport, resultsState, runResultText, runResultToStatus, scanMatchesActiveFilters, summaryEl).
+ * (activeContexts, buildScanTagChipsHtml, buildSummaryControlsHtml, isScanIncludedInReport, resultsState, runResultText, runResultToStatus, scanMatchesActiveFilters, summaryEl).
  */
 export function createRunSummaryUi(app) {
     /** Normalize scans list from final payload */
@@ -198,7 +199,7 @@ export function createRunSummaryUi(app) {
     // The scans as shown are worked out again only when what they depend on
     // changes: the scans and their order, which are included, their labels
     // and tags, and the groups merged.
-    let shownMemo = {payload: null, key: null, value: null};
+    let shownMemo = {};
 
     /**
      * The report's scans as shown (docs/design/scan-grouping-design.md §9.5):
@@ -208,9 +209,13 @@ export function createRunSummaryUi(app) {
      * id of a context shown on its own ({ scanId, index }). Every
      * part of the report that counts or lists scans reads them through this;
      * the grouping, the downloads and the edits read the scans themselves.
+     * With contexts picked in the filter, a merged scan is what it is in those;
+     * `everyContext` reads past the filter, as the review does.
      */
-    function shownScans(payload) {
-        const scans = Array.isArray(payload?.scans) ? payload.scans : [];
+    function shownScans(payload, {everyContext = false} = {}) {
+        const all = Array.isArray(payload?.scans) ? payload.scans : [];
+        const picked = everyContext || !app.activeContexts?.size ? null : app.activeContexts;
+        const scans = picked ? all.map((scan) => inContexts(scan)) : all;
         const mergeApi = globalThis.A11Y_SCAN_GROUP_MERGE;
         const choiceApi = globalThis.A11Y_SCAN_GROUP_CHOICE;
         const fold = globalThis.A11Y_SCAN_FOLD;
@@ -222,16 +227,44 @@ export function createRunSummaryUi(app) {
 
         const key = JSON.stringify([
             choice,
+            picked ? [...picked] : null,
             scans.map((s) => [s?.id, s?.includedInReport !== false, s?.label || null, s?.scanTags || null, groupingUrlOf(s)]),
         ]);
-        if (shownMemo.payload === payload && shownMemo.key === key) return shownMemo.value;
+        const memo = shownMemo[everyContext];
+        if (memo?.payload === payload && memo.key === key) return memo.value;
         // Grouped as they are shown: a context of a run's merged scan,
         // unmerged or taken out, is a scan of its own, in its groups.
         const expanded = reviewScansOf(payload).scans;
         const result = findScanGroups(expanded, choice);
-        const value = mergeApi.scansAsShown(scans, result, choice, mergeDeps(expanded, result, choice));
-        shownMemo = {payload, key, value};
+        const value = mergeApi.scansAsShown(scans, result, choice, {
+            ...mergeDeps(expanded, result, choice),
+            ...(picked ? {isShown: (scan) => scanMatchesContexts(scan, picked)} : {})
+        });
+        shownMemo[everyContext] = {payload, key, value};
         return value;
+    }
+
+    // A run's merged scan as it is in the contexts picked, made once while the
+    // pick and the scan's name, tags and place in the report stay.
+    let inContextsMemo = {picked: null, scans: new WeakMap()};
+
+    function inContexts(scan) {
+        const picked = app.activeContexts;
+        const mergeApi = globalThis.A11Y_SCAN_GROUP_MERGE;
+        if (!picked?.size || !scan || !mergeApi) return scan;
+        if (inContextsMemo.picked !== picked) inContextsMemo = {picked, scans: new WeakMap()};
+        let out = inContextsMemo.scans.get(scan);
+        if (!out) {
+            out = mergeApi.scanInContexts(scan, picked, mergeDeps([scan], null, []));
+            inContextsMemo.scans.set(scan, out);
+        }
+        if (out !== scan) {
+            for (const field of ['id', 'label', 'scanTags', 'includedInReport']) {
+                if (scan[field] === undefined) delete out[field];
+                else out[field] = scan[field];
+            }
+        }
+        return out;
     }
 
     // The report's scans with each run's merged scan as the person left it,
@@ -269,6 +302,7 @@ export function createRunSummaryUi(app) {
         return {
             fold: globalThis.A11Y_SCAN_FOLD,
             buildA11ySummary: globalThis.A11Y_SUMMARY?.buildA11ySummary,
+            occurrenceIdOf: globalThis.A11Y_REPORT_FORMAT?.occurrenceIdOf,
             buildCoverageAwareSummary: globalThis.A11Y_COVERAGE_SUMMARY?.buildCoverageAwareSummary,
             nameOf: (group) => names.get(group.key) || null,
         };
@@ -325,7 +359,7 @@ export function createRunSummaryUi(app) {
         const scans = reviewScansOf(payload).scans.map(view_);
         const result = findScanGroups(scans, choice);
         if (!result) return null;
-        return view.reviewModel({scans, runScans: getScansFromPayload(payload), result, choice, shown: shownScans(payload), membersOf: choiceApi.membersOf});
+        return view.reviewModel({scans, runScans: getScansFromPayload(payload), result, choice, shown: shownScans(payload, {everyContext: true}), membersOf: choiceApi.membersOf});
     }
 
     // How many scans the report shows, and failures it lists, for these scans
@@ -360,7 +394,7 @@ export function createRunSummaryUi(app) {
         }
         const expanded = mergeApi.expandRunMerges(scans, next, mergeDeps(scans, null, [])).scans;
         const result = findScanGroups(expanded, next);
-        const now = shownTotals(shownScans(payload).scans);
+        const now = shownTotals(shownScans(payload, {everyContext: true}).scans);
         const then = shownTotals(mergeApi.scansAsShown(scans, result, next, mergeDeps(expanded, result, next)).scans);
         return {scans: [now.scans, then.scans], failures: [now.failures, then.failures]};
     }
@@ -514,6 +548,7 @@ export function createRunSummaryUi(app) {
         buildScansListHtml,
         findScanGroups,
         reviewScansOf,
+        inContexts,
         getScansFromPayload,
         groupFocus,
         groupIssuesOf,

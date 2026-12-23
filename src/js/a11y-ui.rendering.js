@@ -1954,7 +1954,7 @@ export function createRenderer({
         wrap.className = 'a11y-margins-wrap';
         // A merged scan's margin says in which of its contexts it was measured.
         const contextsTotal = scan?.mergedScan === true && Array.isArray(scan.contexts)
-            ? scan.contexts.filter((c) => c && !c.skipped).length
+            ? scan.contexts.filter((c) => c && !c.skipped && !c.filteredOut).length
             : 0;
         const rows = margins.map((m) => {
             const nearMiss = isNearMiss(m);
@@ -2069,7 +2069,7 @@ export function createRenderer({
             p.append(lead, ` ${scan.runContext.name}, of ${scan.runContext.of}, shown on its own.`);
             return p;
         }
-        const contexts = scan?.mergedScan === true && Array.isArray(scan.contexts) ? scan.contexts : [];
+        const contexts = scan?.mergedScan === true && Array.isArray(scan.contexts) ? scan.contexts.filter((c) => !c?.filteredOut) : [];
         if (!contexts.length) return null;
         const p = document.createElement('p');
         p.className = 'scan-contexts';

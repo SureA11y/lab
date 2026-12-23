@@ -67,9 +67,9 @@ async function stepMergedScan(page, action, ctx, localVars, depth, actionPathPre
         key,
         label: label || null,
         scanTags: interpolateScanTags(action.scanTags, {localVars, ctx}),
-        // Off only when asked: each context's scan is kept for the report
-        // to unmerge (docs/design/scan-grouping-design.md §8).
-        keepContexts: action.keepContexts !== false,
+        // On only when asked: the report unmerges the scan without it
+        // (docs/design/scan-grouping-design.md §8).
+        keepContexts: action.keepContexts === true,
     };
     try {
         // Unlike a group, its variables are not scoped: it only says

@@ -27,9 +27,9 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.page` | The page as scanned: `url`, `title`, and `timestamp`, when it was scanned. |
 | `scans[].canonical.page.language` | `declared`, the language the page says it is in (its html `lang`, null when it has none), and `requested`, the one the run set the browser to, or null. |
 | `scans[].canonical.runOptions.locale` | The language the findings' text is written in: its `resolved`, or the value itself when it is text. When a report is for readers of another language, say that this text is not in theirs. |
-| `scans[].canonical.diagnostics.environment` | What it was scanned in: `viewport` (`width`, `height`), `devicePixelRatio`, `colorScheme`, `forcedColors`. |
+| `scans[].canonical.diagnostics.environment` | What it was scanned in: `viewport` (`width`, `height`), `devicePixelRatio`, `colorScheme`, `forcedColors`. On a merged scan it is that of the first context not marked `filteredOut`: for the rest, go by the contexts' names. |
 | `scans[].canonical.engines[]` | The engines that checked it: `{ id, name, version }`. |
-| `scans[].contexts[]` | On a merged scan: the contexts it was made from (light and dark, desktop and mobile), each with its `name`, its `url`, whether it was `skipped`, and sometimes its own `scan`, whose findings are not to be counted again. |
+| `scans[].contexts[]` | On a merged scan: the contexts it was made from (light and dark, desktop and mobile), each with its `name`, its `url` and whether it was `skipped`. Most also have `outcomes`, what each rule came to in it, and `metrics`, its own scores. Some have their own `scan` instead, with its scores in `scan.metrics`, whose findings are not to be counted again. One marked `filteredOut` was left out when this file was downloaded: its failures are not here, so do not say it has none. |
 | `scans[].skipped` | True when the scan did not run: it has no findings. |
 | `scans[].profile` | What it was checked against, as `{ id, label }`: WCAG 2.2 AA is `wcag22-aa`, EN 301 549 `en301549-v4.1.1`. Null when the report does not say. |
 | `scans[].wcag` | The WCAG version and level that came to. |
@@ -51,6 +51,7 @@ Paths are from the top of the JSON; `[]` is any item of a list.
 | `scans[].canonical.findings[].occurrences[].verdicts` | A scan of several profiles: what each makes of this element, by profile id, where they differ on it. |
 | `scans[].canonical.findings[].occurrences[].sourceAtomicRules` | The checks that flagged the element; the first stands for `atomicCheckId` where that is absent. |
 | `scans[].canonical.findings[].occurrences[].reasonCode` | Why the check concluded what it did on this element, as the engine's stable code. Finer than `atomicCheckId`; absent from older reports. |
+| `scans[].canonical.findings[].occurrences[].contexts[]` | On a merged scan: the names of the contexts the element fails or needs review in, of `contextsTotal`. Absent on elements that passed. |
 | `scans[].canonical.findings[].occurrences[].pageUrl` | The page it is on. |
 | `scans[].canonical.findings[].occurrences[].target` | Its selector, as a list: one item, or more for an element in a frame or a shadow tree. |
 | `scans[].canonical.findings[].occurrences[].html` | Its HTML. |
@@ -105,6 +106,8 @@ every report, from any copy of the site (staging or live). So:
 - an id in this report and not in a later one, on a page the later one
   scanned, is fixed;
 - on a page the later one did not scan, nothing is known;
+- on a scan of the later one that has a context marked `filteredOut`, a missing
+  id may only be in that context: nothing is known;
 - an element whose selector changed (a renamed class) gets a new id, and reads
   as one problem fixed and another new.
 

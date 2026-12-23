@@ -119,8 +119,8 @@ function getReportContent({ includeFilteredOut = false } = {}) {
         '.scan-merged-actions'
     ];
 
-    // By default the export follows the current view: scans the tag or profile
-    // filter has hidden are dropped. "Export all" passes includeFilteredOut to keep them.
+    // By default the export follows the current view: scans the tag, context or
+    // profile filter has hidden are dropped. "Export all" passes includeFilteredOut to keep them.
     if (!includeFilteredOut) {
         removeSelectors.push('.scan-filtered-out');
     }
@@ -1030,7 +1030,7 @@ export function createDownloadReportSplitButton({onBeforeAction, extraItems = []
             {
                 id: 'zip-all',
                 label: 'Download all scans',
-                description: 'Ignores the tag and profile filters (includes hidden scans)',
+                description: 'Adds the scans the filters hide; the contexts and profiles not picked stay out',
                 guard: onBeforeAction ? () => onBeforeAction('zip-all') : undefined,
                 onSelect: asTask('Download report with all scans', zip(true))
             },

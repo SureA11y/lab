@@ -94,7 +94,8 @@ Can't-tell results (shown as Review) are questions, not failures.
 Compare this report with a later one of the same workflow, by
 `occurrenceId` (`reading-the-json.md` says how): fixed; to review, where a
 person now has to decide, as after a new text alternative; still failing;
-came back; new; and unknown where the later report did not scan the page. A fixed element
+came back; new; and unknown where the later report did not scan the page, or
+leaves out the context it was in. A fixed element
 next to a new one that looks the same may be one element whose selector
 changed.
 

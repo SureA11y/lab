@@ -7,6 +7,7 @@ import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
 import {modeOfHash, setupModeSwitch} from './tabs-ui.js';
 import {collectScanTags, makeTagFilter, scanMatchesTagFilter, applyScanTagsEdit} from './scan-tag-filter.js';
+import {scanMatchesContexts} from './scan-context-filter.js';
 import {makeProfileFilter, scanMatchesProfileFilter, keptProfileKeys, isProfileFilterActive} from './scan-profile-filter.js';
 import {createAdvancedDialog} from './advanced-dialog.js';
 import {setupRulesCatalogDialog} from './rules-catalog-dialog.module.js';
@@ -181,6 +182,8 @@ function storeActiveMode(mode) {
         set activeProfileFilter(value) { activeProfileFilter = value; },
         get activeProfileSelection() { return activeProfileSelection; },
         set activeProfileSelection(value) { activeProfileSelection = value; },
+        get activeContexts() { return activeContexts; },
+        set activeContexts(value) { activeContexts = value; },
         get viewScan() { return viewScan; },
         get applyScanPresentationMode() { return applyScanPresentationMode; },
         get applyScanSort() { return applyScanSort; },
@@ -217,6 +220,7 @@ function storeActiveMode(mode) {
         get runSummaryUi() { return runSummaryUi; },
         get scanTagFilterEl() { return scanTagFilterEl; },
         get scanProfileFilterEl() { return scanProfileFilterEl; },
+        get scanContextFilterEl() { return scanContextFilterEl; },
         get scenarioInput() { return scenarioInput; },
         get screenshotsContainer() { return screenshotsContainer; },
         get screenshotsUi() { return screenshotsUi; },
@@ -385,6 +389,7 @@ function storeActiveMode(mode) {
     const resultsContainer = $('#results-container');
     const scanTagFilterEl = $('#scan-tag-filter');
     const scanProfileFilterEl = $('#scan-profile-filter');
+    const scanContextFilterEl = $('#scan-context-filter');
     const runComparisonEl = $('#run-comparison');
     const compareContextSeg = $('#compare-context-seg');
     const compareContextDesc = $('#compare-context-desc');
@@ -413,12 +418,17 @@ function storeActiveMode(mode) {
     let activeProfileSelection = [];
     let activeProfileFilter = makeProfileFilter(activeProfileSelection);
 
+    // The contexts of the merged scans picked, by name, a new Set at each change;
+    // empty shows every one.
+    let activeContexts = new Set();
+
     // Set once the run summary exists: whether a scan is in the group the
     // report shows alone (scan-review-ui.js, "Show only these in the report").
     let groupFocusCheck = null;
 
     function scanMatchesActiveFilters(scan) {
         return scanMatchesTagFilter(scan, activeTagFilter) && scanMatchesProfileFilter(scan, activeProfileFilter)
+            && scanMatchesContexts(scan, activeContexts)
             && (!groupFocusCheck || groupFocusCheck(scan));
     }
 
@@ -671,6 +681,7 @@ function storeActiveMode(mode) {
             grouping: groupingUi.getSelectedBuiltInGroupingId(mode),
             tags: JSON.stringify(activeTagSelection),
             profiles: JSON.stringify(activeProfileSelection),
+            contexts: JSON.stringify([...activeContexts]),
             sort: activeScanSort,
             summary: lastSummaryReportValue,
         };
@@ -681,7 +692,7 @@ function storeActiveMode(mode) {
     }
 
     function resultsSlots() {
-        return new Set([reportDataContainer, scanTagFilterEl, scanProfileFilterEl, summaryEl, results,
+        return new Set([reportDataContainer, scanTagFilterEl, scanContextFilterEl, scanProfileFilterEl, summaryEl, results,
             resultsContainer.querySelector(':scope > .results-header-row')]);
     }
 
@@ -708,6 +719,8 @@ function storeActiveMode(mode) {
             reportData: take(reportDataContainer),
             tagFilter: take(scanTagFilterEl),
             tagFilterHidden: scanTagFilterEl.hidden,
+            contextFilter: take(scanContextFilterEl),
+            contextFilterHidden: scanContextFilterEl.hidden,
             profileFilter: take(scanProfileFilterEl),
             profileFilterHidden: scanProfileFilterEl.hidden,
             summary: take(summaryEl),
@@ -742,6 +755,8 @@ function storeActiveMode(mode) {
         reportDataContainer.append(parked.reportData);
         scanTagFilterEl.append(parked.tagFilter);
         scanTagFilterEl.hidden = parked.tagFilterHidden;
+        scanContextFilterEl.append(parked.contextFilter);
+        scanContextFilterEl.hidden = parked.contextFilterHidden;
         scanProfileFilterEl.append(parked.profileFilter);
         scanProfileFilterEl.hidden = parked.profileFilterHidden;
         summaryEl.append(parked.summary);

@@ -252,11 +252,14 @@ The first public release.
   pages") and has **Review this group** and **Unmerge…**, and every scan in
   a group says which. The report keeps every scan, so a merge can be undone, and
   every change can be undone in the review. A scan a Merged scan step made
-  can be unmerged into its contexts, or have one taken out: runs now keep
-  each context's own scan in the merged scan for that, which makes a merged
-  scan of two contexts about 60% larger in the saved report; turn off the
-  step's **Keep each context's scan** for very large runs that will not be
-  unmerged. **Download merged** saves the merged groups as one scan each,
+  can be unmerged into its contexts, or have one taken out, and **Show only
+  context** shows the report in one of them (only Mobile, only Dark). The saved
+  report keeps what each context came to for that, a few KB each. The step's
+  **Keep each context's own scan** saves their whole scans too, for the
+  elements that passed in each: it is off unless turned on, and makes a report
+  about twice as big or more. A workflow saved with it on keeps it on: turn it
+  off for smaller reports. Contexts of the same name are numbered, and checking
+  a workflow warns of those it can see. **Download merged** saves the merged groups as one scan each,
   for good. The conformance report, the checklist and the comparisons
   count merged groups page by page and say so. What is grouped, named,
   merged and changed is saved with the report (`scanGrouping`) and carried

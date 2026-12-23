@@ -35,7 +35,8 @@ needs to read it for you (see [Using it with other tools](#using-it-with-other-t
 
 The report has a summary first, then one section per scan.
 
-**A scan** is one page, or one state of a page, at one screen size. Its
+**A scan** is one page, or one state of a page, at one screen size, or at
+several (or in light and dark) merged into one. Its
 section shows a picture of the page and what was found on it, and counts its
 results: so many fail, so many can't tell, so many pass.
 
@@ -125,7 +126,8 @@ yours to write.
 
 Scan again with the same workflow and compare the reports. A problem whose id
 is gone from a page the new report scanned is fixed. One on a page the new
-report did not scan is unknown. An element whose selector changed (a renamed
+report did not scan is unknown, and so is one in a context (a size, light or dark)
+that the new report leaves out. An element whose selector changed (a renamed
 class) reads as one problem fixed and another new.
 
 ## Using it with other tools

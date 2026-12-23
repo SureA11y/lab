@@ -181,7 +181,7 @@ export function createSavedUi(app) {
             async send(details, task) {
                 task.step('Packing the report');
                 await afterPaint();
-                const copy = app.buildExportPayload(payload, {includedOnly: true, ignoreTagFilter: true});
+                const copy = app.buildExportPayload(payload, {includedOnly: true, ignoreTagFilter: true, everyContext: true});
                 copy.reportName = details.name;
                 if (payload.cancelled === true) copy.cancelled = true;
                 const zip = new globalThis.JSZip();

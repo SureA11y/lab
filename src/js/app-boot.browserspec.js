@@ -42,6 +42,12 @@ function freePort() {
     });
 }
 
+// Fails with an image on a wide window, and with a button on a narrow one.
+const SIZES_PAGE = `<!doctype html><html lang="en"><head><title>Sizes</title><meta name="viewport" content="width=device-width">
+<style>.only-narrow { display: none } @media (max-width: 600px) { .only-wide { display: none } .only-narrow { display: inline-block } }</style></head>
+<body><main><h1>Sizes</h1><p>Text</p>
+<img class="only-wide" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40"><button class="only-narrow"></button></main></body></html>`;
+
 let site;
 let siteUrl;
 let server;
@@ -52,9 +58,9 @@ let reportFile;
 before(async () => {
     site = http.createServer((req, res) => {
         // The home page, and the pages of one template (/products/...).
-        const ok = req.url === '/' || /^\/products\/[a-z]+$/.test(req.url);
+        const ok = req.url === '/' || req.url === '/sizes' || /^\/products\/[a-z]+$/.test(req.url);
         res.writeHead(ok ? 200 : 404, { 'Content-Type': 'text/html' });
-        res.end(ok ? PAGE : '');
+        res.end(req.url === '/sizes' ? SIZES_PAGE : ok ? PAGE : '');
     });
     await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
     siteUrl = `http://127.0.0.1:${site.address().port}/`;
@@ -756,6 +762,104 @@ test('selecting steps opens the panel they are ticked in; with none ticked, noth
         addRow: getComputedStyle(document.querySelector('#workflow-content .actions-builder-actions')).display,
     }));
     assert.deepEqual(await state(), { panelOpen: true, disable: true, edit: true, addRow: 'none' });
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('a merged scan shows one context alone, unmerges and loses one without its contexts\' own scans', async () => {
+    const actions = [
+        { type: 'navigate', url: `${siteUrl}sizes` },
+        { type: 'mergedScan', label: 'Sizes', actions: [
+            { type: 'setViewport', width: 1200, height: 800 }, { type: 'a11yScan', label: 'Desktop' },
+            { type: 'setViewport', width: 400, height: 800 }, { type: 'a11yScan', label: 'Mobile' },
+        ] },
+        { type: 'a11yScan', label: 'Alone' },
+    ];
+    const { status, payload } = await executeWorkflowRun({ url: siteUrl, actions });
+    assert.equal(status, 'done');
+    const saved = payload.scans.find((s) => s.mergedScan);
+    assert.deepEqual(saved.contexts.map((c) => [c.name, 'scan' in c, 'outcomes' in c]), [['Desktop', false, true], ['Mobile', false, true]]);
+    const file = path.join(path.dirname(reportFile), 'sizes.a11y-report.json');
+    fs.writeFileSync(file, JSON.stringify(payload));
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+
+    const { page, errors } = await openApp();
+    page.on('dialog', (d) => d.accept());
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(file);
+    await page.waitForSelector('#scan-context-filter .scan-tag-filter__chip', { timeout: 30000 });
+
+    // What each card on screen lists: its contexts, and whether the image and the button are among its findings.
+    const cards = () => page.$$eval('#results .scan-results-wrapper[data-scan-id]', (all) => all.filter((el) => el.getClientRects().length).map((el) => {
+        const rules = [...el.querySelectorAll('.finding-open')].map((b) => b.closest('tr, li')?.textContent || '').join('|');
+        return { contexts: el.querySelector('.scan-contexts')?.textContent || '', wide: /Non-text content/.test(rules), narrow: /Name, Role/i.test(rules) };
+    }));
+    const chip = (name) => page.$$eval('#scan-context-filter button', (all, n) => { const b = all.find((x) => x.textContent === n); b.focus(); b.click(); }, name);
+    const settled = (n) => page.waitForFunction((count) => [...document.querySelectorAll('#results .scan-results-wrapper[data-scan-id]')].filter((el) => el.getClientRects().length).length === count, {}, n);
+
+    assert.deepEqual(await page.$$eval('#scan-context-filter button', (all) => all.map((b) => [b.textContent, b.getAttribute('aria-pressed')])), [['Desktop', 'false'], ['Mobile', 'false']]);
+    await settled(2);
+    const [all] = await cards();
+    assert.deepEqual([all.wide, all.narrow], [true, true]);
+
+    await chip('Mobile');
+    await settled(1);
+    assert.deepEqual(await cards(), [{ contexts: 'Merged from 1 context: Mobile', wide: false, narrow: true }]);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Mobile');
+    assert.match(await page.$$eval('.scan-tag-filter__count', (els) => els.map((e) => e.textContent).join()), /Showing 1 of 2 scans/);
+
+    // The download follows it: nothing of Desktop is in the file.
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^Download report/.test(b.textContent.trim())).click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const read = (end) => zip.file(Object.keys(zip.files).find((f) => f.endsWith(end))).async('string');
+    const html = await read('.html');
+    const { scans } = JSON.parse(await read('.a11y-report.json'));
+    assert.deepEqual(scans.map((s) => [s.label, s.contexts.map((c) => !!c.filteredOut)]), [['Sizes', [true, false]]]);
+    assert.doesNotMatch(JSON.stringify(scans), /only-wide/);
+    assert.equal(scans[0].canonical.diagnostics.environment.viewport.width, 400);
+    for (const o of scans[0].canonical.findings.flatMap((f) => f.occurrences || [])) assert.match(o.occurrenceId, /^occ_/);
+    const doc = await browser.newPage();
+    await doc.setContent(html, { waitUntil: 'domcontentloaded' });
+    const listed = await doc.$$eval('.finding-open', (all) => all.map((b) => b.closest('tr, li')?.textContent || '').join('|'));
+    assert.match(listed, /Name, role, value/);
+    assert.doesNotMatch(listed, /Non-text content/);
+    await doc.close();
+
+    await page.$$eval('#scan-context-filter button', (bs) => bs.find((b) => b.textContent === 'Clear').click());
+    await settled(2);
+
+    await page.click('[data-sr-open]');
+    const node = await page.waitForFunction(() => [...document.querySelectorAll('.sr-node')].find((n) => n.dataset.srNode?.startsWith('run:')));
+    await node.click();
+    await page.waitForSelector('[data-sr-run-out]');
+    await page.$$eval('[data-sr-run-out]', (bs) => bs.find((b) => /Mobile/.test(b.getAttribute('aria-label'))).click());
+    await page.waitForSelector('[data-sr-run-back]');
+    await settled(3);
+    assert.deepEqual((await cards()).slice(0, 2).map((c) => [c.wide, c.narrow]), [[true, false], [false, true]]);
+    await page.click('[data-sr-run-back]');
+    await settled(2);
+    await page.click('[data-sr-merge]');
+    await page.waitForSelector('[data-sr-apply-merge]');
+    await page.click('[data-sr-apply-merge]');
+    await settled(3);
+    assert.deepEqual((await cards()).slice(0, 2).map((c) => [c.contexts, c.wide, c.narrow]), [
+        ['A context of a merged scan: Desktop, of Sizes, shown on its own.', true, false], ['A context of a merged scan: Mobile, of Sizes, shown on its own.', false, true],
+    ]);
+    // Unmerged, the filter still picks among them.
+    await page.keyboard.press('Escape');
+    await chip('Desktop');
+    await settled(1);
+    assert.match((await cards())[0].contexts, /Desktop, of Sizes/);
     assert.deepEqual(errors, []);
     await page.close();
 });
