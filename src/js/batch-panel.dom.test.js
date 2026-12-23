@@ -341,3 +341,22 @@ describe('batch panel', () => {
         assert.equal(p.planAppendFromConfig({rowsText: '[{'}).ok, false);
     });
 });
+
+test('replaceBatch puts back what readBatch gave, and keeps the layout of rows that are the same', () => {
+    const {p} = panel();
+    const typed = '[{"name": "a"},\n {"name": "b"}]';
+    p.setBatchFromConfig({rowsText: typed, namePattern: 'R {var:name}', enabled: true});
+    const before = p.readBatch();
+    assert.deepEqual(before, {text: typed, batch: {rows: [{name: 'a'}, {name: 'b'}], namePattern: 'R {var:name}', enabled: true}});
+    p.replaceBatch({...before.batch, enabled: false});
+    assert.equal($('rows').value, typed);
+    assert.equal(p.getStatus().active, false);
+    p.replaceBatch({rows: [{name: 'c'}], namePattern: '', enabled: true});
+    assert.deepEqual([p.getStatus().runs.map((r) => r.name), $('pattern').value], [['c'], '']);
+    p.replaceBatch(before.batch, before.text);
+    assert.deepEqual(p.readBatch(), before);
+    p.replaceBatch({rows: [], namePattern: '', enabled: false});
+    assert.deepEqual(p.readBatch(), {text: '', batch: {rows: [], namePattern: '', enabled: false}});
+    $('rows').value = '[{';
+    assert.equal(p.readBatch().batch.unreadable, true);
+});

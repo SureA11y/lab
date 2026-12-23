@@ -23,6 +23,11 @@ describe('parseRows', () => {
 });
 
 describe('resolveBatch', () => {
+    test('waits for a value that is still to be given', () => {
+        const r = resolveBatch({ rows: [{ name: 'a', vars: { lang: '{ask:The language}' } }], workflowUrl: 'https://example.com/' });
+        assert.deepEqual(r.errors, ['Workflow 1 still needs a value: The language.']);
+    });
+
     test('resolves each row into a run: its name, its url or the workflow\'s, its vars', () => {
         const r = resolveBatch({
             rows: [

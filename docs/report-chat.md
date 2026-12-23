@@ -106,28 +106,32 @@ selectors, texts and addresses you know:
 
 It knows every kind of step, and uses the custom steps you have before it adds
 others. It can also shorten a workflow that repeats, add an input to a custom
-step and to its calls, or explain what one needs. How it chooses is in
+step and to its calls, or explain what one needs. It works on the steps, the
+custom steps and the [batch](app.md#batches-and-the-queue) together: "run this
+for each release from 21 to 23" puts a variable in the steps and a row for each
+in the Batch section. How it chooses is in
 [Choosing steps](choosing-steps.md).
 
 - **The proposal** lists what it adds, changes and removes. Nothing changes
-  until **Apply to the workflow**. **Undo** then puts back the workflow and the
-  custom steps together, as long as nothing else has changed since.
+  until **Apply to the workflow**. **Undo** then puts back the steps, the
+  custom steps and the batch together, as long as nothing else has changed since.
 - **What it was not told** it asks for, in a box of the proposal. It has not
   seen the site, and does not make up a selector. Left empty, it stays marked in
-  its step, and the run waits for it.
+  its step, or in the Batch section when it is a row's, and the run waits for it.
 - It is **checked** as a run checks it before you see it. A problem it could not
   put right is listed.
-- **Passwords** are not sent: you type them in their step. One that a step
-  already has stays there when only the steps around it change. You type it again
-  when the proposal moves or changes its step, or goes to a site that the
-  workflow did not have, which the proposal names.
+- **Passwords** are not sent: you type them in their step or batch row. One that
+  is already there stays when only what is around it changes. You type it again
+  when the proposal moves or changes its step, sends its row to another site,
+  writes all the rows anew, or goes to a site that the workflow did not have,
+  which the proposal names.
 - **After a run or a dry run that failed**, ask what went wrong: it has the
   steps that failed and why.
 
 With results in the section, **Workflow** and **Results** at the top of the panel
 choose what to talk about, each with its own conversation.
 
-It does not start runs, or change the address, the batch or the run settings.
+It does not start runs, or change the starting address or the run settings.
 
 ## Settings
 
@@ -167,9 +171,11 @@ To use less:
 Nothing until you send a message. Then the agent's provider gets your message,
 the conversation so far, an outline of the report and the findings the agent
 looks up, with their HTML and the pictures it asks for. For a workflow, it
-gets the steps, with their selectors, addresses and texts, and what failed in
-the last run. Passwords, and tokens in addresses, are left out where the lab can
-tell them by the step or the name. A report can hold personal data or a client's work:
+gets its name and starting address, the steps, with their selectors, addresses
+and texts, the batch rows, with their names, addresses and variables, the
+batch's run name, the run settings, and the times and errors of the last run.
+Passwords, and tokens in addresses, are left out where the lab can tell them by
+the step or the name. A report can hold personal data or a client's work:
 the line under the panel's title names the agent, and opened, the account in use:
 check it is the right one. With ChatGPT, OpenAI is asked not to store the messages; a personal account
 may have its content used for training, which its Data controls turn off.

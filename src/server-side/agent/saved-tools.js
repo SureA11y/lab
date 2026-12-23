@@ -166,7 +166,7 @@ async function openSaved(library, scope) {
             version: 1, kind: 'workflow', vars: varNames, ...hideSecrets(own),
             ...scrubAll({
                 name: entry.name, url,
-                ...(rows.length ? { batch: { on: config.batch.enabled !== false, rows: rows.map((r) => String(r?.name || r?.url || '')), varNames } } : {}),
+                ...(rows.length ? { savedBatch: { on: config.batch.enabled !== false, rows: rows.map((r) => String(r?.name || r?.url || '')), varNames } } : {}),
             }, secretsOf({ ...own, url })),
         };
     }

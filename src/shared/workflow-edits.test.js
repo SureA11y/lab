@@ -226,3 +226,71 @@ describe('passwords', () => {
         assert.equal(restored('https://evil.example/?token={hidden}'), 'https://evil.example/?token={ask:The token in this address}');
     });
 });
+
+describe('the batch', () => {
+    const batch = { rows: [{ name: 'a', url: 'https://shop.example/a', vars: { x: '1', y: '2' } }, { name: 'b' }, { name: 'c' }], namePattern: '', enabled: false };
+    const edited = (edit, from = batch) => applyEdits({ actions: [], customSteps: [], batch: from }, { batch: edit }).batch;
+    const names = (edit, from) => edited(edit, from).rows.map((row) => row.name).join('');
+    const empty = { rows: [], namePattern: '', enabled: false };
+
+    test('changes, removes and adds rows by the numbers they have now', () => {
+        assert.equal(names({ removeRows: [1], setRows: [{ row: 2, name: 'B' }], addRows: [{ name: 'd' }] }), 'Bcd');
+        assert.deepEqual(edited({ setRows: [{ row: 1, url: null, vars: { x: null, z: '3' } }] }).rows[0], { name: 'a', vars: { y: '2', z: '3' } });
+        assert.equal(names({ rows: [{ name: 'z' }] }), 'z');
+        assert.equal(batch.rows[0].vars.x, '1');
+        assert.throws(() => edited({ setRows: [{ row: 4, name: 'x' }] }), /no row 4/);
+        assert.throws(() => edited({ rows: [], addRows: [{ name: 'x' }] }), /not both/);
+        assert.throws(() => edited({ addRows: [{ name: 'x' }] }, { ...empty, unreadable: true }), /give all of them in "rows"/);
+    });
+
+    test('is on once it has its first rows, off with none, and else as it was', () => {
+        assert.equal(edited({ addRows: [{ name: 'x' }] }, empty).enabled, true);
+        assert.equal(edited({ addRows: [{ name: 'x' }], enabled: false }, empty).enabled, false);
+        assert.equal(edited({ addRows: [{ name: 'x' }] }).enabled, false);
+        assert.equal(edited({ rows: [] }, { ...batch, enabled: true }).enabled, false);
+    });
+
+    test('a workflow with no batch is given one only by an edit of it', () => {
+        assert.ok(!('batch' in applyEdits({ actions: [], customSteps: [] }, {})));
+        assert.equal(applyEdits({ actions: [], customSteps: [] }, { batch: { addRows: [{ name: 'x' }] } }).batch.rows.length, 1);
+    });
+
+    const JWT = 'eyJhbGciOi.eyJzdWIi.c2lnbmF0dXJl';
+    const secret = {
+        url: 'https://shop.example/',
+        actions: [{ type: 'navigate', url: 'https://other.example/' }, { type: 'setPassword', selector: '#p', value: '{var:entry}' }],
+        customSteps: [],
+        batch: { rows: [{ name: 'a', url: 'https://shop.example/?token=tok12345', vars: { entry: 'hunter2', apiKey: 'key12345', who: JWT, lang: 'es' } }, { name: 'b', vars: { entry: 'hunter3' } }], namePattern: '', enabled: true },
+        batchText: 'hunter2',
+    };
+    const SECRETS = /tok12345|hunter\d|key12345|eyJ/g;
+    const kept = (edits) => { const { next, left, leftInRows, sites } = applyProposal(secret, edits); return [(JSON.stringify(next).match(SECRETS) || []).length, left, leftInRows, sites.length]; };
+
+    test('its secrets are not sent: by what reads them, their name, their look or their address', () => {
+        const sent = hideSecrets(secret);
+        assert.doesNotMatch(JSON.stringify(sent), SECRETS);
+        assert.deepEqual(sent.batch.rows[0], { name: 'a', url: 'https://shop.example/?token={hidden}', vars: { entry: HIDDEN, apiKey: HIDDEN, who: HIDDEN, lang: 'es' } });
+        assert.equal(secretsOf(secret).length, 5);
+    });
+
+    test('its secrets stay in rows a proposal leaves on their site', () => {
+        assert.deepEqual(kept({ batch: { setRows: [{ row: 1, name: 'A', url: 'https://shop.example/es/?token={hidden}', vars: { lang: 'fr', entry: HIDDEN } }] } }), [6, 0, 0, 0]);
+        assert.deepEqual(kept({ batch: { removeRows: [1] } }), [1, 0, 0, 0]);
+    });
+
+    test('its secrets are asked for again in a row sent elsewhere, a new one, or all with a new site', () => {
+        assert.deepEqual(kept({ batch: { setRows: [{ row: 1, url: 'https://other.example/' }] } }), [1, 3, 3, 0]);
+        assert.deepEqual(kept({ batch: { addRows: [{ name: 'c', vars: { entry: HIDDEN } }] } }), [6, 1, 1, 0]);
+        const [left, , , sites] = kept({ batch: { addRows: [{ name: 'c', url: 'https://evil.example/' }] } });
+        assert.deepEqual([left, sites], [1, 1]);
+        assert.deepEqual(kept({ steps: [{ do: 'insert', into: '', steps: [{ type: 'type', selector: '#q', text: HIDDEN }] }] }).slice(1), [1, 0, 0]);
+    });
+
+    test('is described row by row', () => {
+        const said = describeEdits({ actions: [], customSteps: [], batch }, { batch: { setRows: [{ row: 1, vars: { x: '9' } }], removeRows: [2], addRows: [{ name: 'd', vars: { x: '4' } }], namePattern: 'R {var:name}', enabled: true } });
+        assert.deepEqual(said.map((c) => [c.text, c.steps.map((s) => s.text).join('|')]), [
+            ['Change batch row 1, "a"', 'x: 9'], ['Remove batch row 2, "b"', ''], ['Add 1 batch row', 'd, x: 4'],
+            ['Name each run of the batch R {var:name}', ''], ['Turn the batch on: Run then runs the workflow once for each row', ''],
+        ]);
+    });
+});

@@ -1879,20 +1879,20 @@ function storeActiveMode(mode) {
         const expected = document.getElementById('run-expected-scans')?.value.trim();
         return [...shown, expected ? `Expected scans: ${expected}` : null].filter(Boolean);
     };
-    // The Batch rows by name only: their values and addresses can hold tokens.
-    const batchForChat = () => {
-        const status = batchUi.batchPanel?.getStatus();
-        if (!status || status.state === 'empty') return null;
-        return {on: !!status.active, rows: (status.runs || []).map((r) => String(r.name || '')), varNames: status.varNames || [], ready: status.state === 'ready'};
-    };
     const workflowForChat = {
-        read: () => customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []},
-        write({actions, customSteps}) {
+        read() {
+            const {batch, text: batchText} = batchUi.batchPanel?.readBatch() || {};
+            return {...(customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []}), ...(batch ? {batch, batchText} : {})};
+        },
+        write({actions, customSteps, batch, batchText}) {
             // First: the calls in the workflow offer the custom steps there are.
             customStepsUi.replaceCustomSteps(customSteps);
             actionsBuilder.loadActions(actions, {focusFirst: false, injectDefaultWhenEmpty: false});
+            // Last: its rows are checked against the steps.
+            if (batch) batchUi.batchPanel?.replaceBatch(batch, batchText);
         },
-        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun, settings: runSettingsForChat(), batch: batchForChat()}),
+        goToBatch: () => batchUi.batchPanel?.reveal(),
+        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun, settings: runSettingsForChat()}),
         labelOf: (type) => actionsBuilder.typeLabel(type),
         defaultsOf: (type) => actionsBuilder.defaultsOf(type),
         goTo(address, {focus}) {

@@ -7,6 +7,7 @@
 //   "fail"   ends with an error
 //   "add"    for a workflow, proposes a custom step with a value to give, and
 //            a call of it in step 1's place when it says "instead"
+//   "rows"   for a workflow, a scan named by a variable, and batch rows that set it
 //   "look"   for a report, what it gets as the first finding's picture
 //   "plan"   for a report, a plan of one item with every rule
 //   "saved"  with saved entries to look in, links to the first and to a finding
@@ -66,7 +67,11 @@ async function main() {
         return;
     }
     if (tools.includes('propose_changes')) {
-        const what = message.includes('add') && {
+        const what = message.includes('rows') ? {
+            why: 'One run for each language.',
+            steps: [{ do: 'set', step: '1', fields: { label: 'Home, {var:lang}' } }],
+            batch: { addRows: ['en', 'es'].map((lang) => ({ name: `Home ${lang}`, vars: { lang } })) },
+        } : message.includes('add') && {
             why: 'Opens the menu and scans it.',
             customSteps: [{ id: 'open-menu', name: 'Open the menu', inputs: [{ name: 'button', label: 'Menu button', required: true }], actions: [{ type: 'click', selector: '{var:button}' }, { type: 'a11yScan', label: 'Menu' }] }],
             steps: [{ ...(message.includes('instead') ? { do: 'replace', step: '1' } : { do: 'insert', into: '' }), steps: [...(message.includes('elsewhere') ? [{ type: 'navigate', url: 'https://elsewhere.example/' }] : []), { type: 'group', label: 'Menu', actions: [{ type: 'runCustomStep', customStepId: 'open-menu', argsJson: { button: '{ask:The button that opens the menu}' } }] }] }],

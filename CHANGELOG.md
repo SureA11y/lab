@@ -34,8 +34,8 @@ The first public release.
   says what it took. On by default: `A11Y_AGENT=0` turns it off
   ([how to](docs/report-chat.md)).
 - **Build a workflow by asking**: in the Run Workflow section the same chat proposes
-  steps, and custom steps with inputs that call one another, from what you say
-  it has to do. It asks for the selectors it was not given, and nothing changes
+  steps, custom steps with inputs that call one another, and the batch's rows,
+  from what you say it has to do. It asks for the selectors it was not given, and nothing changes
   until you apply it, with an undo. It also says why a run or a dry run failed
   and how to put it right ([how to](docs/report-chat.md#build-a-workflow)).
 - **A plan of what to fix**, from the same chat: a roadmap and a list of issues

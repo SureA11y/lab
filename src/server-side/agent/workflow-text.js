@@ -3,13 +3,13 @@
 /**
  * Workflows in words, for the chat's agent (docs/design/workflow-chat-design.md):
  * every kind of step there is, how to choose between them, and the workflow
- * the page sent, { actions, customSteps, vars, url, name, lastRun }.
+ * the page sent, { actions, customSteps, batch, vars, url, name, lastRun }.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { ACTION_DEFINITIONS } = require('../../workflow/action-definitions');
-const { describeStep, eachStep, eachStepOf } = require('../../shared/workflow-edits');
+const { batchVars, describeStep, eachStep, eachStepOf } = require('../../shared/workflow-edits');
 
 const MAX_WHOLE_CHARS = 14_000;
 const MAX_LINES = 400;
@@ -77,15 +77,36 @@ const lines = (list, prefix) => {
 const inputText = (input) => (typeof input === 'string' ? input : `${input.name}${input.required ? '*' : ''}${input.default !== undefined ? ` = ${JSON.stringify(input.default)}` : ''}`);
 
 const MAX_ROWS_NAMED = 20;
+const MAX_ROWS_CHARS = 8_000;
 
-function settingsLines({ settings, batch }) {
+/** The batch in the editor, with its rows whole while they fit. */
+function batchLines({ rows, namePattern, enabled, unreadable }) {
+    if (unreadable) return ['Batch: what is written in the Batch section is not a list of rows, so it cannot be read here'];
+    if (!rows.length) return ['Batch: no rows, so Run runs the workflow once'];
+    const shown = [];
+    let size = 0;
+    for (const [i, row] of rows.entries()) {
+        const line = `  ${i + 1}: ${JSON.stringify(row)}`;
+        size += line.length;
+        if (size > MAX_ROWS_CHARS) break;
+        shown.push(line);
+    }
+    const left = rows.length - shown.length;
+    return [
+        `Batch: ${enabled ? 'on' : 'off'}, ${rows.length} row${rows.length === 1 ? '' : 's'}; run name: ${oneLine(namePattern) || 'the row\'s'}; they set ${batchVars({ rows }).join(', ') || 'no variables'}`,
+        ...shown, ...(left ? [`  (${left} more: read them with read_batch_rows)`] : []),
+    ];
+}
+
+/** `savedBatch`: the batch of a saved workflow, its rows by name only. */
+function settingsLines({ settings, batch, savedBatch }) {
     const out = [];
     if (Array.isArray(settings) && settings.length) out.push(`Run settings: ${settings.map((s) => oneLine(String(s))).join('; ')}`);
-    if (batch && Array.isArray(batch.rows)) {
-        const names = batch.rows.slice(0, MAX_ROWS_NAMED).map((n) => oneLine(String(n))).join(', ');
-        const more = batch.rows.length > MAX_ROWS_NAMED ? `, and ${batch.rows.length - MAX_ROWS_NAMED} more` : '';
-        const state = batch.ready === false ? 'has problems to fix' : batch.on ? 'on' : 'off';
-        out.push(`Batch: ${state}, ${batch.rows.length} rows${names ? ` (${names}${more})` : ''}; each sets ${(batch.varNames || []).map((v) => oneLine(String(v))).join(', ') || 'no variables'}`);
+    if (batch) out.push(...batchLines(batch));
+    if (savedBatch) {
+        const names = savedBatch.rows.slice(0, MAX_ROWS_NAMED).map((n) => oneLine(String(n))).join(', ');
+        const more = savedBatch.rows.length > MAX_ROWS_NAMED ? `, and ${savedBatch.rows.length - MAX_ROWS_NAMED} more` : '';
+        out.push(`Batch: ${savedBatch.on ? 'on' : 'off'}, ${savedBatch.rows.length} rows${names ? ` (${names}${more})` : ''}; each sets ${(savedBatch.varNames || []).map((v) => oneLine(String(v))).join(', ') || 'no variables'}`);
     }
     return out;
 }
@@ -145,6 +166,7 @@ function workflowText(workflow) {
 function checkWorkflow(workflow) {
     const ok = workflow?.version === 1 && ['actions', 'customSteps', 'vars'].every((key) => Array.isArray(workflow[key]))
         && workflow.customSteps.every((custom) => typeof custom?.id === 'string')
+        && (!workflow.batch || Array.isArray(workflow.batch.rows))
         && (!workflow.lastRun || Array.isArray(workflow.lastRun.problems));
     if (!ok) throw new Error('This is not a workflow the chat can read');
     return workflow;

@@ -5,7 +5,9 @@
  *
  * Changes to a workflow written down as edits (docs/design/workflow-chat-design.md):
  * the server checks them on the copy it was sent, and the page makes the same
- * ones on its own. A workflow here is { actions, customSteps }.
+ * ones on its own. A workflow here is { actions, customSteps, batch? }, its
+ * batch { rows: [{ name, url?, vars? }], namePattern, enabled }, and `unreadable`
+ * when the text in the Batch section is not a list yet.
  *
  * A step's address is its number as the editor shows it: "3", "3.2" inside it,
  * "3.elseActions.1" in another of its lists, "log-in/2" in the custom step
@@ -142,15 +144,71 @@
         },
     };
 
+    const rowsGiven = (rows, name) => {
+        if (!Array.isArray(rows) || !rows.every(isObject)) throw new Error(`Batch: "${name}" needs a list of rows, each { name, url?, vars? }`);
+        return copy(rows);
+    };
+
+    /** The batch with its edit made. Row numbers are the ones the rows have now. */
+    function applyBatchEdit(batch, edit) {
+        const next = { rows: [], namePattern: '', enabled: false, ...copy(batch) };
+        const had = next.rows.length;
+        const each = ['setRows', 'removeRows', 'addRows'].filter((name) => edit[name]?.length);
+        if (each.length && edit.rows !== undefined) throw new Error(`Batch: give "rows", which replaces them all, or ${each.map((name) => `"${name}"`).join(', ')}, not both`);
+        if (each.length && next.unreadable) throw new Error('Batch: the text in the Batch section is not a list of rows, so give all of them in "rows"');
+        const rowAt = (number) => {
+            const row = next.rows[Number(number) - 1];
+            if (!row) throw new Error(`Batch: there is no row ${number}`);
+            return row;
+        };
+        if (edit.rows !== undefined) {
+            next.rows = rowsGiven(edit.rows, 'rows');
+            delete next.unreadable;
+        }
+        const removed = new Set((edit.removeRows || []).map(rowAt));
+        for (const { row: number, vars, ...fields } of edit.setRows || []) {
+            const row = rowAt(number);
+            for (const [name, value] of Object.entries(fields)) {
+                if (value === null) delete row[name];
+                else row[name] = value;
+            }
+            if (vars === undefined) continue;
+            if (!isObject(vars)) throw new Error(`Batch: "vars" of row ${number} must be { name: value }`);
+            const own = isObject(row.vars) ? row.vars : {};
+            for (const [name, value] of Object.entries(copy(vars))) {
+                if (value === null) delete own[name];
+                // One it was not given stays as it is.
+                else if (value !== HIDDEN || !(name in own)) own[name] = value;
+            }
+            if (Object.keys(own).length) row.vars = own;
+            else delete row.vars;
+        }
+        next.rows = next.rows.filter((row) => !removed.has(row));
+        if (edit.addRows) next.rows.push(...rowsGiven(edit.addRows, 'addRows'));
+        if (edit.namePattern !== undefined) next.namePattern = text(edit.namePattern);
+        // As in the Batch section: rows in an empty one turn it on.
+        if (typeof edit.enabled === 'boolean') next.enabled = edit.enabled;
+        else if (!next.unreadable && !next.rows.length) next.enabled = false;
+        else if (!had && next.rows.length) next.enabled = true;
+        return next;
+    }
+
+    const partsOf = (workflow) => ({ actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [], ...(workflow.batch ? { batch: copy(workflow.batch) } : {}) });
+
+    /** The variables the rows of a batch set. */
+    const batchVars = (batch) => [...new Set((batch?.rows || []).flatMap((row) => (isObject(row?.vars) ? Object.keys(row.vars) : [])))];
+
     /**
      * The workflow with the edits made, the one given left as it was. Every
      * address is read before any change, so all of them are the numbers the
      * steps have now. Throws, saying which, when an edit cannot be made.
      * `edits`: { customSteps: [{ id, name?, inputs?, slots?, actions? }],
-     * removeCustomSteps: [id], steps: [{ do, ... }] }
+     * removeCustomSteps: [id], steps: [{ do, ... }], batch: { rows? | setRows?:
+     * [{ row, name?, url?, vars? }], removeRows?: [number], addRows?,
+     * namePattern?, enabled? } }
      */
     function applyEdits(workflow, edits) {
-        const next = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
+        const next = partsOf(workflow);
         const changes = (edits.steps || []).map((edit, i) => {
             try {
                 if (!DO[edit?.do]) throw new Error(`"do" must be one of ${Object.keys(DO).join(', ')}`);
@@ -171,6 +229,7 @@
             if (!next.customSteps.some((c) => c.id === id)) throw new Error(`There is no custom step "${id}" to remove`);
             next.customSteps = next.customSteps.filter((c) => c.id !== id);
         }
+        if (edits.batch) next.batch = applyBatchEdit(next.batch, edits.batch);
         return next;
     }
 
@@ -224,7 +283,10 @@
     // Text that only names a variable says no secret.
     const tells = (value) => value !== undefined && value !== null && value !== '' && !isObject(value) && !!String(value).replace(READ, '').trim();
 
-    /** Calls visit(value, write, step) for each place a password is written in, a custom step's input having no step. */
+    // A sign-in token, by its look: a row's variable can have any name.
+    const looksSecret = (value) => typeof value === 'string' && urlSecrets.scrub(value) !== urlSecrets.hideInUrls(value);
+
+    /** Calls visit(value, write, place) for each place a password is written in: `place` is its step or its batch row, and none for a custom step's input. */
     function eachSecret(workflow, visit) {
         const names = secretNames(workflow);
         const secret = (name) => names.has(name) || SECRET_NAME.test(name);
@@ -246,11 +308,20 @@
                 if (isObject(input) && secret(text(input.name))) visit(input.default, (v) => { input.default = v; });
             }
         }
+        for (const row of workflow.batch?.rows || []) {
+            const within = (values, top) => {
+                for (const [name, value] of Object.entries(values)) {
+                    if (isObject(value) || Array.isArray(value)) within(value, false);
+                    else if (secret(name) || !(top && (name === 'name' || name === 'url')) && looksSecret(value)) visit(value, (v) => { values[name] = v; }, row);
+                }
+            };
+            if (isObject(row)) within(row, true);
+        }
     }
 
     /** A copy to send: each password as {hidden}, the ones in addresses too. */
     function hideSecrets(workflow) {
-        const out = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
+        const out = partsOf(workflow);
         eachSecret(out, (value, write) => { if (tells(value)) write(HIDDEN); });
         return mapTexts(out, urlSecrets.hideInUrls);
     }
@@ -258,7 +329,7 @@
     /** The secrets of the workflow, to hide wherever else they show. */
     function secretsOf(workflow) {
         const out = [];
-        const own = { actions: copy(workflow.actions) || [], customSteps: copy(workflow.customSteps) || [] };
+        const own = partsOf(workflow);
         eachSecret(own, (value) => { if (tells(value)) out.push(value); });
         mapTexts([own, workflow.url], (s) => urlSecrets.mapSecrets(s, (value) => { out.push(value); return value; }));
         return out;
@@ -270,7 +341,7 @@
 
     /** The sites a workflow names, and the addresses that do not say theirs. */
     function sitesOf(workflow) {
-        const all = { actions: workflow.actions || [], customSteps: workflow.customSteps || [] };
+        const all = { actions: workflow.actions || [], customSteps: workflow.customSteps || [], batch: workflow.batch };
         const sites = new Set();
         const unclear = new Set();
         eachStepOf(all, (step) => {
@@ -292,25 +363,31 @@
 
     const ONLY_TITLES = new Set(['alias', 'label']);
 
-    /** The steps the edits move or change, and what is inside the ones that move. */
+    const siteOf = (url) => { try { return new URL(url).origin; } catch { return text(url); } };
+
+    /** The steps the edits move or change, what is inside the ones that move, and the batch rows they send to another site. */
     function touchedSteps(workflow, edits) {
         const touched = new Set();
         for (const edit of edits.steps || []) {
             if (edit.do === 'move') eachStep([stepAt(workflow, edit.step).step], (step) => touched.add(step));
             if (edit.do === 'set' && Object.keys(edit.fields || {}).some((name) => !ONLY_TITLES.has(name))) touched.add(stepAt(workflow, edit.step).step);
         }
+        for (const { row: number, url } of edits.batch?.setRows || []) {
+            const row = workflow.batch?.rows[Number(number) - 1];
+            if (row && url !== undefined && siteOf(url || workflow.url) !== siteOf(row.url || workflow.url)) touched.add(row);
+        }
         return touched;
     }
 
     /**
-     * The edits made on the workflow with its passwords: { next, sites, left }.
+     * The edits made on the workflow with its passwords: { next, sites, left, leftInRows }.
      * A password stays only in a step they leave alone, and none does when they
      * bring `sites` the workflow did not have: page text can steer a proposal,
-     * and it could type one elsewhere. `left` is how many have to be typed.
-     * `original` is { actions, customSteps, url }.
+     * and it could type one elsewhere. `left` is how many have to be typed,
+     * `leftInRows` of them in batch rows. `original` is { actions, customSteps, batch?, url }.
      */
     function applyProposal(original, edits) {
-        const work = { actions: copy(original.actions) || [], customSteps: copy(original.customSteps) || [] };
+        const work = { ...partsOf(original), url: original.url };
         const sites = newSites(original, { ...applyEdits(work, edits), url: original.url });
         const touched = touchedSteps(work, edits);
         const variables = new Set();
@@ -321,14 +398,18 @@
         });
         const made = applyEdits(work, edits);
         let left = 0;
-        const empty = () => { left += 1; return ''; };
-        eachSecret(made, (value, write) => { if (value === HIDDEN || sites.length && isObject(value) && variables.has(value.$env)) write(empty()); });
+        let leftInRows = 0;
+        const empty = (inRow) => { left += 1; if (inRow) leftInRows += 1; return ''; };
+        const rows = new Set(made.batch?.rows);
+        eachSecret(made, (value, write, place) => { if (value === HIDDEN || sites.length && isObject(value) && variables.has(value.$env)) write(empty(rows.has(place))); });
         const texts = [];
-        mapTexts([original.actions, original.customSteps, original.url], (s) => { texts.push(s); return s; });
+        mapTexts([original.actions, original.customSteps, original.batch, original.url], (s) => { texts.push(s); return s; });
         const restore = urlSecrets.urlRestorer(texts);
         // A call's inputs can be one text, with the hidden ones quoted in it.
-        const next = mapTexts(made, (s) => (s === HIDDEN ? empty() : restore(s.replaceAll(`"${HIDDEN}"`, () => `"${empty()}"`))));
-        return { next, sites, left };
+        const whole = (inRow) => (s) => (s === HIDDEN ? empty(inRow) : restore(s.replaceAll(`"${HIDDEN}"`, () => `"${empty(inRow)}"`)));
+        const { batch, ...steps } = made;
+        const next = { ...mapTexts(steps, whole(false)), ...(batch ? { batch: mapTexts(batch, whole(true)) } : {}) };
+        return { next, sites, left, leftInRows };
     }
 
     const MAIN = ['labelText', 'selector', 'targetSelector', 'url', 'key', 'var', 'preset', 'slot', 'urlIncludes', 'selectorExists', 'itemsText', 'repetitions', 'value', 'text', 'ms', 'context'];
@@ -372,6 +453,26 @@
 
     const shownText = (value) => short(value === null ? '(nothing)' : isObject(value) || Array.isArray(value) ? JSON.stringify(value) : value === '' ? '(empty)' : value, 120);
 
+    const rowText = (row) => [short(row?.name || '(no name)'), row?.url && short(row.url, 120), ...Object.entries(isObject(row?.vars) ? row.vars : {}).map(([name, value]) => `${name}: ${shownText(value)}`)].filter(Boolean).join(', ');
+
+    function describeBatchEdit(batch, edit) {
+        const rows = batch?.rows || [];
+        const count = (n) => `${n} batch row${n === 1 ? '' : 's'}`;
+        const at = (number) => `batch row ${number}${rows[number - 1]?.name ? `, "${short(rows[number - 1].name)}"` : ''}`;
+        const list = (given) => given.map((row) => ({ depth: 0, text: rowText(row) }));
+        const out = [];
+        if (edit.rows) out.push({ text: !edit.rows.length ? 'Remove all the batch rows' : rows.length || batch?.unreadable ? `Replace the batch rows with ${edit.rows.length}` : `Add ${count(edit.rows.length)}`, steps: list(edit.rows) });
+        for (const { row, vars, ...fields } of edit.setRows || []) {
+            out.push({ text: `Change ${at(row)}`, steps: [...Object.entries(fields), ...Object.entries(vars || {})].map(([name, value]) => ({ depth: 0, text: `${name}: ${shownText(value)}` })) });
+        }
+        for (const number of edit.removeRows || []) out.push({ text: `Remove ${at(number)}`, steps: [] });
+        if (edit.addRows?.length) out.push({ text: `Add ${count(edit.addRows.length)}`, steps: list(edit.addRows) });
+        if (edit.namePattern !== undefined) out.push({ text: text(edit.namePattern) ? `Name each run of the batch ${short(edit.namePattern)}` : 'Name each run of the batch as its row', steps: [] });
+        const { enabled } = applyBatchEdit(batch, edit);
+        if (enabled !== !!batch?.enabled) out.push({ text: enabled ? 'Turn the batch on: Run then runs the workflow once for each row' : 'Turn the batch off: Run then runs the workflow once', steps: [] });
+        return out;
+    }
+
     /** What the edits do, in words: [{ text, steps: [{ depth, text }] }], on the workflow they were written for. */
     function describeEdits(workflow, edits, labelOf) {
         const tree = (list) => {
@@ -404,8 +505,9 @@
             else if (edit.do === 'move') out.push({ text: `Move step ${at(edit.step)}, ${place(edit)}`, steps: [] });
             else if (edit.do === 'set') out.push({ text: `Change step ${at(edit.step)}`, steps: Object.entries(edit.fields || {}).map(([name, value]) => ({ depth: 0, text: `${name}: ${shownText(value)}` })) });
         }
+        if (edits.batch) out.push(...describeBatchEdit(workflow.batch, edits.batch));
         return out;
     }
 
-    return { sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, applyProposal, secretsOf, describeStep, argsOf };
+    return { batchVars, sameStep, firstNewStep, describeEdits, HIDDEN, LISTS, eachStep, eachStepOf, stepAt, applyEdits, gapsIn, fillGaps, hideSecrets, applyProposal, secretsOf, describeStep, argsOf };
 }));

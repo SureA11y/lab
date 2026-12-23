@@ -66,8 +66,11 @@ Then these go to the agent's provider:
 - **For a report**: the message, the conversation so far, an outline of the
   report and the findings the agent looks up, HTML and pictures included.
   Names, emails or client data on a scanned page go as they are.
-- **For a workflow**: its steps, with their addresses, selectors and texts, the
-  names of its variables, and the error messages of its last run.
+- **For a workflow**: its steps, with their addresses, selectors and texts, its
+  batch rows, with their names, addresses and variables, the batch's run name,
+  the workflow's name and starting address, the run settings, and the times and
+  error messages of its last run. Of a saved workflow's rows, only their names,
+  or the address of one with no name, and the names of their variables.
 - **From the Saved section**, only in a conversation where it is let: the names,
   projects, notes and counts of the entries chosen, and what the agent reads of
   them, as for a report or a workflow. The server refuses any other entry.
@@ -78,24 +81,29 @@ Secrets in addresses are replaced with `{hidden}` before they are sent, in a
 report, a comparison or a workflow: the password before a host, and the
 parameters named like a secret (`token`, `key`, `code`, `sig`, `session` and
 others, in `src/shared/url-secrets.js`). So are sign-in tokens that a text shows
-(JWT, `Bearer`), in all but a workflow's steps, and any of the workflow's own
-secrets, of four characters or more, in the errors of its last run.
+(JWT, `Bearer`), in all but a workflow's steps and custom steps, the names and
+addresses of its batch rows and the batch's run name, and any of the workflow's
+own secrets, of four characters or more, in the errors of its last run.
 
 A secret hidden in an address goes back, when a proposal is applied, only in an
 address of the same site. In any other it is asked for.
 
 A password stays, when a proposal is applied, only in a step that the proposal
-leaves alone. In one that it adds, moves or changes, it has to be typed again.
+leaves alone, or in a batch row that it keeps on the same site. It has to be
+typed again in a step that it adds, moves or changes, in a row that it adds or
+sends to another site, and in every row when it writes them all anew.
 When the proposal brings an address of a site that the workflow did not have,
 the card says which, and every password has to be typed again, with the ones
 read from environment variables.
 
 Passwords in a workflow are replaced too: the ones in **Set
 password value** steps, in fields whose selector names a password, secret,
-token or key, and in variables, inputs and data that reach one or are named like
-one. It goes by those names, so these **are sent**:
+token or key, and in variables, inputs, batch rows and data that reach one or
+are named like one. It goes by those names, so these **are sent**:
 
 - a secret typed by another step into a field with another name, such as `#pin`
+- a secret in a batch row's variable whose name does not tell, such as `pin`,
+  unless a password field reads it or it looks like a sign-in token
 - a token in an address's path, or in a parameter whose name does not tell
 - a secret in an error message that the workflow does not hold, such as the
   value of an environment variable, or one it held when it ran and no longer does
@@ -136,8 +144,8 @@ harm is what it can do:
   data out by being shown.
 
 What is left to the reader: an answer or a plan can be wrong or steered, and a
-proposal can hold an address or a step nobody asked for. Read its steps before
-applying them, and again before a run.
+proposal can hold an address, a step or a batch row nobody asked for. Read its
+steps and rows before applying them, and again before a run.
 
 `instructions.md`, skills and documents are trusted. Anyone who can change the
 lab's `src/server-side/agent/lab-library/` or `src/shared/report-guide/`, or
@@ -157,8 +165,8 @@ Keep these true, or change this page with them:
   are sent, and everything else through `scrubAll` (`src/shared/url-secrets.js`).
   A new kind of step that holds a secret is covered there, with a test.
 - A secret from an address is never put back in another site's, and a password
-  never in a step that a proposal wrote (`applyProposal` in
-  `src/shared/workflow-edits.js`).
+  never in a step or a batch row that a proposal wrote, nor in a row that it
+  sends to another site (`applyProposal` in `src/shared/workflow-edits.js`).
 - Answers are never drawn through `innerHTML` (`src/shared/markdown.js`).
 
 ### Still open

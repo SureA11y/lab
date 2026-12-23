@@ -118,12 +118,14 @@ only if they go better with it.
 
 **3. The workflow it is working on**: a line per step with its number, kind,
 title and main field; each custom step whole when few, or with its inputs, its
-places and who calls it; the variables set and read. So it can say "you already
+places and who calls it; the variables set and read; the batch, with its rows
+whole while they fit. So it can say "you already
 have `log-in`, it only needs an input for the language".
 
 | Tool | Gives |
 | --- | --- |
 | `read_steps` | Steps or a custom step, whole |
+| `read_batch_rows` | Batch rows that the outline leaves out for their length |
 | `read_examples` | The examples of a kind of step |
 | `propose_changes` | Hands over a proposal, which the app checks and shows |
 
@@ -154,6 +156,8 @@ name stays as it was:
 
 - custom steps to add, or to replace by id;
 - steps to insert, replace, move or remove, by their number in the outline;
+- the batch: rows to add, change by number, remove or write anew, the run name
+  and whether it is on;
 - **what is missing**: the step, the field and the question to ask;
 - one line on why, for each custom step it adds.
 
@@ -166,9 +170,11 @@ The app applies it to a copy and checks the result before showing anything:
    - a call without a required input, or with it empty, or with one the custom
      step does not have;
    - a `{var:name}` nothing sets;
+3. The batch, as the Batch section checks it: names that repeat, addresses,
+   variables that a loop or a step would hide, and ones only some rows set.
 
-   These would help a workflow written by hand too, so they belong in the
-   shared checks and not in the chat.
+These would help a workflow written by hand too, so they belong in the shared
+checks and not in the chat.
 
 Problems go back to the agent, twice at most. What is left is shown with the
 proposal.
@@ -181,8 +187,8 @@ leaves a gap when it is only a value.
 
 A gap is written `{ask:what it is}` in the field, as a variable is
 `{var:name}`, so it can be part of a longer value. The proposal lists each once,
-with a box to fill it there. Those still empty when the steps are added show on
-their step as an error, and the run waits for them.
+with a box to fill it there. Those still empty when the steps are added show as
+an error on their step, or in the Batch section, and the run waits for them.
 
 ## Suggesting custom steps
 
@@ -217,8 +223,8 @@ If the workflow was edited after the agent read it, the card says so and asks
 for a new proposal instead of writing over the edit.
 
 **Undo takes back a whole proposal.** The workflow and the custom steps keep
-separate histories, so the card has an undo of its own that restores both, while
-neither has changed since.
+separate histories, and the batch has none, so the card has an undo of its own
+that restores the three, while none has changed since.
 
 ## Limits
 
@@ -231,8 +237,8 @@ neither has changed since.
   reader types the value, or it reads it from an environment variable.
 - A secret in an address is hidden too, and goes back only in an address of the
   same site.
-- Addresses, selectors, texts and titles in the workflow are sent to the
-  agent's provider, and the panel says so.
+- Addresses, selectors, texts and titles in the workflow, and its batch rows
+  with their variables, are sent to the agent's provider, and the panel says so.
 
 ## Steps
 

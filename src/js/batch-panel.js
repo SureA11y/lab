@@ -312,6 +312,27 @@ export function createBatchPanel({
                 },
             };
         },
+        /** What the chat reads: { batch, text }, `text` being the rows as they are laid out in the box. */
+        readBatch() {
+            const text = rowsInput.value;
+            const parsed = batchApi.parseRows(text);
+            let rows = parsed.rows;
+            // Too many rows, or none in the list, are still rows it can put right.
+            if (!parsed.ok && !parsed.empty) try { rows = JSON.parse(text); } catch { rows = null; }
+            const batch = {rows: Array.isArray(rows) ? rows : [], namePattern: namePatternInput ? namePatternInput.value.trim() : '', enabled};
+            return {text, batch: Array.isArray(rows) ? batch : {...batch, unreadable: true}};
+        },
+        /** Puts a batch as readBatch gives it in place of this one. Without `text`, rows that are the same keep their layout. */
+        replaceBatch(batch, text) {
+            const now = this.readBatch();
+            const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+            if (same(batch, now.batch) && (text === undefined || text === now.text)) return status;
+            if (namePatternInput) namePatternInput.value = batch.namePattern || '';
+            const rowsText = batch.rows.length ? JSON.stringify(batch.rows, null, 2) : '';
+            fill(text ?? (same(batch.rows, now.batch.rows) && !!batch.unreadable === !!now.batch.unreadable ? now.text : rowsText));
+            setEnabled(batch.enabled);
+            return check();
+        },
         /**
          * Restores the rows from a loaded config, and whether the batch is
          * enabled (on, for a config saved before that was recorded). A config

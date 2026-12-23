@@ -65,14 +65,23 @@ describe('what the agent is told', () => {
         assert.match(failed, /- Step 2 failed: x\nThe last run took 30 s for 3 scans\.$/m);
     });
 
-    test('the run settings, and the Batch rows by name', () => {
+    test('the run settings, and a saved batch\'s rows by name', () => {
         const text = workflowText(workflow({
             settings: ['Viewport: Mobile (375 × 812)', 'Expected scans: 40'],
-            batch: { on: true, ready: true, rows: Array.from({ length: 22 }, (_, i) => `row ${i + 1}`), varNames: ['path'] },
+            savedBatch: { on: true, rows: Array.from({ length: 22 }, (_, i) => `row ${i + 1}`), varNames: ['path'] },
         }));
         assert.match(text, /\nRun settings: Viewport: Mobile \(375 × 812\); Expected scans: 40\n/);
         assert.match(text, /\nBatch: on, 22 rows \(row 1, .*row 20, and 2 more\); each sets path\n/);
         assert.doesNotMatch(workflowText(workflow()), /Run settings|Batch:/);
+    });
+
+    test('the batch in the editor with its rows, as many as fit', () => {
+        const rows = (n) => Array.from({ length: n }, (_, i) => ({ name: `row ${i + 1}`, vars: { path: `v${i}` } }));
+        const told = (batch) => workflowText(workflow({ batch: { rows: [], namePattern: '', enabled: false, ...batch } }));
+        assert.match(told({ rows: rows(2), enabled: true, namePattern: 'R {var:name}' }), /\nBatch: on, 2 rows; run name: R \{var:name\}; they set path\n {2}1: \{"name":"row 1","vars":\{"path":"v0"\}\}\n {2}2: /);
+        assert.match(told({ rows: rows(500) }), /\nBatch: off, 500 rows[\s\S]*\n {2}\(\d+ more: read them with read_batch_rows\)\n/);
+        assert.match(told({}), /Batch: no rows/);
+        assert.match(told({ unreadable: true }), /Batch: what is written .* is not a list of rows/);
     });
 
     test('what never changes goes first, and the workflow stays out of the instructions', () => {
@@ -157,6 +166,34 @@ describe('the tools', () => {
         const { call, shown } = toolsFor(workflow({ actions: [{ type: 'clickByText' }, click('#b')] }));
         await call('propose_changes', { why: 'x', steps: [{ do: 'insert', before: '1', steps: [click('#c')] }] });
         assert.deepEqual(shown[0].problems, []);
+    });
+
+    const batch = (more = {}) => ({ rows: [{ name: 'One', vars: { country: 'es' } }, { name: 'Two', vars: { country: 'fr' } }], namePattern: '', enabled: true, ...more });
+
+    test('a batch is checked with the steps that read its variables', async () => {
+        const { call, shown } = toolsFor(workflow({ batch: batch() }));
+        const steps = [{ do: 'insert', into: '', steps: [{ type: 'a11yScan', label: '{var:lang}' }] }];
+        assert.match(await call('propose_changes', { why: 'x', steps }), /Not shown yet[\s\S]*lang/);
+        assert.match(await call('propose_changes', { why: 'x', steps, batch: { setRows: [{ row: 1, vars: { lang: 'es' } }] } }), /Not shown yet[\s\S]*Batch: The workflow uses \{var:lang\}, but workflow 2 does not set it/);
+        await call('propose_changes', { why: 'x', steps, batch: { setRows: [1, 2].map((row) => ({ row, vars: { lang: 'x' } })) } });
+        assert.deepEqual(shown.map((p) => p.problems), [[]]);
+    });
+
+    test('rows a batch cannot run are sent back, and a value to give in one is a gap', async () => {
+        const { call, shown } = toolsFor(workflow({ batch: batch() }));
+        assert.match(await call('propose_changes', { why: 'x', batch: { addRows: [{ name: 'One' }] } }), /Batch: Workflows 1 and 3 are both named "One"/);
+        assert.match(await call('propose_changes', { why: 'x', batch: { addRows: [{ name: 'Three', vars: { item: 'a', country: 'it' } }] } }), /"item" is a name every loop sets/);
+        await call('propose_changes', { why: 'x', batch: { addRows: [{ name: 'Three', url: '{ask:The staging address}', vars: { country: '{ask:Its country}' } }] } });
+        assert.deepEqual([shown[0].gaps, shown[0].problems], [['The staging address', 'Its country'], []]);
+        await assert.rejects(async () => call('propose_changes', { why: 'x', batch: { removeRows: [9] } }), /there is no row 9/);
+        await assert.rejects(async () => call('propose_changes', { why: 'x', batch: { enabled: true } }), /change nothing/);
+    });
+
+    test('the rows are read by number, where there is a batch to read', async () => {
+        const { call } = toolsFor(workflow({ batch: batch() }));
+        assert.equal(await call('read_batch_rows', { from: 2 }), '2: {"name":"Two","vars":{"country":"fr"}}');
+        assert.match(await call('read_batch_rows', { from: 3 }), /There is no row 3: the batch has 2/);
+        assert.ok(!workflowTools(workflow()).some((t) => t.name === 'read_batch_rows'));
     });
 
     test('edits that cannot be made, or change nothing, are refused', async () => {

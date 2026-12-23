@@ -123,4 +123,11 @@ knows of the page is `{var:crawl_url}`, `{var:crawl_depth}`. Set `maxPages`, and
 
 When each item should have a report of its own (a site, a country, a customer),
 it is the Batch section's rows and not a Repeat: each row has a name, a URL and
-variables read as `{var:name}`. Rows are set in the Batch section by the person.
+variables read as `{var:name}`. Propose the rows and the steps that read them
+together, with `batch` in `propose_changes`:
+
+- Keep in the steps what every run does, and in the rows only what differs.
+- Set every variable in every row: one left out is empty in that run.
+- A row's `url` is where its run starts. When only part of the address differs,
+  a variable in the `navigate` step says it better.
+- Give each row a name that tells its report from the others.

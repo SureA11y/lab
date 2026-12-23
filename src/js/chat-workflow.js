@@ -20,9 +20,9 @@ function withoutDefaults(workflow, defaultsOf) {
 }
 
 /**
- * `editor`: { read() -> { actions, customSteps } with their passwords,
- * write(workflow), about() -> { name, url, vars, lastRun, settings, batch }, goTo(address) ->
- * whether it went, labelOf(type), defaultsOf(type) -> { field: value } }.
+ * `editor`: { read() -> { actions, customSteps, batch, batchText } with their passwords,
+ * write(workflow), about() -> { name, url, vars, lastRun, settings }, goTo(address) ->
+ * whether it went, goToBatch(), labelOf(type), defaultsOf(type) -> { field: value } }.
  */
 export function createWorkflowView(editor) {
     const about = editor.about();
@@ -40,6 +40,7 @@ export function createWorkflowView(editor) {
         asShown,
         write: editor.write,
         goTo: editor.goTo,
+        goToBatch: editor.goToBatch,
         /** Goes to the step that was at `address` in the digest, wherever it is now. */
         showStep(address, digest) {
             const now = edit().sameStep(digest, address, asShown());
@@ -94,7 +95,11 @@ export function proposalNote({proposal}) {
     return `<app>${words}: ${why}${state === 'open' ? `\n${JSON.stringify(edits)}` : ''}</app>\n`;
 }
 
-const passwordsToType = (n) => `${n === 1 ? 'A password has' : `${n} passwords have`} to be typed in ${n === 1 ? 'its step' : 'their steps'} before a run.`;
+function passwordsToType(n, inRows = 0) {
+    const steps = n === 1 ? 'its step' : 'their steps';
+    const where = !inRows ? steps : inRows === n ? 'the Batch section' : `${steps} and in the Batch section`;
+    return `${n === 1 ? 'A password has' : `${n} passwords have`} to be typed in ${where} before a run.`;
+}
 
 /**
  * The card under an answer. `proposal` is { why, edits, gaps, problems }, and
@@ -111,7 +116,7 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
         node.addEventListener('click', run);
         return node;
     };
-    const asked = {actions: digest.actions, customSteps: digest.customSteps};
+    const asked = {actions: digest.actions, customSteps: digest.customSteps, ...(digest.batch ? {batch: digest.batch} : {})};
 
     function apply() {
         const left = proposal.gaps.filter((gap) => !proposal.answers[gap]?.trim());
@@ -131,13 +136,13 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
             return;
         }
         const edits = edit().fillGaps(proposal.edits, proposal.answers);
-        const {next, left: toType} = edit().applyProposal({...before, url: view.startUrl()}, edits);
+        const {next, left: toType, leftInRows: toTypeInRows} = edit().applyProposal({...before, url: view.startUrl()}, edits);
         view.write(next);
         // The editor writes fields its own way, so what it holds now is what an undo compares with.
-        Object.assign(proposal, {state: 'applied', toType, before, after: view.asShown(), first: edit().firstNewStep(before, next)});
+        Object.assign(proposal, {state: 'applied', toType, toTypeInRows, batchChanged: !same(before.batch, next.batch), before, after: view.asShown(), first: edit().firstNewStep(before, next)});
         draw();
         card.querySelector('button').focus();
-        say(`The changes are in the workflow${toType ? `. ${passwordsToType(toType)}` : ''}`);
+        say(`The changes are in the workflow${toType ? `. ${passwordsToType(toType, toTypeInRows)}` : ''}`);
         if (proposal.first) view.goTo(proposal.first, {focus: false});
     }
 
@@ -164,7 +169,7 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
         input.addEventListener('input', () => { proposal.answers[gap] = input.value; });
         return el('div', {className: 'chat-gap'}, [
             el('label', {for: id, textContent: gap}), input,
-            ...(missing ? [el('p', {id: `${id}-error`, className: 'chat-note chat-note--problem', textContent: 'Give it, or apply without it and fill it in later in the step.'})] : []),
+            ...(missing ? [el('p', {id: `${id}-error`, className: 'chat-note chat-note--problem', textContent: 'Give it, or apply without it and fill it in later in its place.'})] : []),
         ]);
     }
 
@@ -192,14 +197,15 @@ export function proposalCard({proposal, digest, view, say, onAskAgain, onGone}) 
             card.append(el('div', {className: 'chat-proposal__row'}, [...actions, button('Discard', () => { proposal.state = 'discarded'; draw(); say('Discarded'); onGone(); })]));
         }
         if (state === 'applied') {
-            if (proposal.toType) card.append(el('p', {className: 'chat-note', textContent: passwordsToType(proposal.toType)}));
-            if (proposal.changedSince) card.append(el('p', {className: 'chat-note', textContent: 'The workflow has changed since, so this cannot undo it. The editor has its own undo.'}));
+            if (proposal.toType) card.append(el('p', {className: 'chat-note', textContent: passwordsToType(proposal.toType, proposal.toTypeInRows)}));
+            if (proposal.changedSince) card.append(el('p', {className: 'chat-note', textContent: 'The workflow has changed since, so this cannot undo it. The steps have their own undo.'}));
             card.append(el('div', {className: 'chat-proposal__row'}, [
                 button('Undo', undo, 'secondary-button', `Undo: ${proposal.why}`),
                 ...(proposal.first ? [button('Go to the first new step', () => {
                     const now = edit().sameStep(proposal.after, proposal.first, view.asShown());
                     if (!now || !view.goTo(now, {focus: true})) say('That step is not in the workflow now');
                 })] : []),
+                ...(proposal.batchChanged ? [button('Go to the batch', () => view.goToBatch())] : []),
             ]));
         }
         if (state === 'undone' || state === 'discarded') {
