@@ -100,9 +100,11 @@ explain is a **skill**, read when the task calls for it:
 
 | Skill | For |
 | --- | --- |
+| `how-a-run-works` | What a run does: order, page, variables, loops, scans, report, batch rows |
 | `design-custom-steps` | Where to cut, naming, inputs and defaults, places, `exportVars`, one custom step calling another |
 | `repeat-over-data` | Lists, elements of the page, crawls and batch rows, and passing each value down |
 | `tidy-a-workflow` | Finding what repeats, and moving it to custom steps without changing what runs |
+| `speed-up-runs` | Fast and steady runs: loop items at once, balanced loops, waits |
 | `sign-in-and-state` | Logging in, cookie banners, waiting, going back to a known page between scans |
 | `scan-well` | What to wait for, context, tags, sizes and color schemes, merged scans |
 
@@ -154,12 +156,15 @@ beside it runs them on the account signed in.
 `propose_changes` carries edits and not a whole workflow, so what it does not
 name stays as it was:
 
-- custom steps to add, or to replace by id;
-- steps to insert, replace, move or remove, by their number in the outline;
+- custom steps to add, to replace by id, or to remove;
+- steps to insert, replace, move or remove, or whose fields to change, by their
+  number in the outline;
 - the batch: rows to add, change by number, remove or write anew, the run name
   and whether it is on;
-- **what is missing**: the step, the field and the question to ask;
-- one line on why, for each custom step it adds.
+- one or two sentences on what the whole proposal does and why.
+
+**What is missing** is not a part of its own: the app finds each `{ask:…}` in
+the result ([Gaps](#gaps)).
 
 The app applies it to a copy and checks the result before showing anything:
 
