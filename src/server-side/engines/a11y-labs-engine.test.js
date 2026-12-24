@@ -631,7 +631,11 @@ describe('a11y-labs-engine: rule catalog metadata', () => {
             .map((r) => r.ruleId).filter((id) => !optIn.includes(id));
         if (CORE_HAS_GATED_RULES) assert.ok(optIn.includes('doctype-present'));
         for (const id of optIn) assert.equal(ids.has(id), false, `${id} is opt-in and should not be in a default run`);
-        assert.equal(rules.length, catalog.length - optIn.length - packOnly.length);
+        // Core 1.21 runs the best practices only when asked.
+        const practices = (await getRulesForRunOnly({}, { bestPractices: true })).map((r) => r.ruleId);
+        const left = practices.filter((id) => !ids.has(id));
+        assert.ok(left.length === 0 || left.length === practices.length, 'all of them or none');
+        assert.equal(rules.length, catalog.length - optIn.length - packOnly.length - left.length);
     });
 });
 

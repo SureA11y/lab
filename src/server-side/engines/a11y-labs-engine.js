@@ -369,7 +369,13 @@ function ruleIdsOf(list) {
 
 let defaultRuleIdsCache = null;
 function defaultRuleIds() {
-    if (!defaultRuleIdsCache) defaultRuleIdsCache = ruleIdsOf(coreGetChecksForRunOnly(null, {}));
+    if (!defaultRuleIdsCache) {
+        // Best practices are the lab's to offer, though core 1.21 runs them only when asked.
+        defaultRuleIdsCache = new Set([
+            ...ruleIdsOf(coreGetChecksForRunOnly(null, {})),
+            ...ruleIdsOf(coreGetChecksForRunOnly({ bestPractices: true }, {})),
+        ]);
+    }
     return defaultRuleIdsCache;
 }
 

@@ -17,7 +17,7 @@ let runOnPage;
 before(() => {
     const dom = new JSDOM(
         '<!doctype html><html lang="en"><head><title>Prices</title></head>'
-        + '<body><main><h1>Prices</h1><h3>Skipped level</h3><img src="a.png"></main></body></html>',
+        + '<body><main><h1>Prices</h1><h2>Heading</h2><img src="a.png"></main></body></html>',
         { pretendToBeVisual: true, url: 'https://example.test/prices' }
     );
     globalThis.window = dom.window;
@@ -43,10 +43,10 @@ const occurrencesOf = (canonical, ruleId) =>
     canonical.findings.filter((f) => f.ruleId === ruleId).flatMap((f) => f.occurrences || []);
 
 describe('questions keep their lean and their steps', () => {
-    test('a skipped heading level leans fail, says why, and says how to check it', async () => {
-        const { canonical } = await runOnPage(corePage(), { runOnly: { includeRuleIds: ['heading-order', 'img-alt-present'] } });
+    test('a placeholder heading leans fail, says why, and says how to check it', async () => {
+        const { canonical } = await runOnPage(corePage(), { runOnly: { includeRuleIds: ['heading-quality', 'img-alt-present'] } });
 
-        const [heading] = occurrencesOf(canonical, 'heading-order');
+        const [heading] = occurrencesOf(canonical, 'heading-quality');
         assert.equal(heading.occurrenceOutcome, 'cantTell');
         assert.equal(heading.lean.toward, 'fail');
         assert.ok(heading.lean.why, 'the lean says why');
