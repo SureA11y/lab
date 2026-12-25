@@ -49,15 +49,15 @@ function fetchFromDisk(asked) {
 }
 
 const PAGE = '<!doctype html><html lang="en"><head><title>Prices</title></head>'
-    + '<body><main><h1>Prices</h1><h3>Skipped level</h3></main></body></html>';
+    + '<body><main><h1>Prices</h1><h2>Heading</h2></main></body></html>';
 
 const headingOccurrences = (canonical) =>
-    canonical.findings.filter((f) => f.ruleId === 'heading-order').flatMap((f) => f.occurrences || []);
+    canonical.findings.filter((f) => f.ruleId === 'wcag-2.4.6-headings-and-labels').flatMap((f) => f.occurrences || []);
 
 describe('extension surea11y adapter: how to check', () => {
     test('a question keeps its lean and gets its steps, in English', async () => {
         const {execInTab} = pageWith(PAGE);
-        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, engineOptions: {locale: 'en'}, runOnly: {includeRuleIds: ['heading-order']}}, {execInTab});
+        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, engineOptions: {locale: 'en'}, runOnly: {includeRuleIds: ['heading-quality']}}, {execInTab});
         const asked = [];
         const withSteps = await SUREA11Y.addHowToCheck(native, {fetchJson: fetchFromDisk(asked)});
         assert.deepEqual(asked, ['engines/vendor/review/en.json']);
@@ -72,7 +72,7 @@ describe('extension surea11y adapter: how to check', () => {
 
     test('a scan in another language gets its steps in that language, English under them', async () => {
         const {execInTab} = pageWith(PAGE);
-        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, engineOptions: {locale: 'en'}, runOnly: {includeRuleIds: ['heading-order']}}, {execInTab});
+        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, engineOptions: {locale: 'en'}, runOnly: {includeRuleIds: ['heading-quality']}}, {execInTab});
         // As core reports a scan in Spanish (engine.locale).
         const inSpanish = {
             ...native,
@@ -91,7 +91,7 @@ describe('extension surea11y adapter: how to check', () => {
 
     test('each dictionary is fetched once, and without the browser entry the result is left as it was', async () => {
         const {execInTab} = pageWith(PAGE);
-        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, runOnly: {includeRuleIds: ['heading-order']}}, {execInTab});
+        const native = await SUREA11Y.runInTab(1, {pageReadyTimeoutMs: 0, runOnly: {includeRuleIds: ['heading-quality']}}, {execInTab});
         const asked = [];
         await SUREA11Y.addHowToCheck(native, {fetchJson: fetchFromDisk(asked)});
         assert.deepEqual(asked, [], 'English was fetched by the test before');
