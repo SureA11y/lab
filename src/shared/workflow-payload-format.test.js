@@ -116,3 +116,16 @@ test('a merged scan\'s contexts keep their scans as a report keeps a scan, witho
     assert.equal('rules' in light.scan.canonical, false);
     assert.equal(dark.scan, undefined);
 });
+
+test('a merged scan\'s contexts say what they ran with only where the merged scan says otherwise', () => {
+    const settings = { context: null, exclude: null, tags: null, wcag: null, runOnly: null, profile: { id: 'wcag22-aa', label: 'WCAG 2.2 AA' } };
+    const built = builder().buildScanPayload({
+        id: 's1', mergedScan: true, ...settings, canonical: { findings: [] },
+        contexts: [
+            { name: 'Desktop', outcomes: { findings: {} }, metrics: {}, settings },
+            { name: 'Mobile', outcomes: { findings: {} }, metrics: {}, settings: { ...settings, runOnly: { includeRuleIds: ['target-size'] } } },
+        ],
+    });
+    assert.deepEqual(built.contexts.map((c) => c.settings), [undefined, { runOnly: { includeRuleIds: ['target-size'] } }]);
+    assert.deepEqual(built.contexts.map((c) => 'scan' in c), [false, false]);
+});

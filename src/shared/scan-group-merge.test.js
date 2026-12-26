@@ -307,6 +307,96 @@ describe('what the run merged (step 9)', () => {
     });
 });
 
+describe('what the run merged, its contexts kept as what they came to', () => {
+    const rule = (outcome, ruleId, occurrences = [], more = {}) => ({ ...finding(ruleId, occurrences), uid: `surea11y|surea11y:${outcome}:${ruleId}`, engineId: 'surea11y', outcome, ...more });
+    const rollup = (outcome, checks) => ({ evidence: { rollup: { checksIds: Object.keys(checks), contributors: Object.entries(checks).map(([testId, o]) => ({ testId, outcome: o })) } }, outcome });
+    const at = (target, more = {}) => occ('/p', { target: [target], html: `<i class="${target}"></i>`, occurrenceOutcome: 'fail', ...more });
+    const canonicals = {
+        Light: { findings: [
+            rule('fail', 'button-name', [at('.cart')]),
+            rule('pass', 'color-contrast'),
+            rule('cantTell', 'wcag-1.1.1', [at('.photo', { occurrenceOutcome: 'cantTell', atomicCheckId: 'alt-quality' })], rollup('cantTell', { 'img-alt': 'pass', 'alt-quality': 'cantTell' })),
+        ], bestPractices: [rule('pass', 'landmark')], notices: [{ code: 'n', message: 'Slow' }], margins: [] },
+        Dark: { findings: [
+            rule('fail', 'button-name', [at('.cart')]),
+            rule('fail', 'color-contrast', [at('.price')], { unlisted: 4 }),
+            rule('fail', 'wcag-1.1.1', [at('.photo', { atomicCheckId: 'img-alt' })], rollup('fail', { 'img-alt': 'fail', 'alt-quality': 'pass' })),
+        ], bestPractices: [rule('fail', 'landmark', [at('main')])], notices: [], margins: [{ ruleId: 'target-size' }] },
+        Mobile: { findings: [rule('notApplicable', 'color-contrast'), rule('fail', 'button-name', [at('.menu')])], bestPractices: [], notices: [], margins: [] },
+    };
+    const names = Object.keys(canonicals);
+    const kept = (name) => ({ scan: { canonical: canonicals[name], metrics: { domMetrics: { totalElements: 10 } } } });
+    const cameTo = (name) => ({ outcomes: F.contextOutcomes(canonicals[name]), metrics: { domMetrics: { totalElements: 10 } } });
+    const report = (keep) => ({
+        id: 'm1', label: 'Page', url: `${SHOP}/p`, mergedScan: true, profile: { id: 'wcag22-aa' }, metrics: { domMetrics: { totalElements: 10 } }, screenshots: names.map((name) => ({ name })),
+        canonical: F.mergeCanonicals(names.map((context) => ({ canonical: structuredClone(canonicals[context]), context })), names.length),
+        contexts: names.map((name) => ({ name, url: `${SHOP}/p`, ...keep(name) })),
+    });
+    const found = (scan) => ['findings', 'bestPractices'].map((list) => scan.canonical[list]
+        .map((f) => [f.uid, f.outcome, f.unlisted || 0, f.evidence?.rollup?.contributors || null, (f.occurrences || []).map((o) => [o.target, o.occurrenceOutcome, o.contexts || null])])
+        .sort((a, b) => a[0].localeCompare(b[0])));
+
+    for (const [what, choice] of [['unmerged', { merge: false }], ...names.map((name, i) => [`${name} taken out`, { remove: [String(i)] }]), ['two taken out', { remove: ['0', '2'] }]]) {
+        test(`${what}: the same as from the contexts' own scans`, () => {
+            const [whole, rebuilt] = [kept, cameTo].map((keep) => M.expandRunMerges([report(keep)], [{ key: 'run:m1', ...choice }], deps).scans);
+            assert.deepEqual(rebuilt.map((s) => s.id), whole.map((s) => s.id));
+            assert.deepEqual(rebuilt.map(found), whole.map(found));
+            assert.deepEqual(rebuilt.map((s) => [s.canonical.notices, s.canonical.margins]), whole.map((s) => [s.canonical.notices, s.canonical.margins]));
+        });
+    }
+
+    test('a context says what it ran with where it is not the merged scan\'s', () => {
+        const scan = report(cameTo);
+        scan.contexts[2].settings = { runOnly: { includeRuleIds: ['target-size'] } };
+        const shown = M.expandRunMerges([scan], [{ key: 'run:m1', merge: false }], deps).scans;
+        assert.deepEqual(shown.map((s) => [s.profile.id, s.runOnly?.includeRuleIds]), [['wcag22-aa', undefined], ['wcag22-aa', undefined], ['wcag22-aa', ['target-size']]]);
+    });
+
+    test('in some contexts alone, it holds nothing of the others', () => {
+        const scan = report(cameTo);
+        const dark = M.scanInContexts(scan, new Set(['Dark']), deps);
+        assert.deepEqual([dark.id, dark.screenshots, dark.contexts.map((c) => [c.name, !!c.filteredOut, 'outcomes' in c])], ['m1', [{ name: 'Dark' }], [['Light', true, false], ['Dark', false, true], ['Mobile', true, false]]]);
+        assert.deepEqual(dark.canonical.findings.flatMap((f) => f.occurrences.map((o) => `${o.target[0]} ${o.contexts}`)).sort(), ['.cart Dark', '.photo Dark', '.price Dark']);
+        assert.deepEqual(Object.keys(dark.contexts[0]), ['name', 'url', 'scanTags', 'skipped', 'filteredOut']);
+        assert.equal(M.scanInContexts(dark, new Set(['Dark']), deps), dark);
+        assert.equal(M.scanInContexts(scan, new Set(names), deps), scan);
+        assert.equal(M.scanInContexts(scan, new Set(['Tablet']), deps), scan);
+        // Saved so and opened again, only that context can be shown apart.
+        assert.deepEqual(M.expandRunMerges([dark], [{ key: 'run:m1', merge: false }], deps).scans.map((s) => s.id), ['m1~1']);
+    });
+
+    test('in one context, it is of that context\'s page and window, without what is only for all of them together', () => {
+        const scan = report(cameTo);
+        const env = (width) => ({ page: { url: `${SHOP}/p`, timestamp: `t${width}` }, diagnostics: { environment: { viewport: { width } } } });
+        Object.assign(scan.canonical, env(1200));
+        scan.canonical.findings.push(rule('pass', 'image-alt', [at('.desktop-only')]));
+        scan.contexts.forEach((c, i) => { c.outcomes = F.contextOutcomes({ ...canonicals[c.name], ...env([1200, 1200, 400][i]), findings: [...canonicals[c.name].findings, rule('pass', 'image-alt')] }); });
+        scan.summary = { score: { label: 'fail' } };
+        scan.metrics.byEngine = { a: {} };
+        const mobile = M.scanInContexts(scan, new Set(['Mobile']), deps);
+        assert.deepEqual([mobile.canonical.diagnostics.environment.viewport.width, mobile.canonical.page.timestamp], [400, 't400']);
+        assert.deepEqual(mobile.canonical.findings.find((f) => f.ruleId === 'image-alt').occurrences, []);
+        assert.deepEqual(['score' in mobile.summary, 'byEngine' in mobile.metrics], [false, false]);
+        assert.deepEqual([scan.summary, scan.metrics.byEngine], [{ score: { label: 'fail' } }, { a: {} }]);
+        // Without one context taken out by hand, the passed elements stay.
+        const [left] = M.expandRunMerges([scan], [{ key: 'run:m1', remove: ['0'] }], deps).scans;
+        assert.equal(left.canonical.findings.find((f) => f.ruleId === 'image-alt').occurrences.length, 1);
+    });
+
+    test('every occurrence of a context has an id, its own where its selector is', () => {
+        const { occurrenceIdOf } = require('./report-format.js');
+        const ids = { ...deps, occurrenceIdOf };
+        for (const keep of [kept, cameTo]) {
+            const scan = report(keep);
+            const cart = scan.canonical.findings.find((f) => f.ruleId === 'button-name').occurrences[0];
+            Object.assign(cart, { occurrenceId: 'occ_00000000000001', contextTargets: { Dark: ['.dark .cart'] } });
+            const inDark = M.scanInContexts(scan, new Set(['Dark']), ids);
+            for (const o of inDark.canonical.findings.flatMap((f) => f.occurrences)) assert.match(o.occurrenceId, /^occ_[0-9a-f]{14}$/);
+            if (keep === cameTo) assert.notEqual(inDark.canonical.findings.find((f) => f.ruleId === 'button-name').occurrences[0].occurrenceId, 'occ_00000000000001');
+        }
+    });
+});
+
 describe('the template is what most pages fail (§11.2)', () => {
     // Five products failing the cart button and the price badge's contrast,
     // but one, a gift card, built otherwise: no price badge, a bigger page.

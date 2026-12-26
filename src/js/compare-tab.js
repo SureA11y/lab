@@ -1000,6 +1000,7 @@ export function createCompareTab(app) {
     if (app.runComparisonEl) {
         const downloadComparison = createDownloadComparisonBtn({
             getSnapshot: () => comparisonController.snapshot(),
+            getComparison: () => comparisonInView(),
             onError: (error) => {
                 if (app.compareStatusEl) {
                     app.compareStatusEl.textContent = error && error.message

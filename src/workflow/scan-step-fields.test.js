@@ -16,13 +16,11 @@ describe('a11yScan fields', () => {
         assert.ok(!Object.values(scan.fieldOrder).flat().includes('optInRules'));
     });
 
-    test('"Screenshot view" takes the page\'s picture unless set to false, after the selectors, and a scan saves no evidence', () => {
+    test('"Page screenshot" takes the page\'s picture unless set to false, and a scan saves no evidence', () => {
         const field = scan.fields.screenshotView;
         assert.equal(field.type, 'boolean');
         assert.equal(field.default, true);
-        assert.equal(field.alias, 'Screenshot view');
-        const order = scan.fieldOrder.secondary;
-        assert.equal(order.indexOf('screenshotView'), order.indexOf('exclude') + 1);
+        assert.equal(field.alias, 'Page screenshot');
         // The Save evidence step does; a scan's own pictures are its screenshots.
         assert.equal(scan.fields.evidenceVariant, undefined);
     });
@@ -33,7 +31,7 @@ describe('a11yScan fields', () => {
         assert.equal(scan.fields.stageTimeout.default, 60000);
         assert.equal(scan.fields.timeout, undefined);
         const order = scan.fieldOrder.secondary;
-        assert.equal(order.indexOf('waitTimeout'), order.indexOf('waitVisible') + 1);
+        assert.equal(order.indexOf('waitTimeout'), order.indexOf('waitForSelector') + 1);
     });
 
     test('"Report findings by" no longer says rollups are WCAG criteria only', () => {

@@ -6,6 +6,7 @@
 import {createEl, iconButton, svgIcon} from './a11y-ui.utils.js';
 import {buildTagsInputControl} from './tags-input.js';
 import {buildProfilesControl} from './profiles-input.js';
+import {buildNumberControl} from './number-input.js';
 import {SELECT_TOKEN_SENTINEL, SHORTCUTS, clipboardAction, registerPasteButton} from './actions-builder.module.js';
 
 /**
@@ -38,7 +39,8 @@ export function createStepFields(builder) {
     }
 
     // ---- Field renderers ----
-    function fieldInputFor(fieldName, fieldDef, actionKey, indexInLine) {
+    // yesNo: a boolean as a Yes or No choice, not a checkbox (Edit together).
+    function fieldInputFor(fieldName, fieldDef, actionKey, indexInLine, {yesNo = false} = {}) {
         const typeStr = String(fieldDef.type || "").toLowerCase();
         const fieldId = `${actionKey}__${fieldName}__${indexInLine}__${Math.random().toString(36).slice(2, 7)}`;
         const isRequired = !!fieldDef.required;
@@ -83,6 +85,11 @@ export function createStepFields(builder) {
             )
             : null;
 
+        const hintEl = fieldDef.hint
+            ? createEl("small", {className: "step-field-hint", id: `${fieldId}__hint`}, String(fieldDef.hint))
+            : null;
+        const describedBy = [hintEl?.id, errorEl.id].filter(Boolean).join(" ");
+
         let controlEl;
 
         if (fieldDef.widget === "profiles") {
@@ -105,12 +112,19 @@ export function createStepFields(builder) {
                 fieldId,
                 labelText,
                 isRequired,
-                placeholder: fieldDef.placeholder,
+                placeholder: fieldDef.placeholder ? `e.g. ${fieldDef.placeholder}` : undefined,
                 getSuggestions: () => collectExistingTagSuggestions(wrapper),
                 onChange: () => builder.scheduleHistoryPush("field:tags"),
             });
             wrapper._tagsWidget = widget;
             controlEl = widget.el;
+        } else if (typeStr === "boolean" && !yesNo) {
+            const input = createEl("input", {type: "checkbox", id: fieldId, defaultChecked: fieldDef.default === true});
+            input.setAttribute("aria-describedby", describedBy);
+            input.addEventListener("change", () => builder.pushHistory("field:change"));
+            wrapper.classList.add("field--check");
+            wrapper.append(...[createEl("div", {className: "field-check"}, [input, labelEl]), hintEl, errorEl].filter(Boolean));
+            return wrapper;
         } else if (typeStr === "boolean") {
             const select = document.createElement("select");
             select.id = fieldId;
@@ -157,8 +171,11 @@ export function createStepFields(builder) {
                 // scheme: keep it as it is) starts on that, as a choice of its
                 // own, so it can be chosen again.
                 select.prepend(createEl("option", {value: ""}, String(fieldDef.emptyLabel)));
-                select.value = "";
+                select.value = String(fieldDef.initial ?? "");
             } else if (!isRequired && !select.multiple) {
+                // An empty first option: without one the browser shows, and the
+                // step saves, whichever option comes first.
+                if (!choices.some((c) => c.value === "")) select.prepend(createEl("option", {value: ""}, ""));
                 select.value = "";
             }
             if (isRequired) {
@@ -179,14 +196,17 @@ export function createStepFields(builder) {
                 });
                 tokenInput.className = "select-token-input";
                 tokenInput.hidden = true;
-                tokenInput.setAttribute("aria-label", `${labelText} variable token`);
+                tokenInput.setAttribute("aria-label", `${labelText}: the variable`);
 
                 const tokenHelp = createEl(
                     "small",
                     { className: "field-help" },
-                    'Use a variable token like {var:preset} when this value should come from custom-step inputs.'
+                    'A variable the workflow sets, or an input of the custom step.'
                 );
                 tokenHelp.hidden = true;
+
+                tokenHelp.id = `${fieldId}__token-help`;
+                tokenInput.setAttribute("aria-describedby", `${tokenHelp.id} ${errorEl.id}`);
 
                 const syncTokenUi = () => {
                     const tokenMode = select.value === SELECT_TOKEN_SENTINEL;
@@ -223,15 +243,23 @@ export function createStepFields(builder) {
                 input.required = true;
                 input.setAttribute("aria-required", "true");
             }
-            controlEl = input;
+            const number = buildNumberControl(input, {
+                step: fieldDef.step,
+                min: fieldDef.min,
+                max: fieldDef.max,
+                negative: fieldDef.negative === true,
+                unit: /\((ms|s)\)$/.exec(labelText)?.[1],
+                from: typeof ph === "number" ? ph : 0,
+            });
+            wrapper._refreshNumber = number.refresh;
+            controlEl = number.el;
         } else {
             // Special case: multi-line text input
             if (fieldDef.multiline === true || fieldName === "itemsText" || fieldName === "css") {
                 const ta = document.createElement("textarea");
                 ta.id = fieldId;
 
-                // Optional but useful defaults
-                ta.rows = 8;
+                ta.rows = 3;
                 ta.spellcheck = false;
 
                 const ph = fieldDef.placeholder;
@@ -255,8 +283,7 @@ export function createStepFields(builder) {
 
                 const ph = fieldDef.placeholder;
                 input.placeholder =
-                    ph != null ? (typeof ph === "number" ? String(ph) : "e.g. " + ph) : "";
-                if (typeStr.includes("[]")) input.placeholder = "comma separated";
+                    ph != null ? (typeof ph === "number" ? String(ph) : "e.g. " + [].concat(ph).join(", ")) : "";
 
                 if (typeof fieldDef.default === "string" || typeof fieldDef.default === "number") {
                     input.value = String(fieldDef.default);
@@ -284,12 +311,9 @@ export function createStepFields(builder) {
             }
         }
 
-        // The error describes the field itself, also when the rules catalog's
-        // wrapper holds it with its button.
-        const describedEl = controlEl.classList.contains("sb-inline-field-with-btn")
-            ? controlEl.querySelector("input")
-            : controlEl;
-        describedEl.setAttribute("aria-describedby", errorEl.id);
+        // On the control itself, not on the box that holds it with a button.
+        const describedEl = controlEl.matches("input, select, textarea") ? controlEl : controlEl.querySelector("input, select, textarea");
+        describedEl.setAttribute("aria-describedby", describedBy);
         // A URL, a selector, a text or a value is long by nature: it takes
         // the whole row of the step's fields (steps-builder.css), where a
         // column of its own cut it short. Not a choice or a number.
@@ -297,7 +321,12 @@ export function createStepFields(builder) {
             && (fieldDef.cssSelector === true || /url|selector/i.test(fieldName) || fieldName === "text" || fieldName === "value")) {
             wrapper.dataset.wide = "true";
         }
-        wrapper.append(labelEl, controlEl, errorEl);
+        if (controlEl.tagName === "TEXTAREA") wrapper.dataset.wide = "row";
+        // Selectors, URLs and code are read character by character.
+        if (!choices && (fieldDef.code === true || fieldDef.cssSelector === true || /^url$|selector(exists)?$/i.test(fieldName))) {
+            wrapper.dataset.code = "true";
+        }
+        wrapper.append(...[labelEl, controlEl, hintEl, errorEl].filter(Boolean));
 
         // ---- History: track edits on this field (debounced) ----
         const editables = wrapper.querySelectorAll("input, select, textarea");
@@ -482,13 +511,13 @@ export function createStepFields(builder) {
             builder.addShortcuts(SHORTCUTS, shortcutCallback, controlsBox);
         }
 
-        // Existing generic "Add nested action" (palette)
+        // Existing generic "Add a step" (palette)
         const addBtn = createEl(
             "button",
             {
                 type: "button",
                 className: "secondary-button icon-button action-array__add",
-                "aria-label": "Add nested action"
+                "aria-label": "Add a step"
             },
             // Its word shows only where the shortcuts beside it do not.
             [svgIcon("add"), createEl("span", {className: "action-array__add-word", "aria-hidden": "true"}, "Add step")]
@@ -515,8 +544,8 @@ export function createStepFields(builder) {
         if (!itemType) controlsBox.append(addBtn);
         const pasteBtn = iconButton({
             className: "secondary-button icon-button paste-button",
-            ariaLabel: "Paste action",
-            title: "Paste action",
+            ariaLabel: "Paste step",
+            title: "Paste step",
             iconName: "paste"
         });
         registerPasteButton(pasteBtn, accepts);
@@ -555,8 +584,8 @@ export function createStepFields(builder) {
             addFirstBtn.addEventListener("click", () => addBtn.click());
             const pasteFirstBtn = iconButton({
                 className: "secondary-button icon-button paste-button",
-                ariaLabel: "Paste action",
-                title: "Paste action",
+                ariaLabel: "Paste step",
+                title: "Paste step",
                 iconName: "paste"
             });
             registerPasteButton(pasteFirstBtn, accepts);

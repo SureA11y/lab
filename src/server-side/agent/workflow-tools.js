@@ -1,16 +1,18 @@
 'use strict';
 
 /**
- * The tools the chat's agent has for a workflow: they read its steps and the
- * examples of each kind, and hand over a proposal, which is checked here and
+ * The tools the chat's agent has for a workflow: they read its steps, its batch
+ * rows and the examples of each kind, and hand over a proposal, which is checked here and
  * shown to the person. Nothing here changes the workflow.
  */
 
 const { ACTION_DEFINITIONS } = require('../../workflow/action-definitions');
 const { checkWorkflowSteps } = require('../step-check');
-const { applyEdits, gapsIn, fillGaps, stepAt } = require('../../shared/workflow-edits');
+const { batchVars, applyEdits, gapsIn, fillGaps, stepAt } = require('../../shared/workflow-edits');
+const { parseRows, resolveBatch } = require('../../shared/batch-rows');
 
 const MAX_READ = 20;
+const MAX_ROWS_READ = 100;
 // Told what is wrong this many times, it is shown with what is left.
 const MAX_REFUSALS = 2;
 
@@ -18,12 +20,35 @@ const string = (description) => ({ type: 'string', description });
 const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 const STEPS = { type: 'array', items: { type: 'object' }, description: 'Steps, each {"type": …} with its fields, as in a workflow' };
 
-/** A workflow's problems, warnings too, each under what it says without where, as an edit moves steps. */
-function problemsOf(workflow, vars) {
-    const gaps = gapsIn(workflow);
-    const filled = fillGaps(workflow, Object.fromEntries(gaps.map((gap) => [gap, 'x'])));
+const ROW = { type: 'object', required: ['name'], additionalProperties: false, properties: { name: string('The run\'s name, each its own'), url: string('Where its run starts, in place of the workflow\'s address; left out, that one'), vars: { type: 'object', description: '{name: value}, read in the steps as {var:name}' } } };
+
+/** What would stop the batch, and the variables only some of its rows set. */
+function batchProblems({ batch, url, actions, customSteps }) {
+    if (!batch?.rows?.length) return [];
+    // A gap in an address is not one to refuse: any whole address stands for it.
+    const rows = batch.rows.map((row) => (gapsIn(row?.url).length ? { ...row, url: 'https://example.com/' } : row))
+        .map((row) => fillGaps(row, Object.fromEntries(gapsIn(row).map((gap) => [gap, gap]))));
+    const parsed = parseRows(JSON.stringify(rows));
+    if (!parsed.ok) return [parsed.error];
+    const { errors, warnings } = resolveBatch({ rows, namePattern: batch.namePattern, workflowUrl: url, workflow: { actions, customSteps } });
+    const set = batchVars(batch);
+    return [...errors, ...warnings.filter((warning) => set.some((name) => warning.includes(`{var:${name}}`)))];
+}
+
+/** The variables a run starts with: its batch row's, while the batch is on. */
+const varsOf = ({ batch, vars }) => (batch ? (batch.enabled ? batchVars(batch) : []) : vars);
+
+/** A workflow's problems, warnings too, each under what it says without where, as an edit moves steps and rows. */
+function problemsOf(workflow) {
+    const vars = varsOf(workflow);
+    const steps = { actions: workflow.actions, customSteps: workflow.customSteps };
+    const gaps = gapsIn(steps);
+    const filled = fillGaps(steps, Object.fromEntries(gaps.map((gap) => [gap, 'x'])));
     const { errors, warnings } = checkWorkflowSteps({ ...filled, vars, wording: 'paths' });
-    return [...errors, ...warnings].map((problem) => ({ problem, what: problem.replace(/^\$\S*/, '') }));
+    return [
+        ...[...errors, ...warnings].map((problem) => ({ problem, what: problem.replace(/^\$\S*/, '') })),
+        ...batchProblems(workflow).map((problem) => ({ problem: `Batch: ${problem}`, what: problem.replace(/^Workflow \d+/, '') })),
+    ];
 }
 
 /** The problems the edits bring: the ones `before` had, the same number of times, are the workflow's own. */
@@ -40,12 +65,13 @@ function newProblems(before, after) {
 /** The edits made and checked: { edits, gaps, problems }. Throws when they cannot be made. */
 function checkProposal(workflow, edits) {
     const next = applyEdits(workflow, edits);
-    if (JSON.stringify(next) === JSON.stringify({ actions: workflow.actions, customSteps: workflow.customSteps })) throw new Error('These edits change nothing');
-    const open = gapsIn({ actions: workflow.actions, customSteps: workflow.customSteps });
+    const now = applyEdits(workflow, {});
+    if (JSON.stringify(next) === JSON.stringify(now)) throw new Error('These edits change nothing');
+    const open = gapsIn(now);
     return {
         next,
         gaps: gapsIn(next).filter((gap) => !open.includes(gap)),
-        problems: newProblems(problemsOf(workflow, workflow.vars), problemsOf(next, workflow.vars)),
+        problems: newProblems(problemsOf(workflow), problemsOf({ ...next, url: workflow.url, vars: workflow.vars })),
     };
 }
 
@@ -65,6 +91,17 @@ function workflowTools(workflow, { onUse = () => {}, onProposal = () => {} } = {
                 }).join('\n\n');
             },
         },
+        ...(workflow.batch ? [{
+            name: 'read_batch_rows',
+            description: `Reads the rows of the batch whole, as JSON, up to ${MAX_ROWS_READ} at once: for the ones the workflow's text leaves out.`,
+            input: object({ from: { type: 'integer', minimum: 1, description: 'The first row\'s number' }, to: { type: 'integer', minimum: 1, description: 'The last one\'s' } }, ['from']),
+            run({ from, to = from + MAX_ROWS_READ - 1 }) {
+                onUse('Reading the batch rows');
+                const { rows } = workflow.batch;
+                const read = rows.slice(from - 1, Math.min(to, from + MAX_ROWS_READ - 1));
+                return read.length ? read.map((row, i) => `${from + i}: ${JSON.stringify(row)}`).join('\n') : `There is no row ${from}: the batch has ${rows.length}`;
+            },
+        }] : []),
         {
             name: 'read_examples',
             description: 'Reads the examples of kinds of step: look when you have not used one, or are not sure how its fields go together.',
@@ -80,7 +117,7 @@ function workflowTools(workflow, { onUse = () => {}, onProposal = () => {} } = {
         },
         {
             name: 'propose_changes',
-            description: 'Proposes changes to the workflow. They are checked first: problems come back for you to put right and propose again. Then the reader sees them and decides. A new proposal replaces the one before it, so it has to be complete.',
+            description: 'Proposes changes to the workflow: its steps, its custom steps and its batch, all together. They are checked first: problems come back for you to put right and propose again. Then the reader sees them and decides. A new proposal replaces the one before it, so it has to be complete.',
             input: object({
                 why: string('What it does and why, in one or two sentences, for the reader'),
                 customSteps: {
@@ -111,10 +148,25 @@ function workflowTools(workflow, { onUse = () => {}, onProposal = () => {} } = {
                         },
                     },
                 },
+                batch: {
+                    type: 'object', additionalProperties: false,
+                    description: 'Changes to the Batch section, which runs the workflow once for each row. What you leave out stays as it is. Every row number is the one it has now, before any edit',
+                    properties: {
+                        setRows: {
+                            type: 'array', description: 'Rows to change: only the fields and variables given change, null taking one away',
+                            items: { type: 'object', required: ['row'], additionalProperties: false, properties: { row: { type: 'integer', minimum: 1 }, name: { type: 'string' }, url: { type: ['string', 'null'] }, vars: { type: 'object' } } },
+                        },
+                        removeRows: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Row numbers' },
+                        addRows: { type: 'array', items: ROW, description: 'Rows to add after the ones there' },
+                        rows: { type: 'array', items: ROW, description: 'All the rows, in place of the ones there: to write them anew or in another order, and [] to have none. The reader then types every hidden value again, so prefer the three above, and do not mix them with this' },
+                        namePattern: string('Run name, such as "Release {var:name}, {var:lang}", from the row\'s name, url, row number and variables; "" for the row\'s name alone'),
+                        enabled: { type: 'boolean', description: 'On, Run runs the batch; off, the workflow once and the rows stay. Left out, rows added where there were none turn it on' },
+                    },
+                },
             }, ['why']),
-            run({ why, customSteps = [], removeCustomSteps = [], steps = [] }) {
+            run({ why, customSteps = [], removeCustomSteps = [], steps = [], batch }) {
                 onUse('Checking the steps');
-                const edits = { customSteps, removeCustomSteps, steps };
+                const edits = { customSteps, removeCustomSteps, steps, ...(batch ? { batch } : {}) };
                 const { gaps, problems } = checkProposal(workflow, edits);
                 if (problems.length && refused < MAX_REFUSALS) {
                     refused += 1;

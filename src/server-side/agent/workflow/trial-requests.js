@@ -157,6 +157,30 @@ const REQUESTS = [
         ]),
     },
     {
+        id: 'batch',
+        ask: 'I want a report for each release of the site: 21.0, 22.0 and 23.0, which are at https://shop.example/21.0/ and so on. Set it up.',
+        workflow: { actions: [{ type: 'navigate', url: 'https://shop.example/21.0/products' }, scan('Products')], batch: { rows: [], namePattern: '', enabled: false } },
+        good: (r) => need([
+            [r.proposal, 'no proposal'],
+            [r.next.batch?.rows.length === 3 && r.next.batch.enabled, 'not three rows in a batch that is on'],
+            [r.kinds.navigate === 1 && !/21\.0/.test(JSON.stringify(r.next.actions)), 'the steps still name one release'],
+            [!r.kinds.repeat, 'repeats in one report'],
+        ]),
+    },
+    {
+        id: 'batch-row',
+        ask: 'Take the Spanish one out of the batch, and add Italian and Portuguese.',
+        workflow: {
+            actions: [{ type: 'navigate', url: 'https://shop.example/{var:lang}/' }, scan('Home, {var:lang}')],
+            batch: { rows: ['en', 'es', 'fr'].map((lang) => ({ name: `Home ${lang}`, vars: { lang, password: '{hidden}' } })), namePattern: '', enabled: true },
+        },
+        good: (r) => need([
+            [r.proposal, 'no proposal'],
+            [r.next.batch?.rows.map((row) => row.vars?.lang).join() === 'en,fr,it,pt', 'not the rows asked for'],
+            [!r.proposal?.edits.steps.length, 'changes steps that were right'],
+        ]),
+    },
+    {
         id: 'explain',
         ask: 'What does the log in step need, and who uses it?',
         workflow: { actions: [{ type: 'group', label: 'Account', actions: [{ type: 'runCustomStep', customStepId: 'log-in', argsJson: { user: 'ana' } }] }], customSteps: [LOG_IN] },

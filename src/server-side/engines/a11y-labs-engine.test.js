@@ -164,6 +164,30 @@ describe('a11y-labs-engine: mixed occurrence tiers', () => {
     });
 });
 
+describe('a11y-labs-engine: an occurrence\'s reason code', () => {
+    test('is kept on the occurrence, apart from the details shown with it', async () => {
+        const fakePage = {
+            url: async () => 'https://example.test/',
+            title: async () => 'Example',
+            evaluate: async () => ({
+                url: 'https://example.test/', title: 'Example', timestamp: null, rulesResults: [],
+                checksResults: [{
+                    ruleId: 'aria-hidden-focus', outcome: 'fail', severity: 'serious', confidence: 'high',
+                    occurrences: [
+                        { selector: '#a', html: '<p id="a">', summary: 'low', occurrenceOutcome: 'fail', data: { details: { reasonCode: 'focusable_in_hidden', ratio: 3.1 } } },
+                        { selector: '#b', html: '<p id="b">', summary: 'none', occurrenceOutcome: 'fail', data: { details: { reasonCode: '  ' } } },
+                    ],
+                }],
+            }),
+        };
+        const { canonical } = await runOnPage(fakePage, { runOnly: { includeRuleIds: ['aria-hidden-focus'] }, engineOptions: {} });
+        const [a, b] = canonical.findings.find((f) => f.ruleId === 'aria-hidden-focus').occurrences;
+        assert.equal(a.reasonCode, 'focusable_in_hidden');
+        assert.deepEqual(a.details, { ratio: 3.1 });
+        assert.equal('reasonCode' in b, false);
+    });
+});
+
 describe('a11y-labs-engine: occurrence hint and uncertainty', () => {
     async function runWith(occurrences) {
         const fakePage = {
@@ -607,7 +631,11 @@ describe('a11y-labs-engine: rule catalog metadata', () => {
             .map((r) => r.ruleId).filter((id) => !optIn.includes(id));
         if (CORE_HAS_GATED_RULES) assert.ok(optIn.includes('doctype-present'));
         for (const id of optIn) assert.equal(ids.has(id), false, `${id} is opt-in and should not be in a default run`);
-        assert.equal(rules.length, catalog.length - optIn.length - packOnly.length);
+        // Core 1.21 runs the best practices only when asked.
+        const practices = (await getRulesForRunOnly({}, { bestPractices: true })).map((r) => r.ruleId);
+        const left = practices.filter((id) => !ids.has(id));
+        assert.ok(left.length === 0 || left.length === practices.length, 'all of them or none');
+        assert.equal(rules.length, catalog.length - optIn.length - packOnly.length - left.length);
     });
 });
 

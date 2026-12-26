@@ -108,7 +108,7 @@ describe('queue routes', () => {
         assert.equal(zip.status, 200);
         assert.equal(zip.headers.get('content-type'), 'application/zip');
         assert.match(zip.headers.get('content-disposition'), new RegExp(`"Product-queue-${sessionId}\\.zip"`));
-        const entries = Object.keys((await JSZip.loadAsync(zip.body)).files).sort();
+        const entries = Object.keys((await JSZip.loadAsync(zip.body)).files).filter((n) => !/^(HOW-TO-READ\.html|AGENTS\.md|agent\/)/.test(n)).sort();
         assert.deepEqual(entries, ['Product-v2.3.json', 'Product-v2.4.json', 'batch.json']);
     });
 
@@ -154,6 +154,19 @@ describe('queue routes', () => {
         const all = await JSZip.loadAsync((await api('GET', session.zipUrl)).body);
         const images = Object.keys(all.files).filter((n) => n.startsWith('images/') && !all.files[n].dir);
         assert.equal(images.length, 2);
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/batch.md', 'agent/criteria.md', 'agent/report.schema.json']) assert.ok(all.file(file), file);
+        const batchGuide = await all.file('HOW-TO-READ.html').async('string');
+        assert.match(batchGuide, /<title>How to read this batch<\/title>/);
+        assert.match(batchGuide, /<td>Home<\/td><td>[^<]*<\/td><td>completed<\/td>/);
+        assert.match(batchGuide, /<h2 id="what-to-do-next">/);
+        assert.doesNotMatch(batchGuide, /\{\{/);
+        const skill = await all.file('agent/SKILL.md').async('string');
+        assert.match(skill, /^---\nname: read-accessibility-batch\n/);
+        assert.match(skill, /in batch\.md, or in the JSON/);
+        assert.doesNotMatch(skill, /report\.md|\{\{/);
+        assert.match(skill, /\| `\.\.\/images\/` \| Pictures of the pages and of the elements found, shared by the results\. \|/);
+        assert.match(await all.file('AGENTS.md').async('string'), /a report as JSON, and `images\/` holds their\s+pictures\./);
+        assert.match(await all.file('agent/batch.md').async('string'), /## Run 1: Home\n\nStatus: completed\n[\s\S]*## Run 2: Cart\n/);
 
         const [home] = session.items;
         assert.equal(home.zipUrl, `/queue/sessions/${session.id}/items/${home.id}/download.zip`);
@@ -161,9 +174,16 @@ describe('queue routes', () => {
         const own = await api('GET', home.zipUrl);
         assert.match(own.headers.get('content-disposition'), /"Home\.zip"/);
         const zip = await JSZip.loadAsync(own.body);
-        const entries = Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort();
+        const entries = Object.keys(zip.files).filter((n) => !zip.files[n].dir && !/^(HOW-TO-READ\.html|AGENTS\.md|agent\/)/.test(n)).sort();
         const named = JSON.parse(await zip.file('Home.json').async('string')).scans[0].screenshots[0].dataUrl;
         assert.deepEqual(entries, ['Home.json', named], 'its result and its one picture, not Cart\'s');
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/report.schema.json']) assert.ok(zip.file(file), file);
+        const guide = await zip.file('HOW-TO-READ.html').async('string');
+        assert.match(guide, /<title>How to read this report<\/title>/);
+        assert.match(guide, /<td><code>Home\.json<\/code><\/td>/);
+        assert.match(guide, /<td><code>images\/<\/code><\/td>/);
+        assert.doesNotMatch(guide, /\{\{|Home\.html/);
+        assert.match(await zip.file('AGENTS.md').async('string'), /`Home\.json` as data, and `images\/`\./);
         assert.equal((await api('GET', `/queue/sessions/${session.id}/items/nope/download.zip`)).status, 404);
     });
 

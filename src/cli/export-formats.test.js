@@ -21,7 +21,7 @@ let tmp;
 before(async () => {
     const dom = new JSDOM(
         '<!doctype html><html lang="en"><head><title>Checkout</title></head>' +
-        '<body><main><img src="a.png"><button></button></main></body></html>',
+        '<body><main><h1>Heading</h1><img src="a.png"><button></button></main></body></html>',
         { pretendToBeVisual: true, url: 'https://example.test/checkout' }
     );
     globalThis.window = dom.window;
@@ -128,19 +128,19 @@ describe('writeExports with failOnLean', () => {
     const leaning = () => leaningFailures(coreResult).length;
 
     test('a question that leans fail gates: an error in SARIF, a failure in JUnit', () => {
-        assert.ok(leaning() > 0, 'the page has no level-one heading, which leans fail');
+        assert.ok(leaning() > 0, 'the page has a placeholder heading, which leans fail');
         const outDir = path.join(tmp, 'lean');
         const res = writeExports([{ label: 'Checkout', url, result: coreResult }], ['sarif', 'junit'], outDir, { failOnLean: true });
         assert.deepEqual(res.likely, { total: leaning(), known: 0, new: leaning() });
         const sarif = JSON.parse(fs.readFileSync(path.join(outDir, 'exports', '01-checkout.sarif'), 'utf8'));
-        const heading = sarif.runs[0].results.find((r) => r.ruleId === 'page-has-heading-one');
+        const heading = sarif.runs[0].results.find((r) => r.ruleId === 'heading-quality');
         assert.equal(heading.level, 'error');
         assert.match(heading.message.text, /How to check:/);
 
         const plain = writeExports([{ label: 'Checkout', url, result: coreResult }], ['sarif'], path.join(tmp, 'no-lean'));
         assert.equal(plain.likely, null);
         const plainSarif = JSON.parse(fs.readFileSync(path.join(tmp, 'no-lean', 'exports', '01-checkout.sarif'), 'utf8'));
-        assert.equal(plainSarif.runs[0].results.find((r) => r.ruleId === 'page-has-heading-one').level, 'warning');
+        assert.equal(plainSarif.runs[0].results.find((r) => r.ruleId === 'heading-quality').level, 'warning');
     });
 
     test('a likely failure the baseline recorded is known, not new', () => {

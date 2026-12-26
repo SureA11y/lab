@@ -11,9 +11,9 @@ In the run workflow and open report sections, the report's download button:
 
 | Option | What you get |
 |---|---|
-| **Download report** (zip) | The whole report: `<name>.html`, `styles/report.css`, `images/`, `<name>.a11y-report.json` and `<name>.a11y-config.json`. Open the HTML in any browser; load the zip in the app (open report, compare). |
-| Download all scans (zip) | The same, with the scans the tag and profile filters hide. |
-| Download as a single file | One `.html` with its styles and pictures inline. Above 50 MB it asks first, as a browser is slow to open a file that large, and offers the zip instead. |
+| **Download report** (zip) | The whole report: `<name>.html`, `styles/report.css`, `images/`, `<name>.a11y-report.json` and `<name>.a11y-config.json`, with how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`). Open the HTML in any browser; load the zip in the app (open report, compare). |
+| Download all scans (zip) | The same, with the scans the tag, context and profile filters hide. A merged scan still holds only the contexts picked in the context filter, and each scan the profiles shown. |
+| Download as a single file | One `.html` with its styles and pictures inline, and how to read it as its last section. Above 50 MB it asks first, as a browser is slow to open a file that large, and offers the zip instead. |
 | Conformance report | An Accessibility Conformance Report in the layout of the VPAT 2.5 (WCAG and EU edition), as one `.html`: a table per WCAG level and the EN 301 549 chapters, drafted from the report. The draft never says "Supports": a failure is "Does Not Support", nothing to apply to is "Not Applicable", and the rest "Not Evaluated" until a person decides ([design](design/conformance-report-design.md)). |
 | Conformance report (Word) | The same report as a `.docx`, for teams that edit and sign it in Word: headings for its parts, a caption before every table, header rows that repeat on every page. |
 
@@ -33,8 +33,18 @@ Checkout.zip
 │   ├── 3f2a…e1.jpg             a page screenshot
 │   └── 9c04…7b.png             an element picture
 ├── Checkout.a11y-report.json   the report, to load in the app
-└── Checkout.a11y-config.json   the configuration it ran
+├── Checkout.a11y-config.json   the configuration it ran
+├── HOW-TO-READ.html            how to read it, for someone new to accessibility
+├── AGENTS.md                   where an agent starts
+└── agent/                      what an agent or a tool needs to read it
 ```
+
+`HOW-TO-READ.html`, `AGENTS.md` and `agent/` are written for the report they
+go with, from the lab's report guide (`src/shared/report-guide/`,
+`report-kit.js`): what the report means and does not say, what to do next,
+the report in words (`agent/report.md`), its criteria in plain words, where
+everything is in its JSON, and the JSON's schema
+([design](design/report-guide-design.md)).
 
 Each picture is stored once, named by its content (the first 20 hex digits
 of its SHA-256) and its type, so a picture the report shows a hundred times,
@@ -61,7 +71,10 @@ report section, Compare, or a package's own HTML.
   above.
 - **Compare → Download with the reports (zip)**: the comparison's HTML,
   `comparison.json`, and each report under `reports/` as a package's JSON,
-  their pictures in one shared `images/` folder (`writeComparisonZip`). A
+  their pictures in one shared `images/` folder (`writeComparisonZip`), and
+  how to read the comparison: `HOW-TO-READ.html`, `AGENTS.md` and `agent/`,
+  with `comparison.md` (the comparison in words) and the schemas of both
+  JSON files (`buildComparisonKit`). A
   report Compare loaded from a package shows its pictures from `blob:`
   links that only live in the page; saved as they were, it would load back
   broken, so they are packed again. The open report section loads such a zip's
@@ -69,8 +82,14 @@ report section, Compare, or a package's own HTML.
 
 - **Queue → Download all**: the batch's folder, which the lab keeps as a
   package (`src/server-side/batch-package.js`): each run's result, its
-  `images/` shared by all of them, `batch.json` and `metrics.jsonl`. **A run's
-  Download** is its own package: its result and only the pictures it names.
+  `images/` shared by all of them, `batch.json` and `metrics.jsonl`, and how
+  to read the batch: the runs in a table, the criteria they fail together,
+  and the report guide's sections for reading each result, read one result
+  at a time (`batchKitFiles`). Compare leaves the kit's `agent/` folder out
+  when it loads such a zip. **A run's
+  Download** is its own package: its result and only the pictures it names,
+  and how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`), unless its
+  result is too large to read whole.
 
 What a comparison or batch zip does not have is each report's own HTML: that
 is drawn from the report view, one report at a time. A report in either opens
@@ -84,8 +103,15 @@ dashboard, a script, a tool that files tickets) can read it without reading
 the lab. It is strict on what such a reader relies on and open on the rest
 (metrics, diagnostics, engine detail), which grows with the lab.
 
-- `reportVersion` is `3`. A report without one is version 1, saved before.
+- `reportVersion` is `4`. A report without one is version 1, saved before.
 - Each finding is written once, in its scan (`scans[].canonical.findings`).
+  A merged scan says in `scans[].contexts[]` what each rule came to in each of
+  its contexts (`outcomes`) and their scores (`metrics`), so the app can show
+  one alone or unmerge it. From a Merged scan step told to keep them, it has
+  each context's whole scan instead (`scans[].contexts[].scan`): their findings
+  are the merged scan's again, so do not count them. A context marked `filteredOut`
+  was not picked in the context filter when the report was downloaded: the scan
+  has only its name, address and tags.
   The findings by outcome across scans, one rule merged across them, are not
   saved: whoever needs them builds them from the scans, as the app and the
   CLI's summary do. Version 2 also saved them, as `findings` (and the app's
@@ -107,7 +133,7 @@ the lab. It is strict on what such a reader relies on and open on the rest
   what each profile makes of it (`{ "wcag22-aa": "cantTell", "wai-aria-1.2":
   "fail" }`), its `outcome` being the worst, and `checkOutcome`, the rule's
   own. A scan of one profile has none of these.
-- Each occurrence has an `occurrenceId` (`occ_` and 14 hex digits): the same
+- Each occurrence in `scans[].canonical.findings` has an `occurrenceId` (`occ_` and 14 hex digits): the same
   issue on the same element of the same page has the same id in every
   report, whatever the site's origin, so a staging run and a live one name it
   alike. It is a hash of the rule, the page's path and query (with a hash

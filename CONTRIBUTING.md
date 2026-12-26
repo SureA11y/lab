@@ -62,6 +62,23 @@ before, after, and where it changed. A refactor should change nothing; a
 design change, only the views it meant to. `--fail` exits 1 when anything
 differs. It takes a few minutes.
 
+For a change that should leave what the lab produces as it is, such as a
+refactor, see that it does:
+
+```bash
+npm run output:diff          # the working tree against HEAD
+npm run output:diff -- main  # against another branch or commit
+```
+
+It runs the same workflows with both versions, on this machine and with the
+same engine and browser, and compares all they give: payloads with their
+findings and scores, exports, conformance reports, comparisons (with a
+baseline the other version saved, too), logs, exit codes, and what the server
+says of the engine and the steps. It lists the files that differ, and
+`dist/output-diff/changes.diff` shows how. `--fail` exits 1 when anything
+differs. It takes about a minute. It does not run the app's queue or the
+saved library, and leaves how things look to `visual:diff`.
+
 ## How the code is organised
 
 | Folder | What lives there | Loads as |

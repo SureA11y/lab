@@ -19,7 +19,7 @@ const { hideSecrets, secretsOf } = require('../../shared/workflow-edits');
 const { scrubAll } = require('../../shared/url-secrets');
 const { specDocumentOf } = require('../../cli/check-spec');
 const { runSpecFrom } = require('../run-queue');
-const { count, outlineOf } = require('./digest-text');
+const { count, outlineOf } = require('../../shared/digest-text');
 const { reportTools } = require('./report-tools');
 const { workflowText } = require('./workflow-text');
 const { workflowTools } = require('./workflow-tools');
@@ -166,7 +166,7 @@ async function openSaved(library, scope) {
             version: 1, kind: 'workflow', vars: varNames, ...hideSecrets(own),
             ...scrubAll({
                 name: entry.name, url,
-                ...(rows.length ? { batch: { on: config.batch.enabled !== false, rows: rows.map((r) => String(r?.name || r?.url || '')), varNames } } : {}),
+                ...(rows.length ? { savedBatch: { on: config.batch.enabled !== false, rows: rows.map((r) => String(r?.name || r?.url || '')), varNames } } : {}),
             }, secretsOf({ ...own, url })),
         };
     }

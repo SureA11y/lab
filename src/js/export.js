@@ -119,8 +119,8 @@ function getReportContent({ includeFilteredOut = false } = {}) {
         '.scan-merged-actions'
     ];
 
-    // By default the export follows the current view: scans the tag or profile
-    // filter has hidden are dropped. "Export all" passes includeFilteredOut to keep them.
+    // By default the export follows the current view: scans the tag, context or
+    // profile filter has hidden are dropped. "Export all" passes includeFilteredOut to keep them.
     if (!includeFilteredOut) {
         removeSelectors.push('.scan-filtered-out');
     }
@@ -301,7 +301,16 @@ function getReportTitleFromUi() {
         : 'Automatic accessibility report';
 }
 
-async function buildReport({ includeFilteredOut = false, task = null } = {}) {
+const howToReadLink = (href) => `<p class="report-how-to-read"><a href="${href}">How to read this report</a>, for anyone new to it or to accessibility.</p>`;
+
+/** The guide as a section of a single-file report, and the way to it, or nothing when there is no report data to write it from. */
+async function singleFileHowToRead(payload, title) {
+    if (!payload) return {};
+    const markdown = globalThis.A11Y_REPORT_KIT.buildHowToRead({ payload, title, sources: await loadGuideSources() });
+    return { link: howToReadLink('#how-to-read'), section: globalThis.A11Y_REPORT_GUIDE_PAGE.guideSectionHtml(markdown) };
+}
+
+async function buildReport({ includeFilteredOut = false, task = null, howToRead = {} } = {}) {
     const template = await loadTemplate();
     const css = await loadAsset('./report/report.min.css');
     const js = await loadAsset('./report/report.min.js');
@@ -329,7 +338,7 @@ async function buildReport({ includeFilteredOut = false, task = null } = {}) {
     const reportMeta = getReportMetaFromUi();
     const reportTitle = getReportTitleFromUi();
 
-    return reportDocumentHtml({template, css, js, title: reportTitle, meta: reportMeta, results, screenshots});
+    return reportDocumentHtml({template, css, js, title: reportTitle, meta: reportMeta, results, screenshots, howToRead});
 }
 
 /**
@@ -563,16 +572,28 @@ async function downloadComparisonAsSingleHtml(task) {
 
 // The same HTML, with the JSON of each compared report and comparison.json,
 // which lets the Compare section load the zip back as this comparison.
-async function downloadComparisonWithReports(getSnapshot, task) {
+async function downloadComparisonWithReports(getSnapshot, task, getComparison = null) {
     await startStep(task, 'Building the comparison');
     const html = await buildComparison();
     const baseName = comparisonFileBaseName();
     const snapshot = getSnapshot();
+    const shown = getComparison ? getComparison() : null;
+    let more = {};
+    if (shown) {
+        await startStep(task, 'Adding how to read it');
+        const kit = globalThis.A11Y_REPORT_KIT.buildComparisonKit({
+            result: shown.result, context: shown.context, reports: snapshot.reports.map((e) => e.report),
+            title: snapshot.document?.title || '', sources: await loadGuideSources(), comparisonHtml: `${baseName}.html`,
+        });
+        more = Object.fromEntries(Object.entries(kit).map(([name, text]) => (name === 'HOW-TO-READ.md'
+            ? ['HOW-TO-READ.html', globalThis.A11Y_REPORT_GUIDE_PAGE.guidePageHtml(text, { title: 'How to read this comparison' })] : [name, text])));
+    }
     let compressed = null;
     const blob = await writeComparisonZip(getJsZipConstructor(), {
         html,
         baseName,
         snapshot,
+        more,
         onReport: (i, name) => startStep(task, `Adding report ${i + 1} of ${snapshot.reports.length}: ${name}`),
         onCompress: (percent) => {
             if (!compressed) compressed = compressProgress(task ? task.step('Compressing') : null);
@@ -594,7 +615,7 @@ async function downloadComparisonWithReports(getSnapshot, task) {
  * Returns the control and setEnabled(), since there is nothing to download
  * until two reports are loaded.
  */
-export function createDownloadComparisonBtn({ onError, getSnapshot } = {}) {
+export function createDownloadComparisonBtn({ onError, getSnapshot, getComparison = null } = {}) {
     const report = (error) => { if (typeof onError === 'function') onError(error); };
     let current = null;
     const failure = 'The comparison could not be downloaded.';
@@ -622,7 +643,7 @@ export function createDownloadComparisonBtn({ onError, getSnapshot } = {}) {
                 id: 'zip',
                 label: 'Download with the reports (zip)',
                 description: 'The comparison and the JSON of each report, to load again in Compare',
-                onSelect: asTask('Download comparison with the reports', (task) => downloadComparisonWithReports(getSnapshot, task))
+                onSelect: asTask('Download comparison with the reports', (task) => downloadComparisonWithReports(getSnapshot, task, getComparison))
             }
         ]
     });
@@ -737,13 +758,35 @@ function serializeHtmlDocument(documentNode) {
     return `${doctype}${documentNode.documentElement.outerHTML}`;
 }
 
+let guideSources = null;
+
+/** report-guide/'s files, as the app serves them, read once. */
+async function loadGuideSources() {
+    guideSources ??= Promise.all(globalThis.A11Y_REPORT_KIT.SOURCES.map(async (name) => {
+        const response = await fetch(new URL(`shared/report-guide/${name}`, document.baseURI));
+        if (!response.ok) throw new Error(`The report guide's ${name} could not be read (${response.status})`);
+        return [name, await response.text()];
+    })).then(Object.fromEntries, (error) => { guideSources = null; throw error; });
+    return guideSources;
+}
+
+/** The guide and the agent kit (report-kit.js) into `zip`, for the report it holds. */
+async function addReportKit(zip, { payload, title, reportHtml, reportJson }) {
+    const files = globalThis.A11Y_REPORT_KIT.buildReportKit({ payload, title, sources: await loadGuideSources(), reportHtml, reportJson });
+    for (const [name, text] of Object.entries(files)) {
+        if (name === 'HOW-TO-READ.md') zip.file('HOW-TO-READ.html', globalThis.A11Y_REPORT_GUIDE_PAGE.guidePageHtml(text));
+        else zip.file(name, text);
+    }
+}
+
 /**
  * The report as a package (report-package.js): the HTML, its stylesheet, the
  * images/ folder and, given `reportJson` ({ payload, fileName }), the report
  * as JSON naming the same pictures by their path, so the zip loads back into
- * the app (Open report, Compare) with them.
+ * the app (Open report, Compare) with them, and the guide and agent kit that
+ * explain it.
  */
-async function createReportZip(html, reportFileName, { reportJson = null, task = null } = {}) {
+async function createReportZip(html, reportFileName, { reportJson = null, title = '', task = null } = {}) {
     const JSZipConstructor = getJsZipConstructor();
     const zip = new JSZipConstructor();
     const store = createImageStore(zip);
@@ -834,6 +877,9 @@ async function createReportZip(html, reportFileName, { reportJson = null, task =
         if (payload.config && payload.config.type === 'a11y-ui-src-config') {
             zip.file(reportJson.fileName.replace(/\.a11y-report\.json$/, '') + '.a11y-config.json', JSON.stringify(payload.config, null, 2));
         }
+        const guide = await startStep(task, 'Adding how to read it');
+        await addReportKit(zip, { payload, title, reportHtml: reportFileName, reportJson: reportJson.fileName });
+        guide?.done('HOW-TO-READ.html and agent/');
     }
 
     const onCompress = compressProgress(await startStep(task, 'Compressing'));
@@ -854,14 +900,13 @@ async function downloadReport({ includeFilteredOut = false, getReportPayload = n
         (reportName || 'accessibility-report') + nameSuffix
     );
 
-    const html = await buildReport({ includeFilteredOut, task });
-
     // The same scans as the HTML, as JSON: a copy, as packing changes it.
     const payload = getReportPayload ? getReportPayload({ includeFilteredOut }) : null;
+    const html = await buildReport({ includeFilteredOut, task, howToRead: payload ? { link: howToReadLink('HOW-TO-READ.html') } : {} });
     const zipBlob = await createReportZip(
         html,
         `${fileName}.html`,
-        { reportJson: payload ? { payload, fileName: `${fileName}.a11y-report.json` } : null, task }
+        { reportJson: payload ? { payload, fileName: `${fileName}.a11y-report.json` } : null, title: reportName || '', task }
     );
 
     task?.throwIfCancelled();
@@ -885,8 +930,10 @@ export function largeSingleFileQuestion(bytes) {
  * The report as one HTML file. One over 50 MB asks first, in the activity
  * panel: download it anyway, get the zip instead (`getZip`), or cancel.
  */
-async function downloadReportAsSingleHtml({ includeFilteredOut = false, task = null, getZip = null } = {}) {
-    const html = await buildReport({ includeFilteredOut, task });
+async function downloadReportAsSingleHtml({ includeFilteredOut = false, task = null, getZip = null, getReportPayload = null } = {}) {
+    const payload = getReportPayload ? getReportPayload({ includeFilteredOut }) : null;
+    const howToRead = await singleFileHowToRead(payload, getReportNameFromUi() || '');
+    const html = await buildReport({ includeFilteredOut, task, howToRead });
 
     const blob = new Blob(
         [html],
@@ -976,13 +1023,14 @@ export function createDownloadReportSplitButton({onBeforeAction, extraItems = []
                 guard: onBeforeAction ? () => onBeforeAction('html') : undefined,
                 onSelect: asTask('Download report as a single file', (task) => downloadReportAsSingleHtml({
                     task,
+                    getReportPayload,
                     getZip: asTask('Download report', zip(false)),
                 }))
             },
             {
                 id: 'zip-all',
                 label: 'Download all scans',
-                description: 'Ignores the tag and profile filters (includes hidden scans)',
+                description: 'Adds the scans the filters hide; the contexts and profiles not picked stay out',
                 guard: onBeforeAction ? () => onBeforeAction('zip-all') : undefined,
                 onSelect: asTask('Download report with all scans', zip(true))
             },

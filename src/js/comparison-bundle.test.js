@@ -93,9 +93,11 @@ describe('comparison bundle', () => {
         assert.equal(back.reports.length, 3);
     });
 
-    test('a plain zip gives its JSON files in path order, leaving out folders, dotfiles and other files', async () => {
+    test('a plain zip gives its JSON files in path order, leaving out folders, dotfiles, the agent kit and other files', async () => {
         const { readCompareZip } = await load();
         const zip = new JSZip();
+        zip.file('agent/report.schema.json', '{"type":"object"}');
+        zip.file('Shop/agent/comparison.schema.json', '{"type":"object"}');
         zip.file('b/second.json', '{"runId":"2"}');
         zip.file('a first.a11y-report.json', '{"runId":"1"}');
         zip.file('notes.txt', 'hello');

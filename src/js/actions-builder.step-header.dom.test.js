@@ -112,7 +112,7 @@ describe("a step's header", () => {
         assert.equal(collapse.parentElement, controls, 'not moved into the menu');
         const menu = controls.querySelector('.flyout-menu');
         assert.deepEqual(Array.from(menu.querySelectorAll('button')).map((b) => b.getAttribute('aria-label')),
-            ['Show info', 'Disable this action', 'Move up', 'Move down', 'Copy action', 'Remove']);
+            ['Show info', 'Disable this step', 'Move up', 'Move down', 'Copy step', 'Remove']);
         assert.equal(controls.lastElementChild, collapse, 'at the row\'s end');
     });
 });

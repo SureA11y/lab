@@ -679,11 +679,13 @@ describe('merged scans: surea11y\'s raw result', () => {
 });
 
 describe('the contexts\' own scans (docs/design/scan-grouping-design.md §8)', () => {
-    test('each context keeps its scan: what it found and measured, without pictures or raw output', () => {
+    const keep = (e) => ({ ...e, mergedScan: { ...e.mergedScan, keepContexts: true } });
+
+    test('told to, each context keeps its scan: what it found and measured, without pictures or raw output', () => {
         const light = scan('Light', [finding('fail', 'contrast', [occ()])], { elements: 120 });
         light.coreResult = { checksResults: [] };
         light.results = { raw: true };
-        const [merged] = foldMergedScans([light, scan('Dark', [finding('pass', 'contrast')])], deps);
+        const [merged] = foldMergedScans([light, scan('Dark', [finding('pass', 'contrast')])].map(keep), deps);
         const [first, second] = merged.contexts;
         assert.equal(first.scan.label, 'Light');
         assert.equal(first.scan.canonical, light.canonical);
@@ -700,8 +702,8 @@ describe('the contexts\' own scans (docs/design/scan-grouping-design.md §8)', (
             scan('Light', [finding('fail', 'contrast', [occ()])]),
             { ...scan('Dark', []), skipped: true, canonical: null },
         ], deps);
-        assert.ok(merged.contexts[0].scan);
-        assert.equal('scan' in merged.contexts[1], false);
+        assert.ok(merged.contexts[0].outcomes);
+        assert.deepEqual(['scan', 'outcomes', 'metrics'].filter((f) => f in merged.contexts[1]), []);
     });
 
     test('the merged scan itself is as it was', () => {
@@ -714,12 +716,28 @@ describe('the contexts\' own scans (docs/design/scan-grouping-design.md §8)', (
     });
 });
 
-test('a Merged scan step told not to keep its contexts\' scans keeps none', () => {
-    const off = (label, findings) => scan(label, findings, { fields: { mergedScan: { key: 'g1', label: 'Product page', keepContexts: false } } });
-    const [merged] = foldMergedScans([
-        off('Light', [finding('fail', 'contrast', [occ()])]),
-        off('Dark', [finding('fail', 'contrast', [occ()])]),
-    ], deps);
+test('each context keeps what its rules came to and its scores, not its scan', () => {
+    const dark = scan('Dark', [finding('pass', 'contrast')], { elements: 80, fields: { a11ySummary: { scores: { overall: 90 } }, coverageSummary: { coverage: { criteriaInScope: 2 }, criteria: [{ sc: '1.1.1' }, { sc: '1.4.3' }] } } });
+    const [merged] = foldMergedScans([scan('Light', [finding('fail', 'contrast', [occ()])]), dark], deps);
     assert.deepEqual(merged.contexts.map((c) => 'scan' in c), [false, false]);
+    assert.deepEqual(merged.contexts.map((c) => Object.keys(c.outcomes.findings)), [['fail'], ['pass']]);
+    assert.deepEqual(merged.contexts[1].metrics, { domMetrics: { totalElements: 80 }, a11ySummary: { scores: { overall: 90 } }, coverageSummary: { coverage: { criteriaInScope: 2 } }, criteria: ['1.1.1', '1.4.3'] });
+});
+
+test('contexts of one name are numbered, and the merged scan says so', () => {
+    const [merged] = foldMergedScans(['Menu open', 'Desktop', 'Menu open', 'Menu open (2)', 'Menu open'].map((name, i) => scan(name, [finding('fail', 'contrast', [occ()])], { id: `s${i}` })), deps);
+    const names = ['Menu open', 'Desktop', 'Menu open (3)', 'Menu open (2)', 'Menu open (4)'];
+    assert.deepEqual(merged.contexts.map((c) => c.name), names);
+    assert.deepEqual(merged.canonical.findings[0].occurrences[0].contexts, names);
+    assert.match(merged.canonical.notices[0].message, /^Several of its contexts have the same name \("Menu open", 3 times\)/);
+    const [other] = foldMergedScans([scan('Light', []), scan('Dark', [])], deps);
+    assert.deepEqual(other.canonical.notices.filter((n) => n.code === 'merged-contexts-same-name'), []);
+});
+
+test('the merged scan lists each failure with its contexts, whatever they keep', () => {
+    const [merged] = foldMergedScans([
+        scan('Light', [finding('fail', 'contrast', [occ()])]),
+        scan('Dark', [finding('fail', 'contrast', [occ()])]),
+    ], deps);
     assert.deepEqual(merged.canonical.findings[0].occurrences[0].contexts, ['Light', 'Dark']);
 });

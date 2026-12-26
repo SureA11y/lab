@@ -81,8 +81,8 @@ that product's (§9).
   In the report view it is also a merged group of its own, whose members are
   its contexts: it can be unmerged into them, and a context can be taken out
   of it, as a group merged in the report view can (§8). For that the run
-  keeps each context's findings in the merged scan; a report saved before it
-  did keeps its merged scans as they are, and says why.
+  keeps what each context came to in the merged scan; a report saved before
+  it did keeps its merged scans as they are, and says why.
 
 ## 3. What already exists
 
@@ -312,14 +312,38 @@ actions as a group merged there (§9.2, §9.4):
   folded again from the others.
 - **Merge again** puts the scan back as the run made it.
 
-**What the run keeps.** Today a merged scan keeps, per context, only its
-name, URL, tags, whether it was skipped, and its outcome counts. It will also
-keep each context's scan as it was collected, its findings and metrics
-(`contexts[i].scan`), without its screenshots, which the merged scan already
-holds, each labelled by its context. The merged scan itself, its findings, its
-counts and its place in the report, does not change: every reader that does
-not know about contexts still sees one scan, and the CLI's exports are
-written from it as before.
+**What the run keeps.** Per context, its name, URL, tags, whether it was
+skipped and its outcome counts, and what tells it apart from the others:
+
+- `outcomes`: what each rule came to in it, with what each check of a
+  composite rule came to, the elements counted but not listed, its outcome
+  counts, and its page and environment (window size, colour scheme);
+- `metrics`: its DOM metrics, scores and coverage;
+- `settings`: what it ran with, where that is not the merged scan's.
+
+The merged scan's failing and can't-tell occurrences name their contexts, so
+with these a context's scan is built again from it (`contextCanonical` in
+`src/shared/scan-fold.js`). Two things are not in it: which elements passed in
+that context, and its own HTML of an element where contexts differ.
+
+With **Keep each context's own scan** on, a context keeps its whole scan
+instead (`contexts[i].scan`), without its screenshots, which the merged scan
+already holds. Reports saved with it are read the same way.
+
+The merged scan itself, its findings, its counts and its place in the report,
+does not change: every reader that does not know about contexts still sees one
+scan, and the CLI's exports are written from it.
+
+**One context alone.** The report's context filter narrows each merged scan to
+the contexts picked, by the same rebuild (`scanInContexts`). It is a view:
+nothing in the choice changes. A download made with it marks the others
+`filteredOut` and keeps only their name, address and tags, in their places, so
+the indexes in the choice still hold. The elements a rule passed go too, as the
+merged scan does not say which context each passed in.
+
+**Names.** Occurrences name their contexts, so two of one name could not be
+told apart: the run numbers them, in the order they ran, and notes it. The
+workflow check warns of labels it can see will repeat.
 
 **How it is shown.** A run's merged scan is, in the scans as shown (§9.5), a
 merged group whose members are its contexts, with the key `run:` and its scan
@@ -339,7 +363,7 @@ left in it stays. A context shown on its own says whose context it
 is; the merged scan's contexts line says which are taken out. Moving a
 context moves its merged scan, as the order as shown is kept (§9.4).
 
-A report saved before the run kept its contexts' scans can't be unmerged:
+A report saved before the run kept what its contexts came to can't be unmerged:
 the merged scan says, where Unmerge would be, that this report did not keep
 its contexts.
 
@@ -469,7 +493,8 @@ directly to count, so a merged group cannot be counted as one scan in one
 place and as 500 in another. The grouping itself keeps reading the scans as
 they are, so its groups do not change when one of them is merged.
 
-A download holds the scans as they are and the choice to merge (D10). The lab
+A download holds the scans as they are, but for the contexts and profiles not
+shown, and the choice to merge (D10). The lab
 shows it merged again when it is opened; a reader that does not know
 `scanGrouping` sees the scans as they were, which is still a true report of
 the run.
@@ -557,14 +582,14 @@ the run.
    report schema; reports merged together carry what any of them changed.
    Unchoosing a merged group now draws the report again, as it unmerges it.
 8. **The run keeps its contexts' scans** (built, §8). A Merged scan step
-   saves each context's scan in the merged scan (`contexts[i].scan`,
+   told to (`keepContexts`) saves each context's scan in the merged scan (`contexts[i].scan`,
    `contextScanOf` in `src/server-side/merged-scan.js`), made by the payload
    builder as any scan is (`contextPayload`), less what the merged scan
    already holds: no id, pictures, metric definitions or rule catalogue (one
    run, the same engines; the catalogue was three quarters of a context's
    scan). The report schema says so. The merged scan and the CLI's exports
-   are unchanged, which the runner's tests hold. Measured on the demo site,
-   a run whose one scan is merged from two contexts saves a payload 59%
+   are unchanged, which the runner's tests hold. Measured on the demo site
+   with it on, a run whose one scan is merged from two contexts saves a payload 59%
    larger (460 KB to 733 KB): each context's findings, passes and
    not-applicable ones included, and its coverage.
 9a. **Its contexts as scans to group** (built). The groups are found over
@@ -617,13 +642,13 @@ the run.
 
 ### 11.1 Decided after building
 
-- **Keeping the contexts' scans** (step 8): by default, with an option on
-  the Merged scan step, **Keep each context's scan** (`keepContexts`, on
-  unless set to false), for very large runs that will not be unmerged.
-  Kept, they cost about 30% more report size per context of the scans
-  merged, the rule catalogue being kept once; screenshots, the largest part
-  of a report with pictures, are not doubled (§8). Unmerging is usually
-  wanted while reviewing, after the run, which is why it is on by default.
+- **Keeping the contexts' scans** (step 8): only when the Merged scan step's
+  **Keep each context's own scan** (`keepContexts`) is on. Whole, they were
+  53–74% of three large reports, nearly all of it said again by the merged
+  scan. Without them, what each context came to costs a few KB, and
+  unmerging, taking a context out and showing one alone give the same
+  findings, scores and coverage (§8). The option is for proving what passed in
+  one context, or merging an old report again under other rules.
 - **Downloads made from the scans as saved**: the conformance report (HTML
   and Word), the manual checklist and the comparisons count the report's
   scans as saved, a merged group page by page, the honest basis for a

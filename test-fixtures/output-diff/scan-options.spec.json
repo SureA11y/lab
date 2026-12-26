@@ -1,0 +1,116 @@
+{
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "http://localhost:8782/",
+  "scenarioName": "Scan options",
+  "actions": [
+    {
+      "type": "a11yScan",
+      "label": "Whole page"
+    },
+    {
+      "type": "a11yScan",
+      "label": "Iframes, best practices and pictures",
+      "frames": true,
+      "includeBestPractice": true,
+      "elementScreenshots": "failCantTell"
+    },
+    {
+      "type": "a11yScan",
+      "label": "Level A",
+      "profile": "wcag22-a"
+    },
+    {
+      "type": "a11yScan",
+      "label": "Level AAA",
+      "profile": "wcag22-aaa"
+    },
+    {
+      "type": "a11yScan",
+      "label": "RGAA",
+      "profile": "rgaa-4.1.2"
+    },
+    {
+      "type": "a11yScan",
+      "label": "WAI-ARIA",
+      "profile": "wai-aria-1.2"
+    },
+    {
+      "type": "a11yScan",
+      "label": "Three profiles",
+      "profile": [
+        "wcag22-aa",
+        "en301549-v4.1.1",
+        "wai-aria-1.2"
+      ]
+    },
+    {
+      "type": "a11yScan",
+      "label": "Rules by id",
+      "includeRuleIds": [
+        "contrast-minimum",
+        "no-such-rule"
+      ]
+    },
+    {
+      "type": "a11yScan",
+      "label": "Rules left out",
+      "excludeRuleIds": [
+        "contrast-minimum"
+      ]
+    },
+    {
+      "type": "a11yScan",
+      "label": "Rules by tag",
+      "includeTags": [
+        "contrast"
+      ]
+    },
+    {
+      "type": "a11yScan",
+      "label": "Each check",
+      "findingsSource": "atomic"
+    },
+    {
+      "type": "a11yScan",
+      "label": "Scope and exclusions",
+      "context": "main",
+      "exclude": [
+        ".advert",
+        "#card"
+      ]
+    },
+    {
+      "type": "a11yScan",
+      "label": "Scope that matches nothing",
+      "context": "#nowhere"
+    },
+    {
+      "type": "a11yScan",
+      "label": "In French",
+      "locale": "fr"
+    },
+    {
+      "type": "mergedScan",
+      "label": "Light and dark",
+      "actions": [
+        {
+          "type": "setColorScheme",
+          "colorScheme": "light"
+        },
+        {
+          "type": "a11yScan",
+          "label": "Light"
+        },
+        {
+          "type": "setColorScheme",
+          "colorScheme": "dark"
+        },
+        {
+          "type": "a11yScan",
+          "label": "Dark"
+        }
+      ]
+    }
+  ]
+}

@@ -30,7 +30,7 @@
     // Core documents each rule's data.details fields but keeps them outside
     // its stable contract, so they are carried as plain values for display:
     // scalars and short lists of scalars, strings cut short, and reasonCode
-    // left out, as it is kept on its own.
+    // left out, as the occurrence keeps it on its own.
     const MAX_DETAIL_KEYS = 12;
     const MAX_DETAIL_STRING = 200;
     const MAX_DETAIL_LIST = 10;

@@ -499,12 +499,23 @@
             return rest;
         }
 
+        // What a context ran with, where it is not what its merged scan says.
+        function contextSettings(settings, merged) {
+            const own = { context: null, exclude: null, tags: null, profiles: null, profilesNotRun: null, ...settings, ...reportScan().scanFields(settings) };
+            return Object.fromEntries(Object.entries(own).filter(([field, value]) => JSON.stringify(value ?? null) !== JSON.stringify(merged[field] ?? null)));
+        }
+
         // A context of a merged scan as the report keeps it, its scan made as
         // any scan is, less what the merged scan already says: no id of its
         // own (it is the merged scan's), no pictures, no metric definitions,
         // and no rule catalogue, which is its merged scan's (one run, the
         // same engines) and the largest part of a scan by far.
-        function contextPayload(context) {
+        function contextPayload(context, merged) {
+            if (context && context.settings) {
+                const settings = contextSettings(context.settings, merged);
+                const { settings: _all, ...rest } = context;
+                return Object.keys(settings).length ? { ...rest, settings } : rest;
+            }
             if (!context || typeof context !== 'object' || !context.scan || typeof context.scan !== 'object') return context;
             const built = buildScanPayload(context.scan);
             const { id: _id, scanId: _scanId, orderKey: _orderKey, iterationIndex: _it, scanIndex: _ix, ...scan } = built;
@@ -560,11 +571,11 @@
                 ...(debugNative ? { native: scan.results || null } : {}),
                 // A Merged scan step's scans as one (docs/design/merged-scan-design.md):
                 // the contexts it was made from, in the order they ran.
-                // Each with its own scan when the run kept it, as a report keeps
-                // a scan, so the report view can unmerge it
+                // Each with what it came to, or its own scan when the run kept
+                // it, so the report view can unmerge it
                 // (docs/design/scan-grouping-design.md §8).
                 ...(scan.mergedScan === true
-                    ? { mergedScan: true, contexts: Array.isArray(scan.contexts) ? scan.contexts.map(contextPayload) : [] }
+                    ? { mergedScan: true, contexts: Array.isArray(scan.contexts) ? scan.contexts.map((c) => contextPayload(c, { ...scan, ...reportScan().scanFields(scan) })) : [] }
                     : {}),
             };
 

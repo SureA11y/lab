@@ -3771,3 +3771,39 @@ a.engine-brand {
     body { padding: .5rem; }
     .page { padding: .5rem 0 1.5rem; }
 }
+
+/* The guide to the report, at the end of a single-file report. */
+.report-guide {
+    max-width: 60rem;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: var(--stroke-hairline) solid var(--border-strong);
+    color: var(--text-main);
+}
+
+.report-guide table {
+    border-collapse: collapse;
+    margin: 1rem 0;
+}
+
+.report-guide th,
+.report-guide td {
+    border: var(--stroke-hairline) solid var(--border-strong);
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.report-guide h2 {
+    font-size: var(--fs-2xl);
+}
+
+.report-guide h3 {
+    margin-top: 2rem;
+    font-size: var(--fs-xl);
+}
+
+.report-guide h4 {
+    margin-top: 1.5rem;
+    font-size: var(--fs-lg);
+}

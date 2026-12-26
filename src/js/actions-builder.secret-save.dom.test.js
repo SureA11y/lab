@@ -102,7 +102,7 @@ describe('a password read from the environment', () => {
         input.value = 'typed';
         input.dispatchEvent(new win.Event('input', { bubbles: true }));
         assert.equal(actionsEl.querySelector('.secret-env-note'), null);
-        assert.equal(input.hasAttribute('aria-describedby'), false);
+        assert.equal(input.getAttribute('aria-describedby').split(' ').some((id) => id.includes('secret')), false);
         assert.equal(builder.getValue().value[0].value, 'typed');
         const saved = builder.getValue({ maskValues: 'redact', markMasked: true });
         assert.equal(saved.value[0].value, undefined);

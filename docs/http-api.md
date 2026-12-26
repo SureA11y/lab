@@ -99,7 +99,7 @@ in `A11Y_SAVED_DIR` with a `saved.json`. `kind` is `report`, `batch`,
 | `POST /saved/project` | `{ ids, project }`: one project for several entries. |
 | `POST /saved/delete` | `{ ids }`: deletes them for good. Answers `{ deleted, failed }`. |
 | `GET /saved/entries/{id}/files/{path}` | One of its files: its JSON, or a picture. |
-| `GET /saved/entries/{id}/download` | The entry as a zip the app opens, or a workflow's configuration; `?run=` one run of a batch. |
+| `GET /saved/entries/{id}/download` | The entry as a zip the app opens, with how to read it (`HOW-TO-READ.html`, `AGENTS.md`, `agent/`), or a workflow's configuration; `?run=` one run of a batch. |
 | `POST /saved/download.zip` | Several, a zip for each in one zip: a form with `ids`, a JSON list. |
 
 ## Opening reports in the app by address

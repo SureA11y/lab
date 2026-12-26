@@ -252,7 +252,7 @@ describe('convertDocument', () => {
     test('Skip iteration\'s Literal equals, which nothing read, is dropped', () => {
         const { doc, changes } = convertDocument(spec([{ type: 'repeat', actions: [{ type: 'skipIteration', selectorExists: '.x', textEquals: 'Sold out' }] }]));
         assert.deepEqual(doc.actions[0].actions, [{ type: 'skipIteration', selectorExists: '.x' }]);
-        assert.match(changes[0], /^step 1\.1: textEquals "Sold out" dropped \(it was never read: use Element selector :ctx with Text equals\)$/);
+        assert.match(changes[0], /^step 1\.1: textEquals "Sold out" dropped \(it was never read: use "This element matches" :ctx with "Its text is"\)$/);
     });
 
     test('a saved configuration: its form\'s steps, its custom steps text and its saved run spec', () => {

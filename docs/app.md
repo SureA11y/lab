@@ -252,10 +252,26 @@ named by its context and marked "context of a merged scan", it can be
 excluded, grouped by hand, added to another group or merged with the rest
 of a template. Merged again, a context put in a group leaves it; the
 review lists them and asks first; the review's header counts
-it among the merged scans, "(by the run)". Reports saved before the lab
-kept the contexts' own scans say they can't, and so do runs whose Merged
-scan step had **Keep each context's scan** turned off, which keeps the
-report smaller. Every change can be undone.
+it among the merged scans, "(by the run)". A context shown this way has its
+failures, what needs review, its scores and its coverage. Which elements
+passed in it, and its own HTML of an element where contexts differ, are there
+only when the Merged scan step had **Keep each context's own scan** turned on,
+which makes the report about twice as big or more. Reports saved before the
+lab kept anything of the contexts say they can't be unmerged. Every change can
+be undone.
+
+**Show only context**, above the report, lists the contexts of the scans the
+run merged (Desktop, Mobile, Dark). Pick one or more and each merged scan shows
+what those contexts found, with their scores; scans without them are hidden. A
+download follows it, as it does the tags, and says of the contexts left out
+only their name, address and tags. **Download all scans** adds the scans the
+filters hide, but a merged scan still holds only the contexts picked: clear
+the filter to download them all. Saving the report in the app keeps every
+context.
+
+Give each scan inside a Merged scan its own label. Contexts of the same name
+are numbered ("Menu open (2)") and the scan's notes say so; checking a workflow
+warns of those it can see before it runs.
 
 What you group, name, merge and change is saved with the report; its
 download leaves the excluded scans out, as it always does, and keeps the
@@ -291,8 +307,8 @@ check, so an occurrence reads on its own.
 
 **Download report** gives a package: the report as a page to read, its JSON to
 open again in the app, its pictures, and the configuration it ran. Its menu
-also downloads the report as a single HTML file, or with the scans the tag
-and profile filters hide. [Reports and their format](report-package.md) describes the
+also downloads the report as a single HTML file, or with the scans the tag,
+context and profile filters hide. [Reports and their format](report-package.md) describes the
 package. A link can open a report in the app directly:
 `http://127.0.0.1:3000/?report=<url of its JSON or zip>`
 ([how](http-api.md#opening-reports-in-the-app-by-address)).

@@ -47,7 +47,7 @@ describe('a disabled step', () => {
         const line = actionsEl.querySelector('.line');
         assert.equal(line.hasAttribute('aria-disabled'), false);
         const toggle = line.querySelector(':scope > .line-header .toggle-disabled');
-        assert.equal(toggle.getAttribute('aria-label'), 'Enable this action');
+        assert.equal(toggle.getAttribute('aria-label'), 'Enable this step');
         assert.equal(toggle.disabled, false);
     });
 

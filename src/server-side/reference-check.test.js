@@ -2,7 +2,7 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { checkReferences } = require('./reference-check');
+const { checkReferences, checkContextNames } = require('./reference-check');
 const { checkWorkflowSteps } = require('./step-check');
 
 const set = (key, value = 'x') => ({ type: 'setVar', key, value });
@@ -80,5 +80,29 @@ describe('variables', () => {
 
 test('a value still to be given is an error that says which', () => {
     const steps = [{ type: 'click', selector: '{ask:The button that opens the menu}' }];
-    assert.deepEqual(checkWorkflowSteps({ actions: steps, customSteps: [], wording: 'steps' }).errors, ['Step 1 - Click, Element selector / scope selector: still needs a value: The button that opens the menu']);
+    assert.deepEqual(checkWorkflowSteps({ actions: steps, customSteps: [], wording: 'steps' }).errors, ['Step 1 - Click, Element selector: still needs a value: The button that opens the menu']);
+});
+
+describe('the names of a Merged scan step\'s scans', () => {
+    const scan = (label) => ({ type: 'a11yScan', label });
+    const warn = (actions, customSteps = []) => checkContextNames({ actions: [{ type: 'mergedScan', label: 'Page', actions }], customSteps });
+    const says = (name) => [`$.actions[0] has several scans named "${name}": give each its own label, as a failure says by it which contexts it is in`];
+
+    test('two of one name are a warning, in a loop or from a custom step too', () => {
+        assert.deepEqual(warn([scan('Light'), scan('Dark')]), []);
+        assert.deepEqual(warn([scan('Light'), { type: 'group', actions: [scan('Light')] }]), says('Light'));
+        assert.deepEqual(warn([{ type: 'forEachElement', actions: [scan('Menu open')] }]), says('Menu open'));
+        const steps = [custom('open', [scan('Menu {var:which}')], [{ name: 'which' }])];
+        assert.deepEqual(warn([call('open', { which: 'A' }), call('open', { which: 'A' })], steps), says('Menu A'));
+        assert.deepEqual(warn([call('open', { which: 'A' }), call('open', { which: 'B' })], steps), []);
+        assert.deepEqual(checkWorkflowSteps({ actions: [{ type: 'mergedScan', actions: [scan('Light'), scan('Light')] }], customSteps: [] }).warnings, says('Light'));
+    });
+
+    test('ones that only the run tells apart, that no run has both of, or that are off are not', () => {
+        assert.deepEqual(warn([{ type: 'repeat', itemsText: 'a\nb', actions: [scan('Tab {var:item}')] }]), []);
+        assert.deepEqual(warn([scan(''), scan('')]), []);
+        assert.deepEqual(warn([{ type: 'if', actions: [scan('Menu')], elseActions: [scan('Menu')] }]), []);
+        assert.deepEqual(warn([scan('Menu'), { ...scan('Menu'), disabled: true }]), []);
+        assert.deepEqual(checkContextNames({ actions: [scan('A'), scan('A')] }), []);
+    });
 });

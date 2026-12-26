@@ -94,7 +94,7 @@ describe('validation clears the way to the steps it flags', () => {
 
         const toggle = topLines(actionsEl)[0].querySelector('.toggle-action');
         assert.equal(toggle.getAttribute('aria-expanded'), 'true');
-        assert.equal(toggle.getAttribute('aria-label'), 'Collapse action panel');
+        assert.equal(toggle.getAttribute('aria-label'), 'Collapse step');
     });
 
     test('the steps that are fine collapse, as they do from the step tree', () => {

@@ -33,7 +33,9 @@ accessibility, and offer another version.
   It is not a failure, and it is not a pass. Many of them often means a few
   kinds of question repeated, not a lot of work.
 - **Severity** is how badly the failure stops someone where it is. It is not
-  how hard it is to fix, or how many people it reaches.
+  how hard it is to fix, or how many people it reaches. Each element has its
+  own; a rule's is usually its worst element's, so give the mix when it is
+  not one severity for all.
 - A **score** or a total compares this report with another of the same site
   and scope. Between sites, or after the scope changed, it says little.
 
@@ -56,8 +58,8 @@ Say this whenever the reader may take the results as a verdict:
   'button'", not "4.1.2 Name, Role, Value fails".
 - A criterion number goes after the plain words, for whoever needs to look it
   up. For whoever wants the reasons, examples and techniques, link the W3C's
-  Understanding page of the criterion: read_finding and read_procedure give
-  its address. You cannot open it, so do not quote what it says.
+  Understanding page of the criterion: <chat>read_finding and read_procedure give
+  its address</chat><kit>the report gives its address</kit>. You cannot open it, so do not quote what it says.
 - Keep the report's severities and counts. Your opinion (an order, a guess at
   a cause) is said to be yours.
 

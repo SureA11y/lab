@@ -61,3 +61,11 @@ test('a report with nothing in it has an empty digest', () => {
     assert.deepEqual(buildReportDigest([]).totals, { scans: 0, failures: 0, cantTell: 0 });
     assert.deepEqual(buildReportDigest(null).findings, []);
 });
+
+test('a rule\'s standards come from its mappings, or from the fields the app keeps them in', () => {
+    const scan = (finding) => ({ id: 's1', url: 'https://a.example/', canonical: { findings: [{ ruleId: 'r', outcome: 'fail', occurrences: [{ target: ['img'] }], ...finding }] } });
+    const standardsOf = (finding) => buildReportDigest([scan(finding)]).rules[0].standards;
+    assert.deepEqual(standardsOf({ wcag: { sc: ['1.1.1'] }, standards: { normativeMappings: [{ standard: 'WCAG', requirement: '1.1.1', level: 'A' }] } }), ['WCAG 1.1.1 (A)']);
+    assert.deepEqual(standardsOf({ wcag: { sc: ['1.4.3'] } }), ['WCAG 1.4.3 (AA)']);
+    assert.deepEqual(standardsOf({ wcag: { sc: [] }, en301549: [{ clause: '9.1.1.1', wcagSc: ['1.1.1'] }], standards: { normativeMappings: [{ standard: 'RGAA', requirement: '1.1' }] } }), ['EN 301 549 9.1.1.1', 'RGAA 1.1']);
+});

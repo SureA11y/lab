@@ -21,6 +21,7 @@ const { IMAGES_DIR, createBatchImages, packResultImages, imagePathsInFile } = re
 const { summarizePayload, redactMaskedFields, withoutPasswords, maskedFieldsIn, fillMaskedValues, runSpecFrom } = require('./run-queue');
 const { configForBatch, isConfig } = require('../shared/batch-config.js');
 const { resolveBatch } = require('../shared/batch-rows.js');
+const { reportKitForFile, batchKitFiles, comparisonKitFiles } = require('./report-kit-files');
 
 const META_NAME = 'saved.json';
 const META_TYPE = 'a11y-saved-entry';
@@ -825,7 +826,40 @@ function createSavedLibrary({ dir, reportsRoot = null, now = () => Date.now() } 
                 .filter((f) => !f.startsWith('.')).map((f) => `${sub}/${f}`);
             names = [...top, ...(meta.kind === 'comparison' ? await inside(REPORTS_DIR) : []), ...await inside(IMAGES_DIR)];
         }
-        return { name, dir: folder, single: false, files: names.filter(has), extra };
+        const files = names.filter(has);
+        return { name, dir: folder, single: false, files, extra: [...extra, ...await guideOf(meta, folder, files, extra, runId)] };
+    }
+
+    const IMAGES_ROW = ['images/', 'The pictures the report shows: pages, and the elements it found problems on.'];
+    const CONFIG_ROW = (file) => [file, 'The workflow that made it, to run it again.'];
+    const GUIDE_ROW = ['HOW-TO-READ.html', 'This page.'];
+
+    /**
+     * How to read what a download of an entry holds (report-kit-files.js),
+     * or [] when it cannot be written: a download is never refused for it.
+     */
+    async function guideOf(meta, folder, files, extra, runId) {
+        const hasImages = files.some((f) => f.startsWith(`${IMAGES_DIR}/`));
+        const configs = [...files.filter((f) => f.endsWith(CONFIG_SUFFIX)), ...extra.map((f) => f.name)].map(CONFIG_ROW);
+        try {
+            if (runId || meta.kind === 'report') {
+                const reportJson = files.find((f) => f.endsWith('.json') && !f.endsWith(CONFIG_SUFFIX) && f !== MANIFEST_NAME && !f.includes('/'));
+                if (!reportJson) return [];
+                return reportKitForFile(path.join(folder, reportJson), {
+                    title: meta.name, reportJson,
+                    files: [[reportJson, 'The report as data, for programs and for opening it in surea11y scanner, which shows it as a report.'], ...(hasImages ? [IMAGES_ROW] : []), ...configs, GUIDE_ROW],
+                    inWords: `\`${reportJson}\` as data${hasImages ? ', and `images/`' : ''}`,
+                });
+            }
+            if (meta.kind === 'batch') return await batchKitFiles(folder, readManifest(folder), { configFile: configs.length ? configs[0][0] : null });
+            if (meta.kind === 'comparison') {
+                const manifest = JSON.parse(await fs.promises.readFile(path.join(folder, COMPARISON_NAME), 'utf8'));
+                return comparisonKitFiles(folder, manifest);
+            }
+        } catch {
+            // Too large to read whole, or not readable: the download goes without.
+        }
+        return [];
     }
 
     /** The file of an entry the app may read: its JSON or a picture. */

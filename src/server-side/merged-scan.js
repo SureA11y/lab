@@ -33,6 +33,7 @@ const {
     mergeCoreResults,
     scoringView,
     sharedScanProfiles,
+    contextOutcomes,
 } = require('../shared/scan-fold.js');
 
 
@@ -81,6 +82,27 @@ function contextName(entry, index, total) {
     return label || `Scan ${index + 1} of ${total}`;
 }
 
+/** The names with a number after each repeat of one, "Menu open (2)": a failure says by name which contexts it is in. */
+function uniqueNames(names) {
+    const taken = new Set(names);
+    const seen = new Set();
+    return names.map((name) => {
+        let own = name;
+        for (let n = 2; seen.has(own) || (own !== name && taken.has(own)); n += 1) own = `${name} (${n})`;
+        seen.add(own);
+        return own;
+    });
+}
+
+function sameNameNotice(names) {
+    const repeated = [...new Set(names.filter((name, i) => names.indexOf(name) !== i))];
+    if (!repeated.length) return [];
+    return [{
+        code: 'merged-contexts-same-name',
+        message: `Several of its contexts have the same name (${repeated.map((name) => `"${name}", ${names.filter((x) => x === name).length} times`).join('; ')}), so they are numbered in the order they ran. Give each scan inside the Merged scan step its own label.`,
+    }];
+}
+
 /**
  * A context's screenshot, as the payload builder takes it (a buffer, an
  * artifact with its buffer or public URL, a data URL), named by its context.
@@ -115,20 +137,36 @@ function contextScanOf(e, name) {
     };
 }
 
+/** A context's scores and page figures, with the criteria it was measured on by number: the merged scan says the rest of each. */
+function contextMetrics({ domMetrics, a11ySummary, coverageSummary }) {
+    const { criteria, ...coverage } = coverageSummary || {};
+    return { domMetrics: domMetrics || null, a11ySummary: a11ySummary || null, coverageSummary: coverageSummary ? coverage : null, criteria: (Array.isArray(criteria) ? criteria : []).map((c) => c && c.sc).filter(Boolean) };
+}
+
 /** One merged scan from the collected scans of one Merged scan step, in run order. */
 function mergeGroup(entries, { buildCoverageAwareSummary, buildA11ySummary, automationCoverageForEngines } = {}) {
     const total = entries.length;
-    const names = entries.map((e, i) => contextName(e, i, total));
+    const given = entries.map((e, i) => contextName(e, i, total));
+    const names = uniqueNames(given);
     const first = entries[0];
     const group = first.mergedScan || {};
     const label = (typeof group.label === 'string' && group.label.trim()) || names[0] || 'Merged scan';
 
     const active = entries.map((e, i) => ({ e, name: names[i] })).filter(({ e }) => !e.skipped && e.canonical);
 
+    // For the report: a context's own scan when the step keeps it, else what
+    // the report needs to rebuild it from the merged scan (scan-fold.js
+    // contextCanonical), with its scores and what it ran with.
+    const keptOf = (e, name) => {
+        const own = contextScanOf(e, name);
+        if (!own) return {};
+        if (group.keepContexts === true) return { scan: own };
+        const { canonical, label: _label, scanTags: _tags, url: _url, domMetrics, a11ySummary, coverageSummary, byEngineMetrics: _byEngine, ...settings } = own;
+        return { outcomes: contextOutcomes(canonical), metrics: contextMetrics({ domMetrics, a11ySummary, coverageSummary }), settings };
+    };
+
     const contexts = entries.map((e, i) => {
         const counts = e.canonical ? outcomeCounts(Array.isArray(e.canonical.findings) ? e.canonical.findings : []) : null;
-        // Unless the step said not to (keepContexts: false).
-        const scan = group.keepContexts === false ? null : contextScanOf(e, names[i]);
         return {
             name: names[i],
             url: e.url || null,
@@ -137,10 +175,9 @@ function mergeGroup(entries, { buildCoverageAwareSummary, buildA11ySummary, auto
             failCount: counts ? counts.fail : 0,
             reviewCount: counts ? counts.cantTell : 0,
             passesCount: counts ? counts.pass : 0,
-            // The context's own scan, so the report view can show it apart
-            // from the others, or fold the scan again without it
-            // (docs/design/scan-grouping-design.md §8, D11).
-            ...(scan ? { scan } : {}),
+            // So the report view can show it apart from the others, or fold the
+            // scan again without it (docs/design/scan-grouping-design.md §8, D11).
+            ...keptOf(e, names[i]),
         };
     });
 
@@ -197,7 +234,7 @@ function mergeGroup(entries, { buildCoverageAwareSummary, buildA11ySummary, auto
     const lead = active[0].e;
     const contextsTotal = active.length;
     const canonical = mergeCanonicals(active.map(({ e, name }) => ({ canonical: e.canonical, context: name })), contextsTotal);
-    canonical.notices = [...differenceNotices(active.map(({ e }) => e), active.map(({ name }) => name)), ...canonical.notices];
+    canonical.notices = [...sameNameNotice(given), ...differenceNotices(active.map(({ e }) => e), active.map(({ name }) => name)), ...canonical.notices];
 
     // The page-size figures the scores divide by: the context with the most
     // elements, so one that hides part of the page does not shrink them.

@@ -9,8 +9,8 @@
 
 const { proceduresForRequirements } = require('../procedures');
 const { placeFindings } = require('../../shared/plan');
-const { CHANGES, count, findingLines, findingTexts, isComparison, textsOf } = require('./digest-text');
-const { understandingUrl } = require('./wcag-links');
+const { CHANGES, count, findingLines, findingTexts, isComparison, textsOf } = require('../../shared/digest-text');
+const { understandingUrl } = require('../../shared/wcag-criteria');
 
 const PAGE = 40;
 const GROUPS = 40;

@@ -206,4 +206,62 @@ function checkReferences({ actions, customSteps, vars } = {}) {
     return { errors: [...errors], warnings: [...warnings] };
 }
 
-module.exports = { checkReferences, eachStep, inputsOf, argsOf };
+const LOOPS = new Set(['repeat', 'forEachElement', 'crawlQueue']);
+// Only one of the lists they hold runs.
+const CHOICES = new Set(['if', 'ifUrl', 'switch']);
+
+/**
+ * The scans of a Merged scan step that share a name, by which a failure says
+ * the contexts it is in. Names that only the run knows are left to it
+ * (merged-scan.js numbers those that repeat).
+ * -> [string]
+ */
+function checkContextNames({ actions, customSteps } = {}) {
+    const warnings = new Set();
+    const customs = (Array.isArray(customSteps) ? customSteps : []).filter(isObject);
+    const byId = new Map(customs.map((custom) => [textOf(custom.id), custom]));
+
+    // `seen`: how many scans have each name so far. A loop's count twice.
+    const count = (list, seen, { given, times, stack, fills }) => {
+        (Array.isArray(list) ? list : []).forEach((step) => {
+            if (!isOn(step)) return;
+            const here = { given, times, stack, fills };
+            if (step.type === 'a11yScan') {
+                const name = textOf(step.label).replace(READ, (token, input, path) => (!path && typeof given[input] === 'string' ? given[input] : token));
+                if (name && !name.includes('{')) seen.set(name, (seen.get(name) || 0) + times);
+            } else if (step.type === 'runCustomStep') {
+                const id = calledId(step);
+                const target = byId.get(id);
+                if (!target || stack.includes(id)) return;
+                const inputs = Object.fromEntries(inputsOf(target).map((input) => [input.name, input.default]));
+                const places = Object.fromEntries((Array.isArray(step.slots) ? step.slots : []).filter(isOn).map((held) => [textOf(held.slot), { list: held.actions, here }]));
+                count(target.actions, seen, { given: { ...inputs, ...(argsOf(step) || {}) }, times, stack: [...stack, id], fills: places });
+            } else if (step.type === 'slot' && fills[textOf(step.slot)]) {
+                const { list: placed, here: outer } = fills[textOf(step.slot)];
+                count(placed, seen, { ...outer, times });
+            } else if (CHOICES.has(step.type)) {
+                const before = new Map(seen);
+                for (const [held] of listsOf(step, '')) {
+                    const branch = new Map(before);
+                    count(held, branch, here);
+                    for (const [name, n] of branch) seen.set(name, Math.max(seen.get(name) || 0, n));
+                }
+            } else {
+                for (const [held] of listsOf(step, '')) count(held, seen, { ...here, times: LOOPS.has(step.type) ? 2 : times });
+            }
+        });
+    };
+
+    const visit = (step, at) => {
+        if (step.type !== 'mergedScan') return;
+        const seen = new Map();
+        count(step.actions, seen, { given: {}, times: 1, stack: [], fills: {} });
+        const repeated = [...seen].filter(([, n]) => n > 1).map(([name]) => `"${name}"`);
+        if (repeated.length) warnings.add(`${at} has several scans named ${repeated.join(', ')}: give each its own label, as a failure says by it which contexts it is in`);
+    };
+    eachStep(actions, '$.actions', visit);
+    customs.forEach((custom, i) => eachStep(custom.actions, `$.customSteps[${i}].actions`, visit));
+    return [...warnings];
+}
+
+module.exports = { checkReferences, checkContextNames, eachStep, inputsOf, argsOf };

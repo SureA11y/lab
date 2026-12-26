@@ -34,8 +34,8 @@ The first public release.
   says what it took. On by default: `A11Y_AGENT=0` turns it off
   ([how to](docs/report-chat.md)).
 - **Build a workflow by asking**: in the Run Workflow section the same chat proposes
-  steps, and custom steps with inputs that call one another, from what you say
-  it has to do. It asks for the selectors it was not given, and nothing changes
+  steps, custom steps with inputs that call one another, and the batch's rows,
+  from what you say it has to do. It asks for the selectors it was not given, and nothing changes
   until you apply it, with an undo. It also says why a run or a dry run failed
   and how to put it right ([how to](docs/report-chat.md#build-a-workflow)).
 - **A plan of what to fix**, from the same chat: a roadmap and a list of issues
@@ -252,11 +252,14 @@ The first public release.
   pages") and has **Review this group** and **Unmerge…**, and every scan in
   a group says which. The report keeps every scan, so a merge can be undone, and
   every change can be undone in the review. A scan a Merged scan step made
-  can be unmerged into its contexts, or have one taken out: runs now keep
-  each context's own scan in the merged scan for that, which makes a merged
-  scan of two contexts about 60% larger in the saved report; turn off the
-  step's **Keep each context's scan** for very large runs that will not be
-  unmerged. **Download merged** saves the merged groups as one scan each,
+  can be unmerged into its contexts, or have one taken out, and **Show only
+  context** shows the report in one of them (only Mobile, only Dark). The saved
+  report keeps what each context came to for that, a few KB each. The step's
+  **Keep each context's own scan** saves their whole scans too, for the
+  elements that passed in each: it is off unless turned on, and makes a report
+  about twice as big or more. A workflow saved with it on keeps it on: turn it
+  off for smaller reports. Contexts of the same name are numbered, and checking
+  a workflow warns of those it can see. **Download merged** saves the merged groups as one scan each,
   for good. The conformance report, the checklist and the comparisons
   count merged groups page by page and say so. What is grouped, named,
   merged and changed is saved with the report (`scanGrouping`) and carried
@@ -594,6 +597,24 @@ The first public release.
   input whose value has several lines (a list of viewports) is a textarea
   that grows with it, where its lines ran together ("desktop-lgtabletmobile");
   each input's label is tied to its field.
+- **Clearer step fields.** Every step's labels, help and choices were
+  rewritten: a short line under a field says what it is for or what leaving
+  it empty does, and the longer explanation stays in Step info. Yes and No
+  choices are checkboxes. Number fields have − and + buttons and the up and
+  down keys, 500 ms at a time for times and 1 for any other number, and
+  still take a variable; a long time is also shown in words ("10 s"). The
+  options of the longer steps are under headings, a field that the others
+  make unused is hidden, and "Show more options" says how many were
+  changed. An error goes as soon as its field is put right. The app now
+  stops a run whose step would do nothing (a Click with neither a selector
+  nor a text) or whose number is out of its limits, and says so on the
+  field. The custom step's own fields match, and its inputs are cards on a
+  phone.
+- **Set variable and Collect metadata keep the value you type.** Editing
+  either in the app also saved `from: "url"`, so the run stored the page's
+  URL instead. A configuration saved before still has it: open the step and
+  set **Take the value from** to **What I type** (in Collect metadata,
+  **Or something on the page** to **Nothing**).
 - **Quieter step cards.** Every card showed seven buttons (280 in a
   forty-step workflow) and a dashed "Show more options" box. A card now
   shows Collapse and a ⋯, and its other buttons where the pointer is or

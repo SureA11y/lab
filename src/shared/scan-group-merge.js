@@ -61,8 +61,9 @@
 
     // The coverage of the folded findings, each criterion's automation taken
     // from the member that saved the most criteria, as coverage-summary.js's
-    // own repair takes it: the report keeps no other record of it.
-    function coverageOf(canonical, parts, deps) {
+    // own repair takes it: the report keeps no other record of it. `only`: the
+    // criteria to measure on, all when left out.
+    function coverageOf(canonical, parts, deps, only = null) {
         const saved = parts
             .map((s) => s.metrics && s.metrics.coverageSummary)
             .filter((c) => c && Array.isArray(c.criteria))
@@ -73,7 +74,7 @@
                 canonical,
                 layer: saved.layer || 'auto',
                 automationCoverage: {
-                    criteria: saved.criteria.filter((c) => c && c.sc).map((c) => ({ sc: c.sc, level: c.level, automation: c.automation })),
+                    criteria: saved.criteria.filter((c) => c && c.sc && (!only || only.has(c.sc))).map((c) => ({ sc: c.sc, level: c.level, automation: c.automation })),
                     ...(saved.automationScope ? { engines: saved.automationScope } : {}),
                 },
             });
@@ -116,7 +117,9 @@
 
     /** One scan folded from a merged group's scans (`members`, in report order). */
     function buildMergedScan(group, entry, members, deps) {
-        const included = members.filter(isIncluded);
+        // Those a filter of the view hides are left out of it while it does.
+        const shown = typeof deps.isShown === 'function' ? members.filter(deps.isShown) : members;
+        const included = shown.filter(isIncluded);
         const parts = (included.length ? included : members).filter((s) => s.canonical);
         const lead = parts[0] || members[0];
         // The person's name, else one the view suggests from the pages'
@@ -185,7 +188,7 @@
                 // What it is called as shown: the name, suggested or the pattern.
                 label,
                 pagesTotal,
-                members: members.map((s) => ({
+                members: shown.map((s) => ({
                     id: s.id,
                     label: s.label || s.id,
                     url: s.url || null,
@@ -199,12 +202,42 @@
 
     // ----------------------------------------------- what the run merged (§8)
 
-    // A context of a run's merged scan as a scan of its own: the scan the run
-    // kept for it (contexts[i].scan), with what the merged scan holds for all
-    // of them, its rule catalogue and the pictures taken in this context.
-    function contextAsScan(raw, context, index, included) {
-        const own = context.scan;
-        const canonical = { ...own.canonical };
+    const keptScan = (context) => !!(context && context.scan && context.scan.canonical);
+
+    /** Whether a context of a run's merged scan can be shown apart from it: its own scan was kept, or what it came to. */
+    const isContextKept = (context) => keptScan(context) || !!(context && context.outcomes);
+
+    // The context's scan: the one the run kept, or rebuilt from the merged
+    // scan and what the context came to (scan-fold.js contextCanonical).
+    function scanOfContext(raw, context, deps) {
+        if (keptScan(context)) return context.scan;
+        const canonical = deps.fold.contextCanonical(raw.canonical, context.name, context.outcomes);
+        const { criteria: measured, ...metrics } = context.metrics || {};
+        const scan = { ...settingsOf(raw), exclude: raw.exclude, tags: raw.tags, runOnly: raw.runOnly, ...(context.settings || {}), skipped: false, skipInfo: null, scanTags: context.scanTags || null, canonical };
+        // The coverage counted again names each criterion; its totals are the run's.
+        const coverage = coverageOf(canonical, [raw], deps, Array.isArray(measured) && measured.length ? new Set(measured) : null);
+        return {
+            ...scan,
+            summary: summaryOf(canonical),
+            metrics: { ...metrics, coverageSummary: coverage || metrics.coverageSummary ? { ...(coverage || {}), ...(metrics.coverageSummary || {}) } : null },
+        };
+    }
+
+    // Its findings, each occurrence with its id: a context's own scan is saved
+    // without them, and one whose selector is its own there has another.
+    function withIds(findings, url, deps) {
+        if (!deps || typeof deps.occurrenceIdOf !== 'function' || !Array.isArray(findings)) return findings;
+        return findings.map((f) => (f && Array.isArray(f.occurrences) && f.occurrences.some((o) => o && !o.occurrenceId)
+            ? { ...f, occurrences: f.occurrences.map((o) => (o && !o.occurrenceId ? { ...o, occurrenceId: deps.occurrenceIdOf(f.ruleId || f.id, o, url) } : o)) }
+            : f));
+    }
+
+    // A context of a run's merged scan as a scan of its own, with what the
+    // merged scan holds for all of them, its rule catalogue and the pictures
+    // taken in this context.
+    function contextAsScan(raw, context, index, included, deps) {
+        const own = scanOfContext(raw, context, deps);
+        const canonical = { ...own.canonical, findings: withIds(own.canonical.findings, context.url || own.url || raw.url || '', deps) };
         if (raw.canonical && raw.canonical.rules && !canonical.rules) canonical.rules = raw.canonical.rules;
         if (raw.canonical && raw.canonical.rulesCatalog != null && canonical.rulesCatalog == null) canonical.rulesCatalog = raw.canonical.rulesCatalog;
         const metricDefs = raw.metrics && raw.metrics.metricDefs;
@@ -223,15 +256,28 @@
         };
     }
 
+    // The elements a rule passed are not told apart by context, so a rebuilt
+    // context has none: a scan folded from those takes the merged scan's.
+    function restorePassing(canonical, merged) {
+        for (const list of ['findings', 'bestPractices']) {
+            const before = new Map(((merged && merged[list]) || []).filter((f) => f && !LISTED.has(f.outcome)).map((f) => [`${f.outcome}|${f.ruleId || f.id}`, f]));
+            for (const f of canonical[list] || []) {
+                const was = f && !(f.occurrences || []).length && before.get(`${f.outcome}|${f.ruleId || f.id}`);
+                if (was && (was.occurrences || []).length) f.occurrences = was.occurrences;
+            }
+        }
+    }
+
     // A run's merged scan folded again from the contexts kept in it, as the
     // runner folds it (scan-fold.js, contexts), scored as a merged group is.
-    function refoldRunMerge(raw, kept, out, deps) {
+    function refoldRunMerge(raw, kept, out, deps, { passing = true } = {}) {
         const canonical = deps.fold.mergeCanonicals(
             kept.map((s) => ({ canonical: s.canonical, context: s.runContext.name })),
             kept.length,
         );
         if (raw.canonical && raw.canonical.rules) canonical.rules = raw.canonical.rules;
         if (raw.canonical && raw.canonical.rulesCatalog != null) canonical.rulesCatalog = raw.canonical.rulesCatalog;
+        if (passing) restorePassing(canonical, raw.canonical);
         const domMetrics = kept
             .map((s) => s.metrics && s.metrics.domMetrics)
             .filter((d) => d && typeof d.totalElements === 'number')
@@ -250,6 +296,8 @@
                 // Keep the run's.
             }
         }
+        // Left with one context, it scores as that context did.
+        const only = kept.length === 1 ? kept[0].metrics || {} : {};
         const keptNames = new Set(kept.map((s) => s.runContext.name));
         return {
             ...raw,
@@ -259,7 +307,7 @@
                 ...(raw.metrics || {}),
                 ...(domMetrics ? { domMetrics } : {}),
                 ...(coverageSummary ? { coverageSummary } : {}),
-                ...(a11ySummary ? { a11ySummary } : {}),
+                ...(only.a11ySummary || a11ySummary ? { a11ySummary: only.a11ySummary || a11ySummary } : {}),
             },
             screenshots: (Array.isArray(raw.screenshots) ? raw.screenshots : [])
                 .filter((shot) => !shot || !(shot.name || shot.label) || keptNames.has(shot.name) || keptNames.has(shot.label)),
@@ -272,7 +320,7 @@
      * (docs/design/scan-grouping-design.md §8): unmerged into its contexts,
      * each a scan of its own; or folded again without the contexts taken
      * out, which follow it, each on its own; or as the run made it. Only a
-     * merged scan whose contexts' scans the run kept can be changed.
+     * merged scan whose contexts the run kept can be changed (isContextKept).
      * Returns { scans, contexts }: contexts by shown id, { scanId, index }.
      */
     function expandRunMerges(scans, choice, deps) {
@@ -287,11 +335,11 @@
         for (const raw of list) {
             const entry = raw && byScan.get(String(raw.id));
             const kept = raw && raw.mergedScan === true && Array.isArray(raw.contexts)
-                ? raw.contexts.map((c, i) => ({ c, i })).filter(({ c }) => c && c.scan && c.scan.canonical)
+                ? raw.contexts.map((c, i) => ({ c, i })).filter(({ c }) => isContextKept(c) && (keptScan(c) || (deps && deps.fold && raw.canonical)))
                 : [];
             if (!entry || kept.length < 1) { out.push(raw); continue; }
             const included = isIncluded(raw);
-            const asScans = kept.map(({ c, i }) => contextAsScan(raw, c, i, included));
+            const asScans = kept.map(({ c, i }) => contextAsScan(raw, c, i, included, deps));
             asScans.forEach((s) => contexts.set(s.id, { scanId: raw.id, index: s.runContext.index }));
 
             // A context shown on its own, unmerged or taken out, can be
@@ -312,6 +360,30 @@
     }
 
     /**
+     * A run's merged scan as it is in the contexts named in `names` (a Set)
+     * alone: folded again from those, the others left out of it for good
+     * (`filteredOut`). An export of it says of those only their name, address
+     * and tags: what the merged scan has for all of them together, and the
+     * passed elements it does not tell apart, go too. Any other scan, and one
+     * with none or all of its contexts named, as it is.
+     */
+    function scanInContexts(raw, names, deps) {
+        if (!raw || raw.mergedScan !== true || !Array.isArray(raw.contexts) || !raw.canonical) return raw;
+        const there = raw.contexts.map((c, i) => ({ c, i })).filter(({ c }) => isContextKept(c));
+        const picked = there.filter(({ c }) => names.has(c.name));
+        if (!picked.length || picked.length === there.length) return raw;
+        const scan = refoldRunMerge(raw, picked.map(({ c, i }) => contextAsScan(raw, c, i, isIncluded(raw), deps)), new Set(), deps, { passing: false });
+        delete scan.summary.score;
+        delete scan.metrics.byEngine;
+        scan.contexts = raw.contexts.map((c) => {
+            if (c && names.has(c.name)) return c;
+            const { name, url = null, scanTags = null, skipped = false } = c || {};
+            return { name, url, scanTags, skipped, filteredOut: true };
+        });
+        return scan;
+    }
+
+    /**
      * The report's scans as shown: each group the person merged (`choice`
      * entries with `merge`, readChoice) in place of its scans, at the place
      * of its first; the other scans as they are.
@@ -320,7 +392,8 @@
      *   own, in the groups its address puts it in), or a function of that
      *   list which finds them;
      * - deps: { fold (scan-fold.js), buildA11ySummary, buildCoverageAwareSummary,
-     *   nameOf (optional: a group's name when the person gave none) }.
+     *   nameOf (optional: a group's name when the person gave none),
+     *   isShown (optional: whether a filter of the view shows a scan) }.
      * A scan is in one merged scan at most: the larger group is merged
      * first, so a merged group inside a merged group is merged into it
      * (§9.4). A group left with fewer than two scans is not merged.
@@ -480,7 +553,9 @@
         TEMPLATE_SHARE,
         expandRunMerges,
         groupIssues,
+        isContextKept,
         mergedScanId,
+        scanInContexts,
         scansAsShown,
     };
 }));

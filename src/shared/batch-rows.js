@@ -32,6 +32,8 @@
     const MAX_ROWS = 500;
     const ROW_FIELDS = ['name', 'url', 'vars'];
     const TOKEN_RE = /\{var:([A-Za-z0-9_.-]+)\}/g;
+    // A value the chat left for a person to give (workflow-edits.js).
+    const ASKED_RE = /\{ask:([^{}]+)\}/;
     // Every loop sets these on each iteration (forEachElement the first three,
     // repeat all five), so inside a loop they would hide a row's value.
     const LOOP_VARIABLE_NAMES = ['index', 'oneBased', 'total', 'item', 'value'];
@@ -198,6 +200,8 @@
             if (loopName) {
                 rowErrors.push(`${where}: "${loopName}" is a name every loop sets (${LOOP_VARIABLE_NAMES.join(', ')}), so inside a loop the workflow's value would be hidden. Use another name.`);
             }
+            const asked = [row.name, row.url, ...Object.values(vars)].map((v) => ASKED_RE.exec(typeof v === 'string' ? v : '')?.[1]).find(Boolean);
+            if (asked) rowErrors.push(`${where} still needs a value: ${asked.trim()}.`);
             if (rowErrors.length) {
                 errors.push(...rowErrors);
                 return;

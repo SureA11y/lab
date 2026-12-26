@@ -1,0 +1,13 @@
+{
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "http://localhost:8782/",
+  "scenarioName": "An unknown profile",
+  "actions": [
+    {
+      "type": "a11yScan",
+      "label": "Wrong",
+      "profile": "wcag99-zz"
+    }
+  ]
+}

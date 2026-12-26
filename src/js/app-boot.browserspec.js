@@ -42,6 +42,12 @@ function freePort() {
     });
 }
 
+// Fails with an image on a wide window, and with a button on a narrow one.
+const SIZES_PAGE = `<!doctype html><html lang="en"><head><title>Sizes</title><meta name="viewport" content="width=device-width">
+<style>.only-narrow { display: none } @media (max-width: 600px) { .only-wide { display: none } .only-narrow { display: inline-block } }</style></head>
+<body><main><h1>Sizes</h1><p>Text</p>
+<img class="only-wide" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40"><button class="only-narrow"></button></main></body></html>`;
+
 let site;
 let siteUrl;
 let server;
@@ -52,9 +58,9 @@ let reportFile;
 before(async () => {
     site = http.createServer((req, res) => {
         // The home page, and the pages of one template (/products/...).
-        const ok = req.url === '/' || /^\/products\/[a-z]+$/.test(req.url);
+        const ok = req.url === '/' || req.url === '/sizes' || /^\/products\/[a-z]+$/.test(req.url);
         res.writeHead(ok ? 200 : 404, { 'Content-Type': 'text/html' });
-        res.end(ok ? PAGE : '');
+        res.end(req.url === '/sizes' ? SIZES_PAGE : ok ? PAGE : '');
     });
     await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
     siteUrl = `http://127.0.0.1:${site.address().port}/`;
@@ -131,6 +137,19 @@ test('a workflow runs and ends with its summary', async () => {
     assert.match(await statusOf(page, '#run-clock'), /^Took \d+s · 1 scan$/);
     assert.equal(await page.$eval('#run-log', (el) => el.open), true);
     assert.equal(await page.$eval('#log-panel', (el) => el.hasAttribute('data-scroll-shadow')), true);
+
+    await page.click('button[aria-label="Clear results"]');
+    const confirm = await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.trim() === 'Clear results'));
+    await confirm.click();
+    await page.waitForFunction(() => /cleared/.test(document.querySelector('#statusRun').textContent));
+    const left = await page.evaluate(() => ({
+        steps: document.querySelector('#run-timeline-list').children.length,
+        stepsShown: !document.querySelector('#run-timeline').hidden,
+        log: [...document.querySelector('#log-panel').children].map((e) => e.textContent.replace(/^\[[\d:]+\]\s*/, '').trim()),
+        logCount: document.querySelector('#run-log-count').textContent,
+        clock: document.querySelector('#run-clock').hidden,
+    }));
+    assert.deepEqual(left, { steps: 0, stepsShown: false, log: ['Run results cleared.'], logCount: '1 line', clock: true }, 'the run\'s steps and log go with its results');
     assert.deepEqual(errors, []);
     await page.close();
 });
@@ -191,6 +210,50 @@ test('a report opens on the Open report section, and two in Compare', async () =
     await (await page.$('#compare-input')).uploadFile(reportFile, reportFile);
     await page.waitForFunction(() => document.querySelectorAll('#compare-reports > li').length >= 1, { timeout: 30000 });
     assert.deepEqual(errors, []);
+    await page.close();
+});
+
+test('a comparison downloaded with its reports carries how to read it, for people and for agents', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-compare');
+    await (await page.$('#compare-input')).uploadFile(reportFile, reportFile);
+    const menu = await page.waitForFunction(() => [...document.querySelectorAll('button[aria-label="Other download formats"]')].find((b) => b.offsetParent && !b.disabled && b.getAttribute('aria-disabled') !== 'true'), { timeout: 30000 });
+    await menu.click();
+    const item = await page.waitForFunction(() => [...document.querySelectorAll('[role="menuitem"], button')].find((b) => /^Download with the reports \(zip\)/.test(b.textContent.trim()) && b.getClientRects().length));
+    await item.click();
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
+    for (const file of ['comparison.json', 'HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/comparison.md', 'agent/comparison.schema.json', 'agent/report.schema.json']) {
+        assert.ok(files.includes(file), file);
+    }
+    assert.match(await zip.file('agent/SKILL.md').async('string'), /^---\nname: read-accessibility-comparison\n/);
+    assert.match(await zip.file('agent/comparison.md').async('string'), /^# The comparison in words\n\nComparison: /);
+
+    const doc = await browser.newPage();
+    await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });
+    const found = await doc.evaluate(() => ({
+        title: document.title,
+        h1: [...document.querySelectorAll('h1')].map((h) => h.textContent),
+        changes: [...document.querySelectorAll('li strong')].map((s) => s.textContent),
+        marks: /\{\{|<\/?(chat|kit|zip|single|ordered|variants)>/.test(document.body.innerHTML),
+    }));
+    assert.equal(found.title, 'How to read this comparison');
+    assert.deepEqual(found.h1, ['How to read this comparison']);
+    assert.ok(['New', 'Still failing', 'Fixed'].every((c) => found.changes.includes(c)), found.changes.join(', '));
+    assert.equal(found.marks, false);
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
     await page.close();
 });
 
@@ -703,6 +766,104 @@ test('selecting steps opens the panel they are ticked in; with none ticked, noth
     await page.close();
 });
 
+test('a merged scan shows one context alone, unmerges and loses one without its contexts\' own scans', async () => {
+    const actions = [
+        { type: 'navigate', url: `${siteUrl}sizes` },
+        { type: 'mergedScan', label: 'Sizes', actions: [
+            { type: 'setViewport', width: 1200, height: 800 }, { type: 'a11yScan', label: 'Desktop' },
+            { type: 'setViewport', width: 400, height: 800 }, { type: 'a11yScan', label: 'Mobile' },
+        ] },
+        { type: 'a11yScan', label: 'Alone' },
+    ];
+    const { status, payload } = await executeWorkflowRun({ url: siteUrl, actions });
+    assert.equal(status, 'done');
+    const saved = payload.scans.find((s) => s.mergedScan);
+    assert.deepEqual(saved.contexts.map((c) => [c.name, 'scan' in c, 'outcomes' in c]), [['Desktop', false, true], ['Mobile', false, true]]);
+    const file = path.join(path.dirname(reportFile), 'sizes.a11y-report.json');
+    fs.writeFileSync(file, JSON.stringify(payload));
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+
+    const { page, errors } = await openApp();
+    page.on('dialog', (d) => d.accept());
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(file);
+    await page.waitForSelector('#scan-context-filter .scan-tag-filter__chip', { timeout: 30000 });
+
+    // What each card on screen lists: its contexts, and whether the image and the button are among its findings.
+    const cards = () => page.$$eval('#results .scan-results-wrapper[data-scan-id]', (all) => all.filter((el) => el.getClientRects().length).map((el) => {
+        const rules = [...el.querySelectorAll('.finding-open')].map((b) => b.closest('tr, li')?.textContent || '').join('|');
+        return { contexts: el.querySelector('.scan-contexts')?.textContent || '', wide: /Non-text content/.test(rules), narrow: /Name, Role/i.test(rules) };
+    }));
+    const chip = (name) => page.$$eval('#scan-context-filter button', (all, n) => { const b = all.find((x) => x.textContent === n); b.focus(); b.click(); }, name);
+    const settled = (n) => page.waitForFunction((count) => [...document.querySelectorAll('#results .scan-results-wrapper[data-scan-id]')].filter((el) => el.getClientRects().length).length === count, {}, n);
+
+    assert.deepEqual(await page.$$eval('#scan-context-filter button', (all) => all.map((b) => [b.textContent, b.getAttribute('aria-pressed')])), [['Desktop', 'false'], ['Mobile', 'false']]);
+    await settled(2);
+    const [all] = await cards();
+    assert.deepEqual([all.wide, all.narrow], [true, true]);
+
+    await chip('Mobile');
+    await settled(1);
+    assert.deepEqual(await cards(), [{ contexts: 'Merged from 1 context: Mobile', wide: false, narrow: true }]);
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Mobile');
+    assert.match(await page.$$eval('.scan-tag-filter__count', (els) => els.map((e) => e.textContent).join()), /Showing 1 of 2 scans/);
+
+    // The download follows it: nothing of Desktop is in the file.
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^Download report/.test(b.textContent.trim())).click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const read = (end) => zip.file(Object.keys(zip.files).find((f) => f.endsWith(end))).async('string');
+    const html = await read('.html');
+    const { scans } = JSON.parse(await read('.a11y-report.json'));
+    assert.deepEqual(scans.map((s) => [s.label, s.contexts.map((c) => !!c.filteredOut)]), [['Sizes', [true, false]]]);
+    assert.doesNotMatch(JSON.stringify(scans), /only-wide/);
+    assert.equal(scans[0].canonical.diagnostics.environment.viewport.width, 400);
+    for (const o of scans[0].canonical.findings.flatMap((f) => f.occurrences || [])) assert.match(o.occurrenceId, /^occ_/);
+    const doc = await browser.newPage();
+    await doc.setContent(html, { waitUntil: 'domcontentloaded' });
+    const listed = await doc.$$eval('.finding-open', (all) => all.map((b) => b.closest('tr, li')?.textContent || '').join('|'));
+    assert.match(listed, /Name, role, value/);
+    assert.doesNotMatch(listed, /Non-text content/);
+    await doc.close();
+
+    await page.$$eval('#scan-context-filter button', (bs) => bs.find((b) => b.textContent === 'Clear').click());
+    await settled(2);
+
+    await page.click('[data-sr-open]');
+    const node = await page.waitForFunction(() => [...document.querySelectorAll('.sr-node')].find((n) => n.dataset.srNode?.startsWith('run:')));
+    await node.click();
+    await page.waitForSelector('[data-sr-run-out]');
+    await page.$$eval('[data-sr-run-out]', (bs) => bs.find((b) => /Mobile/.test(b.getAttribute('aria-label'))).click());
+    await page.waitForSelector('[data-sr-run-back]');
+    await settled(3);
+    assert.deepEqual((await cards()).slice(0, 2).map((c) => [c.wide, c.narrow]), [[true, false], [false, true]]);
+    await page.click('[data-sr-run-back]');
+    await settled(2);
+    await page.click('[data-sr-merge]');
+    await page.waitForSelector('[data-sr-apply-merge]');
+    await page.click('[data-sr-apply-merge]');
+    await settled(3);
+    assert.deepEqual((await cards()).slice(0, 2).map((c) => [c.contexts, c.wide, c.narrow]), [
+        ['A context of a merged scan: Desktop, of Sizes, shown on its own.', true, false], ['A context of a merged scan: Mobile, of Sizes, shown on its own.', false, true],
+    ]);
+    // Unmerged, the filter still picks among them.
+    await page.keyboard.press('Escape');
+    await chip('Desktop');
+    await settled(1);
+    assert.match((await cards())[0].contexts, /Desktop, of Sizes/);
+    assert.deepEqual(errors, []);
+    await page.close();
+});
+
 test('a downloaded HTML report leaves out the review of scan groups and a merged scan\'s actions, and keeps what it stands for', async () => {
     // Three pages of one template, with their pictures, merged in the review.
     const actions = ['a', 'b', 'c'].flatMap((slug) => [
@@ -782,6 +943,125 @@ test('a downloaded HTML report leaves out the review of scan groups and a merged
     // Each failure of the merged scan says on how many of its pages it is.
     assert.ok(found.onPages.length > 0, 'its failures say on how many pages');
     assert.ok(found.onPages.every((t) => /^On (all 3|[12] of 3) pages$/.test(t)), found.onPages.join(', '));
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
+    await page.close();
+});
+
+test('Download report carries how to read it, for people and for agents', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('#results .results-tools .results-actions', { timeout: 30000 });
+    const button = await page.evaluateHandle(() => [...document.querySelectorAll('#results button')].find((b) => b.textContent.trim() === 'Download report'));
+    await button.evaluate((b) => b.click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let name = null;
+    for (let i = 0; i < 160 && !name; i++) {
+        name = fs.readdirSync(downloads).find((f) => f.endsWith('.zip'));
+        if (!name) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(name, 'downloaded');
+    const zip = await require('jszip').loadAsync(fs.readFileSync(path.join(downloads, name)));
+    const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
+    for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/report.md', 'agent/criteria.md', 'agent/reading-the-json.md', 'agent/report.schema.json']) {
+        assert.ok(files.includes(file), file);
+    }
+    const report = await zip.file(files.find((f) => f.endsWith('.html') && !f.includes('/') && f !== 'HOW-TO-READ.html')).async('string');
+    assert.match(report, /<a href="HOW-TO-READ\.html">How to read this report<\/a>/);
+    assert.doesNotMatch(report, /\{\{HOW_TO_READ|id="how-to-read"/);
+    const json = files.find((f) => f.endsWith('.a11y-report.json'));
+    assert.match(await zip.file('AGENTS.md').async('string'), new RegExp(`\`${json.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` as data`));
+    // The data the kit describes is as its schema says.
+    const data = JSON.parse(await zip.file(json).async('string'));
+    assert.equal(data.reportVersion, 4);
+    assert.equal(data.runId, JSON.parse(fs.readFileSync(reportFile, 'utf8')).runId);
+    const ran = JSON.parse(fs.readFileSync(reportFile, 'utf8')).scans.find((s) => s.canonical);
+    const kept = data.scans.find((s) => s.canonical);
+    assert.deepEqual(kept.canonical.runOptions, { locale: ran.canonical.runOptions.locale }, 'the findings\' language, and no other run option');
+    assert.equal(kept.canonical.page.language.requested, null);
+    const elements = data.scans.flatMap((s) => s.canonical?.findings || []).flatMap((f) => f.occurrences || []);
+    assert.ok(elements.some((o) => typeof o.reasonCode === 'string' && o.reasonCode), `each element's reason code is kept: ${elements.length} elements`);
+    assert.ok('declared' in kept.canonical.page.language);
+    const { checkAgainstSchema } = require('../shared/json-schema-check');
+    assert.deepEqual(checkAgainstSchema(JSON.parse(await zip.file('agent/report.schema.json').async('string')), data), []);
+    assert.match(await zip.file('agent/reading-the-json.md').async('string'), /in format\s+version 4\./);
+
+    const doc = await browser.newPage();
+    await doc.setContent(await zip.file('HOW-TO-READ.html').async('string'), { waitUntil: 'domcontentloaded' });
+    const found = await doc.evaluate(() => ({
+        lang: document.documentElement.lang,
+        h1: [...document.querySelectorAll('h1')].map((h) => h.textContent),
+        inPage: [...document.querySelectorAll('a[href^="#"]')].map((a) => [a.getAttribute('href'), !!document.getElementById(a.getAttribute('href').slice(1))]),
+        tables: document.querySelectorAll('table th').length,
+        marks: /\{\{|<\/?(chat|kit)>/.test(document.body.innerHTML),
+    }));
+    assert.equal(found.lang, 'en');
+    assert.deepEqual(found.h1, ['How to read this report']);
+    assert.ok(found.inPage.length >= 2 && found.inPage.every(([, there]) => there), JSON.stringify(found.inPage));
+    assert.ok(found.tables >= 4);
+    assert.equal(found.marks, false);
+    await doc.close();
+
+    assert.deepEqual(errors, []);
+    fs.rmSync(downloads, { recursive: true, force: true });
+    await page.close();
+});
+
+test('a report downloaded as a single file carries how to read it as its last section', async () => {
+    const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'app-boot-dl-'));
+    const { page, errors } = await openApp();
+    const cdp = await page.createCDPSession();
+    await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await page.click('#mode-open');
+    await (await page.$('#resultsFiles')).uploadFile(reportFile);
+    await page.waitForSelector('#results .results-tools .results-actions', { timeout: 30000 });
+    const item = await page.evaluateHandle(() => [...document.querySelectorAll('button')].find((b) => /^Download as a single file/.test(b.textContent.trim())));
+    await item.evaluate((b) => b.click());
+    await page.waitForSelector('dialog.report-name-dialog[open]');
+    await page.click('dialog.report-name-dialog button[type="submit"]');
+    let html = null;
+    for (let i = 0; i < 160 && !html; i++) {
+        const name = fs.readdirSync(downloads).find((f) => f.endsWith('.html'));
+        if (name) html = fs.readFileSync(path.join(downloads, name), 'utf8');
+        else await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(html, 'downloaded');
+
+    const doc = await browser.newPage();
+    const docErrors = [];
+    doc.on('pageerror', (e) => docErrors.push(e.message));
+    await doc.setContent(html, { waitUntil: 'load' });
+    const found = await doc.evaluate(() => {
+        const section = document.getElementById('how-to-read');
+        return {
+            link: document.querySelector('header .report-how-to-read a')?.getAttribute('href'),
+            last: section === document.querySelector('main.page').lastElementChild,
+            title: document.getElementById(section?.getAttribute('aria-labelledby'))?.outerHTML,
+            h1s: document.querySelectorAll('h1').length,
+            inPage: [...section.querySelectorAll('a[href^="#"]')].map((a) => [a.getAttribute('href'), !!document.getElementById(a.getAttribute('href').slice(1))]),
+            files: /AGENTS\.md|agent\/report/.test(section.textContent),
+            zip: /The report's zip\s+holds the same report/.test(section.textContent),
+            inToc: [...document.querySelectorAll('.report-toc a')].some((a) => a.getAttribute('href') === '#how-to-read-how-to-read-this-report'),
+            marks: /\{\{|<\/?(chat|kit|zip|single)>/.test(section.innerHTML) || /\{\{HOW_TO_READ/.test(document.body.innerHTML),
+        };
+    });
+    assert.equal(found.link, '#how-to-read');
+    assert.ok(found.last, 'the last section of the report');
+    assert.match(found.title, /^<h2 id="how-to-read-how-to-read-this-report">How to read this report<\/h2>$/);
+    assert.equal(found.h1s, 1);
+    assert.ok(found.inPage.length >= 2 && found.inPage.every(([, there]) => there), JSON.stringify(found.inPage));
+    assert.equal(found.files, false, 'names no file a single file lacks');
+    assert.ok(found.zip, 'says the zip has the rest');
+    assert.ok(found.inToc, 'in the contents');
+    assert.equal(found.marks, false);
+    assert.deepEqual(docErrors, []);
     await doc.close();
 
     assert.deepEqual(errors, []);

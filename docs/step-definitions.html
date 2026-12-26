@@ -537,7 +537,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Scan label",
+                    "alias": "Scan name",
                     "description": "Label shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}.",
                     "placeholder": "After action",
                     "example": "Product {oneBased} details"
@@ -606,6 +606,7 @@
                     "importance": "secondary",
                     "alias": "Exclude selectors",
                     "description": "The parts of the page this scan leaves out: every element these CSS selectors match, comma separated.",
+                    "placeholder": ".cookie, .ads",
                     "example": ".cookie, .ads, [data-test='skip-a11y']"
                 },
                 "includeBestPractice": {
@@ -650,15 +651,15 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Blur exclusions",
-                    "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Context) in the scan's screenshots, so they show what was checked.",
+                    "alias": "Blur what is left out",
+                    "description": "Blur and fade the parts of the page the scan leaves out (Exclude selectors, and what is outside Include selectors) in its screenshots, so they show what was checked.",
                     "default": true
                 },
                 "preserveHover": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Preserve hover state",
+                    "alias": "Keep the hover state",
                     "description": "Keep current :hover styling for this scan/evidence capture. Disable to clear transient hover before capture.",
                     "default": false
                 },
@@ -666,8 +667,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait timeout (ms)",
-                    "description": "How long Wait for waits for its selector before the step fails.",
+                    "alias": "Give up waiting after (ms)",
+                    "description": "How long the scan waits for that element before the step fails.",
                     "default": 10000,
                     "placeholder": 10000,
                     "example": 15000
@@ -686,7 +687,7 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Page ready timeout (ms)",
+                    "alias": "Wait for the page to load, up to (ms)",
                     "description": "Before scanning, wait up to this long for the page to finish loading: the load event, web fonts and images (not lazy ones). If it has not finished by then, the scan runs anyway and its report says what was still loading. 0 checks without waiting.",
                     "default": 3000,
                     "placeholder": 3000,
@@ -714,7 +715,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait for",
+                    "alias": "Wait for an element (selector)",
                     "description": "Start the scan only once this selector is on the page, for content that loads late. If it does not appear within the wait timeout, the step fails rather than scanning the page without it.",
                     "placeholder": ".main-content",
                     "example": "main .product-list"
@@ -723,8 +724,8 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Require visibility",
-                    "description": "With Wait for, wait until the element is visible, not only on the page.",
+                    "alias": "The element must be visible",
+                    "description": "Wait until the element is visible, not only on the page.",
                     "default": true
                 },
                 "includeRuleIds": {
@@ -733,6 +734,7 @@
                     "importance": "secondary",
                     "alias": "Include rules",
                     "description": "The only rules this scan runs: the rest of its level's rules do not. Name a WCAG criterion (wcag-1.4.3-contrast-minimum) to check it in full, or single checks (contrast-minimum); a criterion only some of whose checks run is reported as partly checked unless one of them fails. Use a comma separated string.",
+                    "placeholder": "wcag-1.4.3-contrast-minimum",
                     "example": "wcag-1.4.3-contrast-minimum, landmark-one-main"
                 },
                 "excludeRuleIds": {
@@ -740,30 +742,33 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Exclude rules",
-                    "description": "Rule IDs to exclude for this scan only. Use a comma separated string.",
+                    "description": "The rules this scan leaves out, separated by commas.",
+                    "placeholder": "contrast-minimum, region",
                     "example": "contrast-minimum, region"
                 },
                 "includeTags": {
                     "type": "string|string[]",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Include tags",
+                    "alias": "Include rule tags",
                     "description": "Run only the rules with these tags, within the scan's WCAG version and level (rules that test no WCAG criterion, such as best practices, as tagged). Their criteria are reported as with Include rules: partly checked when some of a criterion's checks do not run. Use a comma separated string.",
+                    "placeholder": "contrast, forms",
                     "example": "contrast, forms"
                 },
                 "excludeTags": {
                     "type": "string|string[]",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exclude tags",
-                    "description": "Rule tags to exclude for this scan only. Use a comma separated string.",
+                    "alias": "Exclude rule tags",
+                    "description": "Rules with any of these tags are left out of this scan. Separate them with commas.",
+                    "placeholder": "landmarks",
                     "example": "contrast, landmarks"
                 },
                 "includeMode": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Combine Include rules and tags",
+                    "alias": "With both rules and tags, run",
                     "description": "With both Include rules and Include tags: run only the rules that are in both, or every rule that is in either.",
                     "default": "and",
                     "options": [
@@ -821,7 +826,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Screenshot view",
+                    "alias": "Page screenshot",
                     "description": "Take a screenshot of the page once the scan is done, shown with its results. Set to false for a scan that needs no picture of the page: it runs faster and its report is smaller. Pictures of the flagged elements (Element screenshots) are set apart.",
                     "default": true
                 },
@@ -851,7 +856,7 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Most element screenshots",
+                    "alias": "Element screenshots, at most",
                     "description": "The most pictures one scan takes when Element screenshots is on; 0 for no limit, though a scan still has 30 seconds for its pictures. Elements past it say so beside their finding.",
                     "default": 50,
                     "example": 20
@@ -860,7 +865,7 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Most element screenshots per rule",
+                    "alias": "Element screenshots per rule, at most",
                     "description": "The most elements pictured for each rule, so the rules checked first don't take every picture; 0 for no limit. An element pictured for one rule shows that picture under every rule that flags it.",
                     "default": 0,
                     "example": 3
@@ -909,14 +914,14 @@
         "click": {
             "label": "Click",
             "category": "interaction",
-            "description": "Click by selector, or click by visible text (labelText). When labelText is set, selector becomes an optional scope.",
+            "description": "Click an element, found by selector or by its text. With both, the text is looked for inside the selector.",
             "fields": {
                 "selector": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Element selector / scope selector",
-                    "description": "If labelText is NOT set, this is the CSS selector for the element to click. If labelText IS set, this is an optional scope container selector. Use :ctx inside forEachElement.",
+                    "alias": "Element selector",
+                    "description": "The element to click. With Text to click, the part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
                     "placeholder": "#open-modal",
                     "example": ":ctx a.details"
                 },
@@ -925,15 +930,15 @@
                     "required": false,
                     "importance": "primary",
                     "alias": "Text to click",
-                    "description": "Visible text (or accessible name sources) to find. If set, this is the target, and selector is treated as an optional scope.",
+                    "description": "Visible text, or accessible name, of the element to click. When set it is what is clicked, and Element selector only says where to look for it.",
                     "placeholder": "Log in",
                     "example": "Add to cart"
                 },
                 "programmatic": {
                     "type": "boolean",
                     "required": false,
-                    "importance": "primary",
-                    "alias": "Programmatic click",
+                    "importance": "secondary",
+                    "alias": "Click in code, not with the mouse",
                     "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
                     "default": false
                 },
@@ -942,16 +947,16 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Mouse button",
-                    "description": "If the click is done with the left or right button.",
+                    "description": "The mouse button the click is made with.",
                     "default": "left",
                     "options": [
                         {
                             "value": "left",
-                            "label": "left"
+                            "label": "Left"
                         },
                         {
                             "value": "right",
-                            "label": "right"
+                            "label": "Right"
                         }
                     ]
                 },
@@ -960,16 +965,16 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Single or double click",
-                    "description": "If it is single or double click.",
+                    "description": "One click, or two in a row.",
                     "default": "click",
                     "options": [
                         {
                             "value": "click",
-                            "label": "single"
+                            "label": "Single"
                         },
                         {
                             "value": "doubleClick",
-                            "label": "double"
+                            "label": "Double"
                         }
                     ]
                 },
@@ -977,7 +982,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before clicking. A pointer click may still scroll if the element is outside the viewport.",
                     "default": true
                 },
@@ -985,32 +990,32 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive (labelText)",
-                    "description": "Use case-sensitive comparison when clicking by labelText.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "exact": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match (labelText)",
-                    "description": "Match full text when true. Default is substring match.",
+                    "alias": "Match the whole text",
+                    "description": "The element's text must be exactly this. Off, it only has to contain it.",
                     "default": false
                 },
                 "allowPointerFallback": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Allow pointer fallback",
-                    "description": "When clicking by labelText, allow clicking non-interactive targets near the matched text.",
+                    "alias": "Also click plain text",
+                    "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
                     "default": false
                 },
                 "pointerFallbackMaxMatches": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Pick nth match",
-                    "description": "When labelText appears multiple times, pick the nth visible match (1 = first).",
+                    "alias": "Which plain text to click",
+                    "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
                     "default": 1,
                     "example": 2
                 },
@@ -1018,8 +1023,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "When clicking by labelText, how long to wait for the target to appear.",
+                    "alias": "Give up looking after (ms)",
+                    "description": "How long to wait for the element before the step fails.",
                     "default": 10000,
                     "example": 5000
                 },
@@ -1027,20 +1032,20 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait until",
-                    "description": "If set, waits for a possible navigation after the click.",
+                    "alias": "If it opens a page, wait until",
+                    "description": "When a click that opens another page is done. A click that opens none is done after a second.",
                     "options": [
                         {
                             "value": "load",
-                            "label": "load"
+                            "label": "Everything has loaded (load)"
                         },
                         {
                             "value": "domcontentloaded",
-                            "label": "domcontentloaded"
+                            "label": "The HTML is read (domcontentloaded)"
                         },
                         {
                             "value": "networkidle0",
-                            "label": "networkidle0"
+                            "label": "The network is quiet (networkidle0)"
                         }
                     ]
                 },
@@ -1048,8 +1053,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Retry attempts",
-                    "description": "Extra attempts if the click fails.",
+                    "alias": "Retries",
+                    "description": "How many more times to try if the click fails.",
                     "default": 0,
                     "example": 2
                 },
@@ -1057,8 +1062,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Retry delay (ms)",
-                    "description": "Time in ms between retries.",
+                    "alias": "Pause between tries (ms)",
+                    "description": "How long to wait before trying again.",
                     "default": 500,
                     "example": 1000
                 },
@@ -1066,16 +1071,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this click fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Open the menu"
                 }
             },
@@ -1138,8 +1143,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Key delay (ms)",
-                    "description": "Delay in ms between keystrokes.",
+                    "alias": "Pause between keys (ms)",
+                    "description": "How long to wait between one key and the next.",
                     "default": 0,
                     "example": 50
                 },
@@ -1147,8 +1152,8 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Clear before typing",
-                    "description": "Clear the field before typing.",
+                    "alias": "Clear the field first",
+                    "description": "Empty the field before typing.",
                     "default": false
                 },
                 "pressEnter": {
@@ -1163,23 +1168,23 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Search for shoes"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before typing. Focusing the field may still make the browser scroll it into view.",
                     "default": true
                 }
@@ -1205,9 +1210,9 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Label to find the field",
-                    "description": "Label that the field to edit has.",
-                    "placeholder": "name",
+                    "alias": "Field label",
+                    "description": "The field's visible label or accessible name.",
+                    "placeholder": "Email address",
                     "example": "Email address"
                 },
                 "selector": {
@@ -1215,7 +1220,7 @@
                     "required": false,
                     "importance": "primary",
                     "alias": "Field selector",
-                    "description": "CSS selector of the input or textarea.",
+                    "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
                     "placeholder": "#email",
                     "example": "input[name='email']"
                 },
@@ -1232,40 +1237,39 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive when select by label",
-                    "description": "Use case-sensitive comparison.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "exact": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match when select by label",
-                    "description": "Match the full text when true. Default is substring match.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Match the whole label",
+                    "description": "The label must be exactly this. Off, it only has to contain it.",
+                    "default": false
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Fill in the email"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before setting its value.",
                     "default": true
                 }
@@ -1290,9 +1294,9 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Label to find the field",
-                    "description": "Label that the field to edit has.",
-                    "placeholder": "password",
+                    "alias": "Field label",
+                    "description": "The field's visible label or accessible name.",
+                    "placeholder": "Password",
                     "example": "Password"
                 },
                 "selector": {
@@ -1300,7 +1304,7 @@
                     "required": false,
                     "importance": "primary",
                     "alias": "Field selector",
-                    "description": "CSS selector of the input.",
+                    "description": "The field, as a CSS selector. With Field label too, the fields it is looked for among.",
                     "placeholder": "#password",
                     "example": "#password"
                 },
@@ -1316,40 +1320,39 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive when select by label",
-                    "description": "Use case-sensitive comparison.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "exact": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match when select by label",
-                    "description": "Match the full text when true. Default is substring match.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Match the whole label",
+                    "description": "The label must be exactly this. Off, it only has to contain it.",
+                    "default": false
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Fill in the password"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before setting its value.",
                     "default": true
                 }
@@ -1384,7 +1387,7 @@
                     "type": "string",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Text to find",
+                    "alias": "Text to click",
                     "description": "Text to look for. Spaces are trimmed.",
                     "placeholder": "Log in",
                     "example": "Add to cart"
@@ -1393,24 +1396,17 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Scope selector",
-                    "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+                    "alias": "Look inside (selector)",
+                    "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                    "placeholder": "nav",
                     "example": "nav"
-                },
-                "programmatic": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Programmatic click",
-                    "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
-                    "default": false
                 },
                 "caseSensitive": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive",
-                    "description": "Use case-sensitive comparison.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "mouseButton": {
@@ -1418,34 +1414,42 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Mouse button",
-                    "description": "If the click is done with the left or right button.",
+                    "description": "The mouse button the click is made with.",
                     "default": "left",
                     "options": [
                         {
                             "value": "left",
-                            "label": "left"
+                            "label": "Left"
                         },
                         {
                             "value": "right",
-                            "label": "right"
+                            "label": "Right"
                         }
                     ]
+                },
+                "programmatic": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Click in code, not with the mouse",
+                    "description": "Click by calling the element's click() in the page, instead of with the mouse: for an element the mouse cannot reach, such as one something else covers.",
+                    "default": false
                 },
                 "clickKind": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
                     "alias": "Single or double click",
-                    "description": "If it is single or double click.",
+                    "description": "One click, or two in a row.",
                     "default": "click",
                     "options": [
                         {
                             "value": "click",
-                            "label": "single"
+                            "label": "Single"
                         },
                         {
                             "value": "doubleClick",
-                            "label": "double"
+                            "label": "Double"
                         }
                     ]
                 },
@@ -1453,26 +1457,24 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match",
-                    "description": "Match the full text when true. Default is substring match.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Match the whole text",
+                    "description": "The element's text must be exactly this. Off, it only has to contain it.",
+                    "default": false
                 },
                 "allowPointerFallback": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Allow pointer fallback",
-                    "description": "It tries to click not only on interactive elements.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Also click plain text",
+                    "description": "If no link, button or other control has the text, click the text itself, wherever it is.",
+                    "default": false
                 },
                 "pointerFallbackMaxMatches": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "If text appears multiple times, either pick first match (fast) or allow picking nth.",
+                    "alias": "Which plain text to click",
+                    "description": "When the plain text appears several times: which one to click, counting from the top of the page.",
                     "default": 1,
                     "example": 2
                 },
@@ -1480,8 +1482,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "How long to wait for the target to appear.",
+                    "alias": "Give up looking after (ms)",
+                    "description": "How long to wait for the element before the step fails.",
                     "default": 10000,
                     "example": 5000
                 },
@@ -1489,23 +1491,23 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Open the cart"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before clicking. A pointer click may still scroll if the element is outside the viewport.",
                     "default": true
                 }
@@ -1546,23 +1548,23 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Focus the search field"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before focusing. Focusing may still make the browser scroll the element into view.",
                     "default": true
                 }
@@ -1595,23 +1597,23 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Open the first menu"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before hovering. Hovering may still scroll if the element is outside the viewport.",
                     "default": true
                 }
@@ -1635,7 +1637,7 @@
                     "type": "string",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Text to find",
+                    "alias": "Text of the element",
                     "description": "Text to look for. Spaces are trimmed.",
                     "placeholder": "Log in",
                     "example": "Add to cart"
@@ -1643,34 +1645,34 @@
                 "selector": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Scope selector",
-                    "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+                    "importance": "primary",
+                    "alias": "Look inside (selector)",
+                    "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                    "placeholder": "nav",
                     "example": "nav"
                 },
                 "caseSensitive": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive",
-                    "description": "Use case-sensitive comparison.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "exact": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match",
-                    "description": "Match the full text when true. Default is substring match.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Match the whole text",
+                    "description": "The element's text must be exactly this. Off, it only has to contain it.",
+                    "default": false
                 },
                 "timeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "How long to wait for the target to appear.",
+                    "alias": "Give up looking after (ms)",
+                    "description": "How long to wait for the element before the step fails.",
                     "default": 10000,
                     "example": 5000
                 },
@@ -1678,40 +1680,41 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Focus the Products link"
                 },
                 "postWaitForSelector": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait after hover",
-                    "description": "Selector that must appear after hovering (e.g., a menu panel).",
+                    "alias": "Then wait for (selector)",
+                    "description": "An element that must appear after the focus, such as a menu, before the step is done.",
+                    "placeholder": ".submenu",
                     "example": ".submenu"
                 },
                 "postWaitVisible": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Require visibility",
-                    "description": "Require the post-hover selector to be visible.",
+                    "alias": "It must be visible",
+                    "description": "Wait until that element is visible, not only on the page.",
                     "default": true
                 },
                 "postWaitTimeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Post-wait timeout (ms)",
-                    "description": "Timeout for the post-hover wait.",
+                    "alias": "Give up waiting after (ms)",
+                    "description": "How long to wait for that element before the step fails.",
                     "default": 10000,
                     "example": 3000
                 },
@@ -1719,7 +1722,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before focusing. Focusing may still make the browser scroll the element into view.",
                     "default": true
                 }
@@ -1743,7 +1746,7 @@
                     "type": "string",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Text to find",
+                    "alias": "Text of the element",
                     "description": "Text to look for. Spaces are trimmed.",
                     "placeholder": "Log in",
                     "example": "Add to cart"
@@ -1751,34 +1754,34 @@
                 "selector": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Scope selector",
-                    "description": "Scope for the search. If omitted, searches common interactive elements. Use :ctx inside forEachElement.",
+                    "importance": "primary",
+                    "alias": "Look inside (selector)",
+                    "description": "The part of the page the text is looked for in. Use :ctx inside Iterate for the current item.",
+                    "placeholder": "nav",
                     "example": "nav"
                 },
                 "caseSensitive": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Case sensitive",
-                    "description": "Use case-sensitive comparison.",
+                    "alias": "Match upper and lower case",
+                    "description": "Tell \"Log in\" from \"LOG IN\".",
                     "default": false
                 },
                 "exact": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exact match",
-                    "description": "Match the full text when true. Default is substring match.",
-                    "default": false,
-                    "placeholder": false
+                    "alias": "Match the whole text",
+                    "description": "The element's text must be exactly this. Off, it only has to contain it.",
+                    "default": false
                 },
                 "timeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "How long to wait for the target to appear.",
+                    "alias": "Give up looking after (ms)",
+                    "description": "How long to wait for the element before the step fails.",
                     "default": 10000,
                     "example": 5000
                 },
@@ -1786,40 +1789,41 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action action.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Open the Products menu"
                 },
                 "postWaitForSelector": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait after hover",
-                    "description": "Selector that must appear after hovering (e.g., a menu panel).",
+                    "alias": "Then wait for (selector)",
+                    "description": "An element that must appear after the hover, such as a menu, before the step is done.",
+                    "placeholder": ".submenu",
                     "example": ".submenu"
                 },
                 "postWaitVisible": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Require visibility",
-                    "description": "Require the post-hover selector to be visible.",
+                    "alias": "It must be visible",
+                    "description": "Wait until that element is visible, not only on the page.",
                     "default": true
                 },
                 "postWaitTimeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Post-wait timeout (ms)",
-                    "description": "Timeout for the post-hover wait.",
+                    "alias": "Give up waiting after (ms)",
+                    "description": "How long to wait for that element before the step fails.",
                     "default": 10000,
                     "example": 3000
                 },
@@ -1827,7 +1831,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before hovering. Hovering may still scroll if the element is outside the viewport.",
                     "default": true
                 }
@@ -1850,16 +1854,17 @@
                 "selector": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Target selector",
+                    "importance": "primary",
+                    "alias": "Move the pointer to (selector)",
                     "description": "Optional selector to move the pointer to. If omitted, the pointer is moved to a neutral viewport location.",
+                    "placeholder": "body",
                     "example": "body"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before moving the pointer onto it.",
                     "default": true
                 }
@@ -1883,17 +1888,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Require visibility",
-                    "description": "Require visibility when true. Existence is enough when false.",
-                    "default": true,
-                    "placeholder": true
+                    "alias": "It must be visible",
+                    "description": "Wait until the element is visible. Off, being on the page is enough.",
+                    "default": true
                 },
                 "timeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "Timeout in ms.",
+                    "alias": "Give up after (ms)",
+                    "description": "How long to wait for the element before the step fails.",
                     "default": 10000,
                     "example": 15000
                 },
@@ -1901,16 +1905,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Wait for the results"
                 }
             },
@@ -1935,7 +1939,7 @@
                     "type": "number",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Milliseconds",
+                    "alias": "Wait for (ms)",
                     "description": "Time to wait in ms, at most an hour (3600000).",
                     "default": 2000,
                     "placeholder": 1500,
@@ -1945,16 +1949,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Let the carousel settle"
                 }
             },
@@ -1986,16 +1990,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Bring the footer into view"
                 }
             },
@@ -2017,34 +2021,44 @@
                 "to": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Destination",
-                    "description": "Use “top” or “bottom” to jump.",
-                    "placeholder": "bottom",
-                    "example": "bottom"
+                    "importance": "primary",
+                    "alias": "Scroll to",
+                    "description": "The top or the bottom of the page, or a distance from where it is.",
+                    "example": "bottom",
+                    "options": [
+                        {
+                            "value": "top",
+                            "label": "Top of the page"
+                        },
+                        {
+                            "value": "bottom",
+                            "label": "Bottom of the page"
+                        }
+                    ]
                 },
                 "y": {
                     "type": "number",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Offset Y (px)",
-                    "description": "Vertical offset in pixels when “to” is not set.",
+                    "importance": "primary",
+                    "alias": "Distance (px)",
+                    "description": "How far to scroll from where the page is, in pixels. Not used with the top or the bottom.",
+                    "placeholder": 600,
                     "example": 600
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Scroll to the end of the list"
                 }
             },
@@ -2074,7 +2088,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Viewport preset",
+                    "alias": "Viewport size",
                     "description": "Viewport presets. Choose \"Custom size\" to set an exact width/height below, or use a variable token such as {var:preset}.",
                     "default": "default",
                     "options": [
@@ -2133,7 +2147,7 @@
                 "zoom": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
+                    "importance": "primary",
                     "alias": "Zoom",
                     "description": "Browser zoom level, emulated the way Chrome does it: the CSS viewport shrinks by this factor while the rendered size stays the same, so the page reflows and text scales (WCAG 1.4.4 / 1.4.10). Applies on top of the size above. Leaving this unset means 100%.",
                     "default": "1",
@@ -2160,16 +2174,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Phone size"
                 }
             },
@@ -2203,21 +2217,21 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Wait until",
+                    "alias": "The page is ready when",
                     "description": "When to consider navigation complete.",
                     "default": "load",
                     "options": [
                         {
                             "value": "load",
-                            "label": "load"
+                            "label": "Everything has loaded (load)"
                         },
                         {
                             "value": "domcontentloaded",
-                            "label": "domcontentloaded"
+                            "label": "The HTML is read (domcontentloaded)"
                         },
                         {
                             "value": "networkidle0",
-                            "label": "networkidle0"
+                            "label": "The network is quiet (networkidle0)"
                         }
                     ]
                 },
@@ -2225,16 +2239,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Open the products page"
                 }
             },
@@ -2257,56 +2271,56 @@
                 "waitUntil": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Wait until",
+                    "importance": "primary",
+                    "alias": "The page is ready when",
                     "description": "When to consider the reload complete.",
                     "default": "domcontentloaded",
                     "options": [
                         {
                             "value": "load",
-                            "label": "load"
+                            "label": "Everything has loaded (load)"
                         },
                         {
                             "value": "domcontentloaded",
-                            "label": "domcontentloaded"
+                            "label": "The HTML is read (domcontentloaded)"
                         },
                         {
                             "value": "networkidle0",
-                            "label": "networkidle0"
+                            "label": "The network is quiet (networkidle0)"
                         }
                     ]
+                },
+                "bypassCache": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Ignore the browser's cache",
+                    "description": "Load everything again from the server, not from the browser's cache.",
+                    "default": false
                 },
                 "timeout": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Timeout (ms)",
-                    "description": "Navigation timeout in ms for the reload.",
+                    "alias": "Give up after (ms)",
+                    "description": "How long the page may take to load again before the step fails.",
                     "default": 30000,
                     "example": 20000
-                },
-                "bypassCache": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Bypass cache",
-                    "description": "Temporarily disable the browser cache during the reload.",
-                    "default": false
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this refresh fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Reload the cart"
                 }
             },
@@ -2342,8 +2356,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Deficiency type",
-                    "description": "Vision deficiency simulation mode.",
+                    "alias": "See the page with",
+                    "description": "How the page is shown from here on, until another step changes it.",
                     "default": "none",
                     "options": [
                         {
@@ -2376,21 +2390,21 @@
                         }
                     ]
                 },
-                "label": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
-                    "example": "As seen without red perception"
-                },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
+                },
+                "label": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
+                    "example": "As seen without red perception"
                 }
             },
             "examples": [
@@ -2457,21 +2471,21 @@
                         }
                     ]
                 },
-                "label": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
-                    "example": "Dark mode"
-                },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
+                },
+                "label": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
+                    "example": "Dark mode"
                 }
             },
             "examples": [
@@ -2732,18 +2746,10 @@
                     "placeholder": "es-MX",
                     "example": "fr-CA"
                 },
-                "label": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
-                    "example": "German"
-                },
                 "reload": {
                     "type": "boolean",
                     "required": false,
-                    "importance": "secondary",
+                    "importance": "primary",
                     "alias": "Reload the page",
                     "description": "Load the open page again, so it shows the new language now. Off, it shows it from the next page loaded.",
                     "default": true
@@ -2752,9 +2758,17 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
+                },
+                "label": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
+                    "example": "German"
                 }
             },
             "examples": [
@@ -2799,10 +2813,7 @@
                     "importance": "primary",
                     "alias": "Keys to press",
                     "description": "List of keys to press in order. Each item can be a single key (\"Tab\", \"Enter\") or a key combination using \"+\" to press multiple keys together (\"Shift+F10\", \"Control+S\"). Multiple entries are executed sequentially.",
-                    "placeholder": [
-                        "Tab",
-                        "Shift+F10"
-                    ],
+                    "placeholder": "Tab, Shift+F10, Enter",
                     "example": "Tab, Tab, Enter"
                 },
                 "text": {
@@ -2811,22 +2822,23 @@
                     "importance": "primary",
                     "alias": "Text to type",
                     "description": "Text to type using the keyboard.",
+                    "placeholder": "running shoes",
                     "example": "running shoes"
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Move to the second link and follow it"
                 }
             },
@@ -2861,7 +2873,7 @@
                     "type": "string",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Select selector",
+                    "alias": "Dropdown selector",
                     "description": "CSS selector of the select element.",
                     "placeholder": "#country",
                     "example": "#country"
@@ -2871,7 +2883,7 @@
                     "required": true,
                     "importance": "primary",
                     "alias": "Option value",
-                    "description": "Option value to select.",
+                    "description": "The value attribute of the option to choose.",
                     "placeholder": "CH",
                     "example": "ES"
                 },
@@ -2879,23 +2891,23 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Choose Spain"
                 },
                 "scrollIntoView": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Scroll into view",
+                    "alias": "Scroll to it first",
                     "description": "Scroll the element to the center of the viewport before selecting the option.",
                     "default": true
                 }
@@ -2916,12 +2928,21 @@
             "category": "composition",
             "description": "Run several actions as a single unit. If a child action fails, the group fails. Variables set inside the group (getText, getCount, setVar) are only available to later steps inside it; to use a value after the group, set it before the group or outside it.",
             "fields": {
+                "label": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Group name",
+                    "description": "Name of the group for reporting.",
+                    "placeholder": "Grouped actions",
+                    "example": "Accept the cookie banner"
+                },
                 "actions": {
                     "type": "Action[]",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Actions",
-                    "description": "Nested actions to run in order.",
+                    "alias": "Steps",
+                    "description": "The steps to run, in order.",
                     "placeholder": [
                         {
                             "type": "click",
@@ -2933,18 +2954,9 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional group",
-                    "description": "If true and the group fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this block fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
-                },
-                "label": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Group label",
-                    "description": "Name of the group for reporting.",
-                    "placeholder": "Grouped actions",
-                    "example": "Accept the cookie banner"
                 }
             },
             "examples": [
@@ -2998,7 +3010,7 @@
                     "type": "Action[]",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Actions",
+                    "alias": "Steps",
                     "description": "The steps to run, with an A11y scan for each context. A scan with no label is named by its place, as \"Scan 2 of 4\".",
                     "placeholder": [
                         {
@@ -3011,9 +3023,9 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Keep each context's scan",
-                    "description": "Save each context's own scan inside the merged scan, so the report can show the merged scan as its contexts, or take a context out of it, after the run. It makes the report bigger: about 30% more for each context of the scans merged. Turn it off for very large runs that will not be unmerged.",
-                    "default": true
+                    "alias": "Keep each context's own scan",
+                    "description": "Save each context's whole scan inside the merged scan too. It is not needed to show one context, to unmerge the scan or to take a context out of it after the run, which the report does without. It keeps what only the whole scan has: each context's own HTML of an element, and the elements that passed in it. It makes the report about twice as big or more.",
+                    "default": false
                 }
             },
             "examples": [
@@ -3056,8 +3068,8 @@
                     "type": "string",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Custom step name",
-                    "description": "Name of the custom step definition to run.",
+                    "alias": "Custom step",
+                    "description": "The custom step to run.",
                     "placeholder": "scan-desktop-mobile",
                     "example": "accept-cookies"
                 },
@@ -3081,16 +3093,17 @@
                     "type": "string[]",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Export vars",
-                    "description": "Optional variable names to copy back to parent scope after execution.",
+                    "alias": "Variables to pass back",
+                    "description": "Variables the custom step sets that the workflow can read after it.",
+                    "placeholder": "total, firstTitle",
                     "example": "total, firstTitle"
                 },
                 "maxDepth": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Max nesting depth",
-                    "description": "Safety limit for nested custom step calls.",
+                    "alias": "Calls inside calls, at most",
+                    "description": "How deep custom steps may call other custom steps, as a safety limit.",
                     "default": 15,
                     "example": 5
                 },
@@ -3098,24 +3111,24 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Allow direct self-recursion",
-                    "description": "Allow only direct self-recursion for this call (A -> A). Indirect cycles (A -> B -> A) are still blocked.",
+                    "alias": "Let it call itself",
+                    "description": "Allow this custom step to call itself. Two that call each other in turn are still stopped.",
                     "default": false
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional step",
-                    "description": "If true and this call fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this step fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Call label",
-                    "description": "Name for reporting/logging.",
+                    "alias": "Call name",
+                    "description": "What the log and the report call this call.",
                     "example": "Accept cookies"
                 }
             },
@@ -3204,8 +3217,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Label",
-                    "description": "Name for reporting/logging."
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step."
                 }
             },
             "examples": [
@@ -3227,8 +3240,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Selector exists",
-                    "description": "Condition is true if this selector exists. Use :ctx inside forEachElement.",
+                    "alias": "This element is on the page (selector)",
+                    "description": "True when an element matches this selector. It decides on its own: the variable and the URL are then not looked at. Use :ctx inside Iterate for the current item.",
                     "placeholder": "#promo-code",
                     "example": "#cookie-banner"
                 },
@@ -3236,15 +3249,42 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "URL includes",
-                    "description": "Condition is true if the URL includes this substring.",
+                    "alias": "Or the URL contains",
+                    "description": "True when the page's URL contains this text.",
+                    "placeholder": "/checkout",
                     "example": "/checkout"
+                },
+                "var": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Or a variable",
+                    "description": "The name of a variable to compare with Equals.",
+                    "placeholder": "loggedIn",
+                    "example": "loggedIn"
+                },
+                "equals": {
+                    "type": "any",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Equals",
+                    "description": "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true.",
+                    "placeholder": "true",
+                    "example": "true"
+                },
+                "onlyVisible": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "It must be visible",
+                    "description": "The element also has to be visible, inside the viewport.",
+                    "default": true
                 },
                 "actions": {
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "If actions",
+                    "alias": "Then",
                     "description": "Actions to run when the condition is true.",
                     "placeholder": [
                         {
@@ -3258,7 +3298,7 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Else actions",
+                    "alias": "Otherwise",
                     "description": "Actions to run when the condition is false.",
                     "placeholder": [
                         {
@@ -3267,44 +3307,20 @@
                         }
                     ]
                 },
-                "onlyVisible": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Only visible items",
-                    "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
-                    "default": true
-                },
-                "var": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Variable name",
-                    "description": "Variable name to compare using “equals”.",
-                    "example": "loggedIn"
-                },
-                "equals": {
-                    "type": "any",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Equals value",
-                    "description": "Value to compare against the variable, as text: 2310 matches a variable holding the number 2310, and true matches true.",
-                    "example": "true"
-                },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional block",
-                    "description": "If true and the block fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this block fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Block label",
-                    "description": "Name for reporting.",
+                    "alias": "Block name",
+                    "description": "What the log and the report call this block.",
                     "example": "Only when the banner shows"
                 }
             },
@@ -3417,7 +3433,7 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "If actions",
+                    "alias": "Then",
                     "description": "Actions to run when the comparison is true.",
                     "placeholder": [
                         {
@@ -3430,7 +3446,7 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Else actions",
+                    "alias": "Otherwise",
                     "description": "Actions to run when the comparison is false.",
                     "placeholder": [
                         {
@@ -3443,16 +3459,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional block",
-                    "description": "If true and the block fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this block fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Block label",
-                    "description": "Name for reporting.",
+                    "alias": "Block name",
+                    "description": "What the log and the report call this block.",
                     "example": "Spanish pages only"
                 }
             },
@@ -3574,23 +3590,23 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Default actions",
+                    "alias": "Otherwise",
                     "description": "Actions to run when no case matches."
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional block",
-                    "description": "If true and the block fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this block fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Block label",
-                    "description": "Name for reporting.",
+                    "alias": "Block name",
+                    "description": "What the log and the report call this block.",
                     "example": "By language"
                 }
             },
@@ -3674,7 +3690,7 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Case actions",
+                    "alias": "Steps",
                     "description": "Actions to run when this case matches."
                 }
             },
@@ -3703,8 +3719,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Repetitions",
-                    "description": "How many times to repeat. Accepts a whole number or a variable token such as {var:count} (for example, a count stored by \"Count elements into variable\"). The variable is turned into a number when the step runs; if it is not a whole number the repeat runs 0 times and a warning is logged.",
+                    "alias": "Times to repeat",
+                    "description": "How many times to run the steps: a whole number, or a variable such as {var:count}, for example one stored by \"Count elements into variable\". A variable that is not a whole number repeats 0 times, and the log says so.",
                     "default": 1,
                     "example": 3
                 },
@@ -3712,7 +3728,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Dataset (one item per line)",
+                    "alias": "Or once for each line",
                     "description": "Optional dataset to drive iterations. Each non-empty line is one item. Lines may be plain text (mapped to item.value and available as {var:value}) or JSON objects (mapped to item.key and available as {var:item.key}). All values are normalized to strings. When provided, this overrides repetitions. Use this with runCustomStep argsJson to avoid repeating the same custom-step call for each static value.",
                     "placeholder": "https://example.com\n{\"label\":\"Home\",\"url\":\"https://example.com/\"}\nCH",
                     "example": "{\"label\":\"Country CH\",\"country\":\"CH\"}"
@@ -3721,16 +3737,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Continue on error",
-                    "description": "If an iteration fails, the process continues to the next iteration.",
+                    "alias": "Go on if one time fails",
+                    "description": "If the steps fail one time, the next time still runs.",
                     "default": true
                 },
                 "actions": {
                     "type": "Action[]",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Actions",
-                    "description": "Actions to run each time.",
+                    "alias": "Steps to repeat",
+                    "description": "The steps to run each time.",
                     "placeholder": [
                         {
                             "type": "click",
@@ -3742,16 +3758,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional block",
-                    "description": "If one iteration fails, mark as failed-optional and continue.",
+                    "alias": "Continue if this block fails",
+                    "description": "If a step in it fails, the block is noted as failed and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Block label",
-                    "description": "Name for reporting.",
+                    "alias": "Block name",
+                    "description": "What the log and the report call this block.",
                     "example": "Each category"
                 },
                 "closeWorkerPages": {
@@ -3759,7 +3775,7 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Close worker pages",
-                    "description": "Whether to close worker pages after all repeat iterations complete.",
+                    "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
                     "default": true
                 },
                 "maxSeconds": {
@@ -3767,7 +3783,7 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Max time (s)",
-                    "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+                    "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
                     "default": null,
                     "example": 300
                 },
@@ -3776,7 +3792,7 @@
                     "required": false,
                     "importance": "secondary",
                     "alias": "Delay per page (ms)",
-                    "description": "Optional delay (in milliseconds) applied between iteration executions.",
+                    "description": "Not used by Repeat. Accepted so configurations that carry it still load.",
                     "default": 0,
                     "example": 500
                 }
@@ -3825,46 +3841,30 @@
                     "placeholder": "a.product-card",
                     "example": "nav a"
                 },
+                "limit": {
+                    "type": "number",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Items, at most",
+                    "description": "How many items to go through. 0 is all of them.",
+                    "default": 0,
+                    "placeholder": 0,
+                    "example": 5
+                },
                 "onlyVisible": {
                     "type": "boolean",
                     "required": false,
                     "importance": "primary",
                     "alias": "Only visible items",
-                    "description": "When true, only iterate elements that are visible (non-zero size, not display:none, not visibility:hidden).",
+                    "description": "Leave out items that are not visible.",
                     "default": true
-                },
-                "concurrency": {
-                    "type": "number",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Concurrency",
-                    "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
-                    "default": 1,
-                    "example": 3
-                },
-                "continueOnIterationError": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Continue on error",
-                    "description": "If an iteration fails, the process continues to the next iteration.",
-                    "default": true
-                },
-                "maxIterationErrors": {
-                    "type": "number",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Max iteration errors",
-                    "description": "If set, stop after this many iteration errors (only applies when 'Continue on error' is enabled).",
-                    "default": null,
-                    "example": 3
                 },
                 "iterSetupActions": {
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Iteration setup",
-                    "description": "Actions that run before collecting items, and again before each iteration. Use this to reveal menus or panels that contain the target elements. Do not use :ctx here.",
+                    "alias": "Before each item",
+                    "description": "Steps to run before the items are looked for, and again before each one: open a menu or a panel that holds them. :ctx does not work here.",
                     "placeholder": [
                         {
                             "type": "hoverByText",
@@ -3878,8 +3878,8 @@
                     "type": "Action[]",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Pre-actions",
-                    "description": "Actions that run after an item is selected and scoped, before the main actions. Use :ctx here.",
+                    "alias": "With each item, first",
+                    "description": "Steps to run on an item before the rest. Use :ctx for the item.",
                     "placeholder": [
                         {
                             "type": "getText",
@@ -3893,50 +3893,49 @@
                     "type": "Action[]",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Actions",
-                    "description": "Actions to run on each item. Use :ctx to target the current item."
-                },
-                "limit": {
-                    "type": "number",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Max items",
-                    "description": "Max number of elements to process. 0 means unlimited.",
-                    "default": 0,
-                    "placeholder": 0,
-                    "example": 5
+                    "alias": "With each item",
+                    "description": "The steps to run on each item. Use :ctx for the item."
                 },
                 "reverse": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Reverse order",
-                    "description": "Iterate from last to first when true.",
+                    "alias": "From last to first",
+                    "description": "Go through the items in reverse order.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Block label",
-                    "description": "Label for logging only.",
+                    "alias": "Block name",
+                    "description": "What the log and the report call this block.",
                     "example": "Each product"
+                },
+                "concurrency": {
+                    "type": "number",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Items at a time",
+                    "description": "Number of concurrent workers used to process iterations, from 1 to 8. When greater than 1, each iteration runs in a worker page of its own, opened at the page the loop started on, with its own variables. Not with dynamic. Items found inside an outer loop's item (a targetSelector with :ctx) still run one at a time. The report lists the scans in the items' order, whichever finishes first.",
+                    "default": 1,
+                    "example": 3
                 },
                 "isolation": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Isolation",
+                    "alias": "Extra pages use",
                     "description": "With a concurrency above 1, whether the extra pages share cookies and session with the main page (page), or each runs in a browser context of its own (context).",
                     "default": "page",
                     "options": [
                         {
                             "value": "page",
-                            "label": "Shared session (page)"
+                            "label": "The same session"
                         },
                         {
                             "value": "context",
-                            "label": "Separate sessions (context)"
+                            "label": "A session each"
                         }
                     ]
                 },
@@ -3944,7 +3943,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Close worker pages",
+                    "alias": "Close the extra pages at the end",
                     "description": "Close the extra pages a concurrency above 1 opened once every item is done.",
                     "default": true
                 },
@@ -3952,8 +3951,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Max time (s)",
-                    "description": "Maximum allowed execution time (in seconds) for the entire repeat action.",
+                    "alias": "Time limit (s)",
+                    "description": "The most the whole step may take, in seconds. Past it, the step fails.",
                     "default": null,
                     "example": 600
                 },
@@ -3961,8 +3960,8 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Delay per iteration (ms)",
-                    "description": "Optional delay (in milliseconds) applied between iteration executions.",
+                    "alias": "Pause between items (ms)",
+                    "description": "How long to wait after one item before the next.",
                     "default": 0,
                     "example": 500
                 },
@@ -3970,9 +3969,26 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Dynamic selection",
-                    "description": "Re-evaluate the selector on each iteration. Use this when the DOM list changes between iterations.",
+                    "alias": "Look for the items again each time",
+                    "description": "Run the selector again for every item, for a list that changes along the way. Only with one item at a time.",
                     "default": false
+                },
+                "continueOnIterationError": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Go on if an item fails",
+                    "description": "If the steps fail for one item, the next one still runs.",
+                    "default": true
+                },
+                "maxIterationErrors": {
+                    "type": "number",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Stop after this many failures",
+                    "description": "How many items may fail before the step stops.",
+                    "default": null,
+                    "example": 3
                 }
             },
             "examples": [
@@ -4083,98 +4099,98 @@
             "category": "crawl",
             "description": "Depth-limited crawl with strict budgets. For each visited page, run nested actions, then discover and enqueue new links.",
             "fields": {
-                "maxDepth": {
-                    "type": "number",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Max depth",
-                    "description": "Maximum link depth to follow from seeds. 0 means only the seed pages.",
-                    "default": 2,
-                    "example": 1
-                },
-                "strategy": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Strategy",
-                    "description": "Queue strategy: 'By level first' or 'Deep as possible first'.",
-                    "default": "bfs",
-                    "options": [
-                        {
-                            "value": "bfs",
-                            "label": "By level first"
-                        },
-                        {
-                            "value": "dfs",
-                            "label": "Deep as possible first"
-                        }
-                    ]
-                },
-                "isolation": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "primary",
-                    "alias": "Isolation",
-                    "description": "Whether worker pages share cookies and session with the main page (page), or run in isolated browser contexts (context).",
-                    "default": "page",
-                    "options": [
-                        {
-                            "value": "page",
-                            "label": "Shared session (page)"
-                        },
-                        {
-                            "value": "context",
-                            "label": "Separate sessions (context)"
-                        }
-                    ]
-                },
                 "maxPages": {
                     "type": "number",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Max pages",
+                    "alias": "Pages, at most",
                     "description": "Maximum number of pages to visit.",
                     "default": 30,
                     "example": 50
+                },
+                "maxDepth": {
+                    "type": "number",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Links deep, at most",
+                    "description": "Maximum link depth to follow from seeds. 0 means only the seed pages.",
+                    "default": 2,
+                    "example": 1
+                },
+                "sameOriginOnly": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Stay on the same site",
+                    "description": "Only follow links to the same origin (protocol, domain and port) as the pages it starts from.",
+                    "default": true
                 },
                 "continueOnIterationError": {
                     "type": "boolean",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Continue on error",
-                    "description": "If an iteration fails, the process continues to the next iteration.",
+                    "alias": "Go on if a page fails",
+                    "description": "If the steps fail on one page, the next one is still visited.",
                     "default": true
                 },
                 "actions": {
                     "type": "Action[]",
                     "required": true,
                     "importance": "primary",
-                    "alias": "Actions for each visited page",
-                    "description": "Actions to run on every visited page, typically navigate + a11yScan."
+                    "alias": "On each page",
+                    "description": "The steps to run on every page, usually Navigate and A11y scan."
+                },
+                "strategy": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Order",
+                    "description": "Visit every page at one depth before the next, or follow each branch of links to its end first.",
+                    "default": "bfs",
+                    "options": [
+                        {
+                            "value": "bfs",
+                            "label": "Level by level"
+                        },
+                        {
+                            "value": "dfs",
+                            "label": "One branch at a time"
+                        }
+                    ]
+                },
+                "isolation": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "secondary",
+                    "alias": "Pages use",
+                    "description": "Whether worker pages share cookies and session with the main page (page), or run in isolated browser contexts (context).",
+                    "default": "page",
+                    "options": [
+                        {
+                            "value": "page",
+                            "label": "The same session"
+                        },
+                        {
+                            "value": "context",
+                            "label": "A session each"
+                        }
+                    ]
                 },
                 "maxSeconds": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Max time (s)",
-                    "description": "Maximum crawl time in seconds.",
+                    "alias": "Time limit (s)",
+                    "description": "The most the crawl may take, in seconds. Past it, no more pages are visited.",
                     "default": 600,
                     "example": 900
-                },
-                "sameOriginOnly": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Same origin only",
-                    "description": "Only crawl URLs on the same origin as the seed/current page.",
-                    "default": true
                 },
                 "perPageDelayMs": {
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Delay per page (ms)",
-                    "description": "Delay between pages in milliseconds.",
+                    "alias": "Pause between pages (ms)",
+                    "description": "How long to wait after one page before the next.",
                     "default": 200,
                     "example": 500
                 },
@@ -4182,7 +4198,7 @@
                     "type": "number",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Max links per page",
+                    "alias": "Links taken from a page, at most",
                     "description": "Maximum number of discovered links to enqueue per visited page.",
                     "default": 200,
                     "example": 100
@@ -4191,25 +4207,25 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Include patterns",
+                    "alias": "Only URLs that match",
                     "description": "One pattern per line. Supports /regex/flags or wildcards (* and ?). If set, only matching URLs are enqueued.",
-                    "placeholder": "^https://example\\.com/",
+                    "placeholder": "https://example.com/shop/*",
                     "example": "^https://example\\.com/"
                 },
                 "exclude": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Exclude patterns",
+                    "alias": "Skip URLs that match",
                     "description": "One pattern per line. Supports /regex/flags or wildcards (* and ?). Matching URLs are skipped.",
-                    "placeholder": "/(privacy|cookies|terms)",
+                    "placeholder": "/(privacy|cookies|terms)/",
                     "example": "/(privacy|cookies|terms)"
                 },
                 "queueVar": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Queue variable",
+                    "alias": "Variable for the queue",
                     "description": "Variable path storing the URL queue (array).",
                     "default": "crawl.queue",
                     "example": "crawl.queue"
@@ -4218,7 +4234,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Visited variable",
+                    "alias": "Variable for the pages visited",
                     "description": "Variable path storing visited URLs (array).",
                     "default": "crawl.visited",
                     "example": "crawl.visited"
@@ -4227,7 +4243,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Variable namespace",
+                    "alias": "Prefix for each page's variables",
                     "description": "Namespace used for per-page variables: crawl_url, crawl_depth, crawl_index, crawl_total.",
                     "default": "crawl",
                     "example": "crawl"
@@ -4243,89 +4259,99 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Element selector",
+                    "alias": "This element matches (selector)",
                     "description": "The element the text and attribute checks read: the first one this selector matches. Use :ctx for the current item (:ctx alone for the item itself). If nothing matches, each of those checks fails. On its own, with no check, the element being there is the condition.",
+                    "placeholder": ":ctx .badge",
                     "example": ":ctx .badge"
                 },
-                "selectorExists": {
+                "selectorTextEquals": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Selector exists",
-                    "description": "A condition: an element matches this selector. Use :ctx for inside the current item. Independent of Element selector.",
-                    "example": ":ctx .sold-out"
+                    "alias": "Its text is",
+                    "description": "A condition: the element's text is exactly this.",
+                    "placeholder": "Sold out",
+                    "example": "Sold out"
+                },
+                "selectorTextContains": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Its text contains",
+                    "description": "A condition: the element's text contains this.",
+                    "placeholder": "sold out",
+                    "example": "sold out"
                 },
                 "selectorAttr": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Attribute name",
+                    "alias": "It has this attribute",
                     "description": "The element's attribute that Attribute equals and Attribute contains read. With neither, the condition is that the element has it.",
+                    "placeholder": "href",
                     "example": "href"
                 },
                 "attrEquals": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Attribute equals",
+                    "alias": "The attribute is",
                     "description": "A condition: the attribute's value is exactly this.",
+                    "placeholder": "#",
                     "example": "#"
                 },
                 "attrContains": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Attribute contains",
+                    "alias": "The attribute contains",
                     "description": "A condition: the attribute's value contains this.",
+                    "placeholder": "/external/",
                     "example": "/external/"
                 },
-                "selectorTextEquals": {
-                    "type": "string",
+                "or": {
+                    "type": "boolean",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Text equals",
-                    "description": "A condition: the element's text is exactly this.",
-                    "example": "Sold out"
+                    "importance": "primary",
+                    "alias": "One condition is enough",
+                    "description": "Skip when any condition matches, instead of only when all of them do.",
+                    "default": false
                 },
-                "selectorTextContains": {
+                "selectorExists": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Text contains",
-                    "description": "A condition: the element's text contains this.",
-                    "example": "sold out"
+                    "alias": "This other element exists (selector)",
+                    "description": "True when an element matches this selector. Use :ctx for inside the current item. Apart from the element above.",
+                    "placeholder": ":ctx .sold-out",
+                    "example": ":ctx .sold-out"
                 },
                 "var": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Variable name",
+                    "alias": "This variable",
                     "description": "The variable Variable equals compares.",
+                    "placeholder": "status",
                     "example": "status"
                 },
                 "varEquals": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Variable equals",
+                    "alias": "Equals",
                     "description": "A condition: the variable equals this, compared as text (2310 equals the number 2310). An unset variable equals nothing.",
+                    "placeholder": "done",
                     "example": "done"
                 },
                 "urlIncludes": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "URL includes",
+                    "alias": "The URL contains",
                     "description": "A condition: the page's address contains this.",
+                    "placeholder": "/archive/",
                     "example": "/archive/"
-                },
-                "or": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Use OR across conditions",
-                    "description": "Skip when any condition matches, instead of only when all of them do.",
-                    "default": false
                 }
             },
             "examples": [
@@ -4367,22 +4393,22 @@
                 "waitUntil": {
                     "type": "string",
                     "required": false,
-                    "importance": "secondary",
-                    "alias": "Wait until",
+                    "importance": "primary",
+                    "alias": "The page is ready when",
                     "description": "Navigation completion signal.",
                     "default": "load",
                     "options": [
                         {
                             "value": "load",
-                            "label": "load"
+                            "label": "Everything has loaded (load)"
                         },
                         {
                             "value": "domcontentloaded",
-                            "label": "domcontentloaded"
+                            "label": "The HTML is read (domcontentloaded)"
                         },
                         {
                             "value": "networkidle0",
-                            "label": "networkidle0"
+                            "label": "The network is quiet (networkidle0)"
                         }
                     ]
                 },
@@ -4390,16 +4416,16 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Back to the list"
                 }
             },
@@ -4422,23 +4448,24 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Display label",
-                    "description": "Display label for logs and reports.",
+                    "alias": "Name in the report",
+                    "description": "What the log and the report call this screenshot.",
+                    "placeholder": "Cart with one item",
                     "example": "Cart with one item"
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 },
                 "preserveHover": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Preserve hover state",
+                    "alias": "Keep the hover state",
                     "description": "Keep current :hover styling in this screenshot. Disable to clear transient hover before capture.",
                     "default": false
                 }
@@ -4480,8 +4507,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Attribute name",
-                    "description": "If set, reads the given attribute instead of textContent (e.g. href, aria-label, data-id).",
+                    "alias": "Attribute to read",
+                    "description": "Read this attribute (href, aria-label, data-id) instead of the text.",
                     "placeholder": "href",
                     "example": "href"
                 },
@@ -4489,32 +4516,32 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Read raw attribute value",
-                    "description": "When attr is href, read the raw HTML attribute (e.g. ../page.html) instead of the resolved absolute URL.",
+                    "alias": "As written in the HTML",
+                    "description": "For href: read it as the HTML has it (../page.html), not as the full URL it leads to.",
                     "default": false
                 },
                 "useInnerText": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Use rendered text (innerText)",
-                    "description": "Use innerText instead of textContent. Slower but respects visibility and CSS.",
+                    "alias": "Only the text shown on screen",
+                    "description": "Read the text as rendered, without what CSS hides. Slower.",
                     "default": false
                 },
                 "trim": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Trim whitespace",
-                    "description": "Trim and collapse whitespace when true.",
+                    "alias": "Tidy up the spaces",
+                    "description": "Remove the spaces around the text and join runs of them into one.",
                     "default": true
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Read the product name"
                 }
             },
@@ -4574,8 +4601,8 @@
                 "logValue": {
                     "type": "boolean",
                     "required": false,
-                    "importance": "primary",
-                    "alias": "Log the value",
+                    "importance": "secondary",
+                    "alias": "Write the count in the log",
                     "description": "Write the stored count to the run log.",
                     "default": false
                 },
@@ -4583,8 +4610,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Count the cart's items"
                 }
             },
@@ -4639,6 +4666,19 @@
                     "placeholder": "section",
                     "example": "category"
                 },
+                "from": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Take the value from",
+                    "description": "What the variable holds: the value typed, or the URL of the page open when the step runs.",
+                    "options": [
+                        {
+                            "value": "url",
+                            "label": "The current page's URL"
+                        }
+                    ]
+                },
                 "value": {
                     "type": "string|number|boolean",
                     "required": true,
@@ -4648,25 +4688,12 @@
                     "placeholder": "Checkout",
                     "example": "shoes"
                 },
-                "from": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Source",
-                    "description": "Set from a runtime source instead of a literal value. Supported: url.",
-                    "options": [
-                        {
-                            "value": "url",
-                            "label": "Current page URL"
-                        }
-                    ]
-                },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Start with shoes"
                 }
             },
@@ -4699,8 +4726,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Forget the category"
                 }
             },
@@ -4732,8 +4759,8 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Literal value",
-                    "description": "Literal/template value to record. Supports {var:name}, {index}, {oneBased}, {total}. Exactly one of value/fromVar/from must be set.",
+                    "alias": "Text to record",
+                    "description": "The text to record. Supports {var:name}, {index}, {oneBased} and {total}. It comes before a variable, and a variable before the page.",
                     "placeholder": "Reached checkout on iteration {oneBased}/{total}",
                     "example": "{var:category}"
                 },
@@ -4741,64 +4768,65 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "From variable",
+                    "alias": "Or a variable's value",
                     "description": "Record the current value of this workflow variable.",
+                    "placeholder": "productName",
                     "example": "productName"
                 },
                 "from": {
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "From page",
+                    "alias": "Or something on the page",
                     "description": "Record a page-derived value instead of a literal/variable.",
                     "options": [
                         {
                             "value": "url",
-                            "label": "Current page URL"
+                            "label": "The page's URL"
                         },
                         {
                             "value": "selectorText",
-                            "label": "Text content of a selector"
+                            "label": "An element's text"
                         },
                         {
                             "value": "selectorAttr",
-                            "label": "Attribute of a selector"
+                            "label": "An element's attribute"
                         }
                     ]
+                },
+                "attr": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Attribute name",
+                    "description": "The attribute to read, such as href or aria-label.",
+                    "placeholder": "aria-label",
+                    "example": "aria-label"
+                },
+                "selector": {
+                    "type": "string",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Element selector",
+                    "description": "The element to read. \"title\" is the page's title, \"h1\" its main heading.",
+                    "placeholder": "nav.breadcrumb",
+                    "example": "h1"
+                },
+                "trim": {
+                    "type": "boolean",
+                    "required": false,
+                    "importance": "primary",
+                    "alias": "Tidy up the spaces",
+                    "description": "Remove the spaces around the text and join runs of them into one.",
+                    "default": true
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Display label",
+                    "alias": "Name in the report",
                     "description": "Display label; defaults to the key.",
                     "example": "Category with no products"
-                },
-                "selector": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Element selector",
-                    "description": "Used when from is selectorText or selectorAttr. Use selector: \"title\" for the page title, \"h1\" for the main heading.",
-                    "placeholder": "nav.breadcrumb",
-                    "example": "h1"
-                },
-                "attr": {
-                    "type": "string",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Attribute name",
-                    "description": "Used when from is selectorAttr (e.g. href, aria-label).",
-                    "placeholder": "aria-label",
-                    "example": "aria-label"
-                },
-                "trim": {
-                    "type": "boolean",
-                    "required": false,
-                    "importance": "secondary",
-                    "alias": "Trim whitespace",
-                    "description": "Trim and collapse whitespace when reading from the page.",
-                    "default": true
                 },
                 "tags": {
                     "type": "array",
@@ -4806,13 +4834,14 @@
                     "importance": "secondary",
                     "alias": "Tags",
                     "description": "Freeform tags rolled up into the report's summary counts (e.g. [\"emptyView\"]).",
+                    "placeholder": "emptyView",
                     "example": "emptyView"
                 },
                 "when": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Condition (JSON object)",
+                    "alias": "Only when (JSON)",
                     "description": "Only record when this predicate matches. JSON object with the same shape as skipIteration's condition fields (selectorExists, selector+selectorTextEquals/selectorTextContains, selector+selectorAttr+attrEquals/attrContains, urlIncludes, var+varEquals, or). Omit to always record. Example: {\"selectorExists\":\".empty-state\"}",
                     "placeholder": "{\"selectorExists\": \".empty-state\"}",
                     "example": "{\"selectorExists\": \".no-results\"}"
@@ -4821,8 +4850,8 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 }
             },
@@ -4875,7 +4904,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Display label",
+                    "alias": "Name in the report",
                     "description": "Optional label for the artifact shown in reports and live stream. Supports {var:name}, {index}, {oneBased}, {total}. If empty, the system will generate “Evidence N”.",
                     "placeholder": "Evidence after login",
                     "example": "Product {oneBased} evidence"
@@ -4884,7 +4913,7 @@
                     "type": "string",
                     "required": false,
                     "importance": "primary",
-                    "alias": "Variants to save",
+                    "alias": "Save it as",
                     "description": "Which variants to generate for this evidence capture.",
                     "default": "both",
                     "options": [
@@ -4906,17 +4935,17 @@
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "On error",
+                    "alias": "If saving fails",
                     "description": "What to do if saving evidence fails. Default is to continue the workflow and record the artifact error.",
                     "default": "continue",
                     "options": [
                         {
                             "value": "continue",
-                            "label": "Continue (record error)"
+                            "label": "Go on, and note the error"
                         },
                         {
                             "value": "fail",
-                            "label": "Fail workflow"
+                            "label": "Stop the workflow"
                         }
                     ]
                 },
@@ -4924,7 +4953,7 @@
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Preserve hover state",
+                    "alias": "Keep the hover state",
                     "description": "Keep current :hover styling for evidence capture. Disable to clear transient hover before capture.",
                     "default": false
                 }
@@ -4972,23 +5001,23 @@
                     "importance": "primary",
                     "alias": "CSS rules",
                     "description": "CSS text to inject. Supports {var:name}, {index}, {oneBased}, {total}.",
-                    "placeholder": "*,*::before,*::after{animation:none!important;transition:none!important}",
+                    "placeholder": "* { animation: none !important }",
                     "example": ".cdk-overlay-backdrop{pointer-events:none!important}"
                 },
                 "label": {
                     "type": "string",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Log label",
-                    "description": "Label for logging only.",
+                    "alias": "Name in the log",
+                    "description": "What the run's log calls this step.",
                     "example": "Hide the chat widget"
                 },
                 "optional": {
                     "type": "boolean",
                     "required": false,
                     "importance": "secondary",
-                    "alias": "Optional action",
-                    "description": "Do not stop the workflow if this action fails.",
+                    "alias": "Continue if this step fails",
+                    "description": "If this step fails, the failure is noted and the workflow goes on.",
                     "default": false
                 }
             },

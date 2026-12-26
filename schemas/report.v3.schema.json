@@ -272,7 +272,7 @@
           "items": {
             "type": "object"
           },
-          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8)."
+          "description": "A merged scan's contexts, in the order they ran (docs/design/merged-scan-design.md): each its `name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts. One that ran also has `outcomes`, what each rule came to in it, its page and its environment, `metrics`, its own scores and coverage, and `settings`, what it ran with where that is not the merged scan's. From runs told to keep it, it has instead its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are the merged scan's (docs/design/scan-grouping-design.md §8): its findings are the merged scan's again, and their occurrences have no occurrenceId. `filteredOut` marks a context that the report was narrowed to leave out when it was downloaded: it has only its name, address and tags."
         },
         "context": {
           "type": [
@@ -572,6 +572,17 @@
             }
           },
           "description": "On a rollup's occurrence, when more than one of its checks flagged the element: what each check said, the first being the occurrence's own fields. The element is one occurrence whatever the number of checks."
+        },
+        "contexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "On a merged scan: the names of the contexts the element fails or needs review in, of `contextsTotal`."
+        },
+        "contextsTotal": {
+          "type": "number",
+          "description": "How many contexts the merged scan was made from."
         },
         "contextTargets": {
           "type": "object",

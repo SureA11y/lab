@@ -1672,13 +1672,10 @@ async function runA11yWorkflow(url, tags, options = {}) {
         if (domMetrics && textMetrics) domMetrics.textMetrics = textMetrics;
         else if (!domMetrics && textMetrics) domMetrics = {textMetrics};
 
-        // The language Set language chose, if any, and the page's html lang.
-        let languageAtScan = null;
-        const requestedLanguage = pageLanguage(pageRef);
-        if (requestedLanguage) {
-            const declared = await pageRef.evaluate(() => document.documentElement.getAttribute('lang')).catch(() => null);
-            languageAtScan = { requested: requestedLanguage, declared: (typeof declared === 'string' && declared.trim()) ? declared.trim() : null };
-        }
+        // The language Set language chose, or null, and the page's html lang.
+        const requestedLanguage = pageLanguage(pageRef) || null;
+        const declared = await pageRef.evaluate(() => document.documentElement.getAttribute('lang')).catch(() => null);
+        const languageAtScan = { requested: requestedLanguage, declared: (typeof declared === 'string' && declared.trim()) ? declared.trim() : null };
         let pageTitleAtScan = null;
         try {
             pageTitleAtScan = await pageRef.title();
@@ -1782,11 +1779,9 @@ async function runA11yWorkflow(url, tags, options = {}) {
 
                     // The language Set language chose, and the one the page
                     // says it is in: a site may not follow the step.
-                    if (languageAtScan) {
-                        canonical.page.language = languageAtScan;
-                        const mismatch = languageNotice(languageAtScan);
-                        if (mismatch) canonical.notices = [mismatch, ...(Array.isArray(canonical.notices) ? canonical.notices : [])];
-                    }
+                    canonical.page.language = languageAtScan;
+                    const mismatch = languageNotice(languageAtScan);
+                    if (mismatch) canonical.notices = [mismatch, ...(Array.isArray(canonical.notices) ? canonical.notices : [])];
                 }
             } catch {
             }
@@ -2052,7 +2047,7 @@ async function runA11yWorkflow(url, tags, options = {}) {
                     key: ctx._mergedScan.key,
                     label: ctx._mergedScan.label || null,
                     scanTags: ctx._mergedScan.scanTags || null,
-                    keepContexts: ctx._mergedScan.keepContexts !== false,
+                    keepContexts: ctx._mergedScan.keepContexts === true,
                 }
                 : null,
             scanId: s.scanId || null,

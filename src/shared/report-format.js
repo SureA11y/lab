@@ -286,7 +286,8 @@
     /**
      * Brings a report's scans to the current format, in place: scan fields
      * from older reports become `profile` and `wcag`, each occurrence gets
-     * its id (ids already there are kept) and loses what it repeats.
+     * its id (ids already there are kept) and loses what it repeats, also in
+     * the scans a merged scan keeps of its contexts, which carry no ids.
      */
     function upgradeScans(scans) {
         for (const scan of (Array.isArray(scans) ? scans : [])) {
@@ -301,6 +302,12 @@
                     if (!o || typeof o !== 'object') continue;
                     if (!o.occurrenceId) o.occurrenceId = occurrenceId(ruleId, o, scanUrl);
                     compactOccurrence(o);
+                }
+            }
+            for (const context of (Array.isArray(scan.contexts) ? scan.contexts : [])) {
+                const kept = context && context.scan && context.scan.canonical;
+                for (const f of (kept && Array.isArray(kept.findings) ? kept.findings : [])) {
+                    if (f && Array.isArray(f.occurrences)) f.occurrences.forEach(compactOccurrence);
                 }
             }
         }

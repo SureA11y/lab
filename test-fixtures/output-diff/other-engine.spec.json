@@ -1,0 +1,13 @@
+{
+  "type": "a11y-run-spec",
+  "specVersion": 1,
+  "url": "http://localhost:8782/",
+  "scenarioName": "An engine the lab lacks",
+  "actions": [
+    {
+      "type": "a11yScan",
+      "label": "Other",
+      "engine": "no-such-engine"
+    }
+  ]
+}

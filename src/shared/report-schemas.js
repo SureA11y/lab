@@ -62,7 +62,7 @@
             $id: `urn:surea11y-lab:report:v${v4 ? 4 : 3}`,
             title: 'surea11y-lab report',
             description: v4
-                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
+                ? 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only (a merged scan also says, in contexts, what each rule came to in each of its contexts, or keeps their own scans): the findings by outcome across scans are built from the scans. The rule catalogue each scan ran with is kept once, in ruleCatalogs, and named by index from each scan (canonical.rulesCatalog). Reports of versions 1 to 3 still open, read as this version: version 3 kept each scan\'s catalogue in it (canonical.rules), version 2 also kept the findings by outcome (findings), and version 1 has no reportVersion. ' + GENERATED
                 : 'A run\'s results: what was scanned, against what, and what was found. The CLI writes one as payload.json, and the app saves one as *.a11y-report.json. Each finding is in its scan only: the findings by outcome across scans are built from the scans. Reports with no reportVersion are version 1, and version 2 also kept those findings by outcome (findings): the app still opens both, reading them as this version. ' + GENERATED,
             type: 'object',
             required: ['reportVersion', 'url', 'runId', 'timestamp', 'scans'],
@@ -166,9 +166,13 @@
                             type: 'array',
                             items: { type: 'object' },
                             description: 'A merged scan\'s contexts, in the order they ran (docs/design/merged-scan-design.md): each its '
-                                + '`name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts, and, from runs that keep '
-                                + 'them, its own `scan` as a scan of the report is, without an id, pictures or rule catalogue, which are '
-                                + 'the merged scan\'s (docs/design/scan-grouping-design.md §8).',
+                                + '`name`, `url`, `scanTags`, whether it was `skipped` and its outcome counts. One that ran also has `outcomes`, '
+                                + 'what each rule came to in it, its page and its environment, `metrics`, its own scores and coverage, and `settings`, what it ran with where '
+                                + 'that is not the merged scan\'s. From runs told to keep it, it has instead its own `scan` as a scan of the '
+                                + 'report is, without an id, pictures or rule catalogue, which are the merged scan\'s '
+                                + '(docs/design/scan-grouping-design.md §8): its findings are the merged scan\'s again, and their occurrences '
+                                + 'have no occurrenceId. `filteredOut` marks a context that the report was narrowed to leave out when it was '
+                                + 'downloaded: it has only its name, address and tags.',
                         },
                         context: textOrNull,
                         exclude: {
@@ -250,6 +254,12 @@
                             items: open({ checkId: text, failureSummary: text }, ['checkId']),
                             description: 'On a rollup\'s occurrence, when more than one of its checks flagged the element: what each check said, the first being the occurrence\'s own fields. The element is one occurrence whatever the number of checks.',
                         },
+                        contexts: {
+                            type: 'array',
+                            items: text,
+                            description: 'On a merged scan: the names of the contexts the element fails or needs review in, of `contextsTotal`.',
+                        },
+                        contextsTotal: { type: 'number', description: 'How many contexts the merged scan was made from.' },
                         contextTargets: {
                             type: 'object',
                             additionalProperties: { type: 'array' },
@@ -266,9 +276,123 @@
                 items: { type: 'array', items: { type: 'object' } },
                 description: 'The rule catalogues the scans ran with, each once: a scan names its own by index (canonical.rulesCatalog).',
             };
+            schema.$defs.scan.properties.screenshots = {
+                type: 'array',
+                items: open({ label: textOrNull, dataUrl: textOrNull, publicUrl: textOrNull }),
+                description: 'Pictures of the page as scanned: dataUrl is a path in the report\'s package (images/…) or the picture itself, publicUrl an address the lab serves.',
+            };
             schema.$defs.canonical.properties.rulesCatalog = { ...count, description: 'The index in ruleCatalogs of the rule catalogue this scan ran with.' };
+            // Described for readers, not enforced: a report is checked against this when it is opened.
+            const number = { type: ['number', 'null'] };
+            const box = open({ x: number, y: number, width: number, height: number });
+            const picture = {
+                type: ['object', 'null'],
+                properties: {
+                    url: textOrNull,
+                    box: { anyOf: [box, { type: 'null' }], description: 'Where the element was on the page, in CSS pixels.' },
+                    cropped: { type: ['boolean', 'null'], description: 'The picture shows only part of the element.' },
+                    skipped: { ...textOrNull, description: 'Why there is no picture ("max-reached", "time-limit", "rule-limit", …), in place of url.' },
+                    max: number,
+                },
+            };
+            Object.assign(schema.$defs.canonical.properties, {
+                page: {
+                    type: ['object', 'null'],
+                    properties: {
+                        url: textOrNull,
+                        title: textOrNull,
+                        timestamp: textOrNull,
+                        language: {
+                            type: ['object', 'null'],
+                            properties: { requested: textOrNull, declared: textOrNull },
+                            description: 'The language the run set the browser to (Set language), or null, and the one the page declares on its html element (lang), or null when it declares none. Absent from scans saved before it was recorded on every scan.',
+                        },
+                    },
+                    description: 'The page as scanned: its address, its title, when it was scanned (ISO 8601), and its language.',
+                },
+                runOptions: {
+                    type: ['object', 'null'],
+                    properties: {
+                        locale: {
+                            anyOf: [{ type: 'object', properties: { requested: textOrNull, resolved: textOrNull, reason: textOrNull } }, textOrNull],
+                            description: 'The language the engine wrote the findings in (resolved), the one asked for, and why they differ when they do; or that language alone, as text.',
+                        },
+                    },
+                    description: 'How the engine was asked to scan. The app keeps only locale of it.',
+                },
+                engines: {
+                    type: ['array', 'null'],
+                    items: open({ id: textOrNull, name: textOrNull, version: textOrNull }),
+                    description: 'The engines that checked the scan, each with its version.',
+                },
+                diagnostics: {
+                    type: ['object', 'null'],
+                    properties: {
+                        environment: {
+                            type: ['object', 'null'],
+                            properties: {
+                                viewport: { type: ['object', 'null'], properties: { width: number, height: number } },
+                                devicePixelRatio: number,
+                                colorScheme: { ...textOrNull, description: '"light" or "dark", as the page was asked to show.' },
+                                forcedColors: { ...textOrNull, description: '"active" in a forced-colors (high contrast) mode, else "none".' },
+                            },
+                            description: 'What the page was scanned in: its viewport in CSS pixels, the device pixel ratio, the color scheme and forced colors.',
+                        },
+                    },
+                    description: 'How the scan ran. Open: it grows with the lab.',
+                },
+            });
             schema.$defs.finding.properties.unlisted = { ...count, description: 'Elements the rule found and counted, past those it lists in occurrences (surea11y\'s contrast rules list 50).' };
             Object.assign(schema.$defs.occurrence.properties, {
+                failureSummary: { ...textOrNull, description: 'What is wrong with the element, in words.' },
+                summary: { ...textOrNull, description: 'What is wrong, where there is no failureSummary: an occurrence leaves it out when it says the same.' },
+                hint: { ...textOrNull, description: 'How to fix it, for this element.' },
+                lean: {
+                    type: ['object', 'null'],
+                    properties: { toward: textOrNull, why: textOrNull, caution: textOrNull },
+                    description: 'On a can\'t-tell occurrence: which way the evidence points ("fail" or "pass"), why, and what could make it wrong. A person still decides.',
+                },
+                uncertainty: {
+                    type: ['object', 'null'],
+                    properties: { code: textOrNull, needed: textOrNull },
+                    description: 'On a can\'t-tell occurrence: why the check could not decide, as a stable code, and what a person has to judge.',
+                },
+                howToCheck: {
+                    type: ['object', 'null'],
+                    properties: { steps: { type: ['array', 'null'], items: textOrNull }, passWhen: textOrNull, failWhen: textOrNull },
+                    description: 'On a can\'t-tell occurrence: the steps to check it by hand, then when it passes and when it fails. In the findings\' language (runOptions.locale).',
+                },
+                elementScreenshot: {
+                    ...picture,
+                    description: 'A picture of the element: url is its path in the report\'s package (images/…) or an address the lab serves.',
+                },
+                elementStateScreenshots: {
+                    anyOf: [{ type: 'array', items: { ...picture, properties: { ...picture.properties, state: textOrNull } } }, { type: 'null' }],
+                    description: 'Pictures of the element in a state a rule put the page in and took it out of before it was painted (surea11y\'s text spacing): each with its state, shaped as elementScreenshot.',
+                },
+                occurrenceOutcome: {
+                    ...textOrNull,
+                    description: 'What the check concluded on this element: fail, cantTell or pass. A finding\'s outcome is the worst of its elements\', so an element can be less than its finding: count it by its own.',
+                },
+                outcome: { ...textOrNull, description: 'The same as occurrenceOutcome, where an engine writes it.' },
+                verdicts: {
+                    type: ['object', 'null'],
+                    additionalProperties: textOrNull,
+                    description: 'A scan of several profiles: what each one makes of this element, by profile id. Present where they differ on it.',
+                },
+                sourceAtomicRules: {
+                    type: ['array', 'null'],
+                    items: textOrNull,
+                    description: 'The checks that flagged the element. The first is atomicCheckId where that is absent.',
+                },
+                reasonCode: {
+                    ...textOrNull,
+                    description: 'Why the check concluded what it did on this element, as the engine\'s own stable code. Finer than atomicCheckId: one check can conclude for several reasons. Absent from reports made before it was kept.',
+                },
+                atomicCheckId: {
+                    ...textOrNull,
+                    description: 'The check, within the finding\'s rule, that concluded on the element: a rule can run several (wcag-1.4.3-contrast-minimum: contrast-minimum, and contrast-computable where contrast could not be worked out). The rule and this together say which kind of failure it is.',
+                },
                 shadowHostSelectors: { type: 'array', items: text, description: 'For an element in a shadow tree: the selectors of the hosts that lead to it from the document, outermost first; its target holds only inside the last one\'s shadow root.' },
                 frameUrl: { ...text, description: 'For an element in one of the page\'s iframes: the iframe\'s address.' },
                 frameSelectors: { type: 'array', items: text, description: 'For an element in an iframe: the selectors of the iframe elements that lead to it from the page, outermost first.' },

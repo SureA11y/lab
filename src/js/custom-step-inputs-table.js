@@ -86,16 +86,16 @@ export function createInputsTable({host, onChange = () => {}, kind = 'inputs'}) 
     const titleId = ids('title');
     const title = createEl('div', {className: 'custom-step-inputs__title', id: titleId}, words.title);
     const help = createEl('p', {className: 'custom-step-inputs__help', id: ids('help')}, words.help);
-    const head = createEl('tr', {}, [
-        createEl('th', {scope: 'col', id: ids('name')}, 'Name'),
-        createEl('th', {scope: 'col', id: ids('label')}, 'Label'),
-        withDefault ? createEl('th', {scope: 'col', id: ids('default')}, 'Default') : null,
-        createEl('th', {scope: 'col', id: ids('required')}, 'Required'),
-        createEl('th', {scope: 'col'}, createEl('span', {className: 'visually-hidden'}, 'Remove'))
+    const head = createEl('tr', {role: 'row'}, [
+        createEl('th', {role: 'columnheader', scope: 'col', id: ids('name')}, 'Name'),
+        createEl('th', {role: 'columnheader', scope: 'col', id: ids('label')}, 'Label'),
+        withDefault ? createEl('th', {role: 'columnheader', scope: 'col', id: ids('default')}, 'Default') : null,
+        createEl('th', {role: 'columnheader', scope: 'col', className: 'custom-step-inputs__check', id: ids('required')}, 'Required'),
+        createEl('th', {role: 'columnheader', scope: 'col'}, createEl('span', {className: 'visually-hidden'}, 'Remove'))
     ]);
-    const body = createEl('tbody');
-    const table = createEl('table', {className: 'custom-step-inputs__table', 'aria-labelledby': titleId, 'aria-describedby': help.id}, [
-        createEl('thead', {}, head),
+    const body = createEl('tbody', {role: 'rowgroup'});
+    const table = createEl('table', {role: 'table', className: 'custom-step-inputs__table', 'aria-labelledby': titleId, 'aria-describedby': help.id}, [
+        createEl('thead', {role: 'rowgroup'}, head),
         body
     ]);
     const empty = createEl('p', {className: 'custom-step-inputs__empty'}, words.empty);
@@ -197,12 +197,15 @@ export function createInputsTable({host, onChange = () => {}, kind = 'inputs'}) 
         const dflt = withDefault ? createEl('input', {type: 'text', className: 'custom-step-inputs__default', value: shown, autocomplete: 'off', placeholder: 'None'}) : null;
         const required = createEl('input', {type: 'checkbox', className: 'custom-step-inputs__required', checked: input.required === true});
         const remove = createEl('button', {type: 'button', className: 'secondary-button icon-button custom-step-inputs__remove'}, svgIcon('trash'));
-        const tr = createEl('tr', {}, [
-            createEl('td', {}, name),
-            createEl('td', {}, label),
-            dflt ? createEl('td', {}, dflt) : null,
-            createEl('td', {className: 'custom-step-inputs__check'}, required),
-            createEl('td', {}, remove)
+        // data-column: on a phone each row is a card, and its cells say
+        // their column. The roles keep it a table there.
+        const cell = (column, el, className = '') => createEl('td', {role: 'cell', className, dataset: {column}}, el);
+        const tr = createEl('tr', {role: 'row'}, [
+            cell('Name', name),
+            cell('Label', label),
+            dflt ? cell('Default', dflt) : null,
+            cell('Required', required, 'custom-step-inputs__check'),
+            cell('', remove, 'custom-step-inputs__end')
         ]);
         // A default that is not text (a number, a list) is kept as it came
         // until its field is edited.

@@ -1,5 +1,6 @@
 'use strict';
 
+const KIT = /^(HOW-TO-READ\.html|AGENTS\.md|agent\/)/;
 const { test, describe, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -307,7 +308,11 @@ describe('saving a comparison', () => {
         assert.deepEqual(entry.summary, { reports: 2, context: 'time' });
         assert.equal(entry.reports, undefined);
         const zip = await JSZip.loadAsync((await call(`/saved/entries/${entry.id}/download`)).body);
-        assert.deepEqual(Object.values(zip.files).filter((f) => !f.dir).map((f) => f.name).sort(), ['comparison.json', 'images/aa.png', ...FILES]);
+        assert.deepEqual(Object.values(zip.files).filter((f) => !f.dir && !KIT.test(f.name)).map((f) => f.name).sort(), ['comparison.json', 'images/aa.png', ...FILES]);
+        for (const file of ['HOW-TO-READ.html', 'AGENTS.md', 'agent/SKILL.md', 'agent/comparison.md', 'agent/comparison.schema.json']) assert.ok(zip.file(file), file);
+        const guide = await zip.file('HOW-TO-READ.html').async('string');
+        assert.match(guide, /<title>How to read this comparison<\/title>/);
+        assert.doesNotMatch(guide, /\{\{|to read in any browser/, 'a saved comparison has no page of its own to name');
         assert.equal(JSON.parse(await zip.file('comparison.json').async('string')).document.title, 'Release 3.2 against 3.1');
         assert.equal((await call(`/saved/entries/${entry.id}/files/${encodeURIComponent('reports')}/${encodeURIComponent('01 Old.a11y-report.json')}`)).body.scenarioName, 'Checkout');
         assert.deepEqual((await call('/saved/search?q=old+shop.example/cart')).body.ids, [entry.id]);
@@ -524,13 +529,18 @@ describe('running again', () => {
 });
 
 describe('downloading', () => {
-    const namesIn = async (buffer) => Object.values((await JSZip.loadAsync(buffer)).files).filter((f) => !f.dir).map((f) => f.name).sort();
+    const namesIn = async (buffer) => Object.values((await JSZip.loadAsync(buffer)).files).filter((f) => !f.dir && !KIT.test(f.name)).map((f) => f.name).sort();
+    const guideIn = async (buffer) => (await JSZip.loadAsync(buffer)).file('HOW-TO-READ.html')?.async('string');
 
     test('one entry is a package, without what the library keeps of it', async () => {
         const { body } = await upload(report({ config: config() }));
         const { body: zip, headers } = await call(`/saved/entries/${body.id}/download`);
         assert.match(headers.get('content-disposition'), /Checkout-3\.2\.zip/);
         assert.deepEqual(await namesIn(zip), ['Checkout-3.2.a11y-config.json', 'Checkout-3.2.a11y-report.json', 'images/aa.png']);
+        const guide = await guideIn(zip);
+        assert.match(guide, /<td><code>Checkout-3\.2\.a11y-report\.json<\/code><\/td>/);
+        assert.match(guide, /<td><code>Checkout-3\.2\.a11y-config\.json<\/code><\/td>/);
+        assert.doesNotMatch(guide, /\{\{/);
     });
 
     test('one run of a batch is its own package', async () => {
@@ -538,6 +548,10 @@ describe('downloading', () => {
         const { body } = await call('/saved/from-queue', { sessionId: SESSION, name: 'All' });
         const { body: zip } = await call(`/saved/entries/${body.id}/download?run=a`);
         assert.deepEqual(await namesIn(zip), ['Shoes.a11y-config.json', 'Shoes.json', 'images/aa.png']);
+        assert.match(await guideIn(zip), /<td><code>Shoes\.json<\/code><\/td>/);
+        const whole = await guideIn((await call(`/saved/entries/${body.id}/download`)).body);
+        assert.match(whole, /<title>How to read this batch<\/title>/);
+        assert.match(whole, /<td>Shoes<\/td>/);
     });
 
     test('many at once hold no listener for each', async () => {
@@ -563,5 +577,6 @@ describe('downloading', () => {
         assert.deepEqual(await namesIn(outer), ['Checkout-3.2-2.zip', 'Checkout-3.2.zip', 'Flow.a11y-config.json']);
         const inner = await (await JSZip.loadAsync(outer)).file('Checkout-3.2-2.zip').async('nodebuffer');
         assert.deepEqual(await namesIn(inner), ['Checkout-3.2.a11y-report.json', 'images/aa.png']);
+        assert.ok(await guideIn(inner), 'each one carries how to read it');
     });
 });

@@ -7,6 +7,7 @@ import {createConfigIO} from './config-io.js';
 import {createRunSummaryRenderer} from './a11y-ui.run-summary.js';
 import {modeOfHash, setupModeSwitch} from './tabs-ui.js';
 import {collectScanTags, makeTagFilter, scanMatchesTagFilter, applyScanTagsEdit} from './scan-tag-filter.js';
+import {scanMatchesContexts} from './scan-context-filter.js';
 import {makeProfileFilter, scanMatchesProfileFilter, keptProfileKeys, isProfileFilterActive} from './scan-profile-filter.js';
 import {createAdvancedDialog} from './advanced-dialog.js';
 import {setupRulesCatalogDialog} from './rules-catalog-dialog.module.js';
@@ -181,6 +182,8 @@ function storeActiveMode(mode) {
         set activeProfileFilter(value) { activeProfileFilter = value; },
         get activeProfileSelection() { return activeProfileSelection; },
         set activeProfileSelection(value) { activeProfileSelection = value; },
+        get activeContexts() { return activeContexts; },
+        set activeContexts(value) { activeContexts = value; },
         get viewScan() { return viewScan; },
         get applyScanPresentationMode() { return applyScanPresentationMode; },
         get applyScanSort() { return applyScanSort; },
@@ -217,6 +220,7 @@ function storeActiveMode(mode) {
         get runSummaryUi() { return runSummaryUi; },
         get scanTagFilterEl() { return scanTagFilterEl; },
         get scanProfileFilterEl() { return scanProfileFilterEl; },
+        get scanContextFilterEl() { return scanContextFilterEl; },
         get scenarioInput() { return scenarioInput; },
         get screenshotsContainer() { return screenshotsContainer; },
         get screenshotsUi() { return screenshotsUi; },
@@ -385,6 +389,7 @@ function storeActiveMode(mode) {
     const resultsContainer = $('#results-container');
     const scanTagFilterEl = $('#scan-tag-filter');
     const scanProfileFilterEl = $('#scan-profile-filter');
+    const scanContextFilterEl = $('#scan-context-filter');
     const runComparisonEl = $('#run-comparison');
     const compareContextSeg = $('#compare-context-seg');
     const compareContextDesc = $('#compare-context-desc');
@@ -413,12 +418,17 @@ function storeActiveMode(mode) {
     let activeProfileSelection = [];
     let activeProfileFilter = makeProfileFilter(activeProfileSelection);
 
+    // The contexts of the merged scans picked, by name, a new Set at each change;
+    // empty shows every one.
+    let activeContexts = new Set();
+
     // Set once the run summary exists: whether a scan is in the group the
     // report shows alone (scan-review-ui.js, "Show only these in the report").
     let groupFocusCheck = null;
 
     function scanMatchesActiveFilters(scan) {
         return scanMatchesTagFilter(scan, activeTagFilter) && scanMatchesProfileFilter(scan, activeProfileFilter)
+            && scanMatchesContexts(scan, activeContexts)
             && (!groupFocusCheck || groupFocusCheck(scan));
     }
 
@@ -671,6 +681,7 @@ function storeActiveMode(mode) {
             grouping: groupingUi.getSelectedBuiltInGroupingId(mode),
             tags: JSON.stringify(activeTagSelection),
             profiles: JSON.stringify(activeProfileSelection),
+            contexts: JSON.stringify([...activeContexts]),
             sort: activeScanSort,
             summary: lastSummaryReportValue,
         };
@@ -681,7 +692,7 @@ function storeActiveMode(mode) {
     }
 
     function resultsSlots() {
-        return new Set([reportDataContainer, scanTagFilterEl, scanProfileFilterEl, summaryEl, results,
+        return new Set([reportDataContainer, scanTagFilterEl, scanContextFilterEl, scanProfileFilterEl, summaryEl, results,
             resultsContainer.querySelector(':scope > .results-header-row')]);
     }
 
@@ -708,6 +719,8 @@ function storeActiveMode(mode) {
             reportData: take(reportDataContainer),
             tagFilter: take(scanTagFilterEl),
             tagFilterHidden: scanTagFilterEl.hidden,
+            contextFilter: take(scanContextFilterEl),
+            contextFilterHidden: scanContextFilterEl.hidden,
             profileFilter: take(scanProfileFilterEl),
             profileFilterHidden: scanProfileFilterEl.hidden,
             summary: take(summaryEl),
@@ -742,6 +755,8 @@ function storeActiveMode(mode) {
         reportDataContainer.append(parked.reportData);
         scanTagFilterEl.append(parked.tagFilter);
         scanTagFilterEl.hidden = parked.tagFilterHidden;
+        scanContextFilterEl.append(parked.contextFilter);
+        scanContextFilterEl.hidden = parked.contextFilterHidden;
         scanProfileFilterEl.append(parked.profileFilter);
         scanProfileFilterEl.hidden = parked.profileFilterHidden;
         summaryEl.append(parked.summary);
@@ -1815,6 +1830,8 @@ function storeActiveMode(mode) {
     function clearLogsPanel() {
         if (!logsPanelEl) return;
         logsPanelEl.innerHTML = '';
+        const logCount = document.getElementById('run-log-count');
+        if (logCount) logCount.textContent = '';
         logsFollow?.reset();
         // A new run, a new timeline.
         app.runTimeline?.reset();
@@ -1877,20 +1894,20 @@ function storeActiveMode(mode) {
         const expected = document.getElementById('run-expected-scans')?.value.trim();
         return [...shown, expected ? `Expected scans: ${expected}` : null].filter(Boolean);
     };
-    // The Batch rows by name only: their values and addresses can hold tokens.
-    const batchForChat = () => {
-        const status = batchUi.batchPanel?.getStatus();
-        if (!status || status.state === 'empty') return null;
-        return {on: !!status.active, rows: (status.runs || []).map((r) => String(r.name || '')), varNames: status.varNames || [], ready: status.state === 'ready'};
-    };
     const workflowForChat = {
-        read: () => customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []},
-        write({actions, customSteps}) {
+        read() {
+            const {batch, text: batchText} = batchUi.batchPanel?.readBatch() || {};
+            return {...(customStepsUi.getWorkflowWithPasswords() || {actions: [], customSteps: []}), ...(batch ? {batch, batchText} : {})};
+        },
+        write({actions, customSteps, batch, batchText}) {
             // First: the calls in the workflow offer the custom steps there are.
             customStepsUi.replaceCustomSteps(customSteps);
             actionsBuilder.loadActions(actions, {focusFirst: false, injectDefaultWhenEmpty: false});
+            // Last: its rows are checked against the steps.
+            if (batch) batchUi.batchPanel?.replaceBatch(batch, batchText);
         },
-        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun, settings: runSettingsForChat(), batch: batchForChat()}),
+        goToBatch: () => batchUi.batchPanel?.reveal(),
+        about: () => ({name: scenarioInput?.value.trim() || '', url: urlInput.value.trim(), vars: batchUi.batchPanel?.getStatus().active ? batchUi.batchPanel.getStatus().varNames : [], lastRun, settings: runSettingsForChat()}),
         labelOf: (type) => actionsBuilder.typeLabel(type),
         defaultsOf: (type) => actionsBuilder.defaultsOf(type),
         goTo(address, {focus}) {

@@ -402,6 +402,38 @@ test('changes proposed for a workflow ask for what is missing, are made, and und
     assert.deepEqual(errors, []);
 });
 
+test('changes to the batch are made with the steps that read it, and undone, with its secrets kept here', async () => {
+    await openWorkflow();
+    const typed = '[{"name": "Home fr", "vars": {"lang": "fr", "password": "hunter2"}}]';
+    const setRows = (value) => page.$eval('#batch-rows', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+    await setRows(typed);
+    const sent = bodiesSent();
+    await ask('rows for each language');
+    await statusIs('with changes to look at');
+    assert.ok(sent.some((body) => body.includes('Home fr')));
+    assert.ok(!sent.some((body) => body.includes('hunter2')));
+    assert.match(await textOf('.chat-proposal'), /Add 2 batch rows[\s\S]*Home en, lang: en/);
+    await press('Apply to the workflow');
+    await statusIs('The changes are in the workflow');
+    const rows = JSON.parse(await page.$eval('#batch-rows', (el) => el.value));
+    assert.deepEqual(rows.map((r) => [r.name, r.vars.lang, r.vars.password]), [['Home fr', 'fr', 'hunter2'], ['Home en', 'en', undefined], ['Home es', 'es', undefined]]);
+    assert.match(await textOf('#scan-button'), /Run batch \(3 runs\)/);
+    await press('Go to the batch');
+    assert.equal(await focused(), 'batch-rows');
+    await press('Undo');
+    await statusIs('The workflow is as it was');
+    assert.equal(await page.$eval('#batch-rows', (el) => el.value), typed);
+
+    await ask('rows again');
+    await page.waitForFunction(() => document.querySelectorAll('.chat-answer').length === 2);
+    await statusIs('with changes to look at');
+    await setRows('[]');
+    await page.$$eval('.chat-proposal', (all) => { [...all.at(-1).querySelectorAll('button')].find((b) => b.textContent === 'Apply to the workflow').click(); });
+    await statusIs('Not applied');
+    assert.equal(await page.$eval('#batch-rows', (el) => el.value), '[]');
+    assert.deepEqual(errors, []);
+});
+
 test('a proposal for a workflow that has changed since is not applied', async () => {
     await openWorkflow();
     await ask('add instead');

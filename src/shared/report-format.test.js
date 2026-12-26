@@ -105,6 +105,19 @@ describe('report-format', () => {
         assert.deepEqual(format.compactOccurrence(none), { target: [] });
     });
 
+    test('the scans a merged scan keeps of its contexts lose what their occurrences repeat, and get no ids', () => {
+        const page = 'https://example.com/';
+        const occurrence = (more) => ({ pageUrl: page, target: ['img'], html: '<img>', failureSummary: 'No alt.', summary: 'No alt.', ...more });
+        const kept = { canonical: { findings: [{ ruleId: 'image-alt', outcome: 'fail', occurrences: [
+            occurrence({ evidence: { engineNode: { url: [page], pageUrl: page, target: ['img'], html: '<img>', failureSummary: 'No alt.' } } }),
+            occurrence({ summary: 'Other words.', evidence: {} }),
+        ] }] } };
+        const scan = { url: page, canonical: { findings: [] }, contexts: [{ name: 'Light', scan: kept }, { name: 'Dark', skipped: true }, null] };
+        format.upgradeScans([scan]);
+        const own = { pageUrl: page, target: ['img'], html: '<img>', failureSummary: 'No alt.' };
+        assert.deepEqual(kept.canonical.findings[0].occurrences, [own, { ...own, summary: 'Other words.' }]);
+    });
+
     test('upgradeReport brings a version 2 report to the current one: its findings by outcome go, its occurrences are compacted', () => {
         const page = 'https://example.com/';
         const occurrence = () => ({ pageUrl: page, target: ['img'], failureSummary: 'No alt.', summary: 'No alt.', evidence: { engineNode: { pageUrl: page, target: ['img'] } } });
