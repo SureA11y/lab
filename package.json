@@ -74,6 +74,12 @@
     "terser": "^5.51.4"
   },
   "dependencies": {
+    "@siteimprove/alfa-act": "^0.121.0",
+    "@siteimprove/alfa-device": "^0.121.0",
+    "@siteimprove/alfa-dom": "^0.121.0",
+    "@siteimprove/alfa-rules": "^0.121.0",
+    "@siteimprove/alfa-wcag": "^0.121.0",
+    "@siteimprove/alfa-web": "^0.121.0",
     "@surea11y/core": "^1.21.1",
     "@surea11y/pack-en301549": "^1.5.0",
     "@surea11y/pack-rgaa": "^1.5.0",

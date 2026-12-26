@@ -24,7 +24,7 @@ after(() => browser.close());
 const failing = (result, sc) => result.canonical.findings
     .filter((f) => f.outcome === 'fail' && f.wcag.sc.includes(sc)).flatMap((f) => f.occurrences);
 
-for (const file of ['./axe-engine', './htmlcs-engine']) {
+for (const file of ['./axe-engine', './htmlcs-engine', './alfa-engine']) {
     describe(file, () => {
         const engine = require(file);
 
@@ -48,12 +48,44 @@ for (const file of ['./axe-engine', './htmlcs-engine']) {
     });
 }
 
-describe('axe-engine in shadow trees and iframes', () => {
-    const engine = require('./axe-engine');
+for (const file of ['./axe-engine', './alfa-engine']) {
+    describe(`${file} in shadow trees and iframes`, () => {
+        const engine = require(file);
 
-    test('places an element by its shadow host, and by its iframe when frames are scanned', async () => {
-        const result = await engine.runOnPage(page, { selection: SELECTION, frames: true });
-        assert.deepEqual(failing(result, '4.1.2').map((o) => o.shadowHostSelectors), [['#host']]);
-        assert.deepEqual(failing(result, '1.1.1').map((o) => o.frameSelectors || null), [null, ['iframe']]);
+        test('places an element by its shadow host, and by its iframe when frames are scanned', async () => {
+            const result = await engine.runOnPage(page, { selection: SELECTION, frames: true });
+            assert.deepEqual(failing(result, '4.1.2').map((o) => o.shadowHostSelectors), [['#host']]);
+            const [outside, inside] = failing(result, '1.1.1');
+            assert.equal(outside.frameSelectors, undefined);
+            assert.equal(inside.frameSelectors.length, 1);
+            assert.deepEqual(await page.$$eval(inside.frameSelectors[0], (els) => els.map((e) => e.title)), ['Inner']);
+        });
+    });
+}
+
+describe('alfa-engine', () => {
+    const engine = require('./alfa-engine');
+
+    test('scans the elements in the scope alone', async () => {
+        const result = await engine.runOnPage(page, { selection: SELECTION, contextSelector: 'p' });
+        assert.equal(failing(result, '1.1.1').length, 0);
+        assert.deepEqual(failing(result, '1.4.3').map((o) => o.html), ['<p style="color:#999">Faint text</p>']);
+    });
+
+    test('leaves the page as it was', async () => {
+        const before = await page.content();
+        await engine.runOnPage(page, { selection: SELECTION, frames: true });
+        assert.equal(await page.content(), before);
+    });
+
+    test('names only the criteria of the scan\'s target', async () => {
+        const scOf = async (level) => (await engine.runOnPage(page, { selection: { ...SELECTION, level } }))
+            .canonical.findings.find((f) => f.ruleId === 'sia-r69' && f.outcome === 'fail').wcag.sc;
+        assert.deepEqual(await scOf('AA'), ['1.4.3']);
+        assert.deepEqual(await scOf('AAA'), ['1.4.3', '1.4.6']);
+    });
+
+    test('stops when the scan\'s time is over', async () => {
+        await assert.rejects(engine.runOnPage(page, { selection: SELECTION, timeoutMs: 1 }), /did not finish/);
     });
 });

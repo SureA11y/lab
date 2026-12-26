@@ -1,7 +1,7 @@
 # Engine Capsule: Design Notes
 
-> Status: **proposed**. Step 0 of §8 is built. The two trial adapters of §3
-> are on the `engine-trials` branch.
+> Status: **proposed**. Step 0 of §8 is built. The trial adapters of §3
+> (axe-core, HTML_CodeSniffer, Alfa) are on the `engine-trials` branch.
 >
 > One API between the lab and whichever engine it runs. All that is specific
 > to an engine lives in its **capsule**; the rest of the lab knows only the
@@ -52,6 +52,27 @@ two runs of one engine worked with both. These did not:
 | SARIF, JUnit, EARL and their baselines read core's result | none for another engine |
 | The app does not read what the engine supports | it offers RGAA, WAI-ARIA and EN 301 549 V3.2.1, and the run then stops |
 | A field the engine cannot apply is dropped in silence | element screenshots (axe-core), rule ids and tags (HTML_CodeSniffer) |
+
+### Alfa
+
+Alfa checks a snapshot of the page in Node. Its adapter needed one thing the
+lab did not give: the scan's time limit, now passed to every adapter as
+`timeoutMs`. An audit keeps its thread busy to the end and can take half a
+minute on a large page, so it runs in a worker the adapter can stop. It has
+its adapter's tests and no more: no workflow has been run with it.
+
+### QualWeb, not tried yet
+
+What to know before writing its adapter:
+
+- Run its ACT rules (`@qualweb/act-rules`, with `qw-page` and `util`) in the
+  open page. Its own runner, `@qualweb/core`, opens the address again in
+  another browser and loses the login and the steps taken.
+- It writes `qw-*` attributes into the page, to be removed after the scan.
+- It fails on ids with an apostrophe and on pages that require Trusted Types.
+- A result's criteria are in `metadata['success-criteria']`, each name
+  starting with its number, with its level beside it. Findings above the
+  scan's level have to be left out by the adapter.
 
 ## 4. The model
 

@@ -465,7 +465,7 @@ function saveHtmlReport(reportModel, meta = {}, engineIdOverride = null) {
  */
 async function runOnPage(
     page,
-    { selection, runOnly, wcagLevel, contextSelector, excludeSelectors, engineOptions, postProcess, elementScreenshots = null, frames = false, framesBudgetMs = null } = {},
+    { selection, runOnly, wcagLevel, contextSelector, excludeSelectors, engineOptions, postProcess, elementScreenshots = null, frames = false, framesBudgetMs = null, timeoutMs = null } = {},
     engineIdOverride = null
 ) {
     const engineIds = normalizeEngineIdList(engineIdOverride);
@@ -496,7 +496,9 @@ async function runOnPage(
         elementScreenshots,
         // The page's iframes scanned too: an engine that cannot leaves it.
         frames,
-        framesBudgetMs
+        framesBudgetMs,
+        // The scan's time, for an engine that can stop itself when it is over.
+        timeoutMs
     });
 
     await dumpResultJson({ result, bundle, engineIds });

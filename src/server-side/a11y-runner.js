@@ -1708,7 +1708,8 @@ async function runA11yWorkflow(url, tags, options = {}) {
                         // The page's iframes share a third of the scan's time,
                         // so ones that never answer can't cost it the page's
                         // own findings.
-                        framesBudgetMs: Math.max(1000, Math.floor(scanTimeoutMs / 3))
+                        framesBudgetMs: Math.max(1000, Math.floor(scanTimeoutMs / 3)),
+                        timeoutMs: engineTimeoutMs
                     }, scanEngineId),
                     new Promise((_, reject) => {
                         engineTimer = setTimeout(() => {
