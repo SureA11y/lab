@@ -1,7 +1,7 @@
 # Engine Capsule: Design Notes
 
 > Status: **proposed**. Step 0 of §8 is built. The two trial adapters of §3
-> are on the `engine-axe-trial` branch.
+> are on the `engine-trials` branch.
 >
 > One API between the lab and whichever engine it runs. All that is specific
 > to an engine lives in its **capsule**; the rest of the lab knows only the
